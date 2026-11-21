@@ -17,12 +17,12 @@ using UnityEngine.SceneManagement;
 namespace TheGrowth.EditorTools.Flow
 {
     /// <summary>
-    /// Создание сцены Main (точка входа, корень UI на MVVM, EventSystem с Input System) и тестовой локации с конфигами
-    /// (<see cref="LocationModel"/>, <see cref="GameConfig"/>). Существующие сцены и ассеты не перезаписываются
-    /// (префабы UI и таблица вьюх создаются, если таблицы нет). Сцены добавляются в Build Settings: Main — первой
-    /// (стартовая сцена сборки), остальные — в конец. Запуск: меню или batchmode
-    /// <c>-executeMethod TheGrowth.EditorTools.Flow.FlowSceneSetup.CreateAll</c>. UI существующей сцены Main
-    /// пересоздаётся <see cref="RebuildMainUI"/>.
+    /// Создание сцены Main (точка входа, корень UI на MVVM, EventSystem с Input System), тестовой экспедиции
+    /// (<c>TestLocation</c>) и тестового хаба (<c>TestHub</c>, стартовая локация) с конфигами (<see cref="LocationModel"/>,
+    /// <see cref="GameConfig"/>), сборка реестра контента. Существующие сцены и ассеты не перезаписываются (префабы UI и
+    /// таблица вьюх создаются, если таблицы нет). Сцены добавляются в Build Settings: Main — первой (стартовая сцена сборки),
+    /// остальные — в конец. Запуск: меню или batchmode <c>-executeMethod TheGrowth.EditorTools.Flow.FlowSceneSetup.CreateAll</c>.
+    /// UI существующей сцены Main пересоздаётся <see cref="RebuildMainUI"/>.
     /// </summary>
     public static class FlowSceneSetup
     {
@@ -30,22 +30,27 @@ namespace TheGrowth.EditorTools.Flow
         public const string TestLocationPath = ContentRegistryBuilder.ContentRoot + "/Content/Locations/TestLocation.asset";
         public const string GameConfigPath = ContentRegistryBuilder.ContentRoot + "/Content/Game/GameConfig.asset";
         public const string TestLocationId = "TestLocation";
+        public const string TestHubScenePath = "Assets/_XandArt/TheGrowth/Scenes/Locations/TestHub.unity";
+        public const string TestHubPath = ContentRegistryBuilder.ContentRoot + "/Content/Locations/TestHub.asset";
+        public const string TestHubId = "TestHub";
 
-        [MenuItem("[TheGrowth]/Flow/Create Main and Test Location")]
+        [MenuItem("[TheGrowth]/Flow/Create Main and Test Locations")]
         public static void CreateAll()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
 
-            CreateGameConfig(CreateTestLocationModel());
+            CreateTestLocationModel();
+            CreateGameConfig(CreateTestHubModel());
             var count = ContentRegistryBuilder.Rebuild().Assets.Count;
 
             CreateTestLocationScene();
+            CreateTestHubScene();
             CreateMainScene();
-            AddToBuildSettings(PlayModeStart.MainScenePath, TestLocationScenePath);
+            AddToBuildSettings(PlayModeStart.MainScenePath, TestLocationScenePath, TestHubScenePath);
             AssetDatabase.SaveAssets();
 
-            Debug.Log($"[Flow] Setup done: {PlayModeStart.MainScenePath}, {TestLocationScenePath}, registry: {count} assets");
+            Debug.Log($"[Flow] Setup done: {PlayModeStart.MainScenePath}, {TestLocationScenePath}, {TestHubScenePath}, registry: {count} assets");
         }
 
         /// <summary>
@@ -103,10 +108,28 @@ namespace TheGrowth.EditorTools.Flow
                 return location;
             }
 
-            location = CreateContent<LocationModel>(TestLocationPath, TestLocationId);
+            return CreateLocationModel(TestLocationPath, TestLocationId, TestLocationScenePath, LocationType.Expedition);
+        }
+
+        /// <summary>Минимальный хаб: сцена с корнем локации, без поля; стартовая локация новой игры.</summary>
+        private static LocationModel CreateTestHubModel()
+        {
+            var location = AssetDatabase.LoadAssetAtPath<LocationModel>(TestHubPath);
+            if (location != null)
+            {
+                Debug.Log($"[Flow] {TestHubPath} exists, skipped");
+                return location;
+            }
+
+            return CreateLocationModel(TestHubPath, TestHubId, TestHubScenePath, LocationType.Hub);
+        }
+
+        private static LocationModel CreateLocationModel(string path, string id, string scenePath, LocationType type)
+        {
+            var location = CreateContent<LocationModel>(path, id);
             var serialized = new SerializedObject(location);
-            serialized.FindProperty("m_SceneName").stringValue = Path.GetFileNameWithoutExtension(TestLocationScenePath);
-            serialized.FindProperty("m_Type").intValue = (int)LocationType.Hub;
+            serialized.FindProperty("m_SceneName").stringValue = Path.GetFileNameWithoutExtension(scenePath);
+            serialized.FindProperty("m_Type").intValue = (int)type;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssetIfDirty(location);
             return location;
@@ -181,6 +204,33 @@ namespace TheGrowth.EditorTools.Flow
             inactive.SetActive(false);
 
             EndScene(scene, TestLocationScenePath);
+        }
+
+        /// <summary>Сцена хаба: корень с <see cref="LocationRoot"/>, камера, свет, земля.</summary>
+        private static void CreateTestHubScene()
+        {
+            if (!BeginScene(TestHubScenePath, out var scene))
+                return;
+
+            var root = new GameObject("TestHub");
+            root.AddComponent<LocationRoot>();
+
+            var camera = new GameObject("Camera").AddComponent<Camera>();
+            camera.transform.SetParent(root.transform, false);
+            camera.transform.SetPositionAndRotation(new Vector3(0f, 6f, -8f), Quaternion.Euler(35f, 0f, 0f));
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.24f, 0.2f, 0.16f);
+
+            var light = new GameObject("Light").AddComponent<Light>();
+            light.transform.SetParent(root.transform, false);
+            light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            light.type = LightType.Directional;
+
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ground.name = "Ground";
+            ground.transform.SetParent(root.transform, false);
+
+            EndScene(scene, TestHubScenePath);
         }
 
         private static void CreateMainScene()

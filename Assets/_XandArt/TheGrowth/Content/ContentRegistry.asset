@@ -34,6 +34,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: df8e29ec9c1a4dd6b67e533bd234bb80, type: 2}
   - {fileID: 11400000, guid: c51a46e3537f407aba8bdf2e31c5a52e, type: 2}
   - {fileID: 11400000, guid: 6b3ac64a7fe44eb38fd638fb80aaa13e, type: 2}
+  - {fileID: 11400000, guid: 9ab4f59fcd9eb104388ebd2c2a544ac9, type: 2}
   - {fileID: 11400000, guid: 1150708eb789eda468d12ec8067bbd99, type: 2}
   - {fileID: 11400000, guid: eb3bc6a501344b03acd57f2e87c65bdf, type: 2}
   m_Scripts:
@@ -56,6 +57,10 @@ MonoBehaviour:
   - m_Id: Exit
     m_Kind: 0
     m_Text: {fileID: 2811297602134710623, guid: 3d4f6eef62b66a44b95a3f41229baceb,
+      type: 3}
+  - m_Id: Game
+    m_Kind: 0
+    m_Text: {fileID: 2811297602134710623, guid: fe273f20e7dd7b040abb17b0a9ac0b27,
       type: 3}
   - m_Id: Herb
     m_Kind: 0

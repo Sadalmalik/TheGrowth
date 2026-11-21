@@ -41,6 +41,8 @@ namespace TheGrowth.Tests.EditMode.UI
 
         public bool CanSave { get; set; } = true;
 
+        public bool IsPaused { get; set; }
+
         public bool FailSaves { get; set; }
 
         public void NewGame()

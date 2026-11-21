@@ -7,10 +7,11 @@ using UnityEngine;
 namespace TheGrowth.Model.Locations
 {
     /// <summary>
-    /// Текущая локация сессии (секция <c>locations</c>). Текущую локацию сообщает <c>GameFlow</c> при входе
-    /// (<see cref="Enter"/>); сцены система не знает. Локации из сейва нет в контенте (удалена или ID изменён после
-    /// обновления игры) — предупреждение и <see cref="Current"/> = null: <c>GameFlow</c> после загрузки входит в
-    /// стартовую локацию, остальное состояние сейва сохраняется.
+    /// Текущая локация сессии и последний хаб (секция <c>locations</c>). Текущую локацию сообщает <c>GameFlow</c> при входе
+    /// (<see cref="Enter"/>); вход в хаб запоминает его как <see cref="LastHub"/> — в него возвращается выход из экспедиции.
+    /// Сцены система не знает. Локации из сейва нет в контенте (удалена или ID изменён после обновления игры) —
+    /// предупреждение и null: <c>GameFlow</c> после загрузки входит в стартовую локацию, остальное состояние сейва
+    /// сохраняется.
     /// </summary>
     public sealed class LocationSystem : SaveableSystem<LocationSave>
     {
@@ -26,34 +27,54 @@ namespace TheGrowth.Model.Locations
         /// <summary>Локация, в которую вошла сессия; null — ещё не входила или локации из сейва нет в контенте.</summary>
         public LocationModel Current { get; private set; }
 
+        /// <summary>
+        /// Последний хаб, в который входила сессия (<see cref="LocationType.Hub"/>): хаб, из которого стартовала экспедиция;
+        /// null — сессия ещё не входила в хаб или его нет в контенте.
+        /// </summary>
+        public LocationModel LastHub { get; private set; }
+
+        /// <summary>Вход в локацию; хаб становится <see cref="LastHub"/>.</summary>
         public void Enter(LocationModel location)
         {
             if (location == null)
                 throw new ArgumentNullException(nameof(location));
 
             Current = location;
+            if (location.Type == LocationType.Hub)
+                LastHub = location;
         }
 
         protected override LocationSave Write()
         {
-            return new LocationSave { Current = Current != null ? Current.Id : null };
+            return new LocationSave
+            {
+                Current = Current != null ? Current.Id : null,
+                LastHub = LastHub != null ? LastHub.Id : null,
+            };
         }
 
         protected override void Read(LocationSave save)
         {
-            Current = null;
-            if (string.IsNullOrEmpty(save.Current))
-                return;
-
-            if (m_Content.TryGet<LocationModel>(save.Current, out var location))
-                Current = location;
-            else
-                Debug.LogWarning($"[Saves] Location '{save.Current}' from the save is not in the content");
+            Current = Find(save.Current);
+            LastHub = Find(save.LastHub);
         }
 
         protected override void ReadDefaults()
         {
             Current = null;
+            LastHub = null;
+        }
+
+        private LocationModel Find(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+                return null;
+
+            if (m_Content.TryGet<LocationModel>(id, out var location))
+                return location;
+
+            Debug.LogWarning($"[Saves] Location '{id}' from the save is not in the content");
+            return null;
         }
     }
 }

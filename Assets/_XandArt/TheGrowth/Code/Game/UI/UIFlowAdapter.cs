@@ -32,6 +32,12 @@ namespace TheGrowth.Game.UI
 
         public bool CanSave => m_Flow.CanSave;
 
+        public bool IsPaused
+        {
+            get => m_Flow.IsPaused;
+            set => m_Flow.IsPaused = value;
+        }
+
         public override void Init()
         {
             m_Flow.StateChanged += HandleStateChanged;

@@ -152,6 +152,7 @@ namespace TheGrowth.Tests.EditMode.Flow
         [Test]
         public void NewGame_FromBoot_WithLocation_EntersThatLocation()
         {
+            LogAssert.Expect(LogType.Warning, new Regex("has no debug hero: entering .* without an expedition"));
             Assert.IsTrue(Request(new NewGameRequest("expedition")).IsCompleted);
 
             Assert.AreEqual(FlowState.Expedition, m_Flow.State);
@@ -221,6 +222,7 @@ namespace TheGrowth.Tests.EditMode.Flow
             NewGame();
             var session = m_Flow.Session;
             var location = m_Flow.Location;
+            m_Flow.IsPaused = true;
 
             Assert.IsTrue(Request(new ExitToMenuRequest()).IsCompleted);
 
@@ -229,6 +231,7 @@ namespace TheGrowth.Tests.EditMode.Flow
             Assert.IsTrue(session.IsDisposed);
             Assert.IsTrue(session.Lifetime.IsCancellationRequested);
             Assert.IsFalse(m_Flow.CanSave);
+            Assert.IsFalse(m_Flow.IsPaused, "the session's end unpauses the game");
             AssertIdleInMainMenu();
         }
 

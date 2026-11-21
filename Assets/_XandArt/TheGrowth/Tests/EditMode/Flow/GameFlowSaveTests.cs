@@ -10,6 +10,8 @@ using TheGrowth.Core.Content;
 using TheGrowth.Core.Saves;
 using TheGrowth.Core.Scripting;
 using TheGrowth.Game.Flow;
+using TheGrowth.Game.Saves;
+using TheGrowth.Model.GameScripts;
 using TheGrowth.Model.Locations;
 using TheGrowth.Tests.EditMode.Content;
 using TheGrowth.Tests.EditMode.Locations;
@@ -32,12 +34,15 @@ namespace TheGrowth.Tests.EditMode.Flow
     }
 
     /// <summary>
-    /// Сохранения через <see cref="GameFlow"/> без сцен: хранилище в памяти, часы для времени в игре и даты записи.
+    /// Сохранения через <see cref="GameFlow"/> без сцен: хранилище в памяти, часы для времени в игре, даты записи и таймера
+    /// автосейва (<see cref="AutosaveTimer"/>, интервал <see cref="Interval"/>). Файл игровых событий — <c>OnHubEntered: autosave</c>.
     /// Заглушки завершаются синхронно или по <see cref="Gate"/>, поэтому тесты синхронные.
     /// </summary>
     public sealed class GameFlowSaveTests
     {
         private static readonly DateTime Start = new DateTime(2026, 10, 19, 10, 0, 0, DateTimeKind.Utc);
+
+        private const double Interval = 300d;
 
         private ContentTestKit m_Kit;
         private LocationTestKit m_Objects;
@@ -49,6 +54,7 @@ namespace TheGrowth.Tests.EditMode.Flow
         private SaveService m_Saves;
         private LifetimeScope m_Global;
         private GameFlow m_Flow;
+        private AutosaveTimer m_Timer;
         private DateTime m_Now;
         private double m_Time;
 
@@ -65,11 +71,13 @@ namespace TheGrowth.Tests.EditMode.Flow
             var registry = m_Kit.Registry(new ContentAsset[]
             {
                 hub,
+                LocationTestKit.Location(m_Kit, "hub2", "Hub2Scene"),
                 LocationTestKit.Location(m_Kit, "expedition", "ExpeditionScene", LocationType.Expedition),
-            });
+            }, new[] { m_Kit.Script(GameEvents.ScriptId, "OnHubEntered:\n    autosave\n") });
 
             m_Scenes = new FakeSceneService(m_Journal);
             m_Scenes.Add("HubScene", () => m_Objects.Scene("hub", m_Journal));
+            m_Scenes.Add("Hub2Scene", () => m_Objects.Scene("hub2", m_Journal));
             m_Scenes.Add("ExpeditionScene", () => m_Objects.Scene("expedition", m_Journal));
 
             m_Global = new LifetimeScope("Global");
@@ -82,6 +90,7 @@ namespace TheGrowth.Tests.EditMode.Flow
             m_Storage = container.Add(new MemorySaveStorage());
             m_Saves = container.Add(new SaveService(() => m_Now));
             m_Flow = container.Add(new GameFlow(m_Global, LocationTestKit.Config(m_Kit, "game", hub), () => m_Time));
+            m_Timer = container.Add(new AutosaveTimer(Interval, () => m_Time));
             container.Init();
         }
 
@@ -130,13 +139,27 @@ namespace TheGrowth.Tests.EditMode.Flow
         /// <summary>Скрипт сессии: ждёт ворот, затем выполняет <paramref name="then"/>.</summary>
         private Probe RunScript(Gate gate, params Command[] then)
         {
-            var scripts = m_Flow.Session.Scripts;
             var commands = new List<Command> { new WaitCommand { Name = "w", Gate = gate } };
             commands.AddRange(then);
-            var file = new ScriptFile("waiting", new[] { new ScriptSection("Start", commands.ToArray()) });
+            return RunCommands(commands.ToArray());
+        }
+
+        private Probe RunCommands(params Command[] commands)
+        {
+            var scripts = m_Flow.Session.Scripts;
+            var file = new ScriptFile("waiting", new[] { new ScriptSection("Start", commands) });
             var probe = Probe.Watch(scripts.Run(file, "Start", scripts.RootContext.With(new TraceLog())));
             Assert.IsFalse(m_Flow.CanSave, "a script is running");
             return probe;
+        }
+
+        private int AutosaveCount => m_Storage.Slots.Keys.Count(id => id.StartsWith(SaveService.AutosavePrefix, StringComparison.Ordinal));
+
+        /// <summary>Часы вперёд на <paramref name="seconds"/> и тик таймера.</summary>
+        private void Tick(double seconds)
+        {
+            m_Time += seconds;
+            m_Timer.Tick();
         }
 
         private void AssertNotTransitioning()
@@ -296,16 +319,36 @@ namespace TheGrowth.Tests.EditMode.Flow
         public void Load_FromMainMenu_EntersSavedLocation()
         {
             NewGame();
-            Completed(new EnterLocationRequest("expedition"));
+            Completed(new EnterLocationRequest("hub2"));
             var slot = SaveManual();
             Completed(new ExitToMenuRequest());
             m_Journal.Clear();
 
             Completed(new LoadGameRequest(slot.SlotId));
 
-            Assert.That(m_Journal, Is.EqualTo(new[] { "load:ExpeditionScene", "expedition:init" }));
-            Assert.AreEqual(FlowState.Expedition, m_Flow.State);
-            Assert.AreEqual("expedition", m_Flow.Location.Model.Id);
+            Assert.That(m_Journal, Is.EqualTo(new[] { "load:Hub2Scene", "hub2:init" }));
+            Assert.AreEqual(FlowState.Hub, m_Flow.State);
+            Assert.AreEqual("hub2", m_Flow.Location.Model.Id);
+            Assert.AreEqual("hub2", m_Flow.Session.Get<LocationSystem>().LastHub.Id);
+        }
+
+        [Test]
+        public void Load_SavedInExpeditionLocationWithoutActiveExpedition_EntersLastHub()
+        {
+            NewGame();
+            Completed(new EnterLocationRequest("hub2"));
+            Completed(new EnterLocationRequest("expedition"));
+            var slot = SaveManual();
+            Completed(new ExitToMenuRequest());
+            m_Journal.Clear();
+            var slots = m_Storage.Slots.Count;
+
+            Completed(new LoadGameRequest(slot.SlotId));
+
+            Assert.That(m_Journal, Is.EqualTo(new[] { "load:Hub2Scene", "hub2:init" }), "the expedition is over: the last hub, not the start location");
+            Assert.AreEqual(FlowState.Hub, m_Flow.State);
+            Assert.AreEqual("hub2", m_Flow.Location.Model.Id);
+            Assert.AreEqual(slots, m_Storage.Slots.Count, "loading does not invoke OnHubEntered");
         }
 
         [Test]
@@ -392,7 +435,7 @@ namespace TheGrowth.Tests.EditMode.Flow
         }
 
         [Test]
-        public void Autosave_EnteringHubByRequest_NotAfterNewGameOrLoad()
+        public void Autosave_OnHubEnteredScript_NotAfterNewGameOrLoad()
         {
             NewGame();
             Assert.IsEmpty(m_Storage.Slots, "no autosave after a new game");
@@ -438,5 +481,121 @@ namespace TheGrowth.Tests.EditMode.Flow
             Assert.AreEqual(2, m_Storage.WriteCount);
             Assert.IsNull(m_Flow.Session);
         }
+
+#region Autosave command
+
+        [Test]
+        public void AutosaveCommand_SendsRequest_DoesNotWait_SavedAfterScript()
+        {
+            NewGame();
+            var gate = new Gate();
+
+            var script = RunCommands(new AutosaveCommand(), new WaitCommand { Name = "w", Gate = gate });
+
+            Assert.IsFalse(script.IsCompleted, "the script went on to the gate");
+            Assert.AreEqual(0, AutosaveCount, "the save waits for the save point after the script");
+
+            gate.Open();
+
+            Assert.IsTrue(script.IsCompleted);
+            Assert.IsNull(script.Exception);
+            Assert.AreEqual(1, AutosaveCount);
+            Assert.AreEqual(SaveSlotKind.Auto, Slots()[0].Meta.Kind);
+        }
+
+#endregion
+
+#region Autosave timer
+
+        [Test]
+        public void Timer_CountsInHub_RequestsAutosaveAfterInterval_Resets()
+        {
+            Completed(new ToMainMenuRequest());
+            Tick(1000d);
+            Assert.AreEqual(0d, m_Timer.Elapsed, "the main menu does not count");
+
+            Completed(new NewGameRequest());
+            Tick(100d);
+            Tick(199d);
+            Assert.AreEqual(299d, m_Timer.Elapsed, 1e-9);
+            Assert.AreEqual(0, AutosaveCount);
+
+            Tick(1d);
+
+            Assert.AreEqual(1, AutosaveCount, "one autosave at the interval");
+            Assert.AreEqual(0d, m_Timer.Elapsed, "reset by the save");
+            Assert.IsFalse(m_Timer.IsPending);
+
+            Completed(new EnterLocationRequest("expedition"));
+            Tick(300d);
+            Assert.AreEqual(2, AutosaveCount, "the expedition counts too");
+        }
+
+        [Test]
+        public void Timer_PausedNotCounted()
+        {
+            NewGame();
+            Tick(200d);
+
+            m_Flow.IsPaused = true;
+            Tick(500d);
+            Assert.AreEqual(200d, m_Timer.Elapsed, 1e-9, "the pause does not count");
+            Assert.AreEqual(0, AutosaveCount);
+
+            m_Flow.IsPaused = false;
+            Tick(100d);
+            Assert.AreEqual(1, AutosaveCount);
+        }
+
+        [Test]
+        public void Timer_AnySaveResets()
+        {
+            NewGame();
+            Tick(250d);
+
+            SaveManual();
+
+            Assert.AreEqual(0d, m_Timer.Elapsed, "a manual save resets the timer");
+            Tick(250d);
+            Assert.AreEqual(0, AutosaveCount);
+        }
+
+        [Test]
+        public void Timer_WaitsForSavePoint_NoDuplicateRequests()
+        {
+            NewGame();
+            var gate = new Gate();
+            var script = RunScript(gate);
+
+            Tick(300d);
+            Assert.IsTrue(m_Timer.IsPending, "the request waits for the save point");
+            Tick(300d);
+            Tick(300d);
+            Assert.AreEqual(0, m_Storage.WriteCount);
+
+            gate.Open();
+
+            Assert.IsTrue(script.IsCompleted);
+            Assert.AreEqual(1, m_Storage.WriteCount, "one autosave for all the ticks");
+            Assert.AreEqual(1, AutosaveCount);
+            Assert.IsFalse(m_Timer.IsPending);
+            Assert.AreEqual(0d, m_Timer.Elapsed);
+        }
+
+        [Test]
+        public void Timer_NewSessionResets()
+        {
+            NewGame();
+            var slot = SaveManual();
+            Tick(250d);
+
+            Completed(new LoadGameRequest(slot.SlotId));
+
+            Assert.AreEqual(0d, m_Timer.Elapsed, "a loaded session starts the interval anew");
+            Tick(250d);
+            Assert.AreEqual(0, AutosaveCount);
+        }
+
+#endregion
     }
 }

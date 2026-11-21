@@ -422,7 +422,8 @@ namespace TheGrowth.Tests.EditMode.Cards
             return model;
         }
 
-        private T Add<T>(T asset) where T : ContentAsset
+        /// <summary>Конфиг в реестр набора (до первого обращения к <see cref="Registry"/>).</summary>
+        public T Add<T>(T asset) where T : ContentAsset
         {
             if (m_Registry != null)
                 throw new InvalidOperationException("The registry is already built");
@@ -467,7 +468,12 @@ namespace TheGrowth.Tests.EditMode.Cards
         /// <summary>Сохранить сессию (через архив, как в слот) и загрузить в новую; старая не уничтожается.</summary>
         public Session Reload(Session session)
         {
-            var save = SaveTestKit.Unpack(SaveTestKit.Pack(session.Capture()));
+            return Load(SaveTestKit.Unpack(SaveTestKit.Pack(session.Capture())));
+        }
+
+        /// <summary>Сессия из сейва с журналом <see cref="CardTrace"/> и воротами <see cref="CardGate"/>.</summary>
+        public Session Load(SaveGame save)
+        {
             return Session.Create(Global, save, configure =>
             {
                 configure.Container.Add(new CardTrace());

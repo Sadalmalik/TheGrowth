@@ -1,0 +1,8 @@
+OnHubEntered:
+    autosave
+
+OnExpeditionEnded:
+    autosave
+
+OnTurnSkipped:
+    add -1 to turns left

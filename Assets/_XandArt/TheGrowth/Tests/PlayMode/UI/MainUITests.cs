@@ -29,6 +29,8 @@ namespace TheGrowth.Tests.PlayMode.UI
         private const string MainScene = "Main";
         private const string TestLocationScene = "TestLocation";
         private const string TestLocationId = "TestLocation";
+        private const string TestHubScene = "TestHub";
+        private const string TestHubId = "TestHub";
         private const float Timeout = 30f;
 
         private readonly TestSavesFolder m_Saves = new TestSavesFolder();
@@ -42,7 +44,7 @@ namespace TheGrowth.Tests.PlayMode.UI
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            foreach (var name in new[] { TestLocationScene, MainScene })
+            foreach (var name in new[] { TestLocationScene, TestHubScene, MainScene })
             {
                 var scene = SceneManager.GetSceneByName(name);
                 if (scene.IsValid() && scene.isLoaded)
@@ -68,7 +70,8 @@ namespace TheGrowth.Tests.PlayMode.UI
             Assert.AreSame(menuView.NewGameButton.gameObject, ui.EventSystem.currentSelectedGameObject, "gamepad focus on «New game»");
 
             menuView.NewGameButton.onClick.Invoke();
-            yield return WaitUntil(() => flow is { State: FlowState.Hub, IsTransitioning: false }, "new game in the test location");
+            yield return WaitUntil(() => flow is { State: FlowState.Hub, IsTransitioning: false }, "new game in the start hub");
+            Assert.AreEqual(TestHubId, flow.Location.Model.Id, "TestHub is the start location");
             Assert.IsNull(root.MainMenu.Value, "the main menu is closed in the game");
             Assert.IsNull(root.Loading.Value, "the loading screen is hidden");
 
@@ -102,7 +105,7 @@ namespace TheGrowth.Tests.PlayMode.UI
             popupView.Buttons.Views[0].Button.onClick.Invoke();
             yield return WaitUntil(() => flow is { State: FlowState.MainMenu, IsTransitioning: false }, "exit to menu");
             Assert.IsNull(root.Pause.Value, "the pause is closed with the session");
-            Assert.IsFalse(SceneManager.GetSceneByName(TestLocationScene).isLoaded);
+            Assert.IsFalse(SceneManager.GetSceneByName(TestHubScene).isLoaded);
 
             var menu = root.MainMenu.Value;
             yield return WaitUntil(() => menu.CanContinue.CurrentValue, "«Continue» is available");
@@ -112,8 +115,8 @@ namespace TheGrowth.Tests.PlayMode.UI
 
             menuView.ContinueButton.onClick.Invoke();
             yield return WaitUntil(() => flow is { State: FlowState.Hub, IsTransitioning: false }, "continue");
-            Assert.AreEqual(TestLocationId, flow.Location.Model.Id, "the same location");
-            Assert.IsTrue(SceneManager.GetSceneByName(TestLocationScene).isLoaded);
+            Assert.AreEqual(TestHubId, flow.Location.Model.Id, "the same location");
+            Assert.IsTrue(SceneManager.GetSceneByName(TestHubScene).isLoaded);
             Assert.IsNull(root.Popup.Value, "no errors");
 
             flow.Request(new ExitToMenuRequest()).Forget();

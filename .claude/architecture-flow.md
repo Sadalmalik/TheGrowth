@@ -88,6 +88,8 @@ Boot ──► MainMenu ◄────────────────┐
 | `NewGameRequest` | MainMenu | создать сессию из пустого `SaveGame` → `StorySystem.Start(GameConfig.StartStep)` → войти в стартовую локацию |
 | `LoadGameRequest(slot)` | MainMenu, Hub, Expedition | при наличии сессии — выгрузить локацию и уничтожить сессию → прочитать слот → создать сессию → войти в сохранённую локацию |
 | `EnterLocationRequest(locationId)` | Hub, Expedition | выгрузить текущую локацию → загрузить новую → поднять location scope |
+| `StartExpeditionRequest(locationId)` (2026-11-05, T077) | Hub | проверить выбор (ссылки на героя и способности, architecture-data.md) → выгрузить хаб → загрузить сцену экспедиции → location scope → `ExpeditionSystem.Start` (раскладка) → `OnExpeditionStarted` |
+| `LeaveExpeditionRequest` (2026-11-05, T077) | Expedition (экспедиция закончена) | выгрузить экспедицию → войти в хаб, из которого стартовали (`LocationSystem`, в сейве; нет — стартовая локация) |
 | `ExitToMenuRequest` | Hub, Expedition | выгрузить локацию → уничтожить сессию → MainMenu |
 | `QuitRequest` | любое | как ExitToMenu, затем `Application.Quit` |
 
@@ -150,7 +152,8 @@ CreateSession(SaveGame save)
   активностью — иначе сохранение встанет между скриптами (учесть в E03/E06).
 - Автосейвы: выход в меню и из игры — сразу, до выгрузки, если сессия в точке сохранения
   (`IsAtSavePoint` = `CanSave` без условия перехода); вход в хаб через `EnterLocationRequest` —
-  после перехода. После новой игры и загрузки автосейва нет.
+  после перехода (с T077 — скриптом `OnHubEntered: autosave` в `Game.script`, см. «Реализация (T077)»). После новой
+  игры и загрузки автосейва нет.
 - Выход из приложения: первое закрытие окна откладывается (`Application.wantsToQuit`) до
   `QuitRequest` — автосейв, выгрузка, конец записи, `Application.Quit`; повторное не откладывается.
 - `LoadGameRequest`: сначала полное чтение и проверка архива (meta и все секции); ошибка — лог,
@@ -167,7 +170,8 @@ CreateSession(SaveGame save)
 - нет активного перехода;
 - нет активных командных скриптов, кроме: диалог, который ждёт игрока (выведена реплика, открыт выбор или ввод текста) — см. architecture-dialogs.md.
 
-Автосейв (пересмотрено 2026-11-04, T077). В коде — только системный: по таймеру (интервал в конфиге; запрос ждёт
+Автосейв (пересмотрено 2026-11-04, T077; таймер — 300 с в `GameConfig`, считает только в Hub и Expedition без паузы,
+любое сохранение сбрасывает). В коде — только системный: по таймеру (интервал в конфиге; запрос ждёт
 точки сохранения, поэтому таймер безопасен — в прототипе `AutosaveManager` сохранял посреди перехода) и при выходе
 в меню и из игры. Остальное (вход в хаб, смена шага, конец экспедиции, конец хода) — скриптами: игровое событие +
 команда `autosave` (architecture-scripting.md, «Игровые события в скриптах»); команда разрешена в любых скриптах.
@@ -213,6 +217,55 @@ CreateSession(SaveGame save)
   сессии и входом в локацию.
 - E02 (сделано в T065): `CreateSession(SaveGame)`; загрузка — в очереди переходов, сохранение —
   в своей очереди, без блокировки ввода и экрана загрузки.
+
+## Реализация (T077, 2026-11-14)
+
+Код: `Code/Game/Flow/Requests/` (`StartExpeditionRequest`, `LeaveExpeditionRequest`, изменены `EnterLocationRequest`,
+`NewGameRequest`), `Code/Game/Flow/GameFlow.cs` (операции экспедиции, `IAutosaveRequests`, событие `Saved`),
+`Code/Game/Flow/GameConfig.cs`, `Code/Game/Saves/AutosaveTimer.cs`, `Code/Game/Bootstrap/GameStarter.cs`. Выбор для экспедиции,
+последний хаб — architecture-data.md; игровые события, `autosave` — architecture-scripting.md. Контент:
+`Content/Locations/TestHub.asset` + `Scenes/Locations/TestHub.unity` (стартовый хаб, в Build Settings), `TestLocation` —
+экспедиция, `Content/Scripts/Game.script`. Тесты: `Tests/EditMode/Flow/ExpeditionFlowTests.cs`, `GameFlowSaveTests.cs`
+(команда `autosave`, таймер), `Tests/PlayMode/Flow/MainSceneTests.cs`.
+
+- **`StartExpeditionRequest(locationId)`** — только из Hub. Проверки до любых изменений — в модели
+  (`LoadoutSystem.CanStartExpedition`): локация — экспедиция, выбор готов (герой выбран, герой и способности в инвентаре),
+  проверки `ExpeditionSystem.CanStart` (экспедиция не идёт и её слотов нет, герой — живая карта, у локации есть поле; ими же
+  проверяет `ExpeditionSystem.Start`). Нарушение — предупреждение `[Flow] ... refused: <причина>`, состояние
+  не меняется. Неизвестный ID локации — исключение, как у `EnterLocationRequest` (возврат в меню). Порядок: Loading →
+  выгрузить хаб → загрузить сцену экспедиции (`LoadLocationAsync`: `LocationSystem.Enter`, область локации, состояние
+  Expedition) → `LoadoutSystem.StartExpedition(location)` (`ExpeditionSystem.Start` с героем и способностями выбора) — раскладка и `OnExpeditionStarted` одним
+  запуском кода исполнителя. Хаб старта запоминать отдельно не нужно: `LocationSystem.Enter` хаба уже записал его в
+  `LastHub`. Ошибка раскладки после загрузки сцены (контент) — как любой переход: возврат в меню.
+- **`LeaveExpeditionRequest`** — только из Expedition и только при `ExpeditionSystem.IsActive == false`, иначе предупреждение
+  и отказ. Порядок: Loading → выгрузить экспедицию → войти в хаб возврата (`GameFlow.GetReturnHub`: `LocationSystem.LastHub`;
+  нет — `GameConfig.StartLocation`, лог) → `OnHubEntered` (если это хаб).
+- **`EnterLocationRequest`** — автосейв входа в хаб убран; после входа в хаб — игровое событие `OnHubEntered`. Вход в локацию
+  экспедиции экспедицию не начинает (состояние Expedition без активной экспедиции; выход — `LeaveExpeditionRequest`).
+- **Загрузка**: `GameFlow.GetSessionLocation` — текущая локация сейва — экспедиция, а экспедиция не идёт (сейв после конца,
+  до выхода; или вход через `EnterLocationRequest`) → хаб возврата. `OnHubEntered` при загрузке и новой игре не вызывается
+  (прежнее решение «после новой игры и загрузки автосейва нет»).
+- **`NewGameRequest` в локацию экспедиции** (Play из сцены экспедиции с «Run as game»): после создания сессии
+  `DebugExpeditionSetup` (Game) создаёт в инвентаре отладочного героя `GameConfig.DebugHero` и способности
+  `GameConfig.DebugAbilities` и назначает их в выбор (способность, которую нельзя создать или выбрать, — предупреждение,
+  карта уничтожается); после входа — тот же `LoadoutSystem.StartExpedition`, без хаба. Героя в конфиге нет, его нельзя
+  выбрать или `CanStartExpedition` отказал — предупреждение, созданные карты уничтожаются, вход без экспедиции. `LastHub`
+  пуст — выход ведёт в стартовую локацию.
+- **События скриптов из запросов** ждутся внутри перехода (как раскладка): экран загрузки виден до их конца. Диалог в событии
+  (E12) потребует решения — сейчас так же устроены хуки раскладки.
+- **`autosave`**: `GameFlow` реализует `IAutosaveRequests` (Core) — `Request(SaveGameRequest.Autosave())` без ожидания.
+- **Таймер** — `AutosaveTimer` (Game, глобальная область, `GameStarter` тикает в `Update`): интервал `GameConfig.AutosaveInterval`
+  (300 с; 0 — выключен), часы — `Func<double>` конструктора (по умолчанию `Time.realtimeSinceStartupAsDouble`, в тестах —
+  подменные). Время копится только в Hub и Expedition при `!GameFlow.IsPaused`; по истечении — один
+  `SaveGameRequest.Autosave()`, пока он не исполнен — новых нет (`IsPending`). Любое успешное сохранение (`GameFlow.Saved`,
+  ручное и автосейв выхода тоже) обнуляет время; запрос таймера, завершившийся без записи, — тоже (следующая попытка — через
+  интервал); новая сессия (новая игра, загрузка — `GameFlow.SessionCreated`) — тоже (2026-11-22). `IsPaused` выставляет UI
+  (решено 2026-11-22): `SessionUIObserver` держит `IUIFlow.IsPaused` = «окно паузы открыто»; `GameFlow.DestroySession`
+  снимает паузу.
+- `GameConfig`: `StartLocation` — `TestHub`; `AutosaveInterval` — 300; `DebugHero` — Lucia, `DebugAbilities` — Vision,
+  Teleport, Talisman (`[ModelKind(Card)]`).
+- `FlowSceneSetup.CreateAll` создаёт и `TestHub` (сцена: корень с `LocationRoot`, камера, свет, земля; локация типа Hub) и
+  добавляет сцену в Build Settings; `TestLocation` создаётся типом Expedition.
 
 ## Набросок кода
 

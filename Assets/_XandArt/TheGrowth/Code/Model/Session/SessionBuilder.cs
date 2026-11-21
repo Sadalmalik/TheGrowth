@@ -6,6 +6,7 @@ using TheGrowth.Model.Cards;
 using TheGrowth.Model.Decks;
 using TheGrowth.Model.Entities;
 using TheGrowth.Model.Expeditions;
+using TheGrowth.Model.GameScripts;
 using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using TheGrowth.Model.Variables;
@@ -30,7 +31,9 @@ namespace TheGrowth.Model
             container.Add(new SlotSystem());
             container.Add(new CardSystem());
             container.Add(new DealSystem());
+            container.Add(new GameEventSystem());
             container.Add(new ExpeditionSystem());
+            container.Add(new LoadoutSystem());
         }
     }
 }

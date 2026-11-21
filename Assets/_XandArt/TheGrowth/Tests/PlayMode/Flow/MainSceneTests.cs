@@ -5,12 +5,18 @@ using System.IO;
 using System.Linq;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using TheGrowth.Core.Content;
+using TheGrowth.Core.Entities;
 using TheGrowth.Core.Profile;
+using TheGrowth.Core.Rng;
 using TheGrowth.Core.Saves;
 using TheGrowth.Core.Variables;
 using TheGrowth.Game.Bootstrap;
 using TheGrowth.Game.Flow;
 using TheGrowth.Integrations.SaveFiles;
+using TheGrowth.Model.Expeditions;
+using TheGrowth.Model.Locations;
+using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Locations;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -20,19 +26,31 @@ using UnityEngine.TestTools;
 namespace TheGrowth.Tests.PlayMode.Flow
 {
     /// <summary>
-    /// Сцена Main целиком: точка входа → главное меню → новая игра в тестовой локации → выход в меню; сохранение и
-    /// загрузка. Main грузится additive (сцена запуска тестов остаётся), сцены должны быть в Build Settings. Сохранения и
-    /// профиль пишутся настоящими файлами во временные папки теста (<see cref="TestSavesFolder"/>); папку сохранений и
-    /// профиль игрока тест не трогает.
+    /// Сцена Main целиком: точка входа → главное меню → новая игра в тестовой экспедиции (отладочный герой из
+    /// <c>GameConfig</c>) → выход в меню; сохранение и загрузка в стартовом хабе <c>TestHub</c>; экспедиция из хаба (выбор →
+    /// старт → ход → конец → выход в хаб) и загрузка сейва после конца экспедиции. Main грузится additive (сцена запуска
+    /// тестов остаётся), сцены должны быть в Build Settings. Сохранения и профиль пишутся настоящими файлами во временные
+    /// папки теста (<see cref="TestSavesFolder"/>); папку сохранений и профиль игрока тест не трогает.
     /// </summary>
     public sealed class MainSceneTests
     {
         private const string MainScene = "Main";
         private const string TestLocationScene = "TestLocation";
         private const string TestLocationId = "TestLocation";
+        private const string TestHubScene = "TestHub";
+        private const string TestHubId = "TestHub";
         private const float Timeout = 30f;
 
+        /// <summary>Seed новой игры экспедиционных тестов (раскладка TestLocation повторяема).</summary>
+        private const ulong ExpeditionSeed = 20261104;
+
         private readonly TestSavesFolder m_Saves = new TestSavesFolder();
+
+        // Экспедиция из хаба (StartExpeditionFromHub, EndExpedition).
+        private GameStarter m_Starter;
+        private Entity m_Hero;
+        private IReadOnlyList<Entity> m_Abilities;
+        private SaveSlotInfo m_LastSaved;
 
         private string SavesFolder => m_Saves.Folder;
 
@@ -45,7 +63,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            foreach (var name in new[] { TestLocationScene, MainScene })
+            foreach (var name in new[] { TestLocationScene, TestHubScene, MainScene })
             {
                 var scene = SceneManager.GetSceneByName(name);
                 if (scene.IsValid() && scene.isLoaded)
@@ -56,7 +74,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
         }
 
         [UnityTest]
-        public IEnumerator NewGame_EntersTestLocation_ExitToMenu_UnloadsLocationAndDisposesSession()
+        public IEnumerator NewGame_InExpeditionLocation_DebugExpedition_ExitToMenu_UnloadsLocationAndDisposesSession()
         {
             yield return SceneManager.LoadSceneAsync(MainScene, LoadSceneMode.Additive);
             var starter = FindStarter();
@@ -65,7 +83,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
             var flow = starter.Flow;
 
             flow.Request(new NewGameRequest(TestLocationId)).Forget();
-            yield return WaitUntil(() => flow is { State: FlowState.Hub, IsTransitioning: false }, "test location");
+            yield return WaitUntil(() => flow is { State: FlowState.Expedition, IsTransitioning: false }, "test location");
 
             var scene = SceneManager.GetSceneByName(TestLocationScene);
             Assert.IsTrue(scene.isLoaded, "the location scene is loaded");
@@ -80,6 +98,10 @@ namespace TheGrowth.Tests.PlayMode.Flow
             var location = flow.Location;
             Assert.IsNotNull(session);
             Assert.AreEqual(TestLocationId, location.Model.Id);
+            var expedition = session.Get<ExpeditionSystem>();
+            Assert.IsTrue(expedition.IsActive, "the debug hero of GameConfig starts the expedition");
+            Assert.AreEqual("Lucia", session.Get<SlotSystem>().Expedition.Hero.Model.Id);
+            Assert.That(session.Get<SlotSystem>().Expedition.Hand.Entities.Select(card => card.Model.Id), Is.EqualTo(new[] { "Vision", "Teleport", "Talisman" }));
             Assert.IsTrue(flow.CanSave);
             Assert.IsNotNull(session.Get<IGameVariables>().Variables, "game variables are in the session");
             Assert.AreEqual(m_Saves.ProfileFolder, ((ProfileFileStorage)starter.Global.Get<IProfileStorage>()).Folder, "the test profile folder");
@@ -105,8 +127,9 @@ namespace TheGrowth.Tests.PlayMode.Flow
             yield return WaitUntil(() => starter.Flow is { State: FlowState.MainMenu, IsTransitioning: false }, "main menu");
             var flow = starter.Flow;
 
-            flow.Request(new NewGameRequest(TestLocationId)).Forget();
-            yield return WaitUntil(() => flow is { State: FlowState.Hub, IsTransitioning: false }, "test location");
+            flow.Request(new NewGameRequest()).Forget();
+            yield return WaitUntil(() => flow is { State: FlowState.Hub, IsTransitioning: false }, "the start hub");
+            Assert.AreEqual(TestHubId, flow.Location.Model.Id, "TestHub is the start location");
             var session = flow.Session;
 
             // Переменная профиля из примера объявлений (Content/Variables) пишется в профиль теста.
@@ -118,13 +141,13 @@ namespace TheGrowth.Tests.PlayMode.Flow
             yield return flow.Request(request).ToCoroutine();
             Assert.IsNotNull(request.Saved, "saved");
             var slotId = request.Saved.SlotId;
-            Assert.AreEqual(TestLocationId, request.Saved.Meta.Location);
+            Assert.AreEqual(TestHubId, request.Saved.Meta.Location);
             Assert.IsTrue(File.Exists(Path.Combine(SavesFolder, slotId + SaveFileStorage.Extension)), "the slot file is written");
 
             flow.Request(new ExitToMenuRequest()).Forget();
             yield return WaitUntil(() => flow is { State: FlowState.MainMenu, IsTransitioning: false }, "exit to menu");
             Assert.IsTrue(session.IsDisposed);
-            Assert.IsFalse(SceneManager.GetSceneByName(TestLocationScene).isLoaded);
+            Assert.IsFalse(SceneManager.GetSceneByName(TestHubScene).isLoaded);
 
             IReadOnlyList<SaveSlotInfo> slots = null;
             yield return starter.Saves.ListAsync().ToCoroutine(result => slots = result);
@@ -135,8 +158,8 @@ namespace TheGrowth.Tests.PlayMode.Flow
 
             Assert.IsNotNull(flow.Session);
             Assert.AreNotSame(session, flow.Session);
-            Assert.AreEqual(TestLocationId, flow.Location.Model.Id);
-            Assert.IsTrue(SceneManager.GetSceneByName(TestLocationScene).isLoaded, "the saved location scene is loaded");
+            Assert.AreEqual(TestHubId, flow.Location.Model.Id);
+            Assert.IsTrue(SceneManager.GetSceneByName(TestHubScene).isLoaded, "the saved location scene is loaded");
 
             SaveGame save = null;
             yield return starter.Saves.LoadAsync(slotId).ToCoroutine(result => save = result);
@@ -149,6 +172,156 @@ namespace TheGrowth.Tests.PlayMode.Flow
             Assert.That(SnapshotFolder(SaveFileStorage.DefaultFolder), Is.EqualTo(playerSaves), "the player's saves folder is untouched");
             Assert.AreEqual(playerProfile, SnapshotFile(Path.Combine(ProfileFileStorage.DefaultFolder, ProfileFileStorage.FileName)), "the player's profile is untouched");
         }
+
+        [UnityTest]
+        public IEnumerator Expedition_FromHub_Turn_End_Leave_ReturnsToHub()
+        {
+            yield return StartExpeditionFromHub();
+            var flow = m_Starter.Flow;
+            var session = flow.Session;
+            var slots = session.Get<SlotSystem>();
+            var loadout = session.Get<LoadoutSystem>();
+
+            yield return EndExpedition();
+            Assert.AreEqual(SaveSlotKind.Auto, m_LastSaved.Meta.Kind, "OnExpeditionEnded: autosave");
+            Assert.AreEqual(TestLocationId, m_LastSaved.Meta.Location);
+            Assert.AreEqual(FlowState.Expedition, flow.State, "the player stays on the scene until leaving");
+            Assert.IsTrue(SceneManager.GetSceneByName(TestLocationScene).isLoaded);
+
+            m_LastSaved = null;
+            flow.Request(new LeaveExpeditionRequest()).Forget();
+            yield return WaitUntil(() => flow is { State: FlowState.Hub, IsTransitioning: false }, "back in the hub");
+
+            Assert.AreEqual(TestHubId, flow.Location.Model.Id);
+            Assert.IsTrue(SceneManager.GetSceneByName(TestHubScene).isLoaded);
+            Assert.IsFalse(SceneManager.GetSceneByName(TestLocationScene).isLoaded, "the expedition scene is unloaded");
+            Assert.AreSame(m_Hero, loadout.Hero, "the selection is unchanged");
+            Assert.That(loadout.Abilities, Is.EqualTo(m_Abilities));
+            Assert.That(new[] { m_Hero }.Concat(m_Abilities).Select(slots.GetSlot), Has.All.SameAs(slots.Inventory), "the hero and the abilities are back in the inventory");
+
+            yield return WaitUntil(() => m_LastSaved != null, "OnHubEntered: autosave");
+            Assert.AreEqual(SaveSlotKind.Auto, m_LastSaved.Meta.Kind);
+            Assert.AreEqual(TestHubId, m_LastSaved.Meta.Location);
+
+            flow.Request(new ExitToMenuRequest()).Forget();
+            yield return WaitUntil(() => flow is { State: FlowState.MainMenu, IsTransitioning: false }, "exit to menu");
+        }
+
+        [UnityTest]
+        public IEnumerator Load_SavedAfterExpeditionEnd_EntersHub()
+        {
+            yield return StartExpeditionFromHub();
+            var flow = m_Starter.Flow;
+            yield return EndExpedition();
+
+            var request = SaveGameRequest.Manual();
+            yield return flow.Request(request).ToCoroutine();
+            Assert.IsNotNull(request.Saved, "saved after the end, before leaving");
+            Assert.AreEqual(TestLocationId, request.Saved.Meta.Location);
+
+            flow.Request(new ExitToMenuRequest()).Forget();
+            yield return WaitUntil(() => flow is { State: FlowState.MainMenu, IsTransitioning: false }, "exit to menu");
+
+            flow.Request(new LoadGameRequest(request.Saved.SlotId)).Forget();
+            yield return WaitUntil(() => flow is { State: FlowState.Hub, IsTransitioning: false }, "loaded into the hub");
+
+            Assert.AreEqual(TestHubId, flow.Location.Model.Id, "the hub of the start");
+            Assert.IsTrue(SceneManager.GetSceneByName(TestHubScene).isLoaded);
+            Assert.IsFalse(SceneManager.GetSceneByName(TestLocationScene).isLoaded);
+            var session = flow.Session;
+            Assert.IsFalse(session.Get<ExpeditionSystem>().IsActive);
+            var hero = session.Get<LoadoutSystem>().Hero;
+            Assert.AreEqual(m_Hero.InstanceId, hero.InstanceId, "the selection is loaded");
+            Assert.AreSame(session.Get<SlotSystem>().Inventory, session.Get<SlotSystem>().GetSlot(hero));
+
+            flow.Request(new ExitToMenuRequest()).Forget();
+            yield return WaitUntil(() => flow is { State: FlowState.MainMenu, IsTransitioning: false }, "exit to menu after loading");
+        }
+
+#region Expedition helpers
+
+        /// <summary>
+        /// Main → главное меню → новая игра (стартовый хаб TestHub) → Lucia, Vision, Teleport, Talisman контента — в инвентарь и в
+        /// выбор → <see cref="StartExpeditionRequest"/> в TestLocation. Записанные слоты — в <see cref="m_LastSaved"/>.
+        /// </summary>
+        private IEnumerator StartExpeditionFromHub()
+        {
+            yield return SceneManager.LoadSceneAsync(MainScene, LoadSceneMode.Additive);
+            m_Starter = FindStarter();
+            yield return WaitUntil(() => m_Starter.Flow is { State: FlowState.MainMenu, IsTransitioning: false }, "main menu");
+            var flow = m_Starter.Flow;
+            flow.Saved += slot => m_LastSaved = slot;
+
+            // Раскладка повторяема: в EndExpedition у героя или телепорта есть ход.
+            var configure = flow.ConfigureSession;
+            flow.ConfigureSession = created =>
+            {
+                configure?.Invoke(created);
+                created.Get<RngSystem>().NewGameSeed = ExpeditionSeed;
+            };
+
+            flow.Request(new NewGameRequest()).Forget();
+            yield return WaitUntil(() => flow is { State: FlowState.Hub, IsTransitioning: false }, "the start hub");
+            Assert.AreEqual(TestHubId, flow.Location.Model.Id);
+
+            var session = flow.Session;
+            var content = m_Starter.Global.Get<IContentRegistry>();
+            var slots = session.Get<SlotSystem>();
+            var loadout = session.Get<LoadoutSystem>();
+            m_Hero = slots.Create(content.Get<EntityModel>("Lucia"), slots.Inventory);
+            loadout.SetHero(m_Hero);
+            var abilities = new[] { "Vision", "Teleport", "Talisman" };
+            for (var i = 0; i < abilities.Length; i++)
+                loadout.SetHand(i, slots.Create(content.Get<EntityModel>(abilities[i]), slots.Inventory));
+
+            m_Abilities = loadout.Abilities;
+
+            flow.Request(new StartExpeditionRequest(TestLocationId)).Forget();
+            yield return WaitUntil(() => flow is { State: FlowState.Expedition, IsTransitioning: false }, "the expedition");
+
+            var expedition = session.Get<ExpeditionSystem>();
+            Assert.IsTrue(expedition.IsActive);
+            Assert.IsFalse(SceneManager.GetSceneByName(TestHubScene).isLoaded, "the hub is unloaded");
+            Assert.IsTrue(SceneManager.GetSceneByName(TestLocationScene).isLoaded);
+            Assert.AreSame(m_Hero, slots.Expedition.Hero);
+            Assert.That(slots.Expedition.Hand.Entities, Is.EqualTo(m_Abilities), "the selected abilities are in the hand");
+            Assert.AreEqual(TestHubId, session.Get<LocationSystem>().LastHub.Id);
+            Assert.AreEqual(25, expedition.TurnsLeft, "Lucia: set turns left to 25");
+            Assert.IsTrue(flow.CanSave);
+        }
+
+        /// <summary>
+        /// Ход — пропуск хода (<c>OnTurnSkipped: add -1 to turns left</c>; монстры первые ходы только тратят заряды); конец —
+        /// счётчик 0 и ход героя (или телепорт к нему): <c>Cards.HeroStep</c> объявляет поражение. Ждёт автосейв
+        /// <c>OnExpeditionEnded</c>.
+        /// </summary>
+        private IEnumerator EndExpedition()
+        {
+            var flow = m_Starter.Flow;
+            var session = flow.Session;
+            var expedition = session.Get<ExpeditionSystem>();
+
+            var skipped = false;
+            yield return expedition.SkipTurn().ToCoroutine(result => skipped = result);
+            Assert.IsTrue(skipped, "the skip is accepted");
+            Assert.IsTrue(expedition.IsActive);
+            Assert.AreEqual(24, expedition.TurnsLeft, "OnTurnSkipped of Game.script spends the turn");
+            Assert.AreEqual(2, expedition.TurnNumber);
+
+            expedition.SetTurnsLeft(0);
+            var teleport = m_Abilities.First(card => card.Model.Id == "Teleport");
+            var card = expedition.GetAllowedMoves(m_Hero).Count > 0 ? m_Hero : teleport;
+            var target = expedition.GetAllowedMoves(card).First();
+            m_LastSaved = null;
+            var played = false;
+            yield return expedition.Play(card, target).ToCoroutine(result => played = result);
+
+            Assert.IsTrue(played, $"{card} to {target} is accepted");
+            Assert.IsFalse(expedition.IsActive, "no turns left: defeat");
+            yield return WaitUntil(() => m_LastSaved != null, "OnExpeditionEnded: autosave");
+        }
+
+#endregion
 
         /// <summary>Размер и время записи файла; null, если файла нет.</summary>
         private static string SnapshotFile(string path)

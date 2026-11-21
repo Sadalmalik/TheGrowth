@@ -59,8 +59,8 @@ Warcraft 3:
     шага сюжета `<StoryStep>.script` рядом с конфигом шага (активен, пока шаг текущий); на одно событие сначала
     срабатывает общий файл, затем шаг;
   - имена — как у хуков карт: `OnStepStarted`, `OnStepEnded`, `OnExpeditionStarted`, `OnExpeditionEnded`,
-    `OnHubEntered`, `OnInventoryOpened`, ...; подробности события — эвалуаторами контекста (`expedition won`,
-    `[current location]`), отдельных событий на победу и поражение нет;
+    `OnHubEntered`, `OnTurnSkipped` (2026-11-05), `OnInventoryOpened`, ...; подробности события — эвалуаторами контекста (`expedition won`,
+    `[current location]` — не сделан в T077, см. «Игровые события: реализация»), отдельных событий на победу и поражение нет;
   - автосейв по игровым событиям — так же: `OnExpeditionEnded:` + `autosave`;
   - когда: механизм, `Game.script`, события экспедиции и хаба — T077; скрипты шагов — со `StorySystem` (E09);
     остальные события — со своими системами (инвентарь — E07, крафт и шаги — E09).
@@ -394,6 +394,58 @@ if [$trust_lucia > 3]
   причиной `no player action is in progress`; повторный `end expedition` — `the first result stays`.
 - Номер хода: первый — 1. Счётчик: `add` с переполнением — ошибка исполнения (как `add` к переменной).
 - Переменные экспедиции — `$имя` с областью `Expedition` (architecture-data.md, «Переменные»).
+
+#### Игровые события: реализация (T077, 2026-11-14)
+
+Код: `Code/Model/GameScripts/` (`GameEvents` — имена и ID файла, `GameEventSystem`), вызовы — `ExpeditionSystem` (Model) и
+`GameFlow` (Game), условие `expedition won` и данные события `ExpeditionEnded` — `Code/Model/Expeditions/`, команда
+`autosave` и `IAutosaveRequests` — `Code/Core/Saves/`, проверка секций — `ContentValidator.ValidateGameScript`. Пример —
+`Content/Scripts/Game.script`. Тесты — `Tests/EditMode/Expeditions/GameEventTests.cs`, `Tests/EditMode/Flow/`.
+
+- Файл событий — `Game.script` (ID `Game`, `GameEvents.ScriptId`) в папке контента; секции — только события
+  `OnExpeditionStarted`, `OnExpeditionEnded`, `OnHubEntered`, `OnTurnSkipped`. Другая секция — ошибка валидатора контента
+  (`InvalidScript`, `line N: unknown game event section '...'`): вспомогательные секции — в других файлах (`call Файл.Секция`).
+  Файла или секции нет — событие ничего не делает.
+- `GameEventSystem.Invoke(событие, данные...)` (система сессии, без состояния): секция события файла `Game` — отдельный
+  запуск `ScriptRunner.Run` с данными события в контексте; ошибка в скрипте логируется и не прерывает вызывающего. Имя
+  события — константа `GameEvents` (проверку имени секций делает валидатор). E09 добавит после общего файла скрипт текущего
+  шага сюжета.
+- Когда:
+
+  | Событие | Где | Момент |
+  |---|---|---|
+  | `OnExpeditionStarted` | `ExpeditionSystem.Start` | после раскладки (после `OnPlacedFirstTime` всех карт), в одном запуске кода с ней |
+  | `OnTurnSkipped` | `ExpeditionSystem.SkipTurn` | как действие пропуска: внутри действия, до хода монстров; `add -1 to turns left`, `end expedition` принимаются |
+  | `OnExpeditionEnded` | `ExpeditionSystem` после итогов | после `Ended` и `ExpeditionEnded` в шине; экспедиция уже не идёт, герой и способности в инвентаре |
+  | `OnHubEntered` | `EnterLocationRequest` в хаб, `LeaveExpeditionRequest` | после входа в хаб; новая игра и загрузка не вызывают |
+
+- Одна активность: события экспедиции вызываются внутри `ScriptRunner.RunCode` действия (или старта) — исполнитель не
+  простаивает между скриптами действия, конца хода и события, сохранение встаёт только после всего. `ExpeditionSystem.Start`
+  теперь сам — запуск кода (`expedition <локация>: start`), раскладка — вложенный.
+
+| Узел | Класс | Шаблон | Контекст | Смысл |
+|---|---|---|---|---|
+| команда | `AutosaveCommand` (Core) | `autosave` | везде | запрос автосейва через `IAutosaveRequests` (Game: `GameFlow`), не ждёт; сохранение — в точке сохранения после скриптов. Сессия без реализации (headless без Game) — ошибка исполнения |
+| условие | `ExpeditionWonCondition` (Model) | `expedition won` | везде | истина в `OnExpeditionEnded` при победе (`ExpeditionEnded` в контексте); вне события — false и предупреждение `[Expedition] <запуск>: expedition won: used outside OnExpeditionEnded` |
+
+- `[current location]` не сделан: значения типов расширения (`AddValueType`) литералов не имеют, поэтому
+  `[current location] == TestHub` не разбирается; естественного способа сравнить с локацией в языке нет. Варианты (решить
+  отдельно): условие `current location is [Location]` с литералом-конфигом (как `create [Model]`), или литералы-ID для типов
+  значений — конфигов в Core.
+- Итоговые шаблоны `Game.script`:
+
+  ```
+  OnHubEntered:
+      autosave
+
+  OnExpeditionEnded:
+      autosave
+
+  OnTurnSkipped:
+      add -1 to turns left
+  ```
+
+  Победа и поражение — `if [expedition won]` в `OnExpeditionEnded`.
 
 #### Реализация (T074)
 

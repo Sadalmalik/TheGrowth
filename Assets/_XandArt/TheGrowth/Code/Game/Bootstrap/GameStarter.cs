@@ -25,7 +25,8 @@ namespace TheGrowth.Game.Bootstrap
     /// Точка входа (сцена Main, постоянная): собирает глобальную область (шина событий, объявления переменных; сохранения
     /// и профиль игрока: хранилища файлов — интеграция, подключается только здесь; UI: корневая VM, слои, экран загрузки,
     /// всплывающие окна, адаптер <see cref="UIFlowAdapter"/>, глобальный наблюдатель; сессионный наблюдатель — в каждую
-    /// сессию через <see cref="GameFlow.ConfigureSession"/>), связывает корневую вьюху UI, затем отправляет первый запрос
+    /// сессию через <see cref="GameFlow.ConfigureSession"/>; таймер автосейва <see cref="AutosaveTimer"/> — интервал из
+    /// <see cref="GameConfig"/>, тикает в <c>Update</c>), связывает корневую вьюху UI, затем отправляет первый запрос
     /// <see cref="GameFlow"/> — главное меню или (в редакторе) новую игру в открытой локации. Закрытие окна откладывает
     /// до <see cref="QuitRequest"/> (автосейв и конец записи). Уничтожается вместе с Main (выход из Play, приложения) и
     /// уничтожает глобальную область, а с ней сессию и локацию.
@@ -43,6 +44,7 @@ namespace TheGrowth.Game.Bootstrap
         private UIRootView m_UI;
 
         private LifetimeScope m_Global;
+        private AutosaveTimer m_Autosave;
 
         public LifetimeScope Global => m_Global;
 
@@ -83,6 +85,7 @@ namespace TheGrowth.Game.Bootstrap
             Flow = container.Add(new GameFlow(m_Global, m_Config));
             Flow.ThumbnailCapture = SaveThumbnail.Capture;
             Flow.ConfigureSession = ConfigureSession;
+            m_Autosave = container.Add(new AutosaveTimer(m_Config.AutosaveInterval));
             container.Add(new UIFlowAdapter());
             container.Add(new GlobalUIObserver());
             container.Init();
@@ -94,6 +97,11 @@ namespace TheGrowth.Game.Bootstrap
         private void Start()
         {
             Flow.Request(CreateStartRequest()).Forget();
+        }
+
+        private void Update()
+        {
+            m_Autosave.Tick();
         }
 
         private void OnDestroy()
@@ -109,6 +117,7 @@ namespace TheGrowth.Game.Bootstrap
 
             m_Global.Dispose();
             m_Global = null;
+            m_Autosave = null;
             Flow = null;
             Saves = null;
             Profile = null;

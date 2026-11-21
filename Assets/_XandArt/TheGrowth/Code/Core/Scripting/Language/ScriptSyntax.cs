@@ -84,6 +84,24 @@ namespace TheGrowth.Core.Scripting
             return true;
         }
 
+        /// <summary>
+        /// Строка с нулевым отступом (без пробелов в конце) — заголовок секции: идентификатор и <c>:</c>, после двоеточия ничего
+        /// (<c>OnStep:</c>).
+        /// </summary>
+        public static bool TryGetSectionName(string line, out string name)
+        {
+            name = null;
+            if (string.IsNullOrEmpty(line) || line[line.Length - 1] != ':')
+                return false;
+
+            var candidate = line.Substring(0, line.Length - 1);
+            if (!IsIdentifier(candidate))
+                return false;
+
+            name = candidate;
+            return true;
+        }
+
         /// <summary>Имя секции, переменной, ID конфига: буква или <c>_</c>, затем буквы, цифры, <c>_</c>.</summary>
         public static bool IsIdentifier(string text)
         {

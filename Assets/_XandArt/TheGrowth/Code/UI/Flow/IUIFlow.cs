@@ -37,6 +37,9 @@ namespace TheGrowth.UI.Flow
         /// <summary>Сейчас точка сохранения (сохранение исполнится сразу, иначе — когда она наступит).</summary>
         bool CanSave { get; }
 
+        /// <summary>Открыто окно паузы: игра стоит (таймер автосейва не идёт). Выставляет сессионный наблюдатель UI.</summary>
+        bool IsPaused { get; set; }
+
         void NewGame();
 
         void Load(string slotId);

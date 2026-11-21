@@ -8,6 +8,8 @@ using TheGrowth.Core.Content;
 using TheGrowth.Core.Saves;
 using TheGrowth.Game.Scenes;
 using TheGrowth.Model;
+using TheGrowth.Model.Expeditions;
+using TheGrowth.Model.GameScripts;
 using TheGrowth.Model.Locations;
 using TheGrowth.Presentation.Locations;
 using TheGrowth.UI.Loading;
@@ -21,9 +23,10 @@ namespace TheGrowth.Game.Flow
     /// Переходы исполняются строго по одному; пока очередь обрабатывается, ввод заблокирован и показан экран загрузки.
     /// Исключение внутри перехода — лог и возврат в главное меню (локация выгружается, сессия уничтожается).
     /// Сохранения (<see cref="ISavePointRequest"/>) — своя очередь вне переходов: исполняются в точке сохранения
-    /// (<see cref="CanSave"/>) — сразу, после очереди переходов или когда скрипты сессии становятся простаивающими.
+    /// (<see cref="CanSave"/>) — сразу, после очереди переходов или когда скрипты сессии становятся простаивающими. Запрос
+    /// автосейва из скриптов (команда <c>autosave</c>) — через <see cref="IAutosaveRequests"/>.
     /// </summary>
-    public sealed class GameFlow : SharedObject
+    public sealed class GameFlow : SharedObject, IAutosaveRequests
     {
 #pragma warning disable CS0649 // заполняется контейнером через [Inject]
         [Inject]
@@ -77,6 +80,12 @@ namespace TheGrowth.Game.Flow
         /// </summary>
         public event Action<LoadGameFailure> LoadFailed;
 
+        /// <summary>Слот записан (любое сохранение: ручное, автосейв, автосейв выхода). Таймер автосейва обнуляется по нему.</summary>
+        public event Action<SaveSlotInfo> Saved;
+
+        /// <summary>Создана сессия (новая игра, загрузка). Таймер автосейва обнуляется по нему.</summary>
+        public event Action SessionCreated;
+
         public FlowState State { get; private set; } = FlowState.Boot;
 
         public GameConfig Config { get; }
@@ -93,6 +102,7 @@ namespace TheGrowth.Game.Flow
         /// </summary>
         public bool IsDialogueWaitingForPlayer { get; set; }
 
+        /// <summary>Открыто окно паузы; выставляет UI (<c>IUIFlow.IsPaused</c>). Таймер автосейва на паузе не идёт.</summary>
         public bool IsPaused { get; set; }
 
         /// <summary>Выход из приложения подтверждён (<see cref="QuitRequest"/> дописал сейвы): закрытие окна больше не откладывается.</summary>
@@ -168,6 +178,15 @@ namespace TheGrowth.Game.Flow
                 ProcessAsync().Forget();
 
             return pending.Completion.Task;
+        }
+
+        /// <summary>
+        /// Автосейв из скрипта (команда <c>autosave</c>): запрос встаёт в очередь сохранений и исполнится в ближайшей точке
+        /// сохранения, после скриптов; не ждём его.
+        /// </summary>
+        void IAutosaveRequests.RequestAutosave()
+        {
+            Request(SaveGameRequest.Autosave()).Forget();
         }
 
         /// <summary>
@@ -403,6 +422,7 @@ namespace TheGrowth.Game.Flow
             Session.Scripts.BecameIdle += HandleScriptsBecameIdle;
             m_PlayTimeBefore = Math.Max(0d, save.Meta.PlayTimeSeconds);
             m_SessionStartedAt = m_Clock();
+            SessionCreated?.Invoke();
             return Session;
         }
 
@@ -417,24 +437,58 @@ namespace TheGrowth.Game.Flow
                 throw new InvalidOperationException($"Unload {Location} before destroying the session");
 
             CompletePendingSaves("the session is destroyed");
+            IsPaused = false;
             Session = null;
             session.Scripts.BecameIdle -= HandleScriptsBecameIdle;
             session.Dispose();
         }
 
-        /// <summary>Локация сессии (из сейва); её нет или нет в контенте — стартовая локация игры с предупреждением.</summary>
+        /// <summary>
+        /// Локация сессии (из сейва); её нет или нет в контенте — стартовая локация игры с предупреждением. Локация — экспедиция,
+        /// а экспедиция не идёт (сейв после её конца, до выхода) — хаб возврата (<see cref="GetReturnHub"/>).
+        /// </summary>
         internal LocationModel GetSessionLocation()
         {
             var location = Session.Get<LocationSystem>().Current;
+            if (location != null && location.Type == LocationType.Expedition && !Session.Get<ExpeditionSystem>().IsActive)
+            {
+                Debug.Log($"[Flow] The expedition in '{location.Id}' is over: entering the hub");
+                return GetReturnHub();
+            }
+
             if (location != null)
                 return location;
 
+            var start = GetStartLocation();
+            Debug.LogWarning($"[Flow] The session has no location from the content: entering the start location '{start.Id}'");
+            return start;
+        }
+
+        /// <summary>Хаб возврата из экспедиции: последний хаб сессии (<see cref="LocationSystem.LastHub"/>); его нет — стартовая локация.</summary>
+        internal LocationModel GetReturnHub()
+        {
+            var hub = Session.Get<LocationSystem>().LastHub;
+            if (hub != null)
+                return hub;
+
+            var start = GetStartLocation();
+            Debug.Log($"[Flow] The session has not been in a hub: returning to the start location '{start.Id}'");
+            return start;
+        }
+
+        private LocationModel GetStartLocation()
+        {
             var start = Config.StartLocation;
             if (start == null)
                 throw new InvalidOperationException($"{Config} has no start location");
 
-            Debug.LogWarning($"[Flow] The session has no location from the content: entering the start location '{start.Id}'");
             return start;
+        }
+
+        /// <summary>Игровое событие <c>OnHubEntered</c>: после входа в хаб сменой локации (новая игра и загрузка его не вызывают).</summary>
+        internal UniTask InvokeHubEnteredAsync()
+        {
+            return Session.Get<GameEventSystem>().Invoke(GameEvents.OnHubEntered);
         }
 
         /// <summary>
@@ -512,6 +566,16 @@ namespace TheGrowth.Game.Flow
 
             var slot = await m_Saves.SaveAsync(save, kind, slotId, token);
             Debug.Log($"[Flow] Saved: {slot}");
+            // Ошибка подписчика (таймер, UI) не превращает записанный слот в ошибку сохранения.
+            try
+            {
+                Saved?.Invoke(slot);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+
             return slot;
         }
 

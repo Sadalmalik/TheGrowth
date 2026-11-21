@@ -30,7 +30,7 @@ UniTask, R3 + ObservableCollections (NuGetForUnity), Input System (режим `B
   Location. Новая игра и загрузка — один путь `CreateSession(SaveGame)`. Без статики.
   Сцена `Main` постоянная (`Scenes/Main.unity`), остальные additive (`Scenes/Locations/`); сцена локации — `LocationRoot`. Сохранение —
   `SaveGameRequest`, ждёт точки сохранения. Play из любой сцены — пресет `StoryStep` (переключатель «Run as game» в тулбаре; выключен —
-  обычный Play Unity). Сборка стартует с `Main`.
+  обычный Play Unity; из сцены экспедиции — отладочный герой из `GameConfig`). Сборка стартует с `Main`.
 - **Данные** — конфиги (SO, строковый `Id`, реестр контента), runtime-состояние (C# классы в системах сессии),
   сейв (DTO с версией).
 - **Сущности** — одна `Entity` с компонентами (композиция): `Card`, `Modifier`, `Mechanic`; единый
@@ -42,7 +42,9 @@ UniTask, R3 + ObservableCollections (NuGetForUnity), Input System (режим `B
   `OnUnCovered` — карта легла на карту / ушла с неё; хуки размещения — только в слотах с
   `InvokePlaceEvent` (клетки поля); `move ... without hooks` — без них. Ход экспедиции: игрок кладёт героя
   или карту из руки на слот из `AllowedMoves`; конец хода — команда `end turn`, затем `OnStep` верхних карт
-  поля (счётчик ходов меняют только скрипты); конец — `end expedition with victory/defeat`. Персонаж, карта
+  поля (счётчик ходов меняют только скрипты); конец — `end expedition with victory/defeat`. Старт —
+  `StartExpeditionRequest` из хаба по выбору (`LoadoutSystem`: ссылки на героя и способности, карты остаются в
+  инвентаре); выход — `LeaveExpeditionRequest` в последний хаб. Персонаж, карта
   героя и карты способностей — отдельные конфиги. Баффов нет.
 - **Переменные** — объявляются в конфигах; области: игра (слот), экспедиция, карта, профиль (вне слотов);
   типы `bool` / `int` / `string`; в скриптах `$имя` и `[карта].имя`; `set`, `add`, сравнения, логика.
@@ -64,8 +66,8 @@ UniTask, R3 + ObservableCollections (NuGetForUnity), Input System (режим `B
   скриптов и анимаций карты недоступны, UI доступен. Цель — только перетаскиванием.
 - **Скрипты** — только система команд (Lua не используем). Хранятся текстом на своём языке —
   тот же текст, что рисует инспектор (rich-текст, как триггеры Warcraft 3). Файл на карту, хуки
-  секциями (`OnPlaced`); игровые события (`OnStepStarted`, `OnExpeditionEnded`, ...) — `Game.script` и
-  скрипт шага сюжета `<StoryStep>.script`. `Parallel` / `Background`.
+  секциями (`OnPlaced`); игровые события (`OnStepStarted`, `OnExpeditionEnded`, ...) — `Game.script` (только
+  секции событий) и скрипт шага сюжета `<StoryStep>.script`. `Parallel` / `Background`.
   Диалоги — отдельные файлы (граница диалога = файл), команды разрешены по контексту
   (везде / только в диалогах / только вне).
 - **Отображение** — 3D (хаб 2.5D), одна вьюха карты (3D, Spine, кастомные шейдеры), минимальный UI.

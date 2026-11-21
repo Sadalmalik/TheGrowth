@@ -158,7 +158,8 @@ reflection-биндингов по строкам (как `MemberBinding` в Gee
   Шрифт UI — статический `Fonts/CormorantGaramond UI SDF.asset` (2026-10-20): атлас 1024×1024, 72 pt,
   латиница, кириллица, знаки; при игре не меняется. Пересборка — `[TheGrowth]/UI/Rebuild UI Font`
   (новый GUID → затем `Rebuild Main UI`). Динамический Cormorant остаётся у префабов прототипа.
-- `GameFlow.IsPaused` пауза не выставляет — системы паузы пока нет.
+- Окно паузы выставляет `GameFlow.IsPaused` через `IUIFlow.IsPaused` (2026-11-22): `SessionUIObserver` следит за
+  `UIRootViewModel.Pause`; таймер автосейва на паузе не идёт.
 
 ### Экраны, которые нужны
 

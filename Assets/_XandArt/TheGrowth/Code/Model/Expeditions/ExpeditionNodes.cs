@@ -1,5 +1,6 @@
 using System;
 using TheGrowth.Core.Scripting;
+using TheGrowth.Model.GameScripts;
 using UnityEngine;
 
 namespace TheGrowth.Model.Expeditions
@@ -109,6 +110,24 @@ namespace TheGrowth.Model.Expeditions
         public override int Evaluate(ScriptContext context)
         {
             return ExpeditionNodeUtility.Evaluate(context, "turn number", system => system.TurnNumber);
+        }
+    }
+
+    /// <summary>
+    /// Экспедиция закончилась победой: истина только в событии <c>OnExpeditionEnded</c> при победе (итог — данные события в
+    /// контексте, <see cref="ExpeditionEnded"/>). Вне события — false с предупреждением.
+    /// </summary>
+    [Script("expedition_won", "expedition won")]
+    public sealed class ExpeditionWonCondition : Condition
+    {
+        public override bool Check(ScriptContext context)
+        {
+            var ended = context.GetOptional<ExpeditionEnded>();
+            if (ended != null)
+                return ended.Result == ExpeditionResult.Victory;
+
+            Debug.LogWarning($"[Expedition] {context.Execution?.Name ?? "no script"}: expedition won: used outside {GameEvents.OnExpeditionEnded}, false is used");
+            return false;
         }
     }
 }

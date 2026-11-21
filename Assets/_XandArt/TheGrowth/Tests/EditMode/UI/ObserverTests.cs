@@ -75,6 +75,7 @@ namespace TheGrowth.Tests.EditMode.UI
             Assert.IsNotNull(pause, "pause opens on request in a location");
             Assert.AreSame(pause, observer.Pause);
             Assert.IsTrue(m_Kit.Input.IsBlocked, "the pause is modal");
+            Assert.IsTrue(m_Kit.Flow.IsPaused, "the open pause window pauses the game");
 
             pause.OpenSave();
             var slots = m_Kit.Root.SaveLoad.Value;
@@ -107,8 +108,14 @@ namespace TheGrowth.Tests.EditMode.UI
             var pause = m_Kit.Root.Pause.Value;
             Assert.IsNotNull(pause);
 
+            pause.Resume();
+            Assert.IsFalse(m_Kit.Flow.IsPaused, "closing the pause window unpauses the game");
+
+            m_Kit.UI.HandleInput(false, true);
+            pause = m_Kit.Root.Pause.Value;
             m_Kit.Flow.StateProperty.Value = UIFlowState.Loading;
             Assert.IsTrue(pause.IsDisposed, "a transition closes the pause");
+            Assert.IsFalse(m_Kit.Flow.IsPaused);
             session.Dispose();
         }
     }

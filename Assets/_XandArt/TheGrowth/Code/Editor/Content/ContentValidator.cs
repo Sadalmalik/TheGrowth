@@ -12,6 +12,7 @@ using TheGrowth.EditorTools.Graphs;
 using TheGrowth.EditorTools.Heroes;
 using TheGrowth.EditorTools.Scripting;
 using TheGrowth.Model.Decks;
+using TheGrowth.Model.GameScripts;
 using TheGrowth.Model.Graphs;
 using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
@@ -29,7 +30,8 @@ namespace TheGrowth.EditorTools.Content
     /// (<see cref="FieldConfig"/> — ровно один в реестре проекта), ёмкость слотов (<see cref="SlotsConfig"/> — так же), конфиги
     /// сущностей (<see cref="EntityModelChecks"/>), карты героев и способностей (<see cref="HeroChecks"/>, с предупреждениями),
     /// вид конфигов сущностей в полях с <see cref="ModelKindAttribute"/> (<see cref="ModelKindChecks"/>), типы компонентов
-    /// сущностей (только в проекте), файлы скриптов сущностей (свойства — только в файлах сущностей), колоды и раскладка
+    /// сущностей (только в проекте), файлы скриптов сущностей (свойства — только в файлах сущностей), секции файла игровых
+    /// событий <c>Game.script</c> (только события <see cref="GameEvents"/>), колоды и раскладка
     /// локаций (<see cref="DeckChecks"/>: строки колоды, клетка <c>PlayerSpawn</c>; предупреждения <c>SpawnSlot</c> — только
     /// для контента без ошибок). Сцены не открываются. Ошибки и предупреждения (<see cref="ContentError.IsWarning"/>) —
     /// списком (для тестов и pre-build), <see cref="Log"/> выводит их в консоль с выделением ассета.
@@ -61,6 +63,7 @@ namespace TheGrowth.EditorTools.Content
             ValidateEntities(assets, tags, variables, errors);
             ValidateHeroes(assets, errors);
             ValidateEntityScripts(assets, scripts ?? Array.Empty<ScriptFileEntry>(), errors);
+            ValidateGameScript(scripts ?? Array.Empty<ScriptFileEntry>(), errors);
             ValidateModelKinds(assets, errors);
             ValidateDecks(assets, errors);
             if (CountErrors(errors) == 0)
@@ -325,6 +328,36 @@ namespace TheGrowth.EditorTools.Content
                     errors.Add(Error(ContentErrorKind.InvalidScript, entry.Text,
                         $"line {line}: property '{name}' is allowed only in a script file of an entity ('<entity asset name>.script' next to the asset)"));
                 }
+            }
+        }
+
+        /// <summary>Секции файла игровых событий (<see cref="GameEvents.ScriptId"/>) — только известные события <see cref="GameEvents"/>.</summary>
+        private static void ValidateGameScript(IReadOnlyList<ScriptFileEntry> scripts, List<ContentError> errors)
+        {
+            foreach (var entry in scripts)
+            {
+                if (entry.Text == null || entry.Kind != ScriptFileKind.Script || entry.Id != GameEvents.ScriptId)
+                    continue;
+
+                foreach (var (name, line) in FindSections(entry.Text.text))
+                {
+                    if (GameEvents.IsKnown(name))
+                        continue;
+
+                    errors.Add(Error(ContentErrorKind.InvalidScript, entry.Text,
+                        $"line {line}: unknown game event section '{name}' (game events: {string.Join(", ", GameEvents.All)})"));
+                }
+            }
+        }
+
+        /// <summary>Заголовки секций файла: нулевой отступ, <c>Имя:</c> (<see cref="ScriptSyntax.TryGetSectionName"/>).</summary>
+        private static IEnumerable<(string Name, int Line)> FindSections(string text)
+        {
+            var lines = (text ?? string.Empty).Replace("\r\n", "\n").Split('\n');
+            for (var i = 0; i < lines.Length; i++)
+            {
+                if (ScriptSyntax.TryGetSectionName(lines[i].TrimStart('﻿').TrimEnd(), out var name))
+                    yield return (name, i + 1);
             }
         }
 

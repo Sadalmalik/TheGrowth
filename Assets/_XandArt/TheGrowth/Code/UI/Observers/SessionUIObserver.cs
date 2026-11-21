@@ -15,7 +15,7 @@ namespace TheGrowth.UI.Observers
     /// Наблюдатель области сессии: пауза по запросу (<see cref="UIManager.PauseRequested"/>) в хабе и экспедиции; позже —
     /// HUD. Регистрируется в контейнере сессии (Game, <c>configure</c> в <c>Session.Create</c>) и уничтожается вместе с
     /// сессией, закрывая свои окна (пауза закрывает и открытое из неё окно слотов). Выход из локации (переход)
-    /// закрывает паузу.
+    /// закрывает паузу. Пока окно паузы открыто, игра на паузе (<see cref="IUIFlow.IsPaused"/>).
     /// </summary>
     public sealed class SessionUIObserver : SharedObject
     {
@@ -46,6 +46,7 @@ namespace TheGrowth.UI.Observers
         public override void Init()
         {
             m_Subscriptions.Add(m_UI.PauseRequested.Subscribe(this, static (_, observer) => observer.OpenPause()));
+            m_Subscriptions.Add(m_Root.Pause.Subscribe(m_Flow, static (pause, flow) => flow.IsPaused = pause != null));
             m_Subscriptions.Add(m_Flow.State.Subscribe(this, static (state, observer) =>
             {
                 if (!state.IsInLocation())

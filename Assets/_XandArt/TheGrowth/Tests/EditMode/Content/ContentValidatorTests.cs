@@ -56,6 +56,24 @@ namespace TheGrowth.Tests.EditMode.Content
         }
 
         [Test]
+        public void GameScript_OnlyGameEventSections()
+        {
+            var game = m_Kit.Script("Game", "OnHubEntered:\n    autosave\n\nOnExpeditionEnded:\n    autosave\n\nHelper:\n    log \"a\"\n\nOnTurnSkipped:\n    log \"b\"\n");
+
+            var errors = ContentValidator.Validate(null, new[]
+            {
+                game,
+                m_Kit.Script("Shared", "Helper:\n    log \"a\"\n"),
+                m_Kit.Script("Game", "Helper:\n", ScriptFileKind.Dialog),
+            });
+
+            var scripts = errors.Where(error => error.Kind == ContentErrorKind.InvalidScript).ToList();
+            Assert.AreEqual(1, scripts.Count, string.Join("\n", errors));
+            Assert.AreSame(game.Text, scripts[0].Context);
+            StringAssert.Contains("line 7: unknown game event section 'Helper' (game events: OnExpeditionStarted, OnExpeditionEnded, OnHubEntered, OnTurnSkipped)", scripts[0].Message);
+        }
+
+        [Test]
         public void EntityScript_NotInRegistry_Error()
         {
             var hero = m_Kit.Asset<EntityModel>("Hero");

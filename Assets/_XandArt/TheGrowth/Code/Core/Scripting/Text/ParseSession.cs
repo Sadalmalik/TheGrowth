@@ -131,31 +131,9 @@ namespace TheGrowth.Core.Scripting.Text
 
         private OutlineSection ReadSectionHeader(string content, int line, Dictionary<string, int> names)
         {
-            if (content.StartsWith(ScriptSyntax.CommentPrefix, StringComparison.Ordinal))
+            if (!ScriptSyntax.TryGetSectionName(content, out var name))
             {
-                Error(line, 1, "comment at zero indentation: comments must be indented inside a section");
-                return null;
-            }
-
-            var colon = content.IndexOf(':');
-            if (colon < 0)
-            {
-                Error(line, 1, "text at zero indentation: commands must be indented inside a section, a section header is 'Name:'");
-                return null;
-            }
-
-            var name = content.Substring(0, colon);
-            if (colon != content.Length - 1)
-            {
-                Error(line, colon + 2, ScriptSyntax.IsIdentifier(name)
-                    ? "section header must have nothing after ':'"
-                    : "text at zero indentation: commands must be indented inside a section, a section header is 'Name:'");
-                return null;
-            }
-
-            if (!ScriptSyntax.IsIdentifier(name))
-            {
-                Error(line, 1, $"invalid section name '{name}': use letters, digits and '_', starting with a letter");
+                ReportInvalidHeader(content, line);
                 return null;
             }
 
@@ -171,6 +149,34 @@ namespace TheGrowth.Core.Scripting.Text
             }
 
             return section;
+        }
+
+        /// <summary>Строка с нулевым отступом — не свойство и не заголовок секции (<see cref="ScriptSyntax.TryGetSectionName"/>): ошибка с причиной.</summary>
+        private void ReportInvalidHeader(string content, int line)
+        {
+            if (content.StartsWith(ScriptSyntax.CommentPrefix, StringComparison.Ordinal))
+            {
+                Error(line, 1, "comment at zero indentation: comments must be indented inside a section");
+                return;
+            }
+
+            var colon = content.IndexOf(':');
+            if (colon < 0)
+            {
+                Error(line, 1, "text at zero indentation: commands must be indented inside a section, a section header is 'Name:'");
+                return;
+            }
+
+            var name = content.Substring(0, colon);
+            if (colon != content.Length - 1)
+            {
+                Error(line, colon + 2, ScriptSyntax.IsIdentifier(name)
+                    ? "section header must have nothing after ':'"
+                    : "text at zero indentation: commands must be indented inside a section, a section header is 'Name:'");
+                return;
+            }
+
+            Error(line, 1, $"invalid section name '{name}': use letters, digits and '_', starting with a letter");
         }
 
         /// <summary>

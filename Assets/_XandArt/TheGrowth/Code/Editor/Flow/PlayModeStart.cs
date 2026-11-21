@@ -14,8 +14,9 @@ namespace TheGrowth.EditorTools.Flow
     /// При включённом <see cref="RunAsGame"/> (переключатель «Run as game» в тулбаре) Play в редакторе начинается со
     /// сцены Main (<see cref="EditorSceneManager.playModeStartScene"/>). Если перед Play была открыта сцена локации
     /// (на корне — <see cref="LocationRoot"/>, на неё ссылается <see cref="LocationModel"/>), <c>GameStarter</c>
-    /// начинает новую игру сразу в этой локации (<see cref="EditorStartHook"/>). ID локации переживает перезагрузку
-    /// домена через <see cref="SessionState"/>.
+    /// начинает новую игру сразу в этой локации (<see cref="EditorStartHook"/>); локация экспедиции — с отладочным героем и
+    /// способностями из <see cref="GameConfig"/> (<see cref="NewGameRequest"/> начинает экспедицию). ID локации переживает
+    /// перезагрузку домена через <see cref="SessionState"/>.
     /// Исключения: несохранённая сцена и сцена запуска PlayMode-тестов играются как есть (стартовая сцена не задаётся).
     /// При выключенном <see cref="RunAsGame"/> — обычный Play Unity.
     /// Пресет локации (<c>StoryStep</c>, T058) — точка расширения в <see cref="CreateStartRequest"/>.
