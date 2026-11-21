@@ -1,0 +1,90 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+using TheGrowth.Core.Scripting;
+using TheGrowth.EditorTools.Scripting;
+
+namespace TheGrowth.Tests.EditMode.Scripting
+{
+    /// <summary>
+    /// Правка скрипта в инспекторе (<see cref="ScriptEditing"/>): каноническая печать, ошибки с номерами строк, запрет записи;
+    /// текст не зависит от имени класса команды.
+    /// </summary>
+    public sealed class ScriptEditingTests
+    {
+        private static ScriptRegistry Registry(Type probe)
+        {
+            return ScriptRegistry.Build(ScriptLanguageTypes.All().Concat(new[] { probe }));
+        }
+
+        private static ScriptEditing Editing(Type probe, string writeBlocker = null)
+        {
+            var registry = Registry(probe);
+            return new ScriptEditing(new ScriptParser(registry), new ScriptPrinter(registry), writeBlocker);
+        }
+
+        [Test]
+        public void Process_ValidText_CanonicalPrint()
+        {
+            var result = Editing(typeof(RenameProbeA)).Process("test", ScriptFileKind.Script, "Start:\n    probe   2\n");
+
+            Assert.IsTrue(result.IsValid);
+            Assert.AreEqual("Start:\n    probe 2\n", result.Text);
+        }
+
+        [Test]
+        public void Process_Errors_LineNumbers_NoText()
+        {
+            var result = Editing(typeof(RenameProbeA)).Process("test", ScriptFileKind.Script, "Start:\n    probe 2\n    unknown command\n");
+
+            Assert.IsFalse(result.IsValid);
+            Assert.IsNull(result.Text, "a text with errors is never printed");
+            Assert.That(result.Errors.Select(error => error.Line), Is.EqualTo(new[] { 3 }));
+        }
+
+        [Test]
+        public void WriteBlocker_Kept()
+        {
+            Assert.IsNull(Editing(typeof(RenameProbeA)).WriteBlocker);
+            Assert.AreEqual("no registry", Editing(typeof(RenameProbeA), "no registry").WriteBlocker);
+        }
+
+        [Test]
+        public void ClassRename_SameText()
+        {
+            const string text = "Start:\n    probe 7\n";
+            var a = Registry(typeof(RenameProbeA));
+            var b = Registry(typeof(RenameProbeB));
+
+            var fileA = new ScriptParser(a).Parse("test", ScriptFileKind.Script, text).File;
+            var fileB = new ScriptParser(b).Parse("test", ScriptFileKind.Script, text).File;
+
+            Assert.IsInstanceOf<RenameProbeA>(fileA.Sections[0].Commands[0]);
+            Assert.IsInstanceOf<RenameProbeB>(fileB.Sections[0].Commands[0], "the same text parses into the renamed class");
+            Assert.AreEqual(text, new ScriptPrinter(a).Print(fileA));
+            Assert.AreEqual(text, new ScriptPrinter(b).Print(fileB), "the text depends on the template, not on the class name");
+        }
+    }
+
+    /// <summary>Команда до «переименования» класса.</summary>
+    [Script("probe", "probe [Value]")]
+    public sealed class RenameProbeA : InstantCommand
+    {
+        public int Value;
+
+        protected override void Run(ScriptContext context)
+        {
+        }
+    }
+
+    /// <summary>Та же команда после «переименования» класса: шаблон и имя в атрибуте те же.</summary>
+    [Script("probe", "probe [Value]")]
+    public sealed class RenameProbeB : InstantCommand
+    {
+        public int Value;
+
+        protected override void Run(ScriptContext context)
+        {
+        }
+    }
+}

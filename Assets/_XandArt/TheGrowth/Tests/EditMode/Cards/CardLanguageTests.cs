@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using TheGrowth.Core.Entities;
@@ -378,23 +380,19 @@ namespace TheGrowth.Tests.EditMode.Cards
 
 #region Content
 
-        [TestCase("Entities/Heroes/Lucia.script")]
-        [TestCase("Entities/Heroes/Alfredo.script")]
-        [TestCase("Entities/Heroes/Stefan.script")]
-        [TestCase("Entities/Abilities/Vision.script")]
-        [TestCase("Entities/Abilities/Revolver.script")]
-        [TestCase("Entities/Abilities/Teleport.script")]
-        [TestCase("Entities/Abilities/Confuse.script")]
-        [TestCase("Entities/Abilities/Talisman.script")]
-        [TestCase("Entities/Monster.script")]
-        [TestCase("Entities/Herb.script")]
-        [TestCase("Entities/Exit.script")]
-        [TestCase("Scripts/Monsters.script")]
-        [TestCase("Scripts/Cards.script")]
-        [TestCase("Scripts/Abilities.script")]
+        [TestCaseSource(nameof(ContentScriptPaths))]
         public void ContentScripts_ParseWithoutErrors_InCanonicalFormat(string path)
         {
             AssertRoundTrip(CardTestKit.ReadContent(path));
+        }
+
+        /// <summary>Все <c>.script</c> контента (пути от <see cref="CardTestKit.ContentFolder"/>): инспектор пишет каноническую печать.</summary>
+        private static IEnumerable<string> ContentScriptPaths()
+        {
+            var root = Path.GetFullPath(CardTestKit.ContentFolder);
+            return Directory.GetFiles(root, $"*{ScriptSyntax.ScriptExtension}", SearchOption.AllDirectories)
+                .Select(path => Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/'))
+                .OrderBy(path => path, StringComparer.Ordinal);
         }
 
 #endregion
