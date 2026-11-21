@@ -7,18 +7,18 @@ using UnityEngine;
 namespace TheGrowth.EditorTools.Graphs
 {
     /// <summary>
-    /// Инструменты редактора поля в Scene View — Unity Editor Tool компонента <see cref="Graph"/>; режим
+    /// Инструменты редактора поля в Scene View - Unity Editor Tool компонента <see cref="Graph"/>; режим
     /// (<see cref="GraphToolState.Mode"/>) выбирается в оверлее <see cref="GraphToolsOverlay"/>. Пока инструмент активен,
-    /// клики по сцене не меняют выделение объектов и ручки трансформа скрыты. Esc — выход из инструмента; Delete — удалить
-    /// выбранный элемент графа (объект сцены, пока инструмент активен, не удаляется). Правки — через <see cref="GraphActions"/> (Undo).
-    /// Слот под мышью — по центру (<see cref="GraphSceneUtility.PickSlot"/>), затем связь (в «Выборе»), затем прямоугольник карты.
+    /// клики по сцене не меняют выделение объектов и ручки трансформа скрыты. Esc - выход из инструмента; Delete - удалить
+    /// выбранный элемент графа (объект сцены, пока инструмент активен, не удаляется). Правки - через <see cref="GraphActions"/> (Undo).
+    /// Слот под мышью - по центру (<see cref="GraphSceneUtility.PickSlot"/>), затем связь (в "Выборе"), затем прямоугольник карты.
     /// <list type="bullet">
-    /// <item>Выбор — клик: слот или связь, двойной клик по слоту сетки — сетка; выбранный слот двигается ручкой с учётом
-    /// минимального радиуса; у выбранной сетки — ручки сдвига и поворота вокруг её центра (высоты слотов — рейкастом).</item>
-    /// <item>Single — клик по геометрии: слот; Ctrl+клик по слоту: удалить его со связями.</item>
-    /// <item>Grid — первый клик: начало, второй: сетка до точки на плоскости начала; высоты клеток — рейкастом.</item>
-    /// <item>Связи — клик по слоту: начало линии, клик по другому слоту: связь; Ctrl+клик по связи: удалить.</item>
-    /// <item>Tags — протягивание: тег кисти добавляется слотам в кисти, с Shift — убирается; протягивание — один шаг Undo.</item>
+    /// <item>Выбор - клик: слот или связь, двойной клик по слоту сетки - сетка; выбранный слот двигается ручкой с учётом
+    /// минимального радиуса; у выбранной сетки - ручки сдвига и поворота вокруг её центра (высоты слотов - рейкастом).</item>
+    /// <item>Single - клик по геометрии: слот; Ctrl+клик по слоту: удалить его со связями.</item>
+    /// <item>Grid - первый клик: начало, второй: сетка до точки на плоскости начала; высоты клеток - рейкастом.</item>
+    /// <item>Связи - клик по слоту: начало линии, клик по другому слоту: связь; Ctrl+клик по связи: удалить.</item>
+    /// <item>Tags - протягивание: тег кисти добавляется слотам в кисти, с Shift - убирается; протягивание - один шаг Undo.</item>
     /// </list>
     /// Геометрия для рейкастов (<see cref="SceneGround"/>) собирается заново при каждом нажатии мыши.
     /// </summary>
@@ -30,12 +30,12 @@ namespace TheGrowth.EditorTools.Graphs
         private static readonly int ControlHash = "TheGrowth.GraphTool".GetHashCode();
         private static readonly GUIContent TooCloseMessage = new GUIContent("Too close to another slot");
 
-        /// <summary>Точка геометрии под мышью (локальные координаты): пикинг сцены — при движении мыши, не при перерисовке.</summary>
+        // Точка геометрии под мышью (локальные координаты): пикинг сцены - при движении мыши, не при перерисовке
         private Vector3? m_Hover;
 
         private SceneGround m_Ground;
 
-        /// <summary>Группа Undo начатого протягивания кисти тегов или null.</summary>
+        // Группа Undo начатого протягивания кисти тегов или null
         private int? m_StrokeGroup;
 
         public override void OnActivated()
@@ -77,7 +77,8 @@ namespace TheGrowth.EditorTools.Graphs
             var mode = GraphToolState.Mode;
             if (e.type is EventType.MouseMove or EventType.MouseDrag or EventType.MouseDown or EventType.MouseLeaveWindow)
             {
-                var picks = e.type != EventType.MouseLeaveWindow && mode is GraphToolMode.Single or GraphToolMode.Grid or GraphToolMode.Tags;
+                bool picks = e.type != EventType.MouseLeaveWindow
+                    && mode is GraphToolMode.Single or GraphToolMode.Grid or GraphToolMode.Tags;
                 m_Hover = picks && GraphSceneUtility.PickGeometry(graph, e.mousePosition, out var hover) ? hover : null;
                 if (e.type != EventType.MouseDown)
                     view.Repaint();
@@ -90,7 +91,10 @@ namespace TheGrowth.EditorTools.Graphs
                 e.Use();
             }
 
-            var click = e.type == EventType.MouseDown && e.button == 0 && !e.alt && HandleUtility.nearestControl == control;
+            bool click = e.type == EventType.MouseDown
+                && e.button == 0
+                && !e.alt
+                && HandleUtility.nearestControl == control;
             if (click)
             {
                 GUIUtility.hotControl = control;
@@ -117,7 +121,7 @@ namespace TheGrowth.EditorTools.Graphs
             }
         }
 
-        /// <summary>Геометрия сцены для рейкастов высот; собирается при первом обращении после нажатия мыши.</summary>
+        // Геометрия сцены для рейкастов высот; собирается при первом обращении после нажатия мыши
         private SceneGround GetGround(Graph graph)
         {
             if (m_Ground == null || m_Ground.Graph != graph)
@@ -144,7 +148,7 @@ namespace TheGrowth.EditorTools.Graphs
                     GraphToolState.ClearSelection();
             }
 
-            // Второй клик двойного щелчка попадает в ручку только что выбранного слота: сетка выбирается до ручки.
+            // Второй клик двойного щелчка попадает в ручку только что выбранного слота: сетка выбирается до ручки
             if (!click && e.type == EventType.MouseDown && e.button == 0 && !e.alt && e.clickCount == 2)
             {
                 var slot = GraphSceneUtility.PickSlotOrArea(graph, e.mousePosition);
@@ -186,7 +190,7 @@ namespace TheGrowth.EditorTools.Graphs
             }
         }
 
-        /// <summary>Что выбирает клик: слот по центру, иначе связь, иначе слот по прямоугольнику карты (связи лежат внутри карт).</summary>
+        // Что выбирает клик: слот по центру, иначе связь, иначе слот по прямоугольнику карты (связи лежат внутри карт)
         private static GraphSlot PickSelectable(Graph graph, Vector2 mouse, out GraphLink link)
         {
             link = null;
@@ -198,7 +202,7 @@ namespace TheGrowth.EditorTools.Graphs
             return link == null ? GraphSceneUtility.PickSlotArea(graph, mouse) : null;
         }
 
-        /// <summary>Ручки выбранной сетки в её центре: сдвиг (оси графа) и поворот вокруг оси Y графа; нарушение минимального радиуса — сетка на месте.</summary>
+        /// <summary>Ручки выбранной сетки в её центре: сдвиг (оси графа) и поворот вокруг оси Y графа; нарушение минимального радиуса - сетка на месте.</summary>
         private void OnGridHandlesGUI(SceneView view, Graph graph, GraphGrid grid)
         {
             var model = graph.Model;
@@ -207,7 +211,8 @@ namespace TheGrowth.EditorTools.Graphs
 
             EditorGUI.BeginChangeCheck();
             var moved = Handles.PositionHandle(center, transform.rotation);
-            if (EditorGUI.EndChangeCheck() && !GraphActions.MoveGrid(model, grid.Id, graph.ToLocal(moved) - grid.Center, GetGround(graph).Raycast))
+            if (EditorGUI.EndChangeCheck()
+                && !GraphActions.MoveGrid(model, grid.Id, graph.ToLocal(moved) - grid.Center, GetGround(graph).Raycast))
                 view.ShowNotification(TooCloseMessage, 0.5f);
 
             var rotation = transform.rotation * Quaternion.AngleAxis(grid.Angle, Vector3.up);
@@ -220,18 +225,23 @@ namespace TheGrowth.EditorTools.Graphs
 
             var before = transform.InverseTransformDirection(rotation * Vector3.forward);
             var after = transform.InverseTransformDirection(rotated * Vector3.forward);
-            var degrees = Vector3.SignedAngle(new Vector3(before.x, 0f, before.z), new Vector3(after.x, 0f, after.z), Vector3.up);
-            if (Mathf.Abs(degrees) > 1e-4f && !GraphActions.RotateGrid(model, grid.Id, degrees, GetGround(graph).Raycast))
+            var degrees = Vector3.SignedAngle(
+                new Vector3(before.x, 0f, before.z),
+                new Vector3(after.x, 0f, after.z),
+                Vector3.up);
+            if (Mathf.Abs(degrees) > 1e-4f
+                && !GraphActions.RotateGrid(model, grid.Id, degrees, GetGround(graph).Raycast))
                 view.ShowNotification(TooCloseMessage, 0.5f);
         }
 
-        /// <summary>Команда Delete сцены: удалить выбранный элемент графа; объект с графом не удаляется.</summary>
+        // Команда Delete сцены: удалить выбранный элемент графа; объект с графом не удаляется
         private static bool HandleDelete(Graph graph, Event e)
         {
-            if (e.type is not (EventType.ValidateCommand or EventType.ExecuteCommand) || e.commandName is not ("Delete" or "SoftDelete"))
+            if (e.type is not (EventType.ValidateCommand or EventType.ExecuteCommand)
+                || e.commandName is not ("Delete" or "SoftDelete"))
                 return false;
 
-            var execute = e.type == EventType.ExecuteCommand;
+            bool execute = e.type == EventType.ExecuteCommand;
             e.Use();
             var kind = GraphToolState.GetSelected(graph, out var id);
             if (execute && kind != GraphElementKind.None)
@@ -240,7 +250,7 @@ namespace TheGrowth.EditorTools.Graphs
             return true;
         }
 
-        /// <summary>Удалить элемент графа (слот со связями, связь, сетку целиком) с Undo.</summary>
+        // Удалить элемент графа (слот со связями, связь, сетку целиком) с Undo
         public static void Delete(GraphModel model, GraphElementKind kind, string id)
         {
             switch (kind)
@@ -261,9 +271,15 @@ namespace TheGrowth.EditorTools.Graphs
 
 #endregion
 
+
 #region Single
 
-        private static void OnSingleGUI(SceneView view, Graph graph, Event e, bool click, Vector3? hover)
+        private static void OnSingleGUI(
+            SceneView view,
+            Graph graph,
+            Event e,
+            bool click,
+            Vector3? hover)
         {
             var model = graph.Model;
             var remove = EditorGUI.actionKey;
@@ -297,7 +313,11 @@ namespace TheGrowth.EditorTools.Graphs
             {
                 if (remove)
                 {
-                    GraphSceneUtility.DrawOutline(graph, GraphSceneUtility.PickSlotOrArea(graph, e.mousePosition), GraphSceneUtility.InvalidColor, 4f);
+                    GraphSceneUtility.DrawOutline(
+                        graph,
+                        GraphSceneUtility.PickSlotOrArea(graph, e.mousePosition),
+                        GraphSceneUtility.InvalidColor,
+                        4f);
                     return;
                 }
 
@@ -306,7 +326,11 @@ namespace TheGrowth.EditorTools.Graphs
 
                 var local = hover.Value;
                 var placeable = GraphEditing.CanPlace(model, local);
-                GraphSceneUtility.DrawOutline(graph, local, placeable ? GraphSceneUtility.ValidColor : GraphSceneUtility.InvalidColor, 2f);
+                GraphSceneUtility.DrawOutline(
+                    graph,
+                    local,
+                    placeable ? GraphSceneUtility.ValidColor : GraphSceneUtility.InvalidColor,
+                    2f);
                 if (!placeable)
                     return;
 
@@ -319,9 +343,15 @@ namespace TheGrowth.EditorTools.Graphs
 
 #endregion
 
+
 #region Grid
 
-        private void OnGridGUI(SceneView view, Graph graph, Event e, bool click, Vector3? hover)
+        private void OnGridGUI(
+            SceneView view,
+            Graph graph,
+            Event e,
+            bool click,
+            Vector3? hover)
         {
             var model = graph.Model;
             var start = GraphToolState.GridStart;
@@ -347,7 +377,12 @@ namespace TheGrowth.EditorTools.Graphs
                 }
 
                 var tooLarge = GraphEditing.PlanGrid(model, start.Value, to).Shape.IsTooLarge;
-                view.ShowNotification(new GUIContent(tooLarge ? $"The grid is too large (over {GridGenerator.MaxCells} cells)" : "No cells to place"), 1f);
+                view.ShowNotification(
+                    new GUIContent(
+                        tooLarge
+                            ? $"The grid is too large (over {GridGenerator.MaxCells} cells)"
+                            : "No cells to place"),
+                    1f);
                 return;
             }
 
@@ -364,9 +399,13 @@ namespace TheGrowth.EditorTools.Graphs
                     return;
                 }
 
-                // План пересчитывается каждый кадр: настройки сетки меняются в оверлее, мышь — в Scene View; высоты кешируются.
+                // План пересчитывается каждый кадр: настройки сетки меняются в оверлее, мышь - в Scene View; высоты кешируются
                 if (GraphSceneUtility.PickPlane(graph, start.Value, e.mousePosition, out var end))
-                    DrawPlan(graph, GraphEditing.PlanGrid(model, start.Value, end, GetGround(graph).Raycast), start.Value, end);
+                    DrawPlan(
+                        graph,
+                        GraphEditing.PlanGrid(model, start.Value, end, GetGround(graph).Raycast),
+                        start.Value,
+                        end);
             }
         }
 
@@ -375,7 +414,11 @@ namespace TheGrowth.EditorTools.Graphs
         {
             var positions = plan.Positions;
             var cardSize = GraphCardSize.Current;
-            GraphSceneUtility.DrawBounds(graph, from, to, plan.Shape.IsTooLarge ? GraphSceneUtility.InvalidColor : GraphSceneUtility.ValidColor);
+            GraphSceneUtility.DrawBounds(
+                graph,
+                from,
+                to,
+                plan.Shape.IsTooLarge ? GraphSceneUtility.InvalidColor : GraphSceneUtility.ValidColor);
 
             Handles.color = GraphSceneUtility.LinkColor;
             foreach (var (a, b) in plan.Links)
@@ -394,11 +437,15 @@ namespace TheGrowth.EditorTools.Graphs
                     continue;
 
                 Handles.color = color;
-                Handles.DrawDottedLine(graph.ToWorld(new Vector3(position.x, from.y, position.z)), graph.ToWorld(position), 2f);
+                Handles.DrawDottedLine(
+                    graph.ToWorld(new Vector3(position.x, from.y, position.z)),
+                    graph.ToWorld(position),
+                    2f);
             }
         }
 
 #endregion
+
 
 #region Links
 
@@ -461,7 +508,7 @@ namespace TheGrowth.EditorTools.Graphs
                 GraphSceneUtility.DrawOutline(graph, from, GraphSceneUtility.SelectedColor);
                 if (hover != null)
                 {
-                    var valid = model.FindLink(from.Id, hover.Id) == null;
+                    bool valid = model.FindLink(from.Id, hover.Id) == null;
                     var color = valid ? GraphSceneUtility.ValidColor : GraphSceneUtility.InvalidColor;
                     GraphSceneUtility.DrawOutline(graph, hover, color, 4f);
                     Handles.color = color;
@@ -479,17 +526,23 @@ namespace TheGrowth.EditorTools.Graphs
 
 #endregion
 
+
 #region Tags
 
         /// <summary>
-        /// Кисть тегов: нажатие и протягивание — тег кисти добавляется слотам в круге (с Shift — убирается) в точке геометрии
-        /// под мышью. Добавляется только объявленный тег; протягивание — один шаг Undo (группы собираются в <see cref="EndStroke"/>).
+        /// Кисть тегов: нажатие и протягивание - тег кисти добавляется слотам в круге (с Shift - убирается) в точке геометрии
+        /// под мышью. Добавляется только объявленный тег; протягивание - один шаг Undo (группы собираются в <see cref="EndStroke"/>).
         /// </summary>
-        private void OnTagsGUI(SceneView view, Graph graph, Event e, bool click, int control)
+        private void OnTagsGUI(
+            SceneView view,
+            Graph graph,
+            Event e,
+            bool click,
+            int control)
         {
             var model = graph.Model;
             var settings = model.EditorSettings;
-            var add = !e.shift;
+            bool add = !e.shift;
             if (click || (e.type == EventType.MouseDrag && GUIUtility.hotControl == control))
             {
                 if (click)
@@ -528,16 +581,18 @@ namespace TheGrowth.EditorTools.Graphs
             }
         }
 
-        /// <summary>Почему кистью нельзя рисовать: тег не выбран; добавлять можно только объявленный в реестре тег.</summary>
+        // Почему кистью нельзя рисовать: тег не выбран; добавлять можно только объявленный в реестре тег
         private static string GetBrushProblem(string tag, bool add)
         {
             if (string.IsNullOrEmpty(tag))
                 return "Pick a tag in the Graph Tags panel";
 
-            return add && !GraphInspector.LoadTags().Contains(tag) ? $"Tag '{tag}' is not declared in the tag registry" : null;
+            return add && !GraphInspector.LoadTags().Contains(tag)
+                ? $"Tag '{tag}' is not declared in the tag registry"
+                : null;
         }
 
-        /// <summary>Конец протягивания кисти: все записи Undo с его начала — один шаг.</summary>
+        // Конец протягивания кисти: все записи Undo с его начала - один шаг
         private void EndStroke()
         {
             if (m_StrokeGroup == null)

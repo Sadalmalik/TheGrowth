@@ -14,7 +14,13 @@ namespace TheGrowth.Model.Slots
     {
         private readonly List<Slot> m_All = new List<Slot>();
 
-        internal ExpeditionSlots(LocationModel location, Slot deck, Slot hand, Slot discard, Slot backpack, FieldSlots field)
+        internal ExpeditionSlots(
+            LocationModel location,
+            Slot deck,
+            Slot hand,
+            Slot discard,
+            Slot backpack,
+            FieldSlots field)
         {
             Location = location ?? throw new ArgumentNullException(nameof(location));
             Deck = deck;
@@ -42,16 +48,17 @@ namespace TheGrowth.Model.Slots
 
         public FieldSlots Field { get; }
 
-        /// <summary>Все слоты экспедиции: служебные, клетки, слоты связей.</summary>
-        public IReadOnlyList<Slot> All => m_All;
+        // Все слоты экспедиции: служебные, клетки, слоты связей
+        public IReadOnlyList<Slot> All
+            => m_All;
 
         /// <summary>
-        /// Карта героя экспедиции — явная ссылка (<see cref="SlotSystem.SetHero"/>): живая карта в слоте экспедиции; не
-        /// задана — null. Меняет только <see cref="SlotSystem"/>.
+        /// Карта героя экспедиции - явная ссылка (<see cref="SlotSystem.SetHero"/>): живая карта в слоте экспедиции; не
+        /// задана - null. Меняет только <see cref="SlotSystem"/>.
         /// </summary>
         public Entity Hero { get; internal set; }
 
-        /// <summary>Слот — один из слотов этой экспедиции.</summary>
+        // Слот - один из слотов этой экспедиции
         public bool Contains(Slot slot)
         {
             return slot != null && m_All.Contains(slot);

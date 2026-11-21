@@ -11,8 +11,8 @@ using UnityEngine;
 namespace TheGrowth.Tests.EditMode.UI
 {
     /// <summary>
-    /// Корень UI: окно по свойству корневой VM — вьюха из фабрики под узлом слоя, при закрытии — в пул; модальные окна
-    /// блокируют игровой ввод; «назад» отменяет верхнее окно или просит паузу; фокус у верхнего окна и возврат фокуса.
+    /// Корень UI: окно по свойству корневой VM - вьюха из фабрики под узлом слоя, при закрытии - в пул; модальные окна
+    /// блокируют игровой ввод; "назад" отменяет верхнее окно или просит паузу; фокус у верхнего окна и возврат фокуса.
     /// </summary>
     public sealed class UIRootTests
     {
@@ -160,24 +160,34 @@ namespace TheGrowth.Tests.EditMode.UI
             var pause = m_Kit.Root.Pause.Open(m_Kit.CreatePause());
             var pauseView = root.GetView(pause);
 
-            Assert.AreSame(Button(pauseView, "First"), events.currentSelectedGameObject, "the first selectable of the top window");
+            Assert.AreSame(
+                Button(pauseView, "First"),
+                events.currentSelectedGameObject,
+                "the first selectable of the top window");
             events.SetSelectedGameObject(Button(pauseView, "Second"));
 
             var popup = m_Kit.Popups.Show(PopupViewModel.CreateMessage("message"));
             var popupView = root.GetView(popup);
             Assert.AreSame(Button(popupView, "First"), events.currentSelectedGameObject);
-            Assert.IsFalse(pauseView.View.GetComponent<CanvasGroup>().interactable, "only the top window accepts input");
+            Assert.IsFalse(
+                pauseView.View.GetComponent<CanvasGroup>().interactable,
+                "only the top window accepts input");
             Assert.IsTrue(popupView.View.GetComponent<CanvasGroup>().interactable);
 
             popup.Choose(0);
 
-            Assert.AreSame(Button(pauseView, "Second"), events.currentSelectedGameObject, "focus returns to the remembered element");
+            Assert.AreSame(
+                Button(pauseView, "Second"),
+                events.currentSelectedGameObject,
+                "focus returns to the remembered element");
             Assert.IsTrue(pauseView.View.GetComponent<CanvasGroup>().interactable);
 
             m_Kit.Loading.Show();
             Assert.IsNull(events.currentSelectedGameObject, "nothing is selectable on the loading screen");
             Assert.IsFalse(pauseView.View.GetComponent<CanvasGroup>().interactable);
-            Assert.IsTrue(root.GetView(m_Kit.Root.Loading.Value).View.GetComponent<CanvasGroup>().blocksRaycasts, "the loading screen blocks clicks");
+            Assert.IsTrue(
+                root.GetView(m_Kit.Root.Loading.Value).View.GetComponent<CanvasGroup>().blocksRaycasts,
+                "the loading screen blocks clicks");
         }
 
         [Test]

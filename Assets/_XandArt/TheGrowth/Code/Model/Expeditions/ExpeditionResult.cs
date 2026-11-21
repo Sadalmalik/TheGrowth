@@ -3,7 +3,7 @@ using TheGrowth.Model.Locations;
 
 namespace TheGrowth.Model.Expeditions
 {
-    /// <summary>Итог экспедиции: <c>end expedition with victory</c> / <c>end expedition with defeat</c>.</summary>
+    // Итог экспедиции: end expedition with victory / end expedition with defeat
     public enum ExpeditionResult
     {
         [ScriptToken("victory")]
@@ -14,9 +14,9 @@ namespace TheGrowth.Model.Expeditions
     }
 
     /// <summary>
-    /// Экспедиция закончилась (<see cref="ExpeditionSystem.Ended"/> и <c>EventBus</c>): итоги уже подведены — герой, способности и
+    /// Экспедиция закончилась (<see cref="ExpeditionSystem.Ended"/> и <c>EventBus</c>): итоги уже подведены - герой, способности и
     /// (при победе) рюкзак в инвентаре, слоты экспедиции уничтожены. Для сюжета и UI; в контексте скриптов события
-    /// <c>OnExpeditionEnded</c> — данные для условия <c>expedition won</c>.
+    /// <c>OnExpeditionEnded</c> - данные для условия <c>expedition won</c>.
     /// </summary>
     public sealed class ExpeditionEnded : IContextData
     {

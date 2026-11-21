@@ -49,7 +49,7 @@ namespace TheGrowth.Tests.EditMode.Content
 
     /// <summary>
     /// Объекты контента в памяти (ассеты, тексты скриптов, реестр) с уничтожением в <see cref="Dispose"/>;
-    /// язык — встроенные команды Core, тестовые узлы и команды с параметрами-конфигами.
+    /// язык - встроенные команды Core, тестовые узлы и команды с параметрами-конфигами.
     /// </summary>
     public sealed class ContentTestKit : IDisposable
     {
@@ -57,7 +57,8 @@ namespace TheGrowth.Tests.EditMode.Content
 
         private readonly List<Object> m_Objects = new List<Object>();
 
-        public static ScriptRegistry Language => m_Language ??= ScriptRegistry.Build(ScriptLanguageTypes.All().Concat(new[]
+        public static ScriptRegistry Language
+            => m_Language ??= ScriptRegistry.Build(ScriptLanguageTypes.All().Concat(new[]
         {
             typeof(SpawnCardCommand),
             typeof(SummonHeroCommand),
@@ -86,7 +87,7 @@ namespace TheGrowth.Tests.EditMode.Content
             return registry;
         }
 
-        /// <summary>Глобальная область: реестр контента, язык, шина событий, объявления переменных; инициализирована.</summary>
+        // Глобальная область: реестр контента, язык, шина событий, объявления переменных; инициализирована
         public LifetimeScope Global(ContentRegistry registry)
         {
             var global = new LifetimeScope("Global");
@@ -96,7 +97,7 @@ namespace TheGrowth.Tests.EditMode.Content
             return global;
         }
 
-        /// <summary>Что нужно сессии кроме реестра: язык (<see cref="Language"/>), шина событий, объявления переменных из реестра.</summary>
+        // Что нужно сессии кроме реестра: язык (Language), шина событий, объявления переменных из реестра
         public static void AddLanguage(Container container, IContentRegistry registry)
         {
             container.Add(new ScriptLanguage(Language));

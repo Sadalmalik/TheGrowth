@@ -21,7 +21,9 @@ namespace TheGrowth.Tests.EditMode.Content
             m_Monster = m_Kit.Asset<TestCardModel>("monster_1");
             m_Hero = m_Kit.Asset<TestHeroModel>("lucia");
             m_Forest = m_Kit.Asset<TestLocationModel>("forest");
-            m_Registry = m_Kit.Registry(new ContentAsset[] { m_Monster, m_Hero, m_Forest }, new[] { m_Kit.Script("Hub", "Start:\n") });
+            m_Registry = m_Kit.Registry(
+                new ContentAsset[] { m_Monster, m_Hero, m_Forest },
+                new[] { m_Kit.Script("Hub", "Start:\n") });
         }
 
         [TearDown]
@@ -51,7 +53,9 @@ namespace TheGrowth.Tests.EditMode.Content
         public void TryGet_OtherTypeOrUnknownId_False()
         {
             Assert.IsFalse(m_Registry.TryGet<TestLocationModel>("monster_1", out _));
-            Assert.IsFalse(m_Registry.TryGet<TestHeroModel>("monster_1", out _), "base-type asset is not found by derived type");
+            Assert.IsFalse(
+                m_Registry.TryGet<TestHeroModel>("monster_1", out _),
+                "base-type asset is not found by derived type");
             Assert.IsFalse(m_Registry.TryGet<TestCardModel>("nope", out _));
             Assert.IsFalse(m_Registry.TryGet<TestCardModel>(null, out _));
             Assert.Throws<KeyNotFoundException>(() => m_Registry.Get<TestCardModel>("nope"));
@@ -62,7 +66,9 @@ namespace TheGrowth.Tests.EditMode.Content
         {
             Assert.That(m_Registry.GetAll<TestCardModel>(), Is.EqualTo(new TestCardModel[] { m_Monster, m_Hero }));
             Assert.That(m_Registry.GetAll<TestHeroModel>(), Is.EqualTo(new[] { m_Hero }));
-            Assert.That(m_Registry.GetAll<ContentAsset>(), Is.EqualTo(new ContentAsset[] { m_Monster, m_Hero, m_Forest }));
+            Assert.That(
+                m_Registry.GetAll<ContentAsset>(),
+                Is.EqualTo(new ContentAsset[] { m_Monster, m_Hero, m_Forest }));
         }
 
         [Test]

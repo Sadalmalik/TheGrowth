@@ -8,8 +8,8 @@ namespace TheGrowth.Game.Flow
 {
     /// <summary>
     /// Выход из закончившейся экспедиции (кнопка экрана итогов, E06): только когда экспедиция не идёт
-    /// (<c>ExpeditionSystem.IsActive == false</c>), иначе отказ с предупреждением. Порядок: выгрузить экспедицию → войти в хаб
-    /// возврата (<see cref="GameFlow.GetReturnHub"/>: последний хаб сессии, его нет — стартовая локация) →
+    /// (<c>ExpeditionSystem.IsActive == false</c>), иначе отказ с предупреждением. Порядок: выгрузить экспедицию -> войти в хаб
+    /// возврата (<see cref="GameFlow.GetReturnHub"/>: последний хаб сессии, его нет - стартовая локация) ->
     /// <c>OnHubEntered</c>.
     /// </summary>
     public sealed class LeaveExpeditionRequest : IFlowRequest

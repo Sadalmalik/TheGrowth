@@ -44,7 +44,8 @@ namespace TheGrowth.Tests.EditMode.Variables
 
         private LifetimeScope CreateGlobal(VariableDeclaration[] variables)
         {
-            var registry = m_Kit.Registry(new ContentAsset[] { VariableTestKit.Declarations(m_Kit, "Variables", variables) });
+            var registry = m_Kit.Registry(
+                new ContentAsset[] { VariableTestKit.Declarations(m_Kit, "Variables", variables) });
             return VariableTestKit.Global(registry);
         }
 
@@ -93,14 +94,17 @@ namespace TheGrowth.Tests.EditMode.Variables
             var captured = first.Capture();
             first.Dispose();
 
-            Assert.AreEqual("{\"values\":{\"coins\":7,\"met_lucia\":false,\"player_name\":\"Ann\"}}",
+            Assert.AreEqual(
+                "{\"values\":{\"coins\":7,\"met_lucia\":false,\"player_name\":\"Ann\"}}",
                 captured.GetSection(VariablesSystem.Key).Data.ToString(Formatting.None));
 
             var second = Session.Create(m_Global, SaveTestKit.Unpack(SaveTestKit.Pack(captured)));
             Assert.AreEqual(7, Get(second, "coins"));
             Assert.AreEqual("Ann", Get(second, "player_name"));
             Assert.AreEqual(false, Get(second, "met_lucia"));
-            Assert.IsTrue(Variables(second).IsSet(catalog.Get("met_lucia")), "an explicit value equal to the default stays explicit");
+            Assert.IsTrue(
+                Variables(second).IsSet(catalog.Get("met_lucia")),
+                "an explicit value equal to the default stays explicit");
             Assert.IsFalse(Variables(second).IsSet(catalog.Get("trust_lucia")));
             second.Dispose();
         }
@@ -124,12 +128,18 @@ namespace TheGrowth.Tests.EditMode.Variables
         [Test]
         public void RemovedVariable_Warning_Ignored()
         {
-            LogAssert.Expect(LogType.Warning, new Regex(Regex.Escape("[Saves] Section 'variables': variable 'removed_var' is not declared, its value is ignored")));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(
+                    Regex.Escape(
+                        "[Saves] Section 'variables': variable 'removed_var' is not declared, its value is ignored")));
 
             var session = Session.Create(m_Global, SaveWithValues("{ \"removed_var\": 3, \"coins\": 2 }"));
 
             Assert.AreEqual(2, Get(session, "coins"));
-            Assert.AreEqual("{\"values\":{\"coins\":2}}", session.Capture().GetSection(VariablesSystem.Key).Data.ToString(Formatting.None));
+            Assert.AreEqual(
+                "{\"values\":{\"coins\":2}}",
+                session.Capture().GetSection(VariablesSystem.Key).Data.ToString(Formatting.None));
             session.Dispose();
         }
 
@@ -139,7 +149,9 @@ namespace TheGrowth.Tests.EditMode.Variables
             var session = Session.Create(m_Global, SaveWithValues("{ \"money\": 10 }"));
 
             Assert.AreEqual(10, Get(session, "gold"));
-            Assert.AreEqual("{\"values\":{\"gold\":10}}", session.Capture().GetSection(VariablesSystem.Key).Data.ToString(Formatting.None));
+            Assert.AreEqual(
+                "{\"values\":{\"gold\":10}}",
+                session.Capture().GetSection(VariablesSystem.Key).Data.ToString(Formatting.None));
             session.Dispose();
         }
 
@@ -173,7 +185,10 @@ namespace TheGrowth.Tests.EditMode.Variables
         {
             m_Global.Dispose();
             var profile = new MemoryProfileStorage();
-            var registry = m_Kit.Registry(new ContentAsset[] { VariableTestKit.Declarations(m_Kit, "Variables", VariableTestKit.Standard()) }, new[]
+            var registry = m_Kit.Registry(new ContentAsset[]
+            {
+                VariableTestKit.Declarations(m_Kit, "Variables", VariableTestKit.Standard()),
+            }, new[]
             {
                 m_Kit.Script("Hub", "Start:\n    if [$trust_lucia == 0]\n        add 5 to $coins\n    set $ending_seen to true\n"),
                 m_Kit.Script("Broken", "Start:\n    add 1 to $money\n"),
@@ -188,7 +203,9 @@ namespace TheGrowth.Tests.EditMode.Variables
             Assert.IsTrue(probe.IsCompleted);
             Assert.AreEqual(5, Get(session, "coins"));
             StringAssert.Contains("\"ending_seen\": true", profile.Text);
-            Assert.AreEqual("{\"values\":{\"coins\":5}}", session.Capture().GetSection(VariablesSystem.Key).Data.ToString(Formatting.None),
+            Assert.AreEqual(
+                "{\"values\":{\"coins\":5}}",
+                session.Capture().GetSection(VariablesSystem.Key).Data.ToString(Formatting.None),
                 "profile variables are not in the slot");
 
             LogAssert.Expect(LogType.Error, new Regex(Regex.Escape("variable '$money' is renamed to '$gold'")));

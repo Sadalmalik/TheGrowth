@@ -23,11 +23,11 @@ namespace TheGrowth.Game.Bootstrap
 {
     /// <summary>
     /// Точка входа (сцена Main, постоянная): собирает глобальную область (шина событий, объявления переменных; сохранения
-    /// и профиль игрока: хранилища файлов — интеграция, подключается только здесь; UI: корневая VM, слои, экран загрузки,
-    /// всплывающие окна, адаптер <see cref="UIFlowAdapter"/>, глобальный наблюдатель; сессионный наблюдатель — в каждую
-    /// сессию через <see cref="GameFlow.ConfigureSession"/>; таймер автосейва <see cref="AutosaveTimer"/> — интервал из
+    /// и профиль игрока: хранилища файлов - интеграция, подключается только здесь; UI: корневая VM, слои, экран загрузки,
+    /// всплывающие окна, адаптер <see cref="UIFlowAdapter"/>, глобальный наблюдатель; сессионный наблюдатель - в каждую
+    /// сессию через <see cref="GameFlow.ConfigureSession"/>; таймер автосейва <see cref="AutosaveTimer"/> - интервал из
     /// <see cref="GameConfig"/>, тикает в <c>Update</c>), связывает корневую вьюху UI, затем отправляет первый запрос
-    /// <see cref="GameFlow"/> — главное меню или (в редакторе) новую игру в открытой локации. Закрытие окна откладывает
+    /// <see cref="GameFlow"/> - главное меню или (в редакторе) новую игру в открытой локации. Закрытие окна откладывает
     /// до <see cref="QuitRequest"/> (автосейв и конец записи). Уничтожается вместе с Main (выход из Play, приложения) и
     /// уничтожает глобальную область, а с ней сессию и локацию.
     /// </summary>
@@ -46,7 +46,8 @@ namespace TheGrowth.Game.Bootstrap
         private LifetimeScope m_Global;
         private AutosaveTimer m_Autosave;
 
-        public LifetimeScope Global => m_Global;
+        public LifetimeScope Global
+            => m_Global;
 
         public GameFlow Flow { get; private set; }
 
@@ -56,7 +57,8 @@ namespace TheGrowth.Game.Bootstrap
 
         public UIManager UI { get; private set; }
 
-        public UIRootView UIRoot => m_UI;
+        public UIRootView UIRoot
+            => m_UI;
 
         private void Awake()
         {
@@ -111,7 +113,7 @@ namespace TheGrowth.Game.Bootstrap
 
             Application.wantsToQuit -= HandleWantsToQuit;
 
-            // Вьюхи убираются без анимаций до уничтожения VM (корневая вьюха может быть уже уничтожена вместе с Main).
+            // Вьюхи убираются без анимаций до уничтожения VM (корневая вьюха может быть уже уничтожена вместе с Main)
             if (m_UI != null)
                 m_UI.Shutdown();
 
@@ -124,13 +126,13 @@ namespace TheGrowth.Game.Bootstrap
             UI = null;
         }
 
-        /// <summary>Сессионный наблюдатель UI — в контейнер каждой новой сессии; уничтожается вместе с ней.</summary>
+        // Сессионный наблюдатель UI - в контейнер каждой новой сессии; уничтожается вместе с ней
         private static void ConfigureSession(Session session)
         {
             session.Container.Add(new SessionUIObserver());
         }
 
-        /// <summary>Папка игрока; в редакторе — подмена из <see cref="EditorStartHook.SavesFolder"/> (PlayMode-тесты).</summary>
+        // Папка игрока; в редакторе - подмена из EditorStartHook.SavesFolder (PlayMode-тесты)
         private static string GetSavesFolder()
         {
 #if UNITY_EDITOR
@@ -140,7 +142,7 @@ namespace TheGrowth.Game.Bootstrap
             return SaveFileStorage.DefaultFolder;
         }
 
-        /// <summary>Папка профиля игрока; в редакторе — подмена из <see cref="EditorStartHook.ProfileFolder"/> (PlayMode-тесты).</summary>
+        // Папка профиля игрока; в редакторе - подмена из EditorStartHook.ProfileFolder (PlayMode-тесты)
         private static string GetProfileFolder()
         {
 #if UNITY_EDITOR
@@ -170,7 +172,7 @@ namespace TheGrowth.Game.Bootstrap
         }
 
         /// <summary>
-        /// Закрытие окна: первый раз — отложить и выйти через <see cref="QuitRequest"/> (автосейв, конец записи,
+        /// Закрытие окна: первый раз - отложить и выйти через <see cref="QuitRequest"/> (автосейв, конец записи,
         /// затем <c>Application.Quit</c> с <see cref="GameFlow.IsQuitting"/>). Повторное закрытие не откладывается.
         /// </summary>
         private bool HandleWantsToQuit()

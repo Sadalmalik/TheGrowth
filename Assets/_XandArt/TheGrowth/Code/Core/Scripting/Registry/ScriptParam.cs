@@ -5,38 +5,41 @@ using System.Reflection;
 
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Параметр шаблона: <c>[Field]</c>, <c>[Field...]</c> или блок <c>{Field}</c>.
-    /// </summary>
+    // Параметр шаблона: [Field], [Field...] или блок {Field}
     public sealed class ScriptParam
     {
-        public string Name => Field.Name;
+        public string Name
+            => Field.Name;
 
         public FieldInfo Field { get; }
 
-        public Type FieldType => Field.FieldType;
+        public Type FieldType
+            => Field.FieldType;
 
-        /// <summary><c>{Field}</c> — блок команд (<c>List&lt;Command&gt;</c>).</summary>
+        // {Field} - блок команд (List&lt;Command&gt;)
         public bool IsBlock { get; }
 
-        /// <summary><c>[Field...]</c> — текст до конца строки.</summary>
+        // [Field...] - текст до конца строки
         public bool IsRest { get; }
 
-        /// <summary>Список значений через запятую; <see cref="Value"/> — тип элемента.</summary>
+        // Список значений через запятую; Value - тип элемента
         public bool IsList { get; }
 
-        /// <summary>Тип значения (элемента списка); null у блока.</summary>
+        // Тип значения (элемента списка); null у блока
         public ScriptValueType Value { get; }
 
-        /// <summary>
-        /// Параметр той же строки, от которого берётся тип значения (<see cref="ScriptTypeOfAttribute"/>); null — тип свой.
-        /// </summary>
+        // Параметр той же строки, от которого берется тип значения (ScriptTypeOfAttribute); null - тип свой
         public ScriptParam TypeSource { get; internal set; }
 
-        /// <summary>Ограничения значения — атрибуты поля, реализующие <see cref="IScriptValueFilter"/>; проверяет парсер.</summary>
+        // Ограничения значения - атрибуты поля, реализующие IScriptValueFilter; проверяет парсер
         public IReadOnlyList<IScriptValueFilter> Filters { get; }
 
-        internal ScriptParam(FieldInfo field, bool isBlock, bool isRest, bool isList, ScriptValueType value)
+        internal ScriptParam(
+            FieldInfo field,
+            bool isBlock,
+            bool isRest,
+            bool isList,
+            ScriptValueType value)
         {
             Field = field;
             IsBlock = isBlock;

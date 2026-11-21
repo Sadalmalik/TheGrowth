@@ -2,7 +2,7 @@ namespace TheGrowth.UI.Root
 {
     /// <summary>
     /// Слой UI: узел корневой вьюхи и свойство корневой VM (<see cref="UIRootViewModel"/>), одно окно на слой.
-    /// Порядок значений — порядок отрисовки снизу вверх: всплывающие окна поверх всех, кроме экрана загрузки.
+    /// Порядок значений - порядок отрисовки снизу вверх: всплывающие окна поверх всех, кроме экрана загрузки.
     /// </summary>
     public enum UILayer
     {
@@ -15,7 +15,7 @@ namespace TheGrowth.UI.Root
 
     public static class UILayers
     {
-        /// <summary>Число слоёв (размер таблиц по слою).</summary>
+        // Число слоев (размер таблиц по слою)
         public const int Count = (int)UILayer.Loading + 1;
     }
 }

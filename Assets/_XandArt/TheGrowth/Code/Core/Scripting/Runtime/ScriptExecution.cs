@@ -5,12 +5,12 @@ namespace TheGrowth.Core.Scripting
 {
     /// <summary>
     /// Зарегистрированный запуск скрипта: хук карты, общеигровой хук, диалог, фоновый блок.
-    /// Вложенные запуски (<see cref="ScriptRunner.RunBlock"/>) — часть этого запуска.
+    /// Вложенные запуски (<see cref="ScriptRunner.RunBlock"/>) - часть этого запуска.
     /// </summary>
     public sealed class ScriptExecution
     {
         // Не linked CTS: подписки на токены scope и исполнителя снимаются в Finish, а сам CTS
-        // остаётся рабочим для команд, которые ещё держат токен. Dispose ему не нужен (нет таймера).
+        // остается рабочим для команд, которые еще держат токен. Dispose ему не нужен (нет таймера).
         private readonly CancellationTokenSource m_Cancellation = new CancellationTokenSource();
         private CancellationTokenRegistration m_ScopeRegistration;
         private CancellationTokenRegistration m_LifetimeRegistration;
@@ -21,20 +21,21 @@ namespace TheGrowth.Core.Scripting
 
         public string Name { get; }
 
-        /// <summary>Токен scope, переданный при запуске. С ним связаны фоновые запуски, начатые из этого.</summary>
+        // Токен scope, переданный при запуске. С ним связаны фоновые запуски, начатые из этого
         public CancellationToken Scope { get; }
 
-        /// <summary>Токен отмены запуска: scope, отмена области исполнителя или его уничтожение, ошибка, <see cref="Cancel"/>.</summary>
+        // Токен отмены запуска: scope, отмена области исполнителя или его уничтожение, ошибка, Cancel
         public CancellationToken Cancellation { get; }
 
-        public bool IsWaitingForPlayer => m_WaitDepth > 0;
+        public bool IsWaitingForPlayer
+            => m_WaitDepth > 0;
 
-        /// <summary>Запуск восстановлен из позиции, и выполняется первая (ожидающая) команда.</summary>
+        // Запуск восстановлен из позиции, и выполняется первая (ожидающая) команда
         public bool IsRestoring { get; internal set; }
 
         public bool IsFinished { get; private set; }
 
-        /// <summary>Ошибка, прервавшая запуск.</summary>
+        // Ошибка, прервавшая запуск
         public ScriptException Error { get; private set; }
 
         internal ScriptRun Root { get; }
@@ -68,7 +69,8 @@ namespace TheGrowth.Core.Scripting
                 throw new InvalidOperationException($"Execution '{Name}' has no position: it is finished");
 
             if (frames[0].Section == null)
-                throw new InvalidOperationException($"Execution '{Name}' has no position: it is not started from a section");
+                throw new InvalidOperationException(
+                    $"Execution '{Name}' has no position: it is not started from a section");
 
             var position = new ScriptPosition();
             ScriptSectionPosition current = null;
@@ -105,7 +107,7 @@ namespace TheGrowth.Core.Scripting
             return new WaitScope(this);
         }
 
-        /// <summary>false — превышен лимит команд без ожидания игрока.</summary>
+        // false - превышен лимит команд без ожидания игрока
         internal bool CountStep(int limit)
         {
             return limit <= 0 || ++m_Steps <= limit;

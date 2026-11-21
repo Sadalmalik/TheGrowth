@@ -8,9 +8,9 @@ using UnityEngine;
 namespace TheGrowth.Model.Cards
 {
     /// <summary>
-    /// Команды карт: действия через <see cref="CardSystem"/> (с хуками). Пустая или уничтоженная карта, пустой слот —
-    /// команда ничего не делает; полный слот (<see cref="Slot.IsFull"/>) у <c>move</c> и <c>create</c> — тоже ничего, с
-    /// предупреждением в лог (проверка в скрипте — <c>[Slot] is full</c>); другое нарушение правил слота — ошибка исполнения.
+    /// Команды карт: действия через <see cref="CardSystem"/> (с хуками). Пустая или уничтоженная карта, пустой слот -
+    /// команда ничего не делает; полный слот (<see cref="Slot.IsFull"/>) у <c>move</c> и <c>create</c> - тоже ничего, с
+    /// предупреждением в лог (проверка в скрипте - <c>[Slot] is full</c>); другое нарушение правил слота - ошибка исполнения.
     /// </summary>
     internal static class CardCommandUtility
     {
@@ -19,7 +19,7 @@ namespace TheGrowth.Model.Cards
             return entity is { IsDestroyed: false };
         }
 
-        /// <summary>В слоте есть место для карты не из него; нет — предупреждение с местом команды, false.</summary>
+        // В слоте есть место для карты не из него; нет - предупреждение с местом команды, false
         public static bool HasRoom(Command command, Slot slot, string action)
         {
             if (!slot.IsFull)
@@ -31,7 +31,7 @@ namespace TheGrowth.Model.Cards
     }
 
     /// <summary>
-    /// Переместить карту в слот (наверх) — с хуками размещения. Слот полон (карта не из него) — ничего, предупреждение в лог.
+    /// Переместить карту в слот (наверх) - с хуками размещения. Слот полон (карта не из него) - ничего, предупреждение в лог.
     /// </summary>
     [Script("move", "move [Card] to [Slot]", Context = CommandContext.GameplayOnly)]
     public sealed class MoveCard : Command
@@ -46,7 +46,8 @@ namespace TheGrowth.Model.Cards
             if (!CardCommandUtility.IsAlive(card) || slot == null)
                 return UniTask.CompletedTask;
 
-            if (context.Get<SlotSystem>().GetSlot(card) != slot && !CardCommandUtility.HasRoom(this, slot, $"move {card}"))
+            if (context.Get<SlotSystem>().GetSlot(card) != slot
+                && !CardCommandUtility.HasRoom(this, slot, $"move {card}"))
                 return UniTask.CompletedTask;
 
             return context.Get<CardSystem>().Move(card, slot, context);
@@ -55,7 +56,7 @@ namespace TheGrowth.Model.Cards
 
     /// <summary>
     /// Переместить карту в слот (наверх) без хуков размещения (<c>OnUnCovered</c>, <c>OnCovered</c>, <c>OnPlaced</c>), как
-    /// <c>RaiseEvents=false</c> прототипа. Слот полон (карта не из него) — ничего, предупреждение в лог.
+    /// <c>RaiseEvents=false</c> прототипа. Слот полон (карта не из него) - ничего, предупреждение в лог.
     /// </summary>
     [Script("move_without_hooks", "move [Card] to [Slot] without hooks", Context = CommandContext.GameplayOnly)]
     public sealed class MoveCardWithoutHooks : Command
@@ -70,14 +71,15 @@ namespace TheGrowth.Model.Cards
             if (!CardCommandUtility.IsAlive(card) || slot == null)
                 return UniTask.CompletedTask;
 
-            if (context.Get<SlotSystem>().GetSlot(card) != slot && !CardCommandUtility.HasRoom(this, slot, $"move {card}"))
+            if (context.Get<SlotSystem>().GetSlot(card) != slot
+                && !CardCommandUtility.HasRoom(this, slot, $"move {card}"))
                 return UniTask.CompletedTask;
 
             return context.Get<CardSystem>().MoveWithoutHooks(card, slot);
         }
     }
 
-    /// <summary>Перевернуть карту на другую сторону; <c>OnFlipped</c>.</summary>
+    // Перевернуть карту на другую сторону; OnFlipped
     [Script("flip", "flip [Card]", Context = CommandContext.GameplayOnly)]
     public sealed class FlipCard : Command
     {
@@ -86,11 +88,13 @@ namespace TheGrowth.Model.Cards
         public override UniTask Execute(ScriptContext context)
         {
             var card = Card.Evaluate(context);
-            return CardCommandUtility.IsAlive(card) ? context.Get<CardSystem>().Flip(card, context) : UniTask.CompletedTask;
+            return CardCommandUtility.IsAlive(card)
+                ? context.Get<CardSystem>().Flip(card, context)
+                : UniTask.CompletedTask;
         }
     }
 
-    /// <summary>Повернуть карту лицом вверх; уже лицом — ничего (и без <c>OnFlipped</c>).</summary>
+    // Повернуть карту лицом вверх; уже лицом - ничего (и без OnFlipped)
     [Script("reveal", "reveal [Card]", Context = CommandContext.GameplayOnly)]
     public sealed class RevealCard : Command
     {
@@ -99,11 +103,13 @@ namespace TheGrowth.Model.Cards
         public override UniTask Execute(ScriptContext context)
         {
             var card = Card.Evaluate(context);
-            return CardCommandUtility.IsAlive(card) ? context.Get<CardSystem>().SetFaceUp(card, true, context) : UniTask.CompletedTask;
+            return CardCommandUtility.IsAlive(card)
+                ? context.Get<CardSystem>().SetFaceUp(card, true, context)
+                : UniTask.CompletedTask;
         }
     }
 
-    /// <summary>Повернуть карту рубашкой вверх; уже рубашкой — ничего (и без <c>OnFlipped</c>).</summary>
+    // Повернуть карту рубашкой вверх; уже рубашкой - ничего (и без OnFlipped)
     [Script("hide", "hide [Card]", Context = CommandContext.GameplayOnly)]
     public sealed class HideCard : Command
     {
@@ -112,11 +118,13 @@ namespace TheGrowth.Model.Cards
         public override UniTask Execute(ScriptContext context)
         {
             var card = Card.Evaluate(context);
-            return CardCommandUtility.IsAlive(card) ? context.Get<CardSystem>().SetFaceUp(card, false, context) : UniTask.CompletedTask;
+            return CardCommandUtility.IsAlive(card)
+                ? context.Get<CardSystem>().SetFaceUp(card, false, context)
+                : UniTask.CompletedTask;
         }
     }
 
-    /// <summary>Уничтожить карту; была верхней — <c>OnUnCovered</c> карты под ней.</summary>
+    // Уничтожить карту; была верхней - OnUnCovered карты под ней
     [Script("destroy", "destroy [Card]")]
     public sealed class DestroyCard : Command
     {
@@ -125,12 +133,14 @@ namespace TheGrowth.Model.Cards
         public override UniTask Execute(ScriptContext context)
         {
             var card = Card.Evaluate(context);
-            return CardCommandUtility.IsAlive(card) ? context.Get<CardSystem>().Destroy(card, context) : UniTask.CompletedTask;
+            return CardCommandUtility.IsAlive(card)
+                ? context.Get<CardSystem>().Destroy(card, context)
+                : UniTask.CompletedTask;
         }
     }
 
     /// <summary>
-    /// Создать карту из конфига наверх слота — как положили (<c>OnCovered</c>, <c>OnPlaced</c>). Слот полон — ничего,
+    /// Создать карту из конфига наверх слота - как положили (<c>OnCovered</c>, <c>OnPlaced</c>). Слот полон - ничего,
     /// предупреждение в лог.
     /// </summary>
     [Script("create", "create [Model] in [Slot]")]
@@ -153,7 +163,7 @@ namespace TheGrowth.Model.Cards
 
     /// <summary>
     /// Блок для каждой карты набора (набор вычисляется один раз), с <c>[iterating card]</c>; уничтоженные по ходу карты
-    /// пропускаются. Блок — вложенный запуск (позиция внутри не сохраняется).
+    /// пропускаются. Блок - вложенный запуск (позиция внутри не сохраняется).
     /// </summary>
     [Script("for_each_card", "for each card in [Cards] {Body}")]
     public sealed class ForEachCard : Command

@@ -3,7 +3,7 @@ using Cysharp.Threading.Tasks;
 
 namespace TheGrowth.Game.Flow
 {
-    /// <summary>Первый запрос после старта: Boot → MainMenu.</summary>
+    // Первый запрос после старта: Boot -> MainMenu
     public sealed class ToMainMenuRequest : IFlowRequest
     {
         public bool IsAllowedIn(FlowState state)

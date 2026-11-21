@@ -2,9 +2,7 @@ using System;
 
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Константа без параметра типа: для принтера и инспектора.
-    /// </summary>
+    // Константа без параметра типа: для принтера и инспектора
     public interface IConstant : IEvaluator
     {
         Type ValueType { get; }
@@ -20,9 +18,11 @@ namespace TheGrowth.Core.Scripting
     {
         public T Value;
 
-        public Type ValueType => typeof(T);
+        public Type ValueType
+            => typeof(T);
 
-        object IConstant.Value => Value;
+        object IConstant.Value
+            => Value;
 
         public Constant()
         {

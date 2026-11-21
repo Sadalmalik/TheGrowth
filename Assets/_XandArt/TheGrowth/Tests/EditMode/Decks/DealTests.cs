@@ -15,8 +15,8 @@ using UnityEngine.TestTools;
 namespace TheGrowth.Tests.EditMode.Decks
 {
     /// <summary>
-    /// Начальная раскладка (<see cref="DealSystem"/>) на поле 3 × 3 из <see cref="CardTestKit"/> (клетки a1..c3 и x; a1 —
-    /// <c>PlayerSpawn</c>, c3 — <c>Exit</c>): повторяемость по seed и после загрузки, «не раскладывать», карт больше и меньше
+    /// Начальная раскладка (<see cref="DealSystem"/>) на поле 3 * 3 из <see cref="CardTestKit"/> (клетки a1..c3 и x; a1 -
+    /// <c>PlayerSpawn</c>, c3 - <c>Exit</c>): повторяемость по seed и после загрузки, "не раскладывать", карт больше и меньше
     /// клеток, приоритет <c>SpawnSlot</c>, клетки <c>PlayerSpawn</c>, герой, <c>OnPlacedFirstTime</c>, запуск исполнителя.
     /// </summary>
     public sealed class DealTests
@@ -47,7 +47,7 @@ namespace TheGrowth.Tests.EditMode.Decks
             return cards;
         }
 
-        /// <summary>Карта героя в инвентаре.</summary>
+        // Карта героя в инвентаре
         private Entity Hero(CardSession cards, EntityModel model = null)
         {
             return cards.Slots.Create(model ?? m_Kit.Hero, cards.Slots.Inventory);
@@ -79,7 +79,8 @@ namespace TheGrowth.Tests.EditMode.Decks
 
         private void MixedDeck()
         {
-            m_Kit.Deck(new DeckEntry(m_Kit.Alpha), new DeckEntry(m_Kit.Beta), new DeckEntry(m_Kit.Gamma), new DeckEntry(m_Kit.Herb, 2),
+            m_Kit.Deck(new DeckEntry(
+                m_Kit.Alpha), new DeckEntry(m_Kit.Beta), new DeckEntry(m_Kit.Gamma), new DeckEntry(m_Kit.Herb, 2),
                 new DeckEntry(m_Kit.Monster, 2), new DeckEntry(m_Kit.Exit), new DeckEntry(m_Kit.Plain, 6));
         }
 
@@ -100,7 +101,15 @@ namespace TheGrowth.Tests.EditMode.Decks
         [Test]
         public void Deck_Shuffled_BySeed()
         {
-            m_Kit.Deck(new[] { m_Kit.Alpha, m_Kit.Beta, m_Kit.Gamma, m_Kit.Plain, m_Kit.Rock }.Select(model => new DeckEntry(model, 1, true)).ToArray());
+            m_Kit.Deck(
+                new[]
+                {
+                    m_Kit.Alpha,
+                    m_Kit.Beta,
+                    m_Kit.Gamma,
+                    m_Kit.Plain,
+                    m_Kit.Rock,
+                }.Select(model => new DeckEntry(model, 1, true)).ToArray());
 
             var orders = new ulong[] { 1, 2, 3, 4, 5, 6 }.Select(seed =>
             {
@@ -109,8 +118,14 @@ namespace TheGrowth.Tests.EditMode.Decks
                 return Names(cards.Slots.Expedition.Deck);
             }).ToList();
 
-            Assert.IsTrue(orders.All(order => order.OrderBy(name => name).SequenceEqual(new[] { "Alpha", "Beta", "Gamma", "Plain", "Rock" })));
-            Assert.That(orders.Select(order => string.Join(",", order)).Distinct().Count(), Is.GreaterThan(1), "the deck is not shuffled");
+            Assert.IsTrue(
+                orders.All(
+                    order => order.OrderBy(name => name).SequenceEqual(
+                        new[] { "Alpha", "Beta", "Gamma", "Plain", "Rock" })));
+            Assert.That(
+                orders.Select(order => string.Join(",", order)).Distinct().Count(),
+                Is.GreaterThan(1),
+                "the deck is not shuffled");
         }
 
         [Test]
@@ -124,7 +139,9 @@ namespace TheGrowth.Tests.EditMode.Decks
             m_Sessions.Add(loaded);
 
             Assert.AreEqual(cards.Describe(), loaded.Describe());
-            Assert.AreEqual(cards.Slots.GetSlot(cards.Slots.Expedition.Hero).Id, loaded.Slots.GetSlot(loaded.Slots.Expedition.Hero).Id);
+            Assert.AreEqual(
+                cards.Slots.GetSlot(cards.Slots.Expedition.Hero).Id,
+                loaded.Slots.GetSlot(loaded.Slots.Expedition.Hero).Id);
             var lines = Enumerable.Repeat(new[]
             {
                 "trace slot [random slot of [field slots]]",
@@ -135,6 +152,7 @@ namespace TheGrowth.Tests.EditMode.Decks
         }
 
 #endregion
+
 
 #region Cards and cells
 
@@ -159,7 +177,7 @@ namespace TheGrowth.Tests.EditMode.Decks
 
             var hero = DealHero(cards);
 
-            // Старый баг T022: при достаточном числе карт клетки оставались пустыми.
+            // Старый баг T022: при достаточном числе карт клетки оставались пустыми
             foreach (var cell in Cells(cards))
             {
                 if (cell == cards.Cell("a1"))
@@ -203,9 +221,11 @@ namespace TheGrowth.Tests.EditMode.Decks
 
             DealHero(cards);
 
-            // Старый баг T026: монстр ложился на клетку выхода.
+            // Старый баг T026: монстр ложился на клетку выхода
             Assert.That(Names(cards.Cell("c3")), Is.EqualTo(new[] { "Exit" }));
-            Assert.IsTrue(CardSession.IsFaceUp(cards.Cell("c3").Entities[0]), "the exit reveals itself in OnPlacedFirstTime");
+            Assert.IsTrue(
+                CardSession.IsFaceUp(cards.Cell("c3").Entities[0]),
+                "the exit reveals itself in OnPlacedFirstTime");
         }
 
         [Test]
@@ -214,7 +234,9 @@ namespace TheGrowth.Tests.EditMode.Decks
             m_Kit.Deck(new DeckEntry(m_Kit.Exit, 2));
             var cards = Open();
 
-            LogAssert.Expect(LogType.Warning, new Regex("Exit.* has no free field slot in its SpawnSlot .*the card stays in the deck"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("Exit.* has no free field slot in its SpawnSlot .*the card stays in the deck"));
             DealHero(cards);
 
             Assert.That(Names(cards.Cell("c3")), Is.EqualTo(new[] { "Exit" }));
@@ -238,6 +260,7 @@ namespace TheGrowth.Tests.EditMode.Decks
 
 #endregion
 
+
 #region Hero
 
         [Test]
@@ -255,7 +278,9 @@ namespace TheGrowth.Tests.EditMode.Decks
             Assert.IsTrue(CardSession.IsFaceUp(hero));
             Assert.AreSame(hero, cards.Slots.Expedition.Hero);
             Assert.IsTrue(cards.Slots.Inventory.IsEmpty);
-            Assert.IsFalse(Cells(cards).SelectMany(cell => cell.Entities).Where(card => card != hero).Any(CardSession.IsFaceUp), "dealt from the deck face down");
+            Assert.IsFalse(
+                Cells(cards).SelectMany(cell => cell.Entities).Where(card => card != hero).Any(CardSession.IsFaceUp),
+                "dealt from the deck face down");
         }
 
         [Test]
@@ -272,7 +297,9 @@ namespace TheGrowth.Tests.EditMode.Decks
                 var spawns = new[] { cards.Cell("a1"), cards.Cell("b2") };
                 Assert.That(spawns.Select(cell => cell.Count), Is.EquivalentTo(new[] { 0, 1 }), cards.Describe());
                 Assert.That(spawns, Does.Contain(cards.Slots.GetSlot(hero)));
-                Assert.IsTrue(Cells(cards).Except(spawns).All(cell => Names(cell).SequenceEqual(new[] { "Plain" })), cards.Describe());
+                Assert.IsTrue(
+                    Cells(cards).Except(spawns).All(cell => Names(cell).SequenceEqual(new[] { "Plain" })),
+                    cards.Describe());
                 heroCells.Add(cards.Slots.GetSlot(hero).Id);
             }
 
@@ -290,7 +317,10 @@ namespace TheGrowth.Tests.EditMode.Decks
             {
                 var cards = Open(seed);
                 DealHero(cards);
-                Assert.That(new[] { cards.Cell("a1"), cards.Cell("b2") }.SelectMany(Names), Is.EquivalentTo(new[] { "Hero", "Ghost" }), cards.Describe());
+                Assert.That(
+                    new[] { cards.Cell("a1"), cards.Cell("b2") }.SelectMany(Names),
+                    Is.EquivalentTo(new[] { "Hero", "Ghost" }),
+                    cards.Describe());
             }
         }
 
@@ -327,6 +357,7 @@ namespace TheGrowth.Tests.EditMode.Decks
 
 #endregion
 
+
 #region Hooks and runner
 
         [Test]
@@ -334,7 +365,11 @@ namespace TheGrowth.Tests.EditMode.Decks
         {
             var leader = m_Kit.Model("Leader", CardTestKit.TracerScript);
             var gate = m_Kit.Model("Gate", "SpawnSlot -> [slots tagged Exit]\n\n" + CardTestKit.TracerScript);
-            m_Kit.Deck(new DeckEntry(m_Kit.Alpha), new DeckEntry(m_Kit.Beta), new DeckEntry(m_Kit.Gamma), new DeckEntry(gate));
+            m_Kit.Deck(
+                new DeckEntry(m_Kit.Alpha),
+                new DeckEntry(m_Kit.Beta),
+                new DeckEntry(m_Kit.Gamma),
+                new DeckEntry(gate));
             var cards = Open();
             var hero = Hero(cards, leader);
             var dealt = new List<Entity>();
@@ -349,7 +384,9 @@ namespace TheGrowth.Tests.EditMode.Decks
 
             Assert.AreEqual(4, dealt.Count);
             Assert.AreSame(gate, dealt[0].Model, "cards with SpawnSlot are dealt first");
-            Assert.That(cards.Trace.Entries, Is.EqualTo(dealt.Append(hero).Select(card => $"{card.Model.Id}: OnPlacedFirstTime")));
+            Assert.That(
+                cards.Trace.Entries,
+                Is.EqualTo(dealt.Append(hero).Select(card => $"{card.Model.Id}: OnPlacedFirstTime")));
             Assert.AreEqual(5, cards.Trace.Executions.Distinct().Count(), "each hook is its own run");
         }
 
@@ -360,13 +397,14 @@ namespace TheGrowth.Tests.EditMode.Decks
             var cards = Open();
             var hero = Hero(cards);
             var idle = 0;
-            var busy = true;
+            bool busy = true;
             var moves = 0;
             cards.Runner.BecameIdle += () => idle++;
             cards.Slots.Moved += _ =>
             {
                 moves++;
-                busy &= !cards.Runner.IsIdle && cards.Runner.ActiveExecutions.Any(execution => execution.Name == "deal Field");
+                busy &= !cards.Runner.IsIdle
+                    && cards.Runner.ActiveExecutions.Any(execution => execution.Name == "deal Field");
             };
 
             CardSession.Complete(cards.Dealer.Deal(hero));

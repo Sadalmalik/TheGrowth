@@ -6,10 +6,10 @@ using UnityEngine;
 namespace TheGrowth.Core.Content
 {
     /// <summary>
-    /// База конфигов контента (ScriptableObject). <see cref="Id"/> — стабильный строковый ID: на него ссылаются
+    /// База конфигов контента (ScriptableObject). <see cref="Id"/> - стабильный строковый ID: на него ссылаются
     /// скрипты и сохранения. Правила:
     /// <list type="bullet">
-    /// <item>идентификатор языка скриптов (буквы, цифры, <c>_</c>, не с цифры) — иначе скрипт не сошлётся;</item>
+    /// <item>идентификатор языка скриптов (буквы, цифры, <c>_</c>, не с цифры) - иначе скрипт не сошлётся;</item>
     /// <item>уникален в области ID (<see cref="GetIdScope"/>): прямой наследник <see cref="ContentAsset"/> и все его потомки;</item>
     /// <item>поле ассета, а не имя файла: переименование ассета ID не меняет;</item>
     /// <item>пустой ID редактор заполняет из имени ассета (<see cref="MakeId"/>) при сборке реестра.</item>
@@ -18,12 +18,13 @@ namespace TheGrowth.Core.Content
     public abstract class ContentAsset : ScriptableObject
     {
         [SerializeField]
-        [Tooltip("Stable id for scripts and saves. Unique per content type; renaming the asset keeps it. Empty — filled from the asset name.")]
+        [Tooltip("Stable id for scripts and saves. Unique per content type; renaming the asset keeps it. Empty - filled from the asset name.")]
         private string m_Id;
 
-        public string Id => m_Id;
+        public string Id
+            => m_Id;
 
-        /// <summary>Только редактор (сборка реестра) и тесты.</summary>
+        // Только редактор (сборка реестра) и тесты
         internal void SetId(string id)
         {
             m_Id = id;
@@ -34,7 +35,7 @@ namespace TheGrowth.Core.Content
             return ScriptSyntax.IsIdentifier(id);
         }
 
-        /// <summary>ID из имени: недопустимые символы → <c>_</c>, в начале цифра → <c>_</c> перед ней.</summary>
+        // ID из имени: недопустимые символы -> _, в начале цифра -> _ перед ней
         public static string MakeId(string name)
         {
             name = name?.Trim();

@@ -4,7 +4,7 @@ using R3;
 namespace TheGrowth.Architecture.MVVM
 {
     /// <summary>
-    /// Время жизни подписок: <c>x.AddTo(view)</c> — до отвязки вьюхи, <c>x.AddTo(viewModel)</c> — до уничтожения VM.
+    /// Время жизни подписок: <c>x.AddTo(view)</c> - до отвязки вьюхи, <c>x.AddTo(viewModel)</c> - до уничтожения VM.
     /// Перегрузка для <see cref="ViewBase"/> точнее, чем <c>AddTo(Component)</c> из R3.Unity (та снимает подписку только
     /// при уничтожении объекта, а вьюхи переиспользуются пулом).
     /// </summary>
@@ -31,7 +31,7 @@ namespace TheGrowth.Architecture.MVVM
 
     /// <summary>
     /// Свойство окна (<c>ReactiveProperty&lt;XxxVM&gt;</c> корневой VM): окно существует, пока в свойстве есть VM.
-    /// <see cref="Open{T}"/> кладёт VM (прежняя уничтожается), уничтожение VM обнуляет свойство — закрыть окно можно и
+    /// <see cref="Open{T}"/> кладёт VM (прежняя уничтожается), уничтожение VM обнуляет свойство - закрыть окно можно и
     /// <see cref="Close{T}"/>, и <see cref="IDisposable.Dispose"/> самой VM.
     /// </summary>
     public static class ViewModelPropertyExtensions
@@ -45,7 +45,9 @@ namespace TheGrowth.Architecture.MVVM
                 throw new ArgumentNullException(nameof(viewModel));
 
             if (viewModel.IsDisposed)
-                throw new ObjectDisposedException(viewModel.GetType().Name, $"Can't open disposed {viewModel.GetType().Name}");
+                throw new ObjectDisposedException(
+                    viewModel.GetType().Name,
+                    $"Can't open disposed {viewModel.GetType().Name}");
 
             var previous = property.Value;
             if (ReferenceEquals(previous, viewModel))
@@ -62,7 +64,7 @@ namespace TheGrowth.Architecture.MVVM
             return viewModel;
         }
 
-        /// <summary>Уничтожить VM в свойстве (свойство обнулится); свойство пусто — без эффекта.</summary>
+        // Уничтожить VM в свойстве (свойство обнулится); свойство пусто - без эффекта
         public static void Close<T>(this ReactiveProperty<T> property) where T : ViewModel
         {
             property.Value?.Dispose();

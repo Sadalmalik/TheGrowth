@@ -6,7 +6,7 @@ namespace TheGrowth.Core.Scripting
 {
     /// <summary>
     /// Разбор текста скрипта в дерево команд. Работает в билде: скрипты разбираются при загрузке,
-    /// в редакторе — ещё и при импорте для проверки. Без состояния между вызовами.
+    /// в редакторе - ещё и при импорте для проверки. Без состояния между вызовами.
     /// </summary>
     public sealed class ScriptParser
     {
@@ -16,9 +16,12 @@ namespace TheGrowth.Core.Scripting
 
         public IScriptVariableResolver Variables { get; }
 
-        /// <param name="content">ID конфигов; null — ID конфигов в тексте дают ошибку.</param>
-        /// <param name="variables">Переменные <c>$имя</c>; null — переменные в тексте дают ошибку.</param>
-        public ScriptParser(ScriptRegistry registry, IScriptContentResolver content = null, IScriptVariableResolver variables = null)
+        /// <param name="content">ID конфигов; null - ID конфигов в тексте дают ошибку.</param>
+        /// <param name="variables">Переменные <c>$имя</c>; null - переменные в тексте дают ошибку.</param>
+        public ScriptParser(
+            ScriptRegistry registry,
+            IScriptContentResolver content = null,
+            IScriptVariableResolver variables = null)
         {
             Registry = registry ?? throw new ArgumentNullException(nameof(registry));
             Content = content;
@@ -33,16 +36,18 @@ namespace TheGrowth.Core.Scripting
             return new ParseSession(Registry, Content, Variables, fileId, kind).Run(text);
         }
 
-        /// <summary>Разбор по имени файла: ID — имя без расширения, тип — по расширению.</summary>
+        // Разбор по имени файла: ID - имя без расширения, тип - по расширению
         public ScriptParseResult ParseFile(string path, string text)
         {
             if (!ScriptSyntax.TryGetFileKind(Path.GetExtension(path), out var kind))
-                throw new ArgumentException($"'{path}' is not a script file ({ScriptSyntax.ScriptExtension}, {ScriptSyntax.DialogExtension})", nameof(path));
+                throw new ArgumentException(
+                    $"'{path}' is not a script file ({ScriptSyntax.ScriptExtension}, {ScriptSyntax.DialogExtension})",
+                    nameof(path));
 
             return Parse(GetFileId(path), kind, text);
         }
 
-        /// <summary>ID файла скрипта: пока имя файла без расширения (ID в заголовке диалога — позже).</summary>
+        // ID файла скрипта: пока имя файла без расширения (ID в заголовке диалога - позже)
         public static string GetFileId(string path)
         {
             return Path.GetFileNameWithoutExtension(path);

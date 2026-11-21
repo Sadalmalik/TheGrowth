@@ -4,25 +4,23 @@ namespace TheGrowth.Core.Scripting
 {
     public enum ControlStepKind
     {
-        /// <summary>Перейти к следующей команде.</summary>
+        // Перейти к следующей команде
         Continue,
 
-        /// <summary>Войти в блок команды; после блока — следующая команда.</summary>
+        // Войти в блок команды; после блока - следующая команда
         Enter,
 
-        /// <summary>Переход на начало секции без возврата (<c>goto</c>).</summary>
+        // Переход на начало секции без возврата (goto)
         Jump,
 
-        /// <summary>Вызов секции с возвратом (<c>call</c>).</summary>
+        // Вызов секции с возвратом (call)
         Call,
 
-        /// <summary>Возврат из вызова; вне вызова — конец запуска.</summary>
+        // Возврат из вызова; вне вызова - конец запуска
         Return,
     }
 
-    /// <summary>
-    /// Шаг, который управляющая команда возвращает исполнителю.
-    /// </summary>
+    // Шаг, который управляющая команда возвращает исполнителю
     public readonly struct ControlStep
     {
         public ControlStepKind Kind { get; }
@@ -38,13 +36,15 @@ namespace TheGrowth.Core.Scripting
             Target = target;
         }
 
-        public static ControlStep Continue => default;
+        public static ControlStep Continue
+            => default;
 
-        public static ControlStep Return => new ControlStep(ControlStepKind.Return, null, default);
+        public static ControlStep Return
+            => new ControlStep(ControlStepKind.Return, null, default);
 
         /// <summary>
         /// Блок должен быть одним из блоков команды (<see cref="ControlCommand.GetBlock"/>).
-        /// Пустой блок или null — то же, что <see cref="Continue"/>.
+        /// Пустой блок или null - то же, что <see cref="Continue"/>.
         /// </summary>
         public static ControlStep Enter(IReadOnlyList<Command> block)
         {

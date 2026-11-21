@@ -8,19 +8,18 @@ namespace TheGrowth.Core.Scripting
     /// </summary>
     public interface IEvaluator
     {
-        /// <summary>T эвалуатора.</summary>
+        // T эвалуатора
         Type ResultType { get; }
 
-        /// <summary>Значение, упакованное в object.</summary>
+        // Значение, упакованное в object
         object Evaluate(ScriptContext context);
     }
 
-    /// <summary>
-    /// Вычисляет значение параметра команды. Синхронно.
-    /// </summary>
+    // Вычисляет значение параметра команды. Синхронно
     public abstract class Evaluator<T> : IEvaluator
     {
-        Type IEvaluator.ResultType => typeof(T);
+        Type IEvaluator.ResultType
+            => typeof(T);
 
         public abstract T Evaluate(ScriptContext context);
 

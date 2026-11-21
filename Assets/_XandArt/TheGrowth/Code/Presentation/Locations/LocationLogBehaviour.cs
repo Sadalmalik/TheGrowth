@@ -18,7 +18,7 @@ namespace TheGrowth.Presentation.Locations
 
         public bool IsDisposed { get; private set; }
 
-        /// <summary>Токен локации был отменён к моменту <see cref="OnLocationDispose"/>.</summary>
+        // Токен локации был отменен к моменту OnLocationDispose
         public bool WasCancelledOnDispose { get; private set; }
 
         public void OnLocationInit()

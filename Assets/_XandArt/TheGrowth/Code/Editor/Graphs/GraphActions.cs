@@ -5,9 +5,9 @@ using UnityEngine;
 namespace TheGrowth.EditorTools.Graphs
 {
     /// <summary>
-    /// Правки графа с Undo — для инструментов Scene View, оверлеев и инспектора: снимок конфига
+    /// Правки графа с Undo - для инструментов Scene View, оверлеев и инспектора: снимок конфига
     /// (<see cref="Undo.RecordObject"/>), операция <see cref="GraphEditing"/>, пометка ассета изменённым. Неудачная
-    /// операция граф не меняет, отменять нечего. Перетаскивание (ручки слота и сетки) — много вызовов в одной группе Undo:
+    /// операция граф не меняет, отменять нечего. Перетаскивание (ручки слота и сетки) - много вызовов в одной группе Undo:
     /// один шаг отмены.
     /// </summary>
     public static class GraphActions
@@ -42,8 +42,13 @@ namespace TheGrowth.EditorTools.Graphs
             return Commit(graph, GraphEditing.RemoveTag(graph, slotId, tag));
         }
 
-        /// <summary>Кисть тегов (<see cref="GraphEditing.PaintTag"/>): шаг протягивания; шаги одного протягивания — одна группа Undo (её собирает инструмент).</summary>
-        public static int PaintTag(GraphModel graph, Vector3 center, float radius, string tag, bool add)
+        /// <summary>Кисть тегов (<see cref="GraphEditing.PaintTag"/>): шаг протягивания; шаги одного протягивания - одна группа Undo (её собирает инструмент).</summary>
+        public static int PaintTag(
+            GraphModel graph,
+            Vector3 center,
+            float radius,
+            string tag,
+            bool add)
         {
             Record(graph, add ? "Paint Graph Slot Tag" : "Erase Graph Slot Tag");
             var changed = GraphEditing.PaintTag(graph, center, radius, tag, add);
@@ -87,7 +92,7 @@ namespace TheGrowth.EditorTools.Graphs
             return Commit(graph, GraphEditing.RemoveGrid(graph, gridId));
         }
 
-        /// <summary>Перед правкой настроек инструментов (<see cref="GraphModel.EditorSettings"/>); после — <see cref="EditorUtility.SetDirty"/>.</summary>
+        // Перед правкой настроек инструментов (GraphModel.EditorSettings); после - EditorUtility.SetDirty
         public static void RecordSettings(GraphModel graph)
         {
             Record(graph, "Graph Tool Settings");

@@ -28,9 +28,16 @@ namespace TheGrowth.Tests.EditMode.Variables
         public void SetUp()
         {
             m_Kit = new ContentTestKit();
-            m_Catalog = VariableTestKit.Catalog(m_Kit,
+            m_Catalog = VariableTestKit.Catalog(
+                m_Kit,
                 new VariableDeclaration("ending_seen", VariableScope.Profile, VariableType.Bool),
-                new VariableDeclaration("gallery_count", VariableScope.Profile, VariableType.Int, null, null, "pictures"),
+                new VariableDeclaration(
+                    "gallery_count",
+                    VariableScope.Profile,
+                    VariableType.Int,
+                    null,
+                    null,
+                    "pictures"),
                 new VariableDeclaration("coins", VariableScope.Game, VariableType.Int));
             m_Folder = Path.Combine(Path.GetTempPath(), "TheGrowthProfileTests_" + Guid.NewGuid().ToString("N"));
         }
@@ -44,7 +51,7 @@ namespace TheGrowth.Tests.EditMode.Variables
             m_Kit.Dispose();
         }
 
-        /// <summary>Область с профилем на хранилище <paramref name="storage"/>; уничтожает вызывающий.</summary>
+        // Область с профилем на хранилище storage; уничтожает вызывающий
         private LifetimeScope CreateScope<T>(T storage, out ProfileService profile) where T : IShared, IProfileStorage
         {
             var scope = new LifetimeScope("Global");
@@ -77,7 +84,10 @@ namespace TheGrowth.Tests.EditMode.Variables
         [Test]
         public void Load_ReadsValues_ChangeWritesWholeProfile()
         {
-            var storage = new MemoryProfileStorage { Text = "{ \"version\": 1, \"variables\": { \"ending_seen\": true } }" };
+            var storage = new MemoryProfileStorage
+            {
+                Text = "{ \"version\": 1, \"variables\": { \"ending_seen\": true } }",
+            };
             using (CreateScope(storage, out var profile))
             {
                 Assert.AreEqual(true, profile.Variables.Get(Declaration("ending_seen")));
@@ -88,17 +98,25 @@ namespace TheGrowth.Tests.EditMode.Variables
                 Assert.AreEqual(1, storage.WriteCount, "a write per change; the same value is no change");
             }
 
-            Assert.AreEqual("{\n  \"version\": 1,\n  \"variables\": {\n    \"ending_seen\": true,\n    \"gallery_count\": 3\n  }\n}",
+            Assert.AreEqual(
+                "{\n  \"version\": 1,\n  \"variables\": {\n    \"ending_seen\": true,\n    \"gallery_count\": 3\n  }\n}",
                 storage.Text.Replace("\r\n", "\n"));
         }
 
         [Test]
         public void Load_RenamedAndUnknown()
         {
-            var storage = new MemoryProfileStorage { Text = "{ \"version\": 1, \"variables\": { \"pictures\": 5, \"removed\": true, \"coins\": 3 } }" };
+            var storage = new MemoryProfileStorage
+            {
+                Text = "{ \"version\": 1, \"variables\": { \"pictures\": 5, \"removed\": true, \"coins\": 3 } }",
+            };
 
-            LogAssert.Expect(LogType.Warning, new Regex(Regex.Escape("[Profile] Profile: variable 'removed' is not declared")));
-            LogAssert.Expect(LogType.Warning, new Regex(Regex.Escape("[Profile] Profile: variable 'coins' is now a game variable")));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(Regex.Escape("[Profile] Profile: variable 'removed' is not declared")));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(Regex.Escape("[Profile] Profile: variable 'coins' is now a game variable")));
             using (CreateScope(storage, out var profile))
             {
                 Assert.AreEqual(5, profile.Variables.Get(Declaration("gallery_count")));
@@ -112,10 +130,15 @@ namespace TheGrowth.Tests.EditMode.Variables
             const string corrupted = "{ \"version\": 1, \"variables\": { ";
             var storage = new MemoryProfileStorage { Text = corrupted };
 
-            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape("[Profile] Profile can't be read, default values are used")));
+            LogAssert.Expect(
+                LogType.Error,
+                new Regex(Regex.Escape("[Profile] Profile can't be read, default values are used")));
             using (CreateScope(storage, out var profile))
             {
-                Assert.That(storage.Copies, Is.EqualTo(new[] { corrupted }), "the unreadable profile is copied before any write");
+                Assert.That(
+                    storage.Copies,
+                    Is.EqualTo(new[] { corrupted }),
+                    "the unreadable profile is copied before any write");
                 Assert.IsFalse(profile.IsReadOnly);
                 Assert.AreEqual(0, profile.Variables.Count);
                 profile.Variables.Set(Declaration("ending_seen"), true);
@@ -130,14 +153,23 @@ namespace TheGrowth.Tests.EditMode.Variables
             const string corrupted = "{ \"version\": 1, \"variables\": { ";
             var storage = new MemoryProfileStorage { Text = corrupted, FailCopies = true };
 
-            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape("[Profile] Profile can't be read, default values are used")));
-            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape("[Profile] The unreadable profile can't be copied, the profile is not overwritten: access denied")));
+            LogAssert.Expect(
+                LogType.Error,
+                new Regex(Regex.Escape("[Profile] Profile can't be read, default values are used")));
+            LogAssert.Expect(
+                LogType.Error,
+                new Regex(
+                    Regex.Escape(
+                        "[Profile] The unreadable profile can't be copied, the profile is not overwritten: access denied")));
             using (CreateScope(storage, out var profile))
             {
                 Assert.IsTrue(profile.IsReadOnly);
                 profile.Variables.Set(Declaration("ending_seen"), true);
 
-                Assert.AreEqual(true, profile.Variables.Get(Declaration("ending_seen")), "the value works in this session");
+                Assert.AreEqual(
+                    true,
+                    profile.Variables.Get(Declaration("ending_seen")),
+                    "the value works in this session");
                 Assert.AreEqual(0, storage.WriteCount);
             }
 
@@ -150,7 +182,9 @@ namespace TheGrowth.Tests.EditMode.Variables
             const string newer = "{ \"version\": 2, \"variables\": { \"ending_seen\": true }, \"achievements\": [ 1 ] }";
             var storage = new MemoryProfileStorage { Text = newer };
 
-            LogAssert.Expect(LogType.Warning, new Regex(Regex.Escape("[Profile] Profile version 2 is newer than supported 1")));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(Regex.Escape("[Profile] Profile version 2 is newer than supported 1")));
             using (CreateScope(storage, out var profile))
             {
                 Assert.IsTrue(profile.IsReadOnly);
@@ -207,7 +241,10 @@ namespace TheGrowth.Tests.EditMode.Variables
                 throw new IOException("disk full");
             }));
 
-            Assert.That(File.ReadAllBytes(storage.FilePath), Is.EqualTo(new byte[] { 1, 2, 3 }), "the previous profile is intact");
+            Assert.That(
+                File.ReadAllBytes(storage.FilePath),
+                Is.EqualTo(new byte[] { 1, 2, 3 }),
+                "the previous profile is intact");
             Assert.That(Directory.GetFiles(m_Folder), Is.EqualTo(new[] { storage.FilePath }), "no temporary file left");
 
             var fresh = new ProfileFileStorage(Path.Combine(m_Folder, "fresh"));
@@ -233,7 +270,10 @@ namespace TheGrowth.Tests.EditMode.Variables
                 Assert.That(File.ReadAllBytes(copy), Is.EqualTo(new byte[] { 1, 2, 3 }));
             }
 
-            Assert.That(File.ReadAllBytes(storage.FilePath), Is.EqualTo(new byte[] { 1, 2, 3 }), "the profile itself is unchanged");
+            Assert.That(
+                File.ReadAllBytes(storage.FilePath),
+                Is.EqualTo(new byte[] { 1, 2, 3 }),
+                "the profile itself is unchanged");
         }
 
         [Test]

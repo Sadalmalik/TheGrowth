@@ -8,10 +8,10 @@ namespace TheGrowth.Architecture.MVVM
     /// <summary>
     /// Модель представления: обычный C# класс, владеет своими подписками (<c>x.AddTo(viewModel)</c>) и снимает их в
     /// <see cref="Dispose"/>. Уничтожение VM отвязывает привязанные к ней вьюхи (<see cref="View{T}"/>) и обнуляет
-    /// свойство окна, в которое VM положена через <see cref="ViewModelPropertyExtensions.Open{T}"/>. Зависимости — через
+    /// свойство окна, в которое VM положена через <see cref="ViewModelPropertyExtensions.Open{T}"/>. Зависимости - через
     /// конструктор, без статики.
-    /// Порядок <see cref="Dispose"/>: <see cref="Disposing"/> (вьюхи отвязываются) → отмена <see cref="Lifetime"/> →
-    /// <see cref="OnDispose"/> → подписки в обратном порядке. Ошибка одного шага пишется в лог и не мешает остальным.
+    /// Порядок <see cref="Dispose"/>: <see cref="Disposing"/> (вьюхи отвязываются) -> отмена <see cref="Lifetime"/> ->
+    /// <see cref="OnDispose"/> -> подписки в обратном порядке. Ошибка одного шага пишется в лог и не мешает остальным.
     /// </summary>
     public abstract class ViewModel : IDisposable
     {
@@ -20,10 +20,10 @@ namespace TheGrowth.Architecture.MVVM
 
         public bool IsDisposed { get; private set; }
 
-        /// <summary>Начало <see cref="Dispose"/>: VM ещё читается, но уже <see cref="IsDisposed"/>. Подписчики снимаются сами.</summary>
+        // Начало Dispose: VM еще читается, но уже IsDisposed. Подписчики снимаются сами
         public event Action<ViewModel> Disposing;
 
-        /// <summary>Токен жизни VM для асинхронных операций: отменяется при <see cref="Dispose"/>.</summary>
+        // Токен жизни VM для асинхронных операций: отменяется при Dispose
         protected CancellationToken Lifetime
         {
             get
@@ -61,12 +61,12 @@ namespace TheGrowth.Architecture.MVVM
             m_Lifetime?.Dispose();
         }
 
-        /// <summary>Освобождение своих ресурсов; подписки <c>AddTo(this)</c> снимаются после него.</summary>
+        // Освобождение своих ресурсов; подписки AddTo(this) снимаются после него
         protected virtual void OnDispose()
         {
         }
 
-        /// <summary>Подписка живёт до <see cref="Dispose"/>. VM уже уничтожена — подписка снимается сразу, исключение.</summary>
+        // Подписка живет до Dispose. VM уже уничтожена - подписка снимается сразу, исключение
         internal void AddDisposable(IDisposable disposable)
         {
             if (disposable == null)
@@ -75,7 +75,9 @@ namespace TheGrowth.Architecture.MVVM
             if (IsDisposed)
             {
                 disposable.Dispose();
-                throw new ObjectDisposedException(GetType().Name, $"Can't add a subscription to disposed {GetType().Name}");
+                throw new ObjectDisposedException(
+                    GetType().Name,
+                    $"Can't add a subscription to disposed {GetType().Name}");
             }
 
             m_Disposables.Add(disposable);

@@ -8,14 +8,14 @@ using TheGrowth.Architecture.IOC;
 namespace TheGrowth.Core.Saves
 {
     /// <summary>
-    /// Хранилище слотов (глобальная область): слот — один двоичный объект по ID. Реализации — модули-интеграции
+    /// Хранилище слотов (глобальная область): слот - один двоичный объект по ID. Реализации - модули-интеграции
     /// (файлы, браузер), подключаются в Game. API асинхронный, чтобы реализация могла быть асинхронной (Web);
     /// пул потоков реализация использует только там, где он есть. Вызывается из главного потока и по одной операции за
-    /// раз (<see cref="SaveService"/>); ID слота уже проверен (латиница, цифры, «_», «-»).
+    /// раз (<see cref="SaveService"/>); ID слота уже проверен (латиница, цифры, "_", "-").
     /// </summary>
     public interface ISaveStorage : ISharedInterface
     {
-        /// <summary>ID всех слотов, порядок не задан.</summary>
+        // ID всех слотов, порядок не задан
         UniTask<IReadOnlyList<string>> ListAsync(CancellationToken token);
 
         /// <summary>
@@ -31,7 +31,7 @@ namespace TheGrowth.Core.Saves
         /// </summary>
         UniTask WriteAsync(string slotId, Action<Stream> write, CancellationToken token);
 
-        /// <summary>Удалить слот; слота нет — без ошибки.</summary>
+        // Удалить слот; слота нет - без ошибки
         UniTask DeleteAsync(string slotId, CancellationToken token);
     }
 }

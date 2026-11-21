@@ -10,7 +10,7 @@ namespace TheGrowth.Presentation.Locations
     /// Корень сцены локации: ровно один, на корневом объекте сцены. Связывает сцену с кодом без статики и без поиска
     /// по сценам: <c>GameFlow</c> берёт его из корневых объектов загруженной сцены (<see cref="Find"/>) и передаёт
     /// в <see cref="LocationScope.Create"/> (<see cref="Initialize"/>). Корень регистрируется в контейнере локации
-    /// (системы локации получают его через <c>[Inject] LocationRoot</c> — якоря слотов, камера, позже), а при
+    /// (системы локации получают его через <c>[Inject] LocationRoot</c> - якоря слотов, камера, позже), а при
     /// <c>Init</c> контейнера инжектит и инициализирует <see cref="ILocationBehaviour"/> под собой, включая неактивные.
     /// </summary>
     [DisallowMultipleComponent]
@@ -20,11 +20,13 @@ namespace TheGrowth.Presentation.Locations
         private LocationScope m_Scope;
         private int m_InitializedCount;
 
-        /// <summary>Область, к которой привязан корень; null — не привязан или уже уничтожен.</summary>
-        public LocationScope Scope => m_Scope;
+        // Область, к которой привязан корень; null - не привязан или уже уничтожен
+        public LocationScope Scope
+            => m_Scope;
 
-        /// <summary>Поведения сцены в порядке инициализации (порядок иерархии).</summary>
-        public IReadOnlyList<ILocationBehaviour> Behaviours => m_Behaviours;
+        // Поведения сцены в порядке инициализации (порядок иерархии)
+        public IReadOnlyList<ILocationBehaviour> Behaviours
+            => m_Behaviours;
 
         /// <summary>
         /// Привязать к области: регистрация в её контейнере. Вызывается из <c>configure</c> в
@@ -40,7 +42,8 @@ namespace TheGrowth.Presentation.Locations
                 throw new InvalidOperationException($"Location root '{name}' is already bound to {m_Scope}");
 
             if (scope.Container.Active)
-                throw new InvalidOperationException($"Location root '{name}': {scope} is already initialized, bind the root in {nameof(LocationScope)}.{nameof(LocationScope.Create)}");
+                throw new InvalidOperationException(
+                    $"Location root '{name}': {scope} is already initialized, bind the root in {nameof(LocationScope)}.{nameof(LocationScope.Create)}");
 
             m_Scope = scope;
             scope.Container.Add(this);
@@ -60,7 +63,7 @@ namespace TheGrowth.Presentation.Locations
                 m_Behaviours[m_InitializedCount].OnLocationInit();
         }
 
-        /// <summary>Поведения — в обратном порядке, только инициализированные; ошибка одного не мешает остальным.</summary>
+        // Поведения - в обратном порядке, только инициализированные; ошибка одного не мешает остальным
         void IShared.Dispose()
         {
             for (var i = m_InitializedCount - 1; i >= 0; i--)
@@ -82,9 +85,10 @@ namespace TheGrowth.Presentation.Locations
 
 #endregion
 
+
 #region Lookup
 
-        /// <summary>Корень локации среди корневых объектов сцены: ровно один, иначе <see cref="InvalidOperationException"/>.</summary>
+        // Корень локации среди корневых объектов сцены: ровно один, иначе InvalidOperationException
         public static LocationRoot Find(IReadOnlyList<GameObject> roots, string sceneName)
         {
             if (TryFind(roots, out var root, out var error))
@@ -93,7 +97,7 @@ namespace TheGrowth.Presentation.Locations
             throw new InvalidOperationException($"Scene '{sceneName}': {error}");
         }
 
-        /// <summary>Ровно один <see cref="LocationRoot"/> на корневых объектах; вложенные не ищутся.</summary>
+        // Ровно один LocationRoot на корневых объектах; вложенные не ищутся
         public static bool TryFind(IReadOnlyList<GameObject> roots, out LocationRoot root, out string error)
         {
             root = null;

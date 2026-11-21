@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace TheGrowth.UI.Popups
 {
-    /// <summary>Кнопка всплывающего окна: надпись и нажатие. Вьюха данных (<see cref="PopupButton"/>), не VM.</summary>
+    // Кнопка всплывающего окна: надпись и нажатие. Вьюха данных (PopupButton), не VM
     public sealed class PopupButtonView : View<PopupButton>
     {
         [SerializeField]
@@ -15,7 +15,8 @@ namespace TheGrowth.UI.Popups
         [SerializeField]
         private TMP_Text m_Label;
 
-        public Button Button => m_Button;
+        public Button Button
+            => m_Button;
 
         protected override void OnBind()
         {

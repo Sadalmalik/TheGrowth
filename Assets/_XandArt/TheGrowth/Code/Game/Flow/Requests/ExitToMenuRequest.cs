@@ -4,8 +4,8 @@ using Cysharp.Threading.Tasks;
 namespace TheGrowth.Game.Flow
 {
     /// <summary>
-    /// Выход в меню: автосейв, если сессия в точке сохранения (<see cref="GameFlow.AutosaveAsync"/>, до выгрузки) →
-    /// выгрузить локацию → уничтожить сессию → MainMenu.
+    /// Выход в меню: автосейв, если сессия в точке сохранения (<see cref="GameFlow.AutosaveAsync"/>, до выгрузки) ->
+    /// выгрузить локацию -> уничтожить сессию -> MainMenu.
     /// </summary>
     public sealed class ExitToMenuRequest : IFlowRequest
     {

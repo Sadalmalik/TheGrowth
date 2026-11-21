@@ -8,16 +8,20 @@ using UnityEngine.SceneManagement;
 
 namespace TheGrowth.Game.Scenes
 {
-    /// <summary>Сцены через <see cref="SceneManager"/>; сцена ищется по имени (имена сцен локаций уникальны).</summary>
+    // Сцены через SceneManager; сцена ищется по имени (имена сцен локаций уникальны)
     public sealed class SceneService : SharedObject, ISceneService
     {
-        public async UniTask<IReadOnlyList<GameObject>> LoadAdditiveAsync(string sceneName, bool activate, CancellationToken token)
+        public async UniTask<IReadOnlyList<GameObject>> LoadAdditiveAsync(
+            string sceneName,
+            bool activate,
+            CancellationToken token)
         {
             if (string.IsNullOrEmpty(sceneName))
                 throw new ArgumentException("Scene name is empty", nameof(sceneName));
 
             if (!Application.CanStreamedLevelBeLoaded(sceneName))
-                throw new InvalidOperationException($"Scene '{sceneName}' can't be loaded: it is not in Build Settings");
+                throw new InvalidOperationException(
+                    $"Scene '{sceneName}' can't be loaded: it is not in Build Settings");
 
             var operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);
             if (operation == null)

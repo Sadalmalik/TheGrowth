@@ -102,10 +102,13 @@ namespace TheGrowth.Tests.EditMode.Graphs
         [Test]
         public void ConfigPath_NextToScene()
         {
-            Assert.AreEqual("Assets/Scenes/Locations/Forest_Graph.asset", GraphLocationSync.GetConfigPath("Assets/Scenes/Locations/Forest.unity"));
+            Assert.AreEqual(
+                "Assets/Scenes/Locations/Forest_Graph.asset",
+                GraphLocationSync.GetConfigPath("Assets/Scenes/Locations/Forest.unity"));
         }
 
 #endregion
+
 
 #region Validator
 
@@ -130,7 +133,9 @@ namespace TheGrowth.Tests.EditMode.Graphs
             var errors = GraphErrors(location);
 
             Assert.AreEqual(1, errors.Length, string.Join("\n", errors));
-            StringAssert.Contains("belongs to scene 'OtherScene', the location scene is 'ForestScene'", errors[0].Message);
+            StringAssert.Contains(
+                "belongs to scene 'OtherScene', the location scene is 'ForestScene'",
+                errors[0].Message);
             Assert.AreSame(location, errors[0].Context);
         }
 
@@ -178,13 +183,21 @@ namespace TheGrowth.Tests.EditMode.Graphs
             var messages = GraphChecks.Check(graph);
 
             Assert.AreEqual(8, messages.Count, string.Join("\n", messages));
-            Assert.AreEqual(2, messages.Count(message => message.Contains("duplicate id")), "a slot id twice, a link id equal to a grid id");
+            Assert.AreEqual(
+                2,
+                messages.Count(message => message.Contains("duplicate id")),
+                "a slot id twice, a link id equal to a grid id");
             Assert.IsTrue(messages.Any(message => message.Contains("grid 'nogrid' is missing")));
             Assert.AreEqual(2, messages.Count(message => message.Contains("has no slots")), "both grids are empty");
-            Assert.IsTrue(messages.Any(message => message.Contains("link 'dddddd'") && message.Contains("already linked")));
-            Assert.IsTrue(messages.Any(message => message.Contains("link 'eeeeee'") && message.Contains("slot is missing")));
+            Assert.IsTrue(
+                messages.Any(message => message.Contains("link 'dddddd'") && message.Contains("already linked")));
+            Assert.IsTrue(
+                messages.Any(message => message.Contains("link 'eeeeee'") && message.Contains("slot is missing")));
             Assert.IsTrue(messages.Any(message => message.Contains("link 'ffffff'") && message.Contains("to itself")));
-            Assert.AreEqual(8, GraphErrors(LocationTestKitGraph("forest", "ForestScene", graph)).Length, "the validator reports graph data errors");
+            Assert.AreEqual(
+                8,
+                GraphErrors(LocationTestKitGraph("forest", "ForestScene", graph)).Length,
+                "the validator reports graph data errors");
         }
 
         [Test]
@@ -215,6 +228,7 @@ namespace TheGrowth.Tests.EditMode.Graphs
 
 #endregion
 
+
 #region Field config
 
         private static ContentError[] FieldConfigErrors(bool isComplete, params ContentAsset[] assets)
@@ -228,7 +242,9 @@ namespace TheGrowth.Tests.EditMode.Graphs
             var config = m_Content.Asset<FieldConfig>("FieldConfig");
             var slots = m_Content.Asset<SlotsConfig>("SlotsConfig");
 
-            Assert.IsEmpty(ContentValidator.Validate(new ContentAsset[] { config, slots }, null, true), "the complete content also needs one SlotsConfig");
+            Assert.IsEmpty(
+                ContentValidator.Validate(new ContentAsset[] { config, slots }, null, true),
+                "the complete content also needs one SlotsConfig");
             Assert.AreEqual(FieldConfig.DefaultCardSize, config.CardSize, "1.5 x 2 by default");
         }
 
@@ -264,7 +280,9 @@ namespace TheGrowth.Tests.EditMode.Graphs
             Assert.AreEqual(1, configs.Count);
             Assert.AreEqual(GraphSceneSetup.FieldConfigPath, AssetDatabase.GetAssetPath(configs[0]));
             Assert.AreSame(configs[0], GraphCardSize.FindConfig());
-            Assert.IsEmpty(ContentValidator.ValidateProject(registry).Where(error => error.Kind == ContentErrorKind.InvalidFieldConfig));
+            Assert.IsEmpty(
+                ContentValidator.ValidateProject(registry).Where(
+                    error => error.Kind == ContentErrorKind.InvalidFieldConfig));
         }
 
 #endregion
@@ -272,19 +290,26 @@ namespace TheGrowth.Tests.EditMode.Graphs
         [Test]
         public void TestLocation_HasGraphNextToScene_WithSpawn()
         {
-            // Граф тестовой локации автор правит руками: проверяется только структура, не раскладка.
+            // Граф тестовой локации автор правит руками: проверяется только структура, не раскладка
             var location = AssetDatabase.LoadAssetAtPath<LocationModel>(FlowSceneSetup.TestLocationPath);
             var tags = AssetDatabase.LoadAssetAtPath<TagDeclarations>(GraphSceneSetup.TagsPath);
 
             Assert.IsNotNull(location);
             Assert.IsNotNull(tags);
-            Assert.That(tags.Tags.Select(tag => tag.Name), Is.SupersetOf(new[] { GraphSceneSetup.PlayerSpawnTag, GraphSceneSetup.ExitTag }));
+            Assert.That(
+                tags.Tags.Select(tag => tag.Name),
+                Is.SupersetOf(new[] { GraphSceneSetup.PlayerSpawnTag, GraphSceneSetup.ExitTag }));
 
             var graph = location.Graph;
             Assert.IsNotNull(graph);
-            Assert.AreEqual(GraphLocationSync.GetConfigPath(FlowSceneSetup.TestLocationScenePath), AssetDatabase.GetAssetPath(graph));
+            Assert.AreEqual(
+                GraphLocationSync.GetConfigPath(FlowSceneSetup.TestLocationScenePath),
+                AssetDatabase.GetAssetPath(graph));
             Assert.AreEqual(location.SceneName, graph.SceneName);
-            Assert.That(graph.Slots.Count(slot => slot.HasTag(GraphSceneSetup.PlayerSpawnTag)), Is.GreaterThanOrEqualTo(1), "a hero spawn slot");
+            Assert.That(
+                graph.Slots.Count(slot => slot.HasTag(GraphSceneSetup.PlayerSpawnTag)),
+                Is.GreaterThanOrEqualTo(1),
+                "a hero spawn slot");
             Assert.IsEmpty(GraphChecks.Check(graph, new TagCatalog(new[] { tags })));
         }
 

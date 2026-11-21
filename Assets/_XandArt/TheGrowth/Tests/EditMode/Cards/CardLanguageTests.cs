@@ -11,7 +11,7 @@ using TheGrowth.Model.Slots;
 namespace TheGrowth.Tests.EditMode.Cards
 {
     /// <summary>
-    /// Язык скриптов карт без исполнения: каждый шаблон — печать → разбор → печать, свойства файла (разбор, печать,
+    /// Язык скриптов карт без исполнения: каждый шаблон - печать -> разбор -> печать, свойства файла (разбор, печать,
     /// ошибки с номером строки), преобразование одиночного значения в набор, литерал-тег, ошибки разбора, проверки реестра
     /// для расширений языка.
     /// </summary>
@@ -47,7 +47,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             return result.File;
         }
 
-        /// <summary>Текст канонический: разбор → печать даёт тот же текст, повторно — тоже.</summary>
+        // Текст канонический: разбор -> печать дает тот же текст, повторно - тоже
         private void AssertRoundTrip(string text)
         {
             var printed = m_Printer.Print(ParseOk(text));
@@ -177,7 +177,9 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             var file = ParseOk(Lines("Start:", "    if [chance 25 %]", "        trace [active card] a"));
 
-            Assert.AreEqual(Lines("Start:", "    if [chance 25%]", "        trace [active card] a"), m_Printer.Print(file));
+            Assert.AreEqual(
+                Lines("Start:", "    if [chance 25%]", "        trace [active card] a"),
+                m_Printer.Print(file));
         }
 
         [Test]
@@ -201,6 +203,7 @@ namespace TheGrowth.Tests.EditMode.Cards
 
 #endregion
 
+
 #region Properties
 
         [Test]
@@ -215,7 +218,9 @@ namespace TheGrowth.Tests.EditMode.Cards
             AssertRoundTrip(text);
 
             var file = ParseOk(text);
-            Assert.That(file.Properties.Select(property => property.Name), Is.EqualTo(new[] { "AllowedMoves", "SpawnSlot" }));
+            Assert.That(
+                file.Properties.Select(property => property.Name),
+                Is.EqualTo(new[] { "AllowedMoves", "SpawnSlot" }));
             Assert.IsTrue(file.TryGetProperty("SpawnSlot", out var spawn));
             Assert.AreEqual(2, spawn.Location.Line);
             Assert.IsInstanceOf<Evaluator<SlotSet>>(spawn.Value);
@@ -236,7 +241,9 @@ namespace TheGrowth.Tests.EditMode.Cards
                 "    reveal [active card]",
                 "SpawnSlot -> [free slots]"));
 
-            Assert.AreEqual(Lines("SpawnSlot -> [free slots]", "", "OnPlaced:", "    reveal [active card]"), m_Printer.Print(file));
+            Assert.AreEqual(
+                Lines("SpawnSlot -> [free slots]", "", "OnPlaced:", "    reveal [active card]"),
+                m_Printer.Print(file));
         }
 
         [TestCase("Speed -> [free slots]", "unknown property 'Speed': expected AllowedMoves, SpawnSlot")]
@@ -259,7 +266,9 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             var result = Parse(Lines("SpawnSlot -> [slots tagged Exit]", "SpawnSlot -> [free slots]"));
 
-            Assert.That(result.Errors.Select(error => (error.Line, error.Message)), Is.EqualTo(new[] { (2, "property 'SpawnSlot' is already defined at line 1") }));
+            Assert.That(
+                result.Errors.Select(error => (error.Line, error.Message)),
+                Is.EqualTo(new[] { (2, "property 'SpawnSlot' is already defined at line 1") }));
             Assert.AreEqual(1, result.File.Properties.Count);
             Assert.AreEqual(1, result.File.Properties[0].Location.Line);
         }
@@ -267,7 +276,9 @@ namespace TheGrowth.Tests.EditMode.Cards
         [Test]
         public void Properties_InDialog_Error()
         {
-            var errors = Errors(Lines("SpawnSlot -> [free slots]", "", "Start:", "    trace [hero] a"), ScriptFileKind.Dialog);
+            var errors = Errors(
+                Lines("SpawnSlot -> [free slots]", "", "Start:", "    trace [hero] a"),
+                ScriptFileKind.Dialog);
 
             Assert.AreEqual(1, errors.Length);
             Assert.AreEqual(1, errors[0].Line);
@@ -289,7 +300,9 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             var registry = CardTestKit.Language;
 
-            Assert.That(registry.Properties.Select(property => property.Name), Is.EqualTo(new[] { "AllowedMoves", "SpawnSlot" }));
+            Assert.That(
+                registry.Properties.Select(property => property.Name),
+                Is.EqualTo(new[] { "AllowedMoves", "SpawnSlot" }));
             Assert.IsTrue(registry.TryGetProperty("AllowedMoves", out var moves));
             Assert.AreEqual(typeof(SlotSet), moves.Type);
             Assert.IsTrue(registry.TryGetConversion(typeof(Slot), typeof(SlotSet), out _));
@@ -304,17 +317,25 @@ namespace TheGrowth.Tests.EditMode.Cards
 
             Assert.IsTrue(registry.TryGetTemplates(typeof(MoveCard), out _));
             Assert.IsTrue(registry.TryGetProperty(CardProperties.SpawnSlot, out _));
-            Assert.IsFalse(registry.TryGetTemplates(typeof(TraceCommand), out _), "test commands are not in the game language");
+            Assert.IsFalse(
+                registry.TryGetTemplates(typeof(TraceCommand), out _),
+                "test commands are not in the game language");
         }
 
 #endregion
+
 
 #region Parse errors
 
         [Test]
         public void Tag_UnknownTag_ParseError()
         {
-            var errors = Errors(Lines("Start:", "    trace cards [cards tagged Dragon]", "    if [[hero] has tag Exit]", "        trace [hero] a"));
+            var errors = Errors(
+                Lines(
+                    "Start:",
+                    "    trace cards [cards tagged Dragon]",
+                    "    if [[hero] has tag Exit]",
+                    "        trace [hero] a"));
 
             Assert.AreEqual(1, errors.Length, string.Join("\n", errors));
             Assert.AreEqual((2, "unknown Tag 'Dragon'"), errors[0]);
@@ -347,7 +368,8 @@ namespace TheGrowth.Tests.EditMode.Cards
         [Test]
         public void Equality_TypeOfRightSideFromLeft_ParseError()
         {
-            var errors = Errors(Lines("Start:", "    if [[active card] == [slot of [hero]]]", "        trace [hero] a"));
+            var errors = Errors(
+                Lines("Start:", "    if [[active card] == [slot of [hero]]]", "        trace [hero] a"));
 
             Assert.AreEqual(1, errors.Length);
             StringAssert.Contains("cannot parse Entity expression [slot of [hero]]", errors[0].Message);
@@ -378,6 +400,7 @@ namespace TheGrowth.Tests.EditMode.Cards
 
 #endregion
 
+
 #region Content
 
         [TestCaseSource(nameof(ContentScriptPaths))]
@@ -386,7 +409,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             AssertRoundTrip(CardTestKit.ReadContent(path));
         }
 
-        /// <summary>Все <c>.script</c> контента (пути от <see cref="CardTestKit.ContentFolder"/>): инспектор пишет каноническую печать.</summary>
+        // Все .script контента (пути от CardTestKit.ContentFolder): инспектор пишет каноническую печать
         private static IEnumerable<string> ContentScriptPaths()
         {
             var root = Path.GetFullPath(CardTestKit.ContentFolder);

@@ -10,8 +10,8 @@ namespace TheGrowth.UI.Root
     /// <summary>
     /// Слои UI (глобальная область): подписан на свойства <see cref="UIRootViewModel"/> явным списком и сообщает
     /// вьюхам об открытии и закрытии окон (<see cref="Opened"/>, <see cref="Closed"/>). Модальное окно блокирует
-    /// игровой ввод (<see cref="InputService.Block"/>), пока открыто. Ввод «назад» (<see cref="HandleInput"/>):
-    /// отмена верхнего окна, без окон — запрос паузы (<see cref="PauseRequested"/>, его обрабатывает сессионный
+    /// игровой ввод (<see cref="InputService.Block"/>), пока открыто. Ввод "назад" (<see cref="HandleInput"/>):
+    /// отмена верхнего окна, без окон - запрос паузы (<see cref="PauseRequested"/>, его обрабатывает сессионный
     /// наблюдатель). Пока показан экран загрузки, ввод UI не обрабатывается.
     /// </summary>
     public sealed class UIManager : SharedObject
@@ -29,18 +29,20 @@ namespace TheGrowth.UI.Root
         private readonly List<IDisposable> m_Subscriptions = new List<IDisposable>();
         private readonly Subject<Unit> m_PauseRequested = new Subject<Unit>();
 
-        /// <summary>Окно появилось в слое (VM уже в свойстве).</summary>
+        // Окно появилось в слое (VM уже в свойстве)
         public event Action<UILayer, WindowViewModel> Opened;
 
-        /// <summary>Окно ушло из слоя (VM уничтожена или заменена).</summary>
+        // Окно ушло из слоя (VM уничтожена или заменена)
         public event Action<UILayer, WindowViewModel> Closed;
 
-        /// <summary>Пауза (Esc, Start) без открытых окон, которые её принимают как отмену.</summary>
-        public Observable<Unit> PauseRequested => m_PauseRequested;
+        // Пауза (Esc, Start) без открытых окон, которые ее принимают как отмену
+        public Observable<Unit> PauseRequested
+            => m_PauseRequested;
 
-        public UIRootViewModel Root => m_Root;
+        public UIRootViewModel Root
+            => m_Root;
 
-        /// <summary>Верхний слой с окном или null.</summary>
+        // Верхний слой с окном или null
         public UILayer? TopLayer
         {
             get
@@ -55,8 +57,9 @@ namespace TheGrowth.UI.Root
             }
         }
 
-        /// <summary>Окно верхнего слоя или null.</summary>
-        public WindowViewModel Top => TopLayer is { } layer ? m_Open[(int)layer] : null;
+        // Окно верхнего слоя или null
+        public WindowViewModel Top
+            => TopLayer is { } layer ? m_Open[(int)layer] : null;
 
         public WindowViewModel Get(UILayer layer)
         {
@@ -89,8 +92,8 @@ namespace TheGrowth.UI.Root
         }
 
         /// <summary>
-        /// Ввод «назад» за кадр: <paramref name="cancel"/> (Esc, B) и <paramref name="pause"/> (Esc, Start). Верхнее окно
-        /// принимает отмену — оно отменяется; иначе пауза — <see cref="PauseRequested"/>. Экран загрузки сверху — ввод
+        /// Ввод "назад" за кадр: <paramref name="cancel"/> (Esc, B) и <paramref name="pause"/> (Esc, Start). Верхнее окно
+        /// принимает отмену - оно отменяется; иначе пауза - <see cref="PauseRequested"/>. Экран загрузки сверху - ввод
         /// пропускается.
         /// </summary>
         public void HandleInput(bool cancel, bool pause)

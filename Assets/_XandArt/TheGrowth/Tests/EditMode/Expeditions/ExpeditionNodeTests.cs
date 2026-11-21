@@ -11,8 +11,8 @@ using UnityEngine.TestTools;
 namespace TheGrowth.Tests.EditMode.Expeditions
 {
     /// <summary>
-    /// Узлы хода экспедиции без старта экспедиции, на поле 3 × 3 из <see cref="CardTestKit"/>: печать → разбор → печать, контекст
-    /// команд, вне экспедиции — предупреждение и ничего (эвалуаторы — 0), <c>move ... without hooks</c> — без хуков размещения.
+    /// Узлы хода экспедиции без старта экспедиции, на поле 3 * 3 из <see cref="CardTestKit"/>: печать -> разбор -> печать, контекст
+    /// команд, вне экспедиции - предупреждение и ничего (эвалуаторы - 0), <c>move ... without hooks</c> - без хуков размещения.
     /// </summary>
     public sealed class ExpeditionNodeTests
     {
@@ -97,7 +97,8 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             Assert.IsInstanceOf<AddTurnsLeftCommand>(commands[3]);
             Assert.IsInstanceOf<MoveCardWithoutHooks>(commands[4]);
             Assert.IsInstanceOf<MoveCard>(commands[5]);
-            Assert.AreEqual(Lines("Start:", "    end expedition with victory"), m_Kit.Printer().Print(ParseOk(Lines("Start:", "    end expedition with Victory"))),
+            Assert.AreEqual(Lines("Start:", "    end expedition with victory"), m_Kit.Printer().Print(
+                ParseOk(Lines("Start:", "    end expedition with Victory"))),
                 "the printer writes the token");
         }
 
@@ -118,13 +119,17 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         [Test]
         public void ExpeditionVariable_WithOwner_ParseError()
         {
-            var result = m_Kit.Parser().Parse("test", ScriptFileKind.Script, Lines("Start:", "    set [active card].clues to 2"));
+            var result = m_Kit.Parser().Parse(
+                "test",
+                ScriptFileKind.Script,
+                Lines("Start:", "    set [active card].clues to 2"));
 
             Assert.IsTrue(result.HasErrors);
             StringAssert.Contains("'clues' is a expedition variable: write $clues", result.Errors[0].Message);
         }
 
 #endregion
+
 
 #region Outside of an expedition
 
@@ -133,13 +138,25 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         {
             var monster = m_Cards.Place(m_Kit.Monster, "a1");
 
-            LogAssert.Expect(LogType.Warning, new Regex(@"\[Expedition\] test:2: end turn: there is no active expedition, the command does nothing"));
-            LogAssert.Expect(LogType.Warning, new Regex(@"\[Expedition\] test:3: end expedition with victory: there is no active expedition, the command does nothing"));
-            LogAssert.Expect(LogType.Warning, new Regex(@"\[Expedition\] test:4: set turns left: there is no active expedition, the command does nothing"));
-            LogAssert.Expect(LogType.Warning, new Regex(@"\[Expedition\] test:5: add to turns left: there is no active expedition, the command does nothing"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(@"\[Expedition\] test:2: end turn: there is no active expedition, the command does nothing"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(
+                    @"\[Expedition\] test:3: end expedition with victory: there is no active expedition, the command does nothing"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(
+                    @"\[Expedition\] test:4: set turns left: there is no active expedition, the command does nothing"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(
+                    @"\[Expedition\] test:5: add to turns left: there is no active expedition, the command does nothing"));
             LogAssert.Expect(LogType.Warning, new Regex(@"turns left: there is no active expedition, 0 is used"));
             LogAssert.Expect(LogType.Warning, new Regex(@"turn number: there is no active expedition, 0 is used"));
-            m_Cards.Run(monster,
+            m_Cards.Run(
+                monster,
                 "end turn",
                 "end expedition with victory",
                 "set turns left to 5",
@@ -157,6 +174,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
 
 #endregion
 
+
 #region Move without hooks
 
         [Test]
@@ -166,11 +184,14 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             var alpha = m_Cards.Place(m_Kit.Alpha, "a1");
             var beta = m_Cards.Place(m_Kit.Beta, "c3");
 
-            Assert.IsEmpty(m_Cards.RunTrace(alpha, "move [active card] to [random slot of [slots tagged Exit]] without hooks"),
+            Assert.IsEmpty(m_Cards.RunTrace(
+                alpha,
+                "move [active card] to [random slot of [slots tagged Exit]] without hooks"),
                 "no OnUnCovered of Gamma, no OnCovered of Beta, no OnPlaced of Alpha");
             Assert.That(m_Cards.Cell("c3").Entities, Is.EqualTo(new[] { beta, alpha }));
 
-            Assert.That(m_Cards.RunTrace(gamma, "move [active card] to [random slot of [slots tagged Exit]]"),
+            Assert.That(
+                m_Cards.RunTrace(gamma, "move [active card] to [random slot of [slots tagged Exit]]"),
                 Is.EqualTo(new[] { "Alpha: OnCovered <- Gamma", "Gamma: OnPlaced" }));
             Assert.That(m_Cards.Cell("c3").Entities, Is.EqualTo(new[] { beta, alpha, gamma }));
         }
@@ -182,11 +203,16 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             for (var i = 0; i < 3; i++)
                 m_Cards.Place(m_Kit.Plain, m_Cards.Slots.Expedition.Hand);
 
-            LogAssert.Expect(LogType.Warning, new Regex(@"test:2: move .*Alpha.*slot 'exp/hand' is full \(3\), the command does nothing"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(@"test:2: move .*Alpha.*slot 'exp/hand' is full \(3\), the command does nothing"));
             m_Cards.Run(alpha, "move [active card] to [hand] without hooks");
             Assert.AreSame(m_Cards.Cell("a1"), m_Cards.Slots.GetSlot(alpha));
 
-            m_Cards.Run(null, "move [active card] to [backpack] without hooks", "move [hero] to [slot of [hero]] without hooks");
+            m_Cards.Run(
+                null,
+                "move [active card] to [backpack] without hooks",
+                "move [hero] to [slot of [hero]] without hooks");
             Assert.AreSame(m_Cards.Cell("a1"), m_Cards.Slots.GetSlot(alpha));
         }
 

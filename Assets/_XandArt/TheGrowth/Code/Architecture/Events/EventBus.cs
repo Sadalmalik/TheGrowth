@@ -13,7 +13,8 @@ namespace TheGrowth.Architecture.Events
     {
         private readonly HashSet<Action<T>> m_Handlers = new HashSet<Action<T>>();
 
-        public int Count => m_Handlers.Count;
+        public int Count
+            => m_Handlers.Count;
 
         public void Subscribe(Action<T> act)
         {
@@ -25,7 +26,7 @@ namespace TheGrowth.Architecture.Events
             m_Handlers.Remove(act);
         }
 
-        /// <summary>По снимку подписчиков: обработчик может подписаться или отписаться во время рассылки.</summary>
+        // По снимку подписчиков: обработчик может подписаться или отписаться во время рассылки
         public void Invoke(T signal)
         {
             if (m_Handlers.Count == 0)

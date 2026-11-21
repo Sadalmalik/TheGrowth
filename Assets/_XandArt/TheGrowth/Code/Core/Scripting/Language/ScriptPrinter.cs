@@ -10,19 +10,22 @@ namespace TheGrowth.Core.Scripting
     /// <summary>
     /// Печать дерева команд в канонический текст: свойства файла первыми (<c>Имя -> [выражение]</c>, по строке), затем
     /// секции; отступ <see cref="ScriptSyntax.IndentWidth"/> пробелов, пустая строка между свойствами и секциями и между
-    /// секциями, без пробелов в конце строк, перевод строки <c>\n</c>. Вложенные узлы — в скобках, константы — литералами.
-    /// Незаданный параметр — <see cref="ScriptSyntax.MissingValue"/> (такой текст не разбирается: место видно сразу).
+    /// секциями, без пробелов в конце строк, перевод строки <c>\n</c>. Вложенные узлы - в скобках, константы - литералами.
+    /// Незаданный параметр - <see cref="ScriptSyntax.MissingValue"/> (такой текст не разбирается: место видно сразу).
     /// </summary>
     public sealed class ScriptPrinter
     {
-        /// <summary>Десятичная запись без экспоненты и без нулей в конце.</summary>
+        // Десятичная запись без экспоненты и без нулей в конце
         private const string DecimalFormat = "0.############################";
 
         private readonly ScriptRegistry m_Registry;
         private readonly IScriptContentResolver m_Content;
         private readonly IScriptVariableResolver m_Variables;
 
-        public ScriptPrinter(ScriptRegistry registry, IScriptContentResolver content = null, IScriptVariableResolver variables = null)
+        public ScriptPrinter(
+            ScriptRegistry registry,
+            IScriptContentResolver content = null,
+            IScriptVariableResolver variables = null)
         {
             m_Registry = registry ?? throw new ArgumentNullException(nameof(registry));
             m_Content = content;
@@ -55,7 +58,7 @@ namespace TheGrowth.Core.Scripting
             return builder.ToString();
         }
 
-        /// <summary>Команды блока; <paramref name="depth"/> — уровень отступа первой строки.</summary>
+        // Команды блока; depth - уровень отступа первой строки
         public string PrintCommands(IReadOnlyList<Command> commands, int depth = 0)
         {
             var builder = new StringBuilder();
@@ -70,7 +73,7 @@ namespace TheGrowth.Core.Scripting
             return builder.ToString();
         }
 
-        /// <summary>Значение параметра-узла, как оно пишется в строке: <c>[...]</c>, <c>$имя</c>, <c>[узел].имя</c> или литерал.</summary>
+        // Значение параметра-узла, как оно пишется в строке: [...], $имя, [узел].имя или литерал
         public string PrintNode(object node)
         {
             return PrintNode(null, node);
@@ -120,11 +123,12 @@ namespace TheGrowth.Core.Scripting
             builder.Append(' ', depth * ScriptSyntax.IndentWidth).Append(text.TrimEnd()).Append('\n');
         }
 
-        /// <summary>Самый подробный шаблон, у которого заданы все параметры; иначе — с наименьшим числом незаданных.</summary>
+        // Самый подробный шаблон, у которого заданы все параметры; иначе - с наименьшим числом незаданных
         private ScriptTemplate ChooseTemplate(object node)
         {
             if (!m_Registry.TryGetTemplates(node.GetType(), out var templates) || templates.Count == 0)
-                throw new InvalidOperationException($"{node.GetType().FullName} has no [Script] template in the registry");
+                throw new InvalidOperationException(
+                    $"{node.GetType().FullName} has no [Script] template in the registry");
 
             ScriptTemplate best = null;
             var bestMissing = int.MaxValue;
@@ -167,6 +171,7 @@ namespace TheGrowth.Core.Scripting
         }
 
 #endregion
+
 
 #region Values
 
@@ -213,7 +218,7 @@ namespace TheGrowth.Core.Scripting
             return type.IsNode ? PrintNode(type, value) : PrintLiteral(type, value);
         }
 
-        /// <param name="type">Тип параметра; null — неизвестен (печать отдельного узла).</param>
+        /// <param name="type">Тип параметра; null - неизвестен (печать отдельного узла).</param>
         private string PrintNode(ScriptValueType type, object node)
         {
             if (node == null)
@@ -238,7 +243,7 @@ namespace TheGrowth.Core.Scripting
             return "[" + PrintLine(template.Header, node) + "]";
         }
 
-        /// <summary>Ссылка на переменную: <c>$имя</c> или <c>[узел].имя</c>.</summary>
+        // Ссылка на переменную: $имя или [узел].имя
         private bool TryPrintVariable(object value, out string text)
         {
             text = null;
@@ -265,7 +270,9 @@ namespace TheGrowth.Core.Scripting
                 case ScriptValueKind.String:
                     return Tokenizer.QuoteString((string)value ?? string.Empty);
                 case ScriptValueKind.Enum:
-                    return type.Enum.TryGetMember(value, out var member) ? member.PrintText : Convert.ToString(value, CultureInfo.InvariantCulture);
+                    return type.Enum.TryGetMember(value, out var member)
+                        ? member.PrintText
+                        : Convert.ToString(value, CultureInfo.InvariantCulture);
                 case ScriptValueKind.Section:
                     var section = (SectionRef)value;
                     return section.IsEmpty ? ScriptSyntax.MissingValue : section.ToString();
@@ -275,14 +282,16 @@ namespace TheGrowth.Core.Scripting
 
                     return m_Content != null && m_Content.TryGetId(value, out var id) ? id : ScriptSyntax.MissingValue;
                 case ScriptValueKind.Variable:
-                    return value != null && TryPrintVariable(value, out var variable) ? variable : ScriptSyntax.MissingValue;
+                    return value != null && TryPrintVariable(value, out var variable)
+                        ? variable
+                        : ScriptSyntax.MissingValue;
                 default:
                     return ScriptSyntax.MissingValue;
             }
         }
 
         /// <summary>
-        /// Экспонента (<c>1E-05</c>) токенизатором не читается — такие числа печатаются десятичной записью.
+        /// Экспонента (<c>1E-05</c>) токенизатором не читается - такие числа печатаются десятичной записью.
         /// Перевод в decimal из float / double округляет до точности исходного типа.
         /// </summary>
         private static string FormatFloat(float value)

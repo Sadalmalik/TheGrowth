@@ -16,7 +16,7 @@ namespace TheGrowth.Tests.EditMode.Variables
 {
 #region Owner
 
-    /// <summary>Тестовый владелец переменных карты; он же данные контекста — активный владелец.</summary>
+    // Тестовый владелец переменных карты; он же данные контекста - активный владелец
     public sealed class TestVariableOwner : IVariableOwner, IContextData
     {
         public TestVariableOwner(string name, EventBus events = null)
@@ -35,7 +35,7 @@ namespace TheGrowth.Tests.EditMode.Variables
         }
     }
 
-    /// <summary>Эвалуатор владельца: активный владелец из контекста.</summary>
+    // Эвалуатор владельца: активный владелец из контекста
     [Script("active_owner", "active owner")]
     public sealed class ActiveOwnerEvaluator : Evaluator<TestVariableOwner>
     {
@@ -45,7 +45,7 @@ namespace TheGrowth.Tests.EditMode.Variables
         }
     }
 
-    /// <summary>Эвалуатор не-владельца: <c>[x].имя</c> с ним не разбирается.</summary>
+    // Эвалуатор не-владельца: [x].имя с ним не разбирается
     [Script("some_text", "some text")]
     public sealed class SomeTextEvaluator : Evaluator<string>
     {
@@ -57,9 +57,10 @@ namespace TheGrowth.Tests.EditMode.Variables
 
 #endregion
 
+
 #region Profile storage
 
-    /// <summary>Профиль в памяти: текст JSON (null — профиля нет), счётчик записей; <see cref="FailWrites"/> — ошибка записи.</summary>
+    // Профиль в памяти: текст JSON (null - профиля нет), счетчик записей; FailWrites - ошибка записи
     public sealed class MemoryProfileStorage : SharedObject, IProfileStorage
     {
         private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
@@ -72,7 +73,7 @@ namespace TheGrowth.Tests.EditMode.Variables
 
         public bool FailCopies { get; set; }
 
-        /// <summary>Копии профиля (<see cref="KeepCopy"/>) по порядку.</summary>
+        // Копии профиля (KeepCopy) по порядку
         public List<string> Copies { get; } = new List<string>();
 
         public Stream OpenRead()
@@ -116,16 +117,17 @@ namespace TheGrowth.Tests.EditMode.Variables
     {
         private static ScriptRegistry m_Language;
 
-        /// <summary>Встроенные узлы Core, тестовые узлы языка и владелец переменных.</summary>
-        public static ScriptRegistry Language => m_Language ??= ScriptRegistry.Build(ScriptLanguageTypes.All().Concat(new[]
+        // Встроенные узлы Core, тестовые узлы языка и владелец переменных
+        public static ScriptRegistry Language
+            => m_Language ??= ScriptRegistry.Build(ScriptLanguageTypes.All().Concat(new[]
         {
             typeof(ActiveOwnerEvaluator),
             typeof(SomeTextEvaluator),
         }));
 
         /// <summary>
-        /// <c>trust_lucia</c>, <c>coins</c> (int), <c>met_lucia</c> (bool), <c>player_name</c> (string, «Player»), <c>gold</c>
-        /// (int, прежнее имя <c>money</c>) — игра; <c>ending_seen</c> (bool) — профиль; <c>charges</c> (int, 2) — карта.
+        /// <c>trust_lucia</c>, <c>coins</c> (int), <c>met_lucia</c> (bool), <c>player_name</c> (string, "Player"), <c>gold</c>
+        /// (int, прежнее имя <c>money</c>) - игра; <c>ending_seen</c> (bool) - профиль; <c>charges</c> (int, 2) - карта.
         /// </summary>
         public static VariableDeclaration[] Standard()
         {
@@ -141,7 +143,10 @@ namespace TheGrowth.Tests.EditMode.Variables
             };
         }
 
-        public static VariableDeclarations Declarations(ContentTestKit kit, string id, params VariableDeclaration[] variables)
+        public static VariableDeclarations Declarations(
+            ContentTestKit kit,
+            string id,
+            params VariableDeclaration[] variables)
         {
             var asset = kit.Asset<VariableDeclarations>(id);
             asset.SetVariables(variables);
@@ -155,7 +160,7 @@ namespace TheGrowth.Tests.EditMode.Variables
 
         /// <summary>
         /// Глобальная область: реестр, язык <see cref="Language"/>, шина, объявления из реестра, профиль в памяти
-        /// (<paramref name="profile"/>, null — новый пустой); инициализирована.
+        /// (<paramref name="profile"/>, null - новый пустой); инициализирована.
         /// </summary>
         public static LifetimeScope Global(ContentRegistry registry, MemoryProfileStorage profile = null)
         {
@@ -171,7 +176,7 @@ namespace TheGrowth.Tests.EditMode.Variables
             return global;
         }
 
-        /// <summary>События изменения переменных из шины, до <see cref="IDisposable.Dispose"/>.</summary>
+        // События изменения переменных из шины, до IDisposable.Dispose
         public static IDisposable Record(EventBus events, List<VariableChanged> changes)
         {
             Action<VariableChanged> handler = changes.Add;

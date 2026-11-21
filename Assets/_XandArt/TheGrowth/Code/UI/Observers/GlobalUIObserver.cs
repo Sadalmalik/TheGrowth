@@ -12,7 +12,7 @@ namespace TheGrowth.UI.Observers
 {
     /// <summary>
     /// Наблюдатель глобальной области: главное меню существует, пока игра в главном меню (<see cref="IUIFlow.State"/>).
-    /// Экран загрузки ведёт <see cref="Loading.LoadingScreen"/> по вызовам <c>GameFlow</c>, всплывающие окна —
+    /// Экран загрузки ведёт <see cref="Loading.LoadingScreen"/> по вызовам <c>GameFlow</c>, всплывающие окна -
     /// <see cref="PopupService"/>; обе службы тоже глобальные.
     /// </summary>
     public sealed class GlobalUIObserver : SharedObject

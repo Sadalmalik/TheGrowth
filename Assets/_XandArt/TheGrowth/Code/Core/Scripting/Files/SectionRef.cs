@@ -3,17 +3,18 @@ using System;
 namespace TheGrowth.Core.Scripting
 {
     /// <summary>
-    /// Ссылка на секцию для <c>goto</c> / <c>call</c>: <c>Section</c> — в текущем файле,
-    /// <c>file.Section</c> — в другом файле. Имя секции точек не содержит, поэтому файл — всё до последней точки.
+    /// Ссылка на секцию для <c>goto</c> / <c>call</c>: <c>Section</c> - в текущем файле,
+    /// <c>file.Section</c> - в другом файле. Имя секции точек не содержит, поэтому файл - всё до последней точки.
     /// </summary>
     public readonly struct SectionRef
     {
-        /// <summary>ID файла; null — текущий файл.</summary>
+        // ID файла; null - текущий файл
         public string File { get; }
 
         public string Section { get; }
 
-        public bool IsEmpty => string.IsNullOrEmpty(Section);
+        public bool IsEmpty
+            => string.IsNullOrEmpty(Section);
 
         public SectionRef(string section)
             : this(null, section)

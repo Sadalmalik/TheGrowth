@@ -7,8 +7,8 @@ using UnityEngine.Rendering;
 namespace TheGrowth.EditorTools.Graphs
 {
     /// <summary>
-    /// Scene View: попадание мыши (по центрам слотов и связям — в экранных пикселях, по прямоугольникам карт слотов — лучом
-    /// мыши, по геометрии сцены — <see cref="HandleUtility.PlaceObject"/>, мимо геометрии — плоскость графа) и рисование
+    /// Scene View: попадание мыши (по центрам слотов и связям - в экранных пикселях, по прямоугольникам карт слотов - лучом
+    /// мыши, по геометрии сцены - <see cref="HandleUtility.PlaceObject"/>, мимо геометрии - плоскость графа) и рисование
     /// слотов (прямоугольники по размеру карты, по осям графа), связей и выделения через <see cref="Handles"/> поверх геометрии.
     /// </summary>
     public static class GraphSceneUtility
@@ -35,7 +35,7 @@ namespace TheGrowth.EditorTools.Graphs
 
 #region Picking
 
-        /// <summary>Слот, центр которого ближе всего к мыши и не дальше <see cref="SlotPickPixels"/> на экране, перед камерой.</summary>
+        // Слот, центр которого ближе всего к мыши и не дальше SlotPickPixels на экране, перед камерой
         public static GraphSlot PickSlot(Graph graph, Vector2 mouse, string ignoreSlotId = null)
         {
             GraphSlot best = null;
@@ -62,7 +62,7 @@ namespace TheGrowth.EditorTools.Graphs
 
         /// <summary>
         /// Слот, в прямоугольник карты которого попадает луч мыши (плоскость графа на высоте слота): ближайший к камере, при
-        /// равной дальности — с ближайшим центром.
+        /// равной дальности - с ближайшим центром.
         /// </summary>
         public static GraphSlot PickSlotArea(Graph graph, Vector2 mouse, string ignoreSlotId = null)
         {
@@ -86,7 +86,7 @@ namespace TheGrowth.EditorTools.Graphs
                     continue;
 
                 var center = new Vector2(offset.x / half.x, offset.z / half.y).sqrMagnitude;
-                var closer = enter < bestEnter - 1e-3f || (enter <= bestEnter + 1e-3f && center < bestCenter);
+                bool closer = enter < bestEnter - 1e-3f || (enter <= bestEnter + 1e-3f && center < bestCenter);
                 if (!closer)
                     continue;
 
@@ -98,13 +98,13 @@ namespace TheGrowth.EditorTools.Graphs
             return best;
         }
 
-        /// <summary>Слот по центру (<see cref="PickSlot"/>), иначе по прямоугольнику карты (<see cref="PickSlotArea"/>).</summary>
+        // Слот по центру (PickSlot), иначе по прямоугольнику карты (PickSlotArea)
         public static GraphSlot PickSlotOrArea(Graph graph, Vector2 mouse, string ignoreSlotId = null)
         {
             return PickSlot(graph, mouse, ignoreSlotId) ?? PickSlotArea(graph, mouse, ignoreSlotId);
         }
 
-        /// <summary>Ближайшая к мыши (текущее событие) связь не дальше <see cref="LinkPickPixels"/> на экране.</summary>
+        // Ближайшая к мыши (текущее событие) связь не дальше LinkPickPixels на экране
         public static GraphLink PickLink(Graph graph)
         {
             var model = graph.Model;
@@ -126,7 +126,7 @@ namespace TheGrowth.EditorTools.Graphs
             return best;
         }
 
-        /// <summary>Точка под мышью на геометрии сцены (рендеры), мимо геометрии — на плоскости графа; локальные координаты.</summary>
+        // Точка под мышью на геометрии сцены (рендеры), мимо геометрии - на плоскости графа; локальные координаты
         public static bool PickGeometry(Graph graph, Vector2 mouse, out Vector3 local)
         {
             if (HandleUtility.PlaceObject(mouse, out var world, out _))
@@ -138,7 +138,7 @@ namespace TheGrowth.EditorTools.Graphs
             return PickPlane(graph, Vector3.zero, mouse, out local);
         }
 
-        /// <summary>Точка под мышью на плоскости, параллельной плоскости графа (XZ) и проходящей через <paramref name="localPoint"/>.</summary>
+        // Точка под мышью на плоскости, параллельной плоскости графа (XZ) и проходящей через localPoint
         public static bool PickPlane(Graph graph, Vector3 localPoint, Vector2 mouse, out Vector3 local)
         {
             var transform = graph.transform;
@@ -166,11 +166,12 @@ namespace TheGrowth.EditorTools.Graphs
 
 #endregion
 
+
 #region Drawing
 
         /// <summary>
-        /// Слоты (прямоугольник карты и точка центра, цвет по виду) и связи (с объектом механики — толще и своим цветом); при
-        /// выделении — минимальный радиус (эллипс в размерах карты: касание эллипсов — минимальное расстояние) и теги.
+        /// Слоты (прямоугольник карты и точка центра, цвет по виду) и связи (с объектом механики - толще и своим цветом); при
+        /// выделении - минимальный радиус (эллипс в размерах карты: касание эллипсов - минимальное расстояние) и теги.
         /// </summary>
         public static void DrawGraph(Graph graph, bool selected)
         {
@@ -200,7 +201,11 @@ namespace TheGrowth.EditorTools.Graphs
                 var radius = model.EditorSettings.MinRadius * 0.5f;
                 foreach (var slot in model.Slots)
                 {
-                    var color = slot.Tags.Count > 0 ? TaggedSlotColor : slot.IsInGrid ? GridSlotColor : SlotColor;
+                    var color = slot.Tags.Count > 0
+                        ? TaggedSlotColor
+                        : slot.IsInGrid
+                            ? GridSlotColor
+                            : SlotColor;
                     DrawCard(graph, slot.Position, cardSize, color, true);
                     DrawDot(graph.ToWorld(slot.Position), up, color);
                     if (!selected)
@@ -210,12 +215,15 @@ namespace TheGrowth.EditorTools.Graphs
                         DrawCardEllipse(graph, slot.Position, cardSize, radius, RadiusColor);
 
                     if (slot.Tags.Count > 0)
-                        Handles.Label(graph.ToWorld(slot.Position), "  " + string.Join(", ", slot.Tags), EditorStyles.miniBoldLabel);
+                        Handles.Label(
+                            graph.ToWorld(slot.Position),
+                            "  " + string.Join(", ", slot.Tags),
+                            EditorStyles.miniBoldLabel);
                 }
             }
         }
 
-        /// <summary>Выделенный элемент: слот — контур карты, связь — толстая линия, сетка — повёрнутая граница и контуры её слотов.</summary>
+        /// <summary>Выделенный элемент: слот - контур карты, связь - толстая линия, сетка - повёрнутая граница и контуры её слотов.</summary>
         public static void DrawSelection(Graph graph)
         {
             var kind = GraphToolState.GetSelected(graph, out var id);
@@ -245,7 +253,7 @@ namespace TheGrowth.EditorTools.Graphs
             }
         }
 
-        /// <summary>Контур карты слота поверх обычного рисования (выбор, наведение, удаление).</summary>
+        // Контур карты слота поверх обычного рисования (выбор, наведение, удаление)
         public static void DrawOutline(Graph graph, GraphSlot slot, Color color, float width = 3f)
         {
             if (slot != null)
@@ -259,8 +267,13 @@ namespace TheGrowth.EditorTools.Graphs
             Handles.DrawAAPolyLine(width, m_Corners);
         }
 
-        /// <summary>Прямоугольник карты с центром в <paramref name="local"/> по осям графа: заливка (по желанию) и контур.</summary>
-        public static void DrawCard(Graph graph, Vector3 local, Vector2 cardSize, Color color, bool fill)
+        // Прямоугольник карты с центром в local по осям графа: заливка (по желанию) и контур
+        public static void DrawCard(
+            Graph graph,
+            Vector3 local,
+            Vector2 cardSize,
+            Color color,
+            bool fill)
         {
             FillCorners(graph, local, cardSize);
             if (fill)
@@ -280,14 +293,19 @@ namespace TheGrowth.EditorTools.Graphs
             Handles.DrawSolidDisc(world, up, HandleUtility.GetHandleSize(world) * DotSize * scale);
         }
 
-        /// <summary>Круг в плоскости XZ графа, радиус в локальных единицах графа (кисть тегов).</summary>
-        public static void DrawCircle(Graph graph, Vector3 local, float radius, Color color, float width = 2f)
+        // Круг в плоскости XZ графа, радиус в локальных единицах графа (кисть тегов)
+        public static void DrawCircle(
+            Graph graph,
+            Vector3 local,
+            float radius,
+            Color color,
+            float width = 2f)
         {
             using (new Handles.DrawingScope(color, graph.transform.localToWorldMatrix))
                 Handles.DrawWireDisc(local, Vector3.up, radius, width);
         }
 
-        /// <summary>Замкнутая ломаная по точкам в локальных координатах графа (граница сетки).</summary>
+        // Замкнутая ломаная по точкам в локальных координатах графа (граница сетки)
         public static void DrawPolygon(Graph graph, Vector3[] corners, Color color, float width = 2f)
         {
             var points = new Vector3[corners.Length + 1];
@@ -299,7 +317,7 @@ namespace TheGrowth.EditorTools.Graphs
             Handles.DrawAAPolyLine(width, points);
         }
 
-        /// <summary>Прямоугольник от A до B в плоскости графа на высоте A (натягивание сетки).</summary>
+        // Прямоугольник от A до B в плоскости графа на высоте A (натягивание сетки)
         public static void DrawBounds(Graph graph, Vector3 from, Vector3 to, Color color)
         {
             DrawPolygon(graph, new[]
@@ -311,15 +329,20 @@ namespace TheGrowth.EditorTools.Graphs
             }, color, 1.5f);
         }
 
-        /// <summary>Эллипс радиуса <paramref name="radius"/> в размерах карты вокруг слота (масштаб матрицы рисования).</summary>
-        private static void DrawCardEllipse(Graph graph, Vector3 local, Vector2 cardSize, float radius, Color color)
+        // Эллипс радиуса radius в размерах карты вокруг слота (масштаб матрицы рисования)
+        private static void DrawCardEllipse(
+            Graph graph,
+            Vector3 local,
+            Vector2 cardSize,
+            float radius,
+            Color color)
         {
             var matrix = graph.transform.localToWorldMatrix * Matrix4x4.TRS(local, Quaternion.identity, new Vector3(cardSize.x, 1f, cardSize.y));
             using (new Handles.DrawingScope(color, matrix))
                 Handles.DrawWireDisc(Vector3.zero, Vector3.up, radius);
         }
 
-        /// <summary>Углы карты в мире по обходу, пятая точка замыкает контур.</summary>
+        // Углы карты в мире по обходу, пятая точка замыкает контур
         private static void FillCorners(Graph graph, Vector3 local, Vector2 cardSize)
         {
             var x = cardSize.x * 0.5f;
@@ -333,7 +356,7 @@ namespace TheGrowth.EditorTools.Graphs
 
 #endregion
 
-        /// <summary>Рисование поверх геометрии (слоты лежат на земле): <see cref="Handles.zTest"/> и цвет восстанавливаются.</summary>
+        // Рисование поверх геометрии (слоты лежат на земле): Handles.zTest и цвет восстанавливаются
         public readonly struct OnTopScope : System.IDisposable
         {
             private readonly CompareFunction m_ZTest;

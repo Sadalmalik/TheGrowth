@@ -9,7 +9,7 @@ namespace TheGrowth.Core.Variables
     /// <summary>
     /// Значения переменных в JSON сохранения (секция игры, файл профиля, сущность): <c>{ "имя": значение }</c>, только явно
     /// заданные. Чтение по объявлениям: значение по прежнему имени читается под новым, необъявленное, другой области, другого
-    /// типа или переменной, которой у владельца нет (<see cref="VariableStore.Contains"/>), — предупреждение и значение по
+    /// типа или переменной, которой у владельца нет (<see cref="VariableStore.Contains"/>), - предупреждение и значение по
     /// умолчанию.
     /// </summary>
     public static class VariableValues
@@ -27,11 +27,15 @@ namespace TheGrowth.Core.Variables
         }
 
         /// <summary>
-        /// Заменить значения хранилища значениями из <paramref name="values"/> (null — все по умолчанию). Сначала текущие
+        /// Заменить значения хранилища значениями из <paramref name="values"/> (null - все по умолчанию). Сначала текущие
         /// имена, затем прежние: если в данных есть оба, остаётся значение под текущим именем.
         /// </summary>
-        /// <param name="source">Откуда данные — для предупреждений (<c>[Saves] Section 'variables'</c>).</param>
-        public static void Read(VariableStore store, VariableCatalog catalog, IReadOnlyDictionary<string, JToken> values, string source)
+        /// <param name="source">Откуда данные - для предупреждений (<c>[Saves] Section 'variables'</c>).</param>
+        public static void Read(
+            VariableStore store,
+            VariableCatalog catalog,
+            IReadOnlyDictionary<string, JToken> values,
+            string source)
         {
             if (store == null)
                 throw new ArgumentNullException(nameof(store));
@@ -67,7 +71,12 @@ namespace TheGrowth.Core.Variables
             }
         }
 
-        private static void Restore(VariableStore store, VariableDeclaration declaration, string name, JToken token, string source)
+        private static void Restore(
+            VariableStore store,
+            VariableDeclaration declaration,
+            string name,
+            JToken token,
+            string source)
         {
             if (declaration.Scope != store.Scope)
             {

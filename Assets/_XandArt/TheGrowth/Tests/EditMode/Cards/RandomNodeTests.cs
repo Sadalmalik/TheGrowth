@@ -7,8 +7,8 @@ using UnityEngine.TestTools;
 namespace TheGrowth.Tests.EditMode.Cards
 {
     /// <summary>
-    /// Узлы ГСЧ сессии на поле 3 × 3: <c>random card of</c>, <c>random slot of</c> (выбор из набора, пустой набор — пусто без
-    /// обращения к ГСЧ), <c>random number from to</c> (границы включительно, пустой диапазон — ошибка), <c>chance N%</c>.
+    /// Узлы ГСЧ сессии на поле 3 * 3: <c>random card of</c>, <c>random slot of</c> (выбор из набора, пустой набор - пусто без
+    /// обращения к ГСЧ), <c>random number from to</c> (границы включительно, пустой диапазон - ошибка), <c>chance N%</c>.
     /// </summary>
     public sealed class RandomNodeTests
     {
@@ -45,7 +45,9 @@ namespace TheGrowth.Tests.EditMode.Cards
 
             var trace = m_Cards.RunTrace(null, Repeat("trace [random card of [cards in [field slots]]] r", 60));
 
-            Assert.That(trace.Distinct().OrderBy(entry => entry), Is.EqualTo(new[] { "Alpha: r", "Beta: r", "Gamma: r" }));
+            Assert.That(
+                trace.Distinct().OrderBy(entry => entry),
+                Is.EqualTo(new[] { "Alpha: r", "Beta: r", "Gamma: r" }));
         }
 
         [Test]
@@ -53,10 +55,16 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             m_Cards.PlaceHero("b2");
 
-            var trace = m_Cards.RunTrace(null, Repeat("trace slot [random slot of [slots around [hero] within 1]]", 80));
+            var trace = m_Cards.RunTrace(
+                null,
+                Repeat("trace slot [random slot of [slots around [hero] within 1]]", 80));
 
-            Assert.That(trace.Distinct().OrderBy(entry => entry), Is.EqualTo(new[] { "slot: a2", "slot: b1", "slot: b3", "slot: c2" }));
-            Assert.That(m_Cards.RunTrace(null, "trace slot [random slot of [slots tagged Exit]]"), Is.EqualTo(new[] { "slot: c3" }));
+            Assert.That(
+                trace.Distinct().OrderBy(entry => entry),
+                Is.EqualTo(new[] { "slot: a2", "slot: b1", "slot: b3", "slot: c2" }));
+            Assert.That(
+                m_Cards.RunTrace(null, "trace slot [random slot of [slots tagged Exit]]"),
+                Is.EqualTo(new[] { "slot: c3" }));
         }
 
         [Test]
@@ -64,16 +72,21 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             using var other = new CardSession(m_Kit);
 
-            var trace = m_Cards.RunTrace(null,
+            var trace = m_Cards.RunTrace(
+                null,
                 "trace [random card of [cards tagged Monster]] none",
                 "trace slot [random slot of [[field slots] except [field slots]]]",
                 "destroy [random card of [cards tagged Monster]]");
 
             Assert.That(trace, Is.EqualTo(new[] { "none: none", "slot: none" }));
-            Assert.AreEqual(other.Rng.NextUInt(), m_Cards.Rng.NextUInt(), "an empty set takes no number from the generator");
+            Assert.AreEqual(
+                other.Rng.NextUInt(),
+                m_Cards.Rng.NextUInt(),
+                "an empty set takes no number from the generator");
         }
 
 #endregion
+
 
 #region Numbers and chance
 
@@ -110,11 +123,17 @@ namespace TheGrowth.Tests.EditMode.Cards
             var monster = m_Cards.Place(m_Kit.Monster, "b2");
 
             Assert.IsEmpty(m_Cards.RunTrace(monster, Repeat("if [chance 0%]\n        trace [active card] hit", 50)));
-            Assert.AreEqual(50, m_Cards.RunTrace(monster, Repeat("if [chance 100%]\n        trace [active card] hit", 50)).Length);
-            Assert.That(m_Cards.RunTrace(monster, Repeat("if [chance 50%]\n        trace [active card] hit", 100)).Length, Is.InRange(25, 75));
+            Assert.AreEqual(
+                50,
+                m_Cards.RunTrace(monster, Repeat("if [chance 100%]\n        trace [active card] hit", 50)).Length);
+            Assert.That(
+                m_Cards.RunTrace(monster, Repeat("if [chance 50%]\n        trace [active card] hit", 100)).Length,
+                Is.InRange(25, 75));
 
             m_Cards.Run(monster, "set [active card].charges to 100");
-            Assert.AreEqual(20, m_Cards.RunTrace(monster, Repeat("if [chance [active card].charges%]\n        trace [active card] hit", 20)).Length);
+            Assert.AreEqual(
+                20,
+                m_Cards.RunTrace(monster, Repeat("if [chance [active card].charges%]\n        trace [active card] hit", 20)).Length);
         }
 
 #endregion

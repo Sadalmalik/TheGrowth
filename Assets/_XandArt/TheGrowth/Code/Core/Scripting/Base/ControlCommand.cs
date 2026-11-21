@@ -12,9 +12,10 @@ namespace TheGrowth.Core.Scripting
     {
         /// <summary>
         /// Число блоков, в которые команда может войти шагом <see cref="ControlStep.Enter"/>.
-        /// Индекс блока — часть сохраняемой позиции исполнения.
+        /// Индекс блока - часть сохраняемой позиции исполнения.
         /// </summary>
-        public virtual int BlockCount => 0;
+        public virtual int BlockCount
+            => 0;
 
         public virtual IReadOnlyList<Command> GetBlock(int index)
         {

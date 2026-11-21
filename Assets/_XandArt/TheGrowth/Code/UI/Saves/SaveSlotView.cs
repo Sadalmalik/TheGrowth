@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace TheGrowth.UI.Saves
 {
-    /// <summary>Строка слота: превью, дата, описание, кнопки «Загрузить», «Перезаписать», «Удалить» по режиму окна.</summary>
+    // Строка слота: превью, дата, описание, кнопки "Загрузить", "Перезаписать", "Удалить" по режиму окна
     public sealed class SaveSlotView : View<SaveSlotViewModel>
     {
         [SerializeField]
@@ -27,11 +27,14 @@ namespace TheGrowth.UI.Saves
         [SerializeField]
         private Button m_DeleteButton;
 
-        public Button LoadButton => m_LoadButton;
+        public Button LoadButton
+            => m_LoadButton;
 
-        public Button OverwriteButton => m_OverwriteButton;
+        public Button OverwriteButton
+            => m_OverwriteButton;
 
-        public Button DeleteButton => m_DeleteButton;
+        public Button DeleteButton
+            => m_DeleteButton;
 
         protected override void OnBind()
         {

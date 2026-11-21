@@ -6,8 +6,8 @@ using UnityEngine;
 namespace TheGrowth.Model.Expeditions
 {
     /// <summary>
-    /// Узлы хода экспедиции (<see cref="ExpeditionSystem"/>). Вне экспедиции команды ничего не делают, эвалуаторы возвращают 0 — с
-    /// предупреждением в лог; <c>end turn</c> и <c>end expedition</c> вне действия игрока — тоже.
+    /// Узлы хода экспедиции (<see cref="ExpeditionSystem"/>). Вне экспедиции команды ничего не делают, эвалуаторы возвращают 0 - с
+    /// предупреждением в лог; <c>end turn</c> и <c>end expedition</c> вне действия игрока - тоже.
     /// </summary>
     internal static class ExpeditionNodeUtility
     {
@@ -18,7 +18,7 @@ namespace TheGrowth.Model.Expeditions
             Debug.LogWarning($"[Expedition] {command.Location}: {node}: {reason}, the command does nothing");
         }
 
-        /// <summary>Значение эвалуатора экспедиции; экспедиции нет — 0, предупреждение в лог.</summary>
+        // Значение эвалуатора экспедиции; экспедиции нет - 0, предупреждение в лог
         public static int Evaluate(ScriptContext context, string node, Func<ExpeditionSystem, int> value)
         {
             var system = context.Get<ExpeditionSystem>();
@@ -33,7 +33,7 @@ namespace TheGrowth.Model.Expeditions
     /// <summary>
     /// Запросить конец хода: обрабатывается после действия игрока (<c>OnStep</c> верхних карт клеток поля, затем номер хода;
     /// счётчик ходов меняют только скрипты).
-    /// Повторный в том же действии — один конец хода.
+    /// Повторный в том же действии - один конец хода.
     /// </summary>
     [Script("end_turn", "end turn")]
     public sealed class EndTurnCommand : InstantCommand
@@ -47,7 +47,7 @@ namespace TheGrowth.Model.Expeditions
 
     /// <summary>
     /// Закончить экспедицию победой или поражением: текущий скрипт дорабатывает, остаток хода пропускается, затем итоги.
-    /// Повторный в том же действии — первый итог остаётся, предупреждение.
+    /// Повторный в том же действии - первый итог остаётся, предупреждение.
     /// </summary>
     [Script("end_expedition", "end expedition with [Result]")]
     public sealed class EndExpeditionCommand : InstantCommand
@@ -61,7 +61,7 @@ namespace TheGrowth.Model.Expeditions
         }
     }
 
-    /// <summary>Задать счётчик ходов экспедиции.</summary>
+    // Задать счетчик ходов экспедиции
     [Script("set_turns_left", "set turns left to [Turns]")]
     public sealed class SetTurnsLeftCommand : InstantCommand
     {
@@ -77,7 +77,7 @@ namespace TheGrowth.Model.Expeditions
         }
     }
 
-    /// <summary>Прибавить к счётчику ходов экспедиции; вычитание — отрицательным числом. Переполнение — ошибка исполнения.</summary>
+    // Прибавить к счетчику ходов экспедиции; вычитание - отрицательным числом. Переполнение - ошибка исполнения
     [Script("add_turns_left", "add [Amount] to turns left")]
     public sealed class AddTurnsLeftCommand : InstantCommand
     {
@@ -93,7 +93,7 @@ namespace TheGrowth.Model.Expeditions
         }
     }
 
-    /// <summary>Счётчик ходов экспедиции; экспедиции нет — 0.</summary>
+    // Счетчик ходов экспедиции; экспедиции нет - 0
     [Script("turns_left", "turns left")]
     public sealed class TurnsLeftEvaluator : Evaluator<int>
     {
@@ -103,7 +103,7 @@ namespace TheGrowth.Model.Expeditions
         }
     }
 
-    /// <summary>Номер текущего хода экспедиции (первый — 1); экспедиции нет — 0.</summary>
+    // Номер текущего хода экспедиции (первый - 1); экспедиции нет - 0
     [Script("turn_number", "turn number")]
     public sealed class TurnNumberEvaluator : Evaluator<int>
     {
@@ -114,8 +114,8 @@ namespace TheGrowth.Model.Expeditions
     }
 
     /// <summary>
-    /// Экспедиция закончилась победой: истина только в событии <c>OnExpeditionEnded</c> при победе (итог — данные события в
-    /// контексте, <see cref="ExpeditionEnded"/>). Вне события — false с предупреждением.
+    /// Экспедиция закончилась победой: истина только в событии <c>OnExpeditionEnded</c> при победе (итог - данные события в
+    /// контексте, <see cref="ExpeditionEnded"/>). Вне события - false с предупреждением.
     /// </summary>
     [Script("expedition_won", "expedition won")]
     public sealed class ExpeditionWonCondition : Condition

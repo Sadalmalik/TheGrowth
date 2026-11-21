@@ -14,7 +14,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
         private static void AssertError(ScriptRegistryException exception, string fragment)
         {
-            Assert.IsTrue(exception.Errors.Any(e => e.Contains(fragment)),
+            Assert.IsTrue(
+                exception.Errors.Any(e => e.Contains(fragment)),
                 $"No error containing '{fragment}':\n{string.Join("\n", exception.Errors)}");
         }
 
@@ -54,7 +55,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Compile_TrailingLine()
         {
-            var template = Single(ScriptRegistry.Build(new[] { typeof(RepeatUntilCommand), typeof(FlagCondition) }), typeof(RepeatUntilCommand));
+            var template = Single(
+                ScriptRegistry.Build(new[] { typeof(RepeatUntilCommand), typeof(FlagCondition) }),
+                typeof(RepeatUntilCommand));
 
             Assert.AreEqual("repeat {} until []", template.Skeleton);
             Assert.AreEqual(2, template.Lines.Count);
@@ -70,7 +73,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
             var registry = ScriptRegistry.Build(new[] { typeof(LineCommand) });
             Assert.IsTrue(registry.TryGetTemplates(typeof(LineCommand), out var templates));
 
-            // Самый подробный шаблон — первым, независимо от порядка атрибутов.
+            // Самый подробный шаблон - первым, независимо от порядка атрибутов
             Assert.AreEqual(2, templates.Count);
             Assert.AreEqual("[] . [] : [...]", templates[0].Skeleton);
             Assert.AreEqual("[] : [...]", templates[1].Skeleton);
@@ -82,7 +85,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Compile_ValueKinds()
         {
-            var registry = ScriptRegistry.Build(new[] { typeof(CheckCommand), typeof(SumEvaluator), typeof(Compare), typeof(Goto) });
+            var registry = ScriptRegistry.Build(
+                new[] { typeof(CheckCommand), typeof(SumEvaluator), typeof(Compare), typeof(Goto) });
 
             var check = Single(registry, typeof(CheckCommand)).Header.Params[0].Value;
             Assert.AreEqual(ScriptValueKind.Evaluator, check.Kind);
@@ -125,6 +129,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
 #endregion
 
+
 #region Registry validation
 
         [Test]
@@ -142,25 +147,34 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Validate_SameSkeletonOfOtherResultKind_IsAllowed()
         {
-            Assert.DoesNotThrow(() => ScriptRegistry.Build(new[] { typeof(SameSkeletonA), typeof(SameSkeletonCondition) }));
+            Assert.DoesNotThrow(
+                () => ScriptRegistry.Build(new[] { typeof(SameSkeletonA), typeof(SameSkeletonCondition) }));
         }
 
         [Test]
         public void Validate_ConditionAndBoolEvaluatorWithSameSkeleton_Fails()
         {
-            AssertError(BuildFails(typeof(SameSkeletonCondition), typeof(SameSkeletonBoolEvaluator)), "the same skeleton 'same []'");
+            AssertError(
+                BuildFails(typeof(SameSkeletonCondition), typeof(SameSkeletonBoolEvaluator)),
+                "the same skeleton 'same []'");
         }
 
         [Test]
         public void Validate_ContinuationWordStartsCommand()
         {
-            AssertError(BuildFails(typeof(BeginFinally), typeof(FinallyCommand)), "continuation word 'finally' of 'begin'");
+            AssertError(
+                BuildFails(typeof(BeginFinally), typeof(FinallyCommand)),
+                "continuation word 'finally' of 'begin'");
         }
 
         [Test]
         public void Validate_CollectsAllProblems()
         {
-            var exception = BuildFails(typeof(MissingField), typeof(BlockOnInt), typeof(DuplicateNameA), typeof(DuplicateNameB));
+            var exception = BuildFails(
+                typeof(MissingField),
+                typeof(BlockOnInt),
+                typeof(DuplicateNameA),
+                typeof(DuplicateNameB));
 
             Assert.AreEqual(3, exception.Errors.Count, string.Join("\n", exception.Errors));
             StringAssert.Contains("3 problem(s)", exception.Message);
@@ -193,7 +207,10 @@ namespace TheGrowth.Tests.EditMode.Scripting
             var registry = ScriptRegistry.Build(new[] { typeof(PickList), typeof(PickPair) });
             var parser = new ScriptParser(registry);
 
-            var result = parser.Parse("test", ScriptFileKind.Script, "S:\n    pick 1, 2\n    pick 1, 2, 3\n    pick 1\n");
+            var result = parser.Parse(
+                "test",
+                ScriptFileKind.Script,
+                "S:\n    pick 1, 2\n    pick 1, 2, 3\n    pick 1\n");
 
             Assert.AreEqual(1, result.Errors.Count, result.ToString());
             Assert.AreEqual(2, result.Errors[0].Line);

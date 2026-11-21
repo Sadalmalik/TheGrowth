@@ -14,15 +14,15 @@ namespace TheGrowth.Architecture.MVVM
 
         public bool IsBound { get; private set; }
 
-        /// <summary>Тип источника, к которому привязывается вьюха (<c>T</c> у <see cref="View{T}"/>).</summary>
+        // Тип источника, к которому привязывается вьюха (T у View{T})
         public abstract Type SourceType { get; }
 
-        /// <summary>Привязать к источнику типа <see cref="SourceType"/> (фабрики, где тип известен только во время работы).</summary>
+        // Привязать к источнику типа SourceType (фабрики, где тип известен только во время работы)
         public abstract void BindObject(object source);
 
         /// <summary>
-        /// Отвязать: <c>OnUnbind</c> → подписки <c>AddTo(this)</c> в обратном порядке → источник сбрасывается.
-        /// Не привязана — без эффекта.
+        /// Отвязать: <c>OnUnbind</c> -> подписки <c>AddTo(this)</c> в обратном порядке -> источник сбрасывается.
+        /// Не привязана - без эффекта.
         /// </summary>
         public void Unbind()
         {
@@ -55,7 +55,7 @@ namespace TheGrowth.Architecture.MVVM
             ClearSource();
         }
 
-        /// <summary>Подписка живёт до отвязки. Вьюха не привязана — подписка снимается сразу, исключение.</summary>
+        // Подписка живет до отвязки. Вьюха не привязана - подписка снимается сразу, исключение
         internal void AddSubscription(IDisposable disposable)
         {
             if (disposable == null)
@@ -70,7 +70,7 @@ namespace TheGrowth.Architecture.MVVM
             m_Subscriptions.Add(disposable);
         }
 
-        /// <summary>Уничтоженная вьюха отвязывается; наследник, переопределяющий метод, вызывает базовый.</summary>
+        // Уничтоженная вьюха отвязывается; наследник, переопределяющий метод, вызывает базовый
         protected virtual void OnDestroy()
         {
             Unbind();
@@ -87,16 +87,17 @@ namespace TheGrowth.Architecture.MVVM
     }
 
     /// <summary>
-    /// Вьюха источника <typeparamref name="T"/>: VM (<see cref="ViewModel"/>) или любые данные. <see cref="Bind"/> →
+    /// Вьюха источника <typeparamref name="T"/>: VM (<see cref="ViewModel"/>) или любые данные. <see cref="Bind"/> ->
     /// <see cref="OnBind"/>, где вьюха подписывается (<c>x.AddTo(this)</c>); <see cref="ViewBase.Unbind"/> снимает
-    /// подписки. Повторный <see cref="Bind"/> сначала отвязывает. Источник-VM: привязка к уничтоженной VM — исключение,
+    /// подписки. Повторный <see cref="Bind"/> сначала отвязывает. Источник-VM: привязка к уничтоженной VM - исключение,
     /// уничтожение VM отвязывает вьюху. Вьюха не меняет модель: вызывает методы VM.
     /// </summary>
     public abstract class View<T> : ViewBase where T : class
     {
         public T Source { get; private set; }
 
-        public override Type SourceType => typeof(T);
+        public override Type SourceType
+            => typeof(T);
 
         public void Bind(T source)
         {
@@ -104,7 +105,9 @@ namespace TheGrowth.Architecture.MVVM
                 throw new ArgumentNullException(nameof(source));
 
             if (source is ViewModel { IsDisposed: true })
-                throw new ObjectDisposedException(source.GetType().Name, $"View '{name}' can't be bound to disposed {source.GetType().Name}");
+                throw new ObjectDisposedException(
+                    source.GetType().Name,
+                    $"View '{name}' can't be bound to disposed {source.GetType().Name}");
 
             Unbind();
             Source = source;
@@ -121,17 +124,19 @@ namespace TheGrowth.Architecture.MVVM
         public override void BindObject(object source)
         {
             if (source != null && source is not T)
-                throw new ArgumentException($"View '{name}' expects {typeof(T).Name}, got {source.GetType().Name}", nameof(source));
+                throw new ArgumentException(
+                    $"View '{name}' expects {typeof(T).Name}, got {source.GetType().Name}",
+                    nameof(source));
 
             Bind((T)source);
         }
 
-        /// <summary>Подписки на источник (<c>x.AddTo(this)</c>) и начальное состояние.</summary>
+        // Подписки на источник (x.AddTo(this)) и начальное состояние
         protected virtual void OnBind()
         {
         }
 
-        /// <summary>Перед снятием подписок: источник ещё доступен.</summary>
+        // Перед снятием подписок: источник еще доступен
         protected virtual void OnUnbind()
         {
         }
@@ -152,7 +157,7 @@ namespace TheGrowth.Architecture.MVVM
                 Unbind();
         }
 
-        /// <summary>Отписка от <see cref="ViewModel.Disposing"/> при отвязке.</summary>
+        // Отписка от ViewModel.Disposing при отвязке
         private sealed class DisposingSubscription : IDisposable
         {
             private ViewModel m_ViewModel;

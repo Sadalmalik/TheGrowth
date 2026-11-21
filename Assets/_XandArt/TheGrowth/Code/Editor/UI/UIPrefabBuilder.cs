@@ -20,11 +20,11 @@ using UnityEngine.UI;
 namespace TheGrowth.EditorTools.UI
 {
     /// <summary>
-    /// Заготовки UI на MVVM: префабы окон и виджетов (<c>Prefabs/UI/</c>), таблица «тип VM → префаб»
+    /// Заготовки UI на MVVM: префабы окон и виджетов (<c>Prefabs/UI/</c>), таблица "тип VM -> префаб"
     /// (<see cref="UIViewConfig"/>, <c>Content/UI/</c>), корень UI сцены Main (холст со слоями, <see cref="UIRootView"/>)
-    /// и EventSystem с <see cref="InputSystemUIInputModule"/>. Визуально — простые панели и кнопки (стиль сделают
+    /// и EventSystem с <see cref="InputSystemUIInputModule"/>. Визуально - простые панели и кнопки (стиль сделают
     /// художники); важны структура, навигация и ссылки. <see cref="BuildPrefabs"/> перезаписывает префабы и таблицу.
-    /// Шрифт — статический Cormorant Garamond UI SDF (<see cref="UIFontBuilder"/>): атлас при игре не меняется.
+    /// Шрифт - статический Cormorant Garamond UI SDF (<see cref="UIFontBuilder"/>): атлас при игре не меняется.
     /// </summary>
     public static class UIPrefabBuilder
     {
@@ -55,7 +55,7 @@ namespace TheGrowth.EditorTools.UI
 
 #region Prefabs and config
 
-        /// <summary>Собрать (перезаписать) префабы окон и виджетов и таблицу вьюх; вернуть таблицу.</summary>
+        // Собрать (перезаписать) префабы окон и виджетов и таблицу вьюх; вернуть таблицу
         public static UIViewConfig BuildPrefabs()
         {
             m_Font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
@@ -105,9 +105,10 @@ namespace TheGrowth.EditorTools.UI
 
 #endregion
 
+
 #region Scene objects
 
-        /// <summary>EventSystem с вводом Input System (мышь, клавиатура, геймпад одновременно).</summary>
+        // EventSystem с вводом Input System (мышь, клавиатура, геймпад одновременно)
         public static EventSystem CreateEventSystem()
         {
             var gameObject = new GameObject("EventSystem", typeof(EventSystem));
@@ -116,7 +117,7 @@ namespace TheGrowth.EditorTools.UI
             return gameObject.GetComponent<EventSystem>();
         }
 
-        /// <summary>Холст UI: узлы слоёв по <see cref="UILayer"/> снизу вверх, пул вьюх (выключен), корневая вьюха.</summary>
+        // Холст UI: узлы слоев по UILayer снизу вверх, пул вьюх (выключен), корневая вьюха
         public static UIRootView CreateRoot(UIViewConfig config, EventSystem eventSystem)
         {
             var root = new GameObject("UI", typeof(RectTransform));
@@ -156,6 +157,7 @@ namespace TheGrowth.EditorTools.UI
 
 #endregion
 
+
 #region Windows
 
         private static GameObject BuildMainMenu()
@@ -175,7 +177,12 @@ namespace TheGrowth.EditorTools.UI
 
             var view = root.gameObject.AddComponent<MainMenuView>();
             SetWindow(view, group, newGame, 0.25f, 0.2f);
-            Set(view, ("m_ContinueButton", continueButton), ("m_NewGameButton", newGame), ("m_LoadButton", load), ("m_QuitButton", quit));
+            Set(
+                view,
+                ("m_ContinueButton", continueButton),
+                ("m_NewGameButton", newGame),
+                ("m_LoadButton", load),
+                ("m_QuitButton", quit));
             return root.gameObject;
         }
 
@@ -194,7 +201,13 @@ namespace TheGrowth.EditorTools.UI
 
             var view = root.gameObject.AddComponent<PauseView>();
             SetWindow(view, group, resume, 0.15f, 0.12f);
-            Set(view, ("m_ResumeButton", resume), ("m_SaveButton", save), ("m_LoadButton", load), ("m_ExitToMenuButton", exitToMenu), ("m_QuitButton", quit));
+            Set(
+                view,
+                ("m_ResumeButton", resume),
+                ("m_SaveButton", save),
+                ("m_LoadButton", load),
+                ("m_ExitToMenuButton", exitToMenu),
+                ("m_QuitButton", quit));
             return root.gameObject;
         }
 
@@ -241,8 +254,14 @@ namespace TheGrowth.EditorTools.UI
 
             var view = root.gameObject.AddComponent<SaveLoadView>();
             SetWindow(view, group, null, 0.15f, 0.12f);
-            Set(view, ("m_Title", title), ("m_NewSaveButton", newSave), ("m_BackButton", back), ("m_EmptyLabel", empty.gameObject),
-                ("m_SlotsContainer", content), ("m_SlotPrefab", slotPrefab));
+            Set(
+                view,
+                ("m_Title", title),
+                ("m_NewSaveButton", newSave),
+                ("m_BackButton", back),
+                ("m_EmptyLabel", empty.gameObject),
+                ("m_SlotsContainer", content),
+                ("m_SlotPrefab", slotPrefab));
             return root.gameObject;
         }
 
@@ -291,6 +310,7 @@ namespace TheGrowth.EditorTools.UI
 
 #endregion
 
+
 #region Widgets
 
         private static GameObject BuildSaveSlot()
@@ -334,8 +354,14 @@ namespace TheGrowth.EditorTools.UI
             }
 
             var view = root.gameObject.AddComponent<SaveSlotView>();
-            Set(view, ("m_Thumbnail", thumbnail), ("m_Title", title), ("m_Details", details), ("m_LoadButton", load),
-                ("m_OverwriteButton", overwrite), ("m_DeleteButton", delete));
+            Set(
+                view,
+                ("m_Thumbnail", thumbnail),
+                ("m_Title", title),
+                ("m_Details", details),
+                ("m_LoadButton", load),
+                ("m_OverwriteButton", overwrite),
+                ("m_DeleteButton", delete));
             return root.gameObject;
         }
 
@@ -352,6 +378,7 @@ namespace TheGrowth.EditorTools.UI
 
 #endregion
 
+
 #region Helpers
 
         private static RectTransform CreateWindowRoot(string name, out CanvasGroup group)
@@ -362,7 +389,7 @@ namespace TheGrowth.EditorTools.UI
             return root;
         }
 
-        /// <summary>Затемнение на весь экран (перекрывает клики по нижним окнам) и панель по центру.</summary>
+        // Затемнение на весь экран (перекрывает клики по нижним окнам) и панель по центру
         private static RectTransform CreateModalPanel(RectTransform root, Vector2 size)
         {
             var dim = CreateRect("Dim", root);
@@ -375,7 +402,12 @@ namespace TheGrowth.EditorTools.UI
             return panel;
         }
 
-        private static void SetWindow(Component view, CanvasGroup group, Selectable first, float show, float hide)
+        private static void SetWindow(
+            Component view,
+            CanvasGroup group,
+            Selectable first,
+            float show,
+            float hide)
         {
             var serialized = new SerializedObject(view);
             serialized.FindProperty("m_CanvasGroup").objectReferenceValue = group;
@@ -449,8 +481,13 @@ namespace TheGrowth.EditorTools.UI
             return layout;
         }
 
-        /// <param name="key">Ключ <see cref="UITexts"/> для статической надписи; null — текст задаёт вьюха.</param>
-        private static TextMeshProUGUI CreateText(string name, Transform parent, string key, float size, Color color)
+        /// <param name="key">Ключ <see cref="UITexts"/> для статической надписи; null - текст задаёт вьюха.</param>
+        private static TextMeshProUGUI CreateText(
+            string name,
+            Transform parent,
+            string key,
+            float size,
+            Color color)
         {
             var text = CreateRect(name, parent).gameObject.AddComponent<TextMeshProUGUI>();
             text.font = m_Font;
@@ -465,7 +502,7 @@ namespace TheGrowth.EditorTools.UI
             return text;
         }
 
-        /// <summary>Кнопка: спрайт, цвета состояний (выбранная геймпадом — золотая), надпись по ключу.</summary>
+        // Кнопка: спрайт, цвета состояний (выбранная геймпадом - золотая), надпись по ключу
         private static Button CreateButton(string name, Transform parent, string key, float fontSize = 34f)
         {
             var transform = CreateRect(name, parent);

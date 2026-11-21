@@ -34,10 +34,12 @@ namespace TheGrowth.Tests.EditMode.UI
         private SaveService m_Saves;
 #pragma warning restore CS0649
 
-        public readonly ReactiveProperty<UIFlowState> StateProperty = new ReactiveProperty<UIFlowState>(UIFlowState.Boot);
+        public readonly ReactiveProperty<UIFlowState> StateProperty = new ReactiveProperty<UIFlowState>(
+            UIFlowState.Boot);
         public readonly List<string> Journal = new List<string>();
 
-        public ReadOnlyReactiveProperty<UIFlowState> State => StateProperty;
+        public ReadOnlyReactiveProperty<UIFlowState> State
+            => StateProperty;
 
         public bool CanSave { get; set; } = true;
 
@@ -84,8 +86,8 @@ namespace TheGrowth.Tests.EditMode.UI
 
     /// <summary>
     /// Глобальная область UI в памяти: корневая VM, слои, экран загрузки, всплывающие окна, сохранения в памяти, заглушка
-    /// <see cref="IUIFlow"/>; по запросу — контент для сессии (<c>withContent</c>) и корневая вьюха с префабами-
-    /// шаблонами в памяти (<see cref="CreateRootView"/>). Часы сохранений — <see cref="Now"/>.
+    /// <see cref="IUIFlow"/>; по запросу - контент для сессии (<c>withContent</c>) и корневая вьюха с префабами-
+    /// шаблонами в памяти (<see cref="CreateRootView"/>). Часы сохранений - <see cref="Now"/>.
     /// </summary>
     public sealed class UITestKit : IDisposable
     {
@@ -144,8 +146,12 @@ namespace TheGrowth.Tests.EditMode.UI
             return new PauseViewModel(Root, Flow, Saves, Popups);
         }
 
-        /// <summary>Ручной слот с датой <see cref="Now"/> + <paramref name="minutes"/> и локацией.</summary>
-        public SaveSlotInfo AddSlot(int minutes, string location = "hub", SaveSlotKind kind = SaveSlotKind.Manual, byte[] thumbnail = null)
+        // Ручной слот с датой Now + minutes и локацией
+        public SaveSlotInfo AddSlot(
+            int minutes,
+            string location = "hub",
+            SaveSlotKind kind = SaveSlotKind.Manual,
+            byte[] thumbnail = null)
         {
             var now = Now;
             Now = now.AddMinutes(minutes);
@@ -159,7 +165,7 @@ namespace TheGrowth.Tests.EditMode.UI
 
         /// <summary>
         /// Корневая вьюха с узлами слоёв, выключенным пулом, EventSystem и шаблонами окон (пауза, всплывающее окно,
-        /// загрузка) — в каждом окне по две кнопки (<c>First</c>, <c>Second</c>). Связывается с <see cref="UI"/>.
+        /// загрузка) - в каждом окне по две кнопки (<c>First</c>, <c>Second</c>). Связывается с <see cref="UI"/>.
         /// </summary>
         public UIRootView CreateRootView()
         {

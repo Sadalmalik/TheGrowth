@@ -12,42 +12,42 @@ using UnityEngine;
 namespace TheGrowth.Model.Slots
 {
     /// <summary>
-    /// Слоты сессии (система сессии, секция <c>slots</c>): все слоты и порядок сущностей в них. Карта и объект механики —
+    /// Слоты сессии (система сессии, секция <c>slots</c>): все слоты и порядок сущностей в них. Карта и объект механики -
     /// всегда ровно в одном слоте: создаются сразу в слоте (<see cref="Create"/>), перемещаются атомарно (<see cref="Move"/>:
     /// проверка правил, затем убрать из старого, добавить в новый, событие), при уничтожении сущности убираются из слота.
-    /// Ссылок «сущность знает свой слот» нет: место знает только система (<see cref="GetSlot"/>). Слоты: инвентарь игрока
-    /// (<see cref="SlotIds.Inventory"/>, всегда) и слоты экспедиции (<see cref="CreateExpedition"/> — служебные и поле из
-    /// графа локации; <see cref="DestroyExpedition"/>) с картой героя (<see cref="SetHero"/>). Перемещение — событие C#
+    /// Ссылок "сущность знает свой слот" нет: место знает только система (<see cref="GetSlot"/>). Слоты: инвентарь игрока
+    /// (<see cref="SlotIds.Inventory"/>, всегда) и слоты экспедиции (<see cref="CreateExpedition"/> - служебные и поле из
+    /// графа локации; <see cref="DestroyExpedition"/>) с картой героя (<see cref="SetHero"/>). Перемещение - событие C#
     /// <see cref="Moved"/> и <see cref="EntityMoved"/> в <see cref="EventBus"/>. Сейв: локация экспедиции (по её графу слоты
     /// восстанавливаются без сцены), <c>InstanceId</c> героя и непустые слоты со списком <c>InstanceId</c>; секция читается
     /// после <c>entities</c>, содержимое связывается с сущностями в <see cref="ISessionReady.OnSessionReady"/>. Сущность из
-    /// сейва в двух слотах остаётся в первом, без слота — уничтожается (с предупреждением); герой не в слоте экспедиции —
-    /// предупреждение, героя нет. Ёмкость инвентаря и руки — из <see cref="SlotsConfig"/> реестра контента (при создании
-    /// сессии; конфига нет — его значения по умолчанию).
+    /// сейва в двух слотах остаётся в первом, без слота - уничтожается (с предупреждением); герой не в слоте экспедиции -
+    /// предупреждение, героя нет. Ёмкость инвентаря и руки - из <see cref="SlotsConfig"/> реестра контента (при создании
+    /// сессии; конфига нет - его значения по умолчанию).
     /// Требует в контейнере <see cref="EntityRegistry"/>, <see cref="IContentRegistry"/> и <see cref="EventBus"/>.
     /// </summary>
     public sealed class SlotSystem : SaveableSystem<SlotsSave>, ISessionReady
     {
         public const string Key = "slots";
 
-        /// <summary>После секции сущностей.</summary>
+        // После секции сущностей
         public const int Order = EntityRegistry.Order + 10;
 
         private const string LogSource = "[Saves] Section '" + Key + "'";
 
-        /// <summary>Колода экспедиции: карты рубашкой вверх.</summary>
+        // Колода экспедиции: карты рубашкой вверх
         public static readonly SlotRules DeckRules = new SlotRules(new[] { EntityKind.Card }, 0, SlotFacing.FaceDown);
 
-        /// <summary>Сброс: карты лицом вверх.</summary>
+        // Сброс: карты лицом вверх
         public static readonly SlotRules DiscardRules = new SlotRules(new[] { EntityKind.Card }, 0, SlotFacing.FaceUp);
 
-        /// <summary>Рюкзак: карты как лежали.</summary>
+        // Рюкзак: карты как лежали
         public static readonly SlotRules BackpackRules = new SlotRules(new[] { EntityKind.Card });
 
-        /// <summary>Клетка поля: карты, несколько, как лежали (переворот — правила хода), хуки размещения.</summary>
+        // Клетка поля: карты, несколько, как лежали (переворот - правила хода), хуки размещения
         public static readonly SlotRules CellRules = new SlotRules(new[] { EntityKind.Card }, invokePlaceEvent: true);
 
-        /// <summary>Слот связи: один объект механики.</summary>
+        // Слот связи: один объект механики
         public static readonly SlotRules LinkRules = new SlotRules(new[] { EntityKind.Mechanic }, 1);
 
 #pragma warning disable CS0649 // заполняется контейнером через [Inject]
@@ -66,26 +66,29 @@ namespace TheGrowth.Model.Slots
         private readonly Dictionary<Entity, Slot> m_Places = new Dictionary<Entity, Slot>();
         private SlotsSave m_Pending;
 
-        public override string SaveKey => Key;
+        public override string SaveKey
+            => Key;
 
-        public override int LoadOrder => Order;
+        public override int LoadOrder
+            => Order;
 
-        /// <summary>Все слоты в порядке создания.</summary>
-        public IReadOnlyList<Slot> Slots => m_Slots;
+        // Все слоты в порядке создания
+        public IReadOnlyList<Slot> Slots
+            => m_Slots;
 
-        /// <summary>Инвентарь игрока (<see cref="SlotIds.Inventory"/>).</summary>
+        // Инвентарь игрока (SlotIds.Inventory)
         public Slot Inventory { get; private set; }
 
-        /// <summary>Слоты активной экспедиции; нет экспедиции — null.</summary>
+        // Слоты активной экспедиции; нет экспедиции - null
         public ExpeditionSlots Expedition { get; private set; }
 
-        /// <summary>Инвентарь игрока: карты, как лежали, ёмкость — <see cref="SlotsConfig.InventoryCapacity"/>.</summary>
+        // Инвентарь игрока: карты, как лежали, емкость - SlotsConfig.InventoryCapacity
         public SlotRules InventoryRules { get; private set; }
 
-        /// <summary>Рука экспедиции: карты лицом вверх, ёмкость — <see cref="SlotsConfig.HandCapacity"/>.</summary>
+        // Рука экспедиции: карты лицом вверх, емкость - SlotsConfig.HandCapacity
         public SlotRules HandRules { get; private set; }
 
-        /// <summary>Сущность перемещена; вызывается до события в шине.</summary>
+        // Сущность перемещена; вызывается до события в шине
         public event Action<EntityMoved> Moved;
 
         public override void Init()
@@ -100,7 +103,7 @@ namespace TheGrowth.Model.Slots
             HandRules = new SlotRules(new[] { EntityKind.Card }, hand, SlotFacing.FaceUp);
         }
 
-        /// <summary>Недособранная сессия (ошибка инжекта) тоже уничтожается: реестра может не быть.</summary>
+        // Недособранная сессия (ошибка инжекта) тоже уничтожается: реестра может не быть
         public override void Dispose()
         {
             if (m_Entities != null)
@@ -123,13 +126,13 @@ namespace TheGrowth.Model.Slots
             throw new KeyNotFoundException($"Slot '{id}' does not exist");
         }
 
-        /// <summary>Слот сущности; модификатор или уничтоженная сущность — null.</summary>
+        // Слот сущности; модификатор или уничтоженная сущность - null
         public Slot GetSlot(Entity entity)
         {
             return entity != null && m_Places.TryGetValue(entity, out var slot) ? slot : null;
         }
 
-        /// <summary>Слот существует в системе (ссылка на слот уничтоженной экспедиции — нет).</summary>
+        // Слот существует в системе (ссылка на слот уничтоженной экспедиции - нет)
         public bool Contains(Slot slot)
         {
             return slot != null && m_ById.TryGetValue(slot.Id, out var own) && own == slot;
@@ -137,9 +140,10 @@ namespace TheGrowth.Model.Slots
 
 #endregion
 
+
 #region Placement
 
-        /// <summary>Сущность из конфига можно создать в слоте: вид не модификатор, правила слота, ёмкость.</summary>
+        // Сущность из конфига можно создать в слоте: вид не модификатор, правила слота, емкость
         public bool CanCreate(EntityModel model, Slot slot, out string reason)
         {
             if (model == null)
@@ -161,8 +165,8 @@ namespace TheGrowth.Model.Slots
         }
 
         /// <summary>
-        /// Создать сущность из конфига сразу в слоте на место <paramref name="index"/> (-1 — в конец) и положить по правилам
-        /// слота. Нарушение правил — <see cref="InvalidOperationException"/>, ничего не создаётся.
+        /// Создать сущность из конфига сразу в слоте на место <paramref name="index"/> (-1 - в конец) и положить по правилам
+        /// слота. Нарушение правил - <see cref="InvalidOperationException"/>, ничего не создаётся.
         /// </summary>
         public Entity Create(EntityModel model, Slot slot, int index = -1)
         {
@@ -177,7 +181,7 @@ namespace TheGrowth.Model.Slots
             return entity;
         }
 
-        /// <summary>Сущность можно переместить в слот: она жива и лежит в слоте, правила и ёмкость целевого слота.</summary>
+        // Сущность можно переместить в слот: она жива и лежит в слоте, правила и емкость целевого слота
         public bool CanMove(Entity entity, Slot to, out string reason)
         {
             if (!m_Entities.Contains(entity))
@@ -189,7 +193,9 @@ namespace TheGrowth.Model.Slots
             var from = GetSlot(entity);
             if (from == null)
             {
-                reason = entity.Kind == EntityKind.Modifier ? $"{entity} is a modifier: it is on its owner, not in a slot" : $"{entity} is in no slot";
+                reason = entity.Kind == EntityKind.Modifier
+                    ? $"{entity} is a modifier: it is on its owner, not in a slot"
+                    : $"{entity} is in no slot";
                 return false;
             }
 
@@ -200,15 +206,16 @@ namespace TheGrowth.Model.Slots
         }
 
         /// <summary>
-        /// Атомарно переместить сущность в слот на место <paramref name="index"/> в нём (-1 — в конец; в том же слоте —
-        /// перестановка, индекс — после изъятия): проверка правил, затем убрать из старого слота, добавить в новый, положить по
-        /// правилам слота (если слот сменился), событие. Нарушение — исключение, ничего не меняется. Место не меняется — без
+        /// Атомарно переместить сущность в слот на место <paramref name="index"/> в нём (-1 - в конец; в том же слоте -
+        /// перестановка, индекс - после изъятия): проверка правил, затем убрать из старого слота, добавить в новый, положить по
+        /// правилам слота (если слот сменился), событие. Нарушение - исключение, ничего не меняется. Место не меняется - без
         /// события.
         /// </summary>
         public void Move(Entity entity, Slot to, int index = -1)
         {
             if (!CanMove(entity, to, out var reason))
-                throw new InvalidOperationException($"Can't move {entity?.ToString() ?? "null"} to {to?.ToString() ?? "null"}: {reason}");
+                throw new InvalidOperationException(
+                    $"Can't move {entity?.ToString() ?? "null"} to {to?.ToString() ?? "null"}: {reason}");
 
             var from = GetSlot(entity);
             var fromIndex = from.IndexOf(entity);
@@ -242,7 +249,7 @@ namespace TheGrowth.Model.Slots
             return false;
         }
 
-        /// <summary>Ёмкость; <paramref name="leaving"/> — сколько сущностей уйдёт из слота при операции (перестановка).</summary>
+        // Емкость; leaving - сколько сущностей уйдет из слота при операции (перестановка)
         private static bool CheckCapacity(Slot slot, int leaving, out string reason)
         {
             reason = null;
@@ -256,7 +263,10 @@ namespace TheGrowth.Model.Slots
         private static void CheckIndex(int index, int count)
         {
             if (index < -1 || index > count)
-                throw new ArgumentOutOfRangeException(nameof(index), index, $"Index in the slot is -1 (the end) or 0..{count}");
+                throw new ArgumentOutOfRangeException(
+                    nameof(index),
+                    index,
+                    $"Index in the slot is -1 (the end) or 0..{count}");
         }
 
         private void Place(Entity entity, Slot slot, int index)
@@ -285,12 +295,13 @@ namespace TheGrowth.Model.Slots
 
 #endregion
 
+
 #region Expedition
 
         /// <summary>
         /// Слоты экспедиции в локации: служебные (<see cref="SlotIds.Deck"/>, <see cref="SlotIds.Hand"/>,
         /// <see cref="SlotIds.Discard"/>, <see cref="SlotIds.Backpack"/>) и поле из графа <see cref="LocationModel.Graph"/>
-        /// (клетки и слоты связей). Экспедиция уже есть или у локации нет графа — <see cref="InvalidOperationException"/>.
+        /// (клетки и слоты связей). Экспедиция уже есть или у локации нет графа - <see cref="InvalidOperationException"/>.
         /// </summary>
         public ExpeditionSlots CreateExpedition(LocationModel location)
         {
@@ -303,7 +314,8 @@ namespace TheGrowth.Model.Slots
             if (location.Graph == null)
                 throw new InvalidOperationException($"{location} has no field graph");
 
-            var expedition = new ExpeditionSlots(location,
+            var expedition = new ExpeditionSlots(
+                location,
                 new Slot(SlotIds.Deck, DeckRules),
                 new Slot(SlotIds.Hand, HandRules),
                 new Slot(SlotIds.Discard, DiscardRules),
@@ -318,8 +330,8 @@ namespace TheGrowth.Model.Slots
         }
 
         /// <summary>
-        /// Уничтожить слоты экспедиции вместе с сущностями, которые в них остались (перенос в хаб — до этого, правилами
-        /// конца экспедиции). Экспедиции нет — <see cref="InvalidOperationException"/>.
+        /// Уничтожить слоты экспедиции вместе с сущностями, которые в них остались (перенос в хаб - до этого, правилами
+        /// конца экспедиции). Экспедиции нет - <see cref="InvalidOperationException"/>.
         /// </summary>
         public void DestroyExpedition()
         {
@@ -342,9 +354,9 @@ namespace TheGrowth.Model.Slots
         }
 
         /// <summary>
-        /// Карта героя экспедиции (<see cref="ExpeditionSlots.Hero"/>): живая карта в слоте экспедиции; null — героя нет.
+        /// Карта героя экспедиции (<see cref="ExpeditionSlots.Hero"/>): живая карта в слоте экспедиции; null - героя нет.
         /// Ставит раскладка (шаг 5 E03). Сбрасывается при уничтожении карты, при перемещении её из слотов экспедиции и
-        /// вместе с экспедицией. Экспедиции нет или карта не подходит — <see cref="InvalidOperationException"/>.
+        /// вместе с экспедицией. Экспедиции нет или карта не подходит - <see cref="InvalidOperationException"/>.
         /// </summary>
         public void SetHero(Entity card)
         {
@@ -358,7 +370,8 @@ namespace TheGrowth.Model.Slots
             }
 
             if (!m_Entities.Contains(card) || card.Kind != EntityKind.Card)
-                throw new InvalidOperationException($"Can't make {card} the hero: it is destroyed, not from this session or not a card");
+                throw new InvalidOperationException(
+                    $"Can't make {card} the hero: it is destroyed, not from this session or not a card");
 
             if (!Expedition.Contains(GetSlot(card)))
                 throw new InvalidOperationException($"Can't make {card} the hero: it is not in an expedition slot");
@@ -376,6 +389,7 @@ namespace TheGrowth.Model.Slots
         }
 
 #endregion
+
 
 #region Save
 
@@ -397,7 +411,7 @@ namespace TheGrowth.Model.Slots
             return save;
         }
 
-        /// <summary>Структура слотов: инвентарь и слоты экспедиции по локации; содержимое — в <see cref="OnSessionReady"/>.</summary>
+        // Структура слотов: инвентарь и слоты экспедиции по локации; содержимое - в OnSessionReady
         protected override void Read(SlotsSave save)
         {
             Reset();
@@ -419,7 +433,7 @@ namespace TheGrowth.Model.Slots
             m_Pending = null;
         }
 
-        /// <summary>Содержимое слотов из сейва; карты и объекты механики без слота — уничтожаются.</summary>
+        // Содержимое слотов из сейва; карты и объекты механики без слота - уничтожаются
         public void OnSessionReady()
         {
             var pending = m_Pending;
@@ -445,7 +459,7 @@ namespace TheGrowth.Model.Slots
                 RestoreHero(pending.Hero.Value);
         }
 
-        /// <summary>Герой из сейва: живая карта в слоте экспедиции; иначе — предупреждение, героя нет.</summary>
+        // Герой из сейва: живая карта в слоте экспедиции; иначе - предупреждение, героя нет
         private void RestoreHero(int id)
         {
             if (Expedition == null)
@@ -510,7 +524,7 @@ namespace TheGrowth.Model.Slots
             Place(entity, slot, slot.Count);
         }
 
-        /// <summary>Только инвентарь, без экспедиции и содержимого.</summary>
+        // Только инвентарь, без экспедиции и содержимого
         private void Reset()
         {
             m_Slots.Clear();

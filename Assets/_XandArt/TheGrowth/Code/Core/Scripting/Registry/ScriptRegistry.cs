@@ -9,7 +9,7 @@ namespace TheGrowth.Core.Scripting
     /// <summary>
     /// Реестр шаблонов языка: все неабстрактные команды, кондишены и эвалуаторы с <see cref="ScriptAttribute"/> и
     /// объявления расширений языка (<see cref="ScriptExtension"/>: типы значений, свойства файлов, преобразования).
-    /// Строится один раз (<see cref="Build"/>) и дальше только читается — парсером, принтером, инспектором.
+    /// Строится один раз (<see cref="Build"/>) и дальше только читается - парсером, принтером, инспектором.
     /// Проблемы шаблонов собираются целиком и бросаются одним <see cref="ScriptRegistryException"/>:
     /// это ошибки кода, с неверным реестром разбор давал бы ложные ошибки в скриптах.
     /// </summary>
@@ -17,7 +17,7 @@ namespace TheGrowth.Core.Scripting
     {
         private const string TestFrameworkAssembly = "nunit.framework";
 
-        /// <summary>Встроенные типы значения <see cref="ScriptValueKind.Value"/> — типы переменных; расширения добавляют свои.</summary>
+        // Встроенные типы значения ScriptValueKind.Value - типы переменных; расширения добавляют свои
         private static readonly Type[] ValueEvaluatorTypes = { typeof(Evaluator<int>), typeof(Evaluator<bool>), typeof(Evaluator<string>) };
 
         private readonly List<Type> m_ValueEvaluatorTypes = new List<Type>(ValueEvaluatorTypes);
@@ -34,13 +34,16 @@ namespace TheGrowth.Core.Scripting
         private readonly Dictionary<Type, string> m_ValueTypeErrors = new Dictionary<Type, string>();
         private readonly Dictionary<Type, ScriptValueType> m_OwnerTypes = new Dictionary<Type, ScriptValueType>();
 
-        /// <summary>Все шаблоны; у класса с несколькими атрибутами — несколько.</summary>
-        public IReadOnlyList<ScriptTemplate> Templates => m_Templates;
+        // Все шаблоны; у класса с несколькими атрибутами - несколько
+        public IReadOnlyList<ScriptTemplate> Templates
+            => m_Templates;
 
-        public IReadOnlyList<ScriptTemplate> Commands => m_Commands;
+        public IReadOnlyList<ScriptTemplate> Commands
+            => m_Commands;
 
-        /// <summary>Свойства файлов из расширений, по имени.</summary>
-        public IReadOnlyList<ScriptPropertyDeclaration> Properties => m_Properties;
+        // Свойства файлов из расширений, по имени
+        public IReadOnlyList<ScriptPropertyDeclaration> Properties
+            => m_Properties;
 
         private ScriptRegistry()
         {
@@ -48,7 +51,7 @@ namespace TheGrowth.Core.Scripting
 
 #region Building
 
-        /// <summary>Реестр из типов. Типы без <see cref="ScriptAttribute"/>, кроме расширений языка, пропускаются.</summary>
+        // Реестр из типов. Типы без ScriptAttribute, кроме расширений языка, пропускаются
         public static ScriptRegistry Build(IEnumerable<Type> types)
         {
             if (types == null)
@@ -74,13 +77,13 @@ namespace TheGrowth.Core.Scripting
             return Build(CollectTypes(assemblies));
         }
 
-        /// <summary>Реестр из загруженных сборок игры (<see cref="IsScriptAssembly"/>).</summary>
+        // Реестр из загруженных сборок игры (IsScriptAssembly)
         public static ScriptRegistry FromLoadedAssemblies()
         {
             return FromAssemblies(AppDomain.CurrentDomain.GetAssemblies().Where(IsScriptAssembly));
         }
 
-        /// <summary>Типы с <see cref="ScriptAttribute"/> и расширения языка (<see cref="IsExtension"/>) из сборок.</summary>
+        // Типы с ScriptAttribute и расширения языка (IsExtension) из сборок
         public static IEnumerable<Type> CollectTypes(IEnumerable<Assembly> assemblies)
         {
             foreach (var assembly in assemblies)
@@ -103,7 +106,7 @@ namespace TheGrowth.Core.Scripting
             }
         }
 
-        /// <summary>Неабстрактный наследник <see cref="ScriptExtension"/>.</summary>
+        // Неабстрактный наследник ScriptExtension
         public static bool IsExtension(Type type)
         {
             return type is { IsAbstract: false } && typeof(ScriptExtension).IsAssignableFrom(type);
@@ -122,7 +125,7 @@ namespace TheGrowth.Core.Scripting
             if (assembly.GetName().Name == core)
                 return true;
 
-            var referencesCore = false;
+            bool referencesCore = false;
             foreach (var reference in assembly.GetReferencedAssemblies())
             {
                 if (reference.Name == TestFrameworkAssembly)
@@ -136,7 +139,7 @@ namespace TheGrowth.Core.Scripting
         }
 
         /// <summary>
-        /// Объявления расширений: до компиляции шаблонов (типы значений нужны параметрам <see cref="IEvaluator"/>). Свойства —
+        /// Объявления расширений: до компиляции шаблонов (типы значений нужны параметрам <see cref="IEvaluator"/>). Свойства -
         /// в <see cref="CompileProperties"/>.
         /// </summary>
         private ScriptDeclarations Extend(List<Type> types, List<string> errors)
@@ -153,7 +156,8 @@ namespace TheGrowth.Core.Scripting
                 }
                 catch (Exception exception)
                 {
-                    errors.Add($"{type.FullName}: language extension failed: {exception.InnerException?.Message ?? exception.Message}");
+                    errors.Add(
+                        $"{type.FullName}: language extension failed: {exception.InnerException?.Message ?? exception.Message}");
                 }
             }
 
@@ -178,7 +182,7 @@ namespace TheGrowth.Core.Scripting
         }
 
         /// <summary>
-        /// Свойства файлов: имя — идентификатор, уникально; тип значения — как у параметра-эвалуатора. После компиляции
+        /// Свойства файлов: имя - идентификатор, уникально; тип значения - как у параметра-эвалуатора. После компиляции
         /// шаблонов, до индекса кандидатов.
         /// </summary>
         private void CompileProperties(ScriptDeclarations declarations, List<string> errors)
@@ -227,10 +231,12 @@ namespace TheGrowth.Core.Scripting
                 foreach (var attribute in attributes)
                 {
                     if (attribute.Name != name)
-                        errors.Add($"{type.FullName}: all [Script] attributes of a class must have the same name ('{name}', '{attribute.Name}')");
+                        errors.Add(
+                            $"{type.FullName}: all [Script] attributes of a class must have the same name ('{name}', '{attribute.Name}')");
 
                     if (attribute.Context != context)
-                        errors.Add($"{type.FullName}: all [Script] attributes of a class must have the same context ({context}, {attribute.Context})");
+                        errors.Add(
+                            $"{type.FullName}: all [Script] attributes of a class must have the same context ({context}, {attribute.Context})");
                 }
 
                 if (names.TryGetValue(name, out var other))
@@ -246,7 +252,7 @@ namespace TheGrowth.Core.Scripting
                         templates.Add(template);
                 }
 
-                // Порядок для принтера: самый подробный первым. От порядка атрибутов не зависит.
+                // Порядок для принтера: самый подробный первым. От порядка атрибутов не зависит
                 templates.Sort((a, b) =>
                 {
                     var byParams = b.Params.Count.CompareTo(a.Params.Count);
@@ -309,6 +315,7 @@ namespace TheGrowth.Core.Scripting
 
 #endregion
 
+
 #region Validation
 
         private void Validate(List<string> errors)
@@ -320,7 +327,8 @@ namespace TheGrowth.Core.Scripting
                 {
                     var key = resultKey + "|" + template.Skeleton;
                     if (skeletons.TryGetValue(key, out var other))
-                        errors.Add($"templates have the same skeleton '{template.Skeleton}': {Describe(other)} and {Describe(template)}");
+                        errors.Add(
+                            $"templates have the same skeleton '{template.Skeleton}': {Describe(other)} and {Describe(template)}");
                     else
                         skeletons.Add(key, template);
                 }
@@ -339,13 +347,15 @@ namespace TheGrowth.Core.Scripting
 
             foreach (var template in m_Commands)
             {
-                if (template.Header.TryGetFirstLiteral(out var word) && m_Continuations.TryGetValue(GetLiteralKey(word), out var owner))
-                    errors.Add($"continuation word '{word.Text}' of {Describe(owner)} starts command {Describe(template)}");
+                if (template.Header.TryGetFirstLiteral(out var word)
+                    && m_Continuations.TryGetValue(GetLiteralKey(word), out var owner))
+                    errors.Add(
+                        $"continuation word '{word.Text}' of {Describe(owner)} starts command {Describe(template)}");
             }
         }
 
         /// <summary>
-        /// Ключ уникальности скелета. Условие и эвалуатор bool — один ключ: условие подставляется туда, где ждут bool
+        /// Ключ уникальности скелета. Условие и эвалуатор bool - один ключ: условие подставляется туда, где ждут bool
         /// (<see cref="ConditionValue"/>), и одинаковые скелеты были бы неоднозначны.
         /// </summary>
         private static string GetResultKey(ScriptTemplate template)
@@ -360,7 +370,7 @@ namespace TheGrowth.Core.Scripting
 
         /// <summary>
         /// Ключи уникальности скелета шаблона: свой и типы, в которые его результат преобразуется
-        /// (<see cref="ScriptDeclarations.AddConversion{TFrom,TTo}"/>): там он — кандидат наравне с эвалуаторами целевого типа.
+        /// (<see cref="ScriptDeclarations.AddConversion{TFrom,TTo}"/>): там он - кандидат наравне с эвалуаторами целевого типа.
         /// </summary>
         private IEnumerable<string> GetResultKeys(ScriptTemplate template)
         {
@@ -406,7 +416,7 @@ namespace TheGrowth.Core.Scripting
             }
         }
 
-        /// <summary>Значение любого типа: эвалуаторы его типов; условия — если среди типов есть bool.</summary>
+        // Значение любого типа: эвалуаторы его типов; условия - если среди типов есть bool
         private static bool IsValueCandidate(ScriptValueType value, ScriptTemplate template)
         {
             return template.NodeKind switch
@@ -418,7 +428,7 @@ namespace TheGrowth.Core.Scripting
         }
 
         /// <summary>
-        /// Узел типа поля; в эвалуатор bool подходят и условия (<see cref="ConditionValue"/>), в эвалуатор T — эвалуаторы
+        /// Узел типа поля; в эвалуатор bool подходят и условия (<see cref="ConditionValue"/>), в эвалуатор T - эвалуаторы
         /// типов, которые преобразуются в T (<see cref="ConversionValue{TFrom,TTo}"/>).
         /// </summary>
         private bool IsNodeCandidate(ScriptValueType value, ScriptTemplate template)
@@ -432,14 +442,16 @@ namespace TheGrowth.Core.Scripting
             if (template.NodeKind == ScriptNodeKind.Condition)
                 return value.Type == typeof(Evaluator<bool>);
 
-            return value.Kind == ScriptValueKind.Evaluator && m_Conversions.ContainsKey((template.ResultType, value.ResultType));
+            return value.Kind == ScriptValueKind.Evaluator
+                && m_Conversions.ContainsKey((template.ResultType, value.ResultType));
         }
 
 #endregion
 
+
 #region Lookup
 
-        /// <summary>Шаблоны класса, самый подробный первым.</summary>
+        // Шаблоны класса, самый подробный первым
         public bool TryGetTemplates(Type type, out IReadOnlyList<ScriptTemplate> templates)
         {
             if (type != null && m_TemplatesByType.TryGetValue(type, out var array))
@@ -470,14 +482,14 @@ namespace TheGrowth.Core.Scripting
             return property != null;
         }
 
-        /// <summary>Преобразование значения <paramref name="from"/> в <paramref name="to"/> из расширений языка.</summary>
+        // Преобразование значения from в to из расширений языка
         public bool TryGetConversion(Type from, Type to, out ScriptConversion conversion)
         {
             conversion = null;
             return from != null && to != null && m_Conversions.TryGetValue((from, to), out conversion);
         }
 
-        /// <summary>Команды, заголовок которых начинается с токена, и команды, начинающиеся с параметра.</summary>
+        // Команды, заголовок которых начинается с токена, и команды, начинающиеся с параметра
         internal void GetCommandCandidates(Token first, List<ScriptTemplate> byLiteral, List<ScriptTemplate> byParam)
         {
             if (m_CommandsByLiteral.TryGetValue(GetLiteralKey(first), out var list))
@@ -486,13 +498,13 @@ namespace TheGrowth.Core.Scripting
             byParam.AddRange(m_CommandsByParam);
         }
 
-        /// <summary>Команда, у которой строка-продолжение начинается с токена (<c>else</c>).</summary>
+        // Команда, у которой строка-продолжение начинается с токена (else)
         internal bool TryGetContinuationOwner(Token first, out ScriptTemplate template)
         {
             return m_Continuations.TryGetValue(GetLiteralKey(first), out template);
         }
 
-        /// <summary>Тип значения параметра; null — тип не поддерживается (<paramref name="error"/>).</summary>
+        // Тип значения параметра; null - тип не поддерживается (error)
         internal ScriptValueType GetValueType(Type type, out string error)
         {
             error = null;
@@ -511,7 +523,7 @@ namespace TheGrowth.Core.Scripting
             return value;
         }
 
-        /// <summary>Тип значения, встреченный в шаблонах; null — не встречался. Реестр не меняет.</summary>
+        // Тип значения, встреченный в шаблонах; null - не встречался. Реестр не меняет
         internal ScriptValueType FindValueType(Type type)
         {
             return type != null && m_ValueTypes.TryGetValue(type, out var value) ? value : null;
@@ -541,6 +553,7 @@ namespace TheGrowth.Core.Scripting
         }
 
 #endregion
+
 
 #region Value types
 
@@ -641,7 +654,8 @@ namespace TheGrowth.Core.Scripting
                 if (token != null)
                 {
                     var tokens = Tokenizer.Tokenize(token);
-                    if (tokens.Count == 0 || tokens.Any(t => t.Kind is TokenKind.Error or TokenKind.String or TokenKind.Variable))
+                    if (tokens.Count == 0
+                        || tokens.Any(t => t.Kind is TokenKind.Error or TokenKind.String or TokenKind.Variable))
                     {
                         error = $"enum {type.FullName}.{field.Name}: invalid script token '{token}'";
                         return null;
@@ -662,7 +676,12 @@ namespace TheGrowth.Core.Scripting
             return new ScriptEnum(type, members);
         }
 
-        private static bool AddEnumKey(Dictionary<string, string> keys, string key, string member, Type type, out string error)
+        private static bool AddEnumKey(
+            Dictionary<string, string> keys,
+            string key,
+            string member,
+            Type type,
+            out string error)
         {
             error = null;
             if (keys.TryGetValue(key, out var other))

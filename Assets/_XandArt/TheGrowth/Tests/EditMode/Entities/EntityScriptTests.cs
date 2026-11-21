@@ -13,7 +13,7 @@ namespace TheGrowth.Tests.EditMode.Entities
 {
     /// <summary>
     /// Сущности в скриптах: <c>[ModelKind]</c> у параметров-конфигов (ошибка разбора для конфига не того вида), переменные
-    /// карты у сущности (<c>[active entity].имя</c>): значение по умолчанию, запись переменной, которой нет у конфига, — ошибка
+    /// карты у сущности (<c>[active entity].имя</c>): значение по умолчанию, запись переменной, которой нет у конфига, - ошибка
     /// исполнения с местом в скрипте.
     /// </summary>
     public sealed class EntityScriptTests
@@ -49,7 +49,8 @@ namespace TheGrowth.Tests.EditMode.Entities
             var result = Parse(lines);
             Assert.IsFalse(result.HasErrors, result.ToString());
             var runner = m_Session.Scripts;
-            return Probe.Watch(runner.Run(result.File, "Start", runner.RootContext.With(new ActiveEntity(entity), m_Trace)));
+            return Probe.Watch(
+                runner.Run(result.File, "Start", runner.RootContext.With(new ActiveEntity(entity), m_Trace)));
         }
 
         private Entity Card(EntityModel model)
@@ -88,10 +89,13 @@ namespace TheGrowth.Tests.EditMode.Entities
         {
             var result = Parse("    modify with Nothing");
 
-            Assert.That(result.Errors.Select(error => error.Message), Is.EqualTo(new[] { "unknown EntityModel 'Nothing'" }));
+            Assert.That(
+                result.Errors.Select(error => error.Message),
+                Is.EqualTo(new[] { "unknown EntityModel 'Nothing'" }));
         }
 
 #endregion
+
 
 #region Variables
 
@@ -101,13 +105,19 @@ namespace TheGrowth.Tests.EditMode.Entities
             var monster = Card(m_Kit.Monster);
             var hero = Card(m_Kit.Hero);
 
-            var probe = Run(monster, "    add 2 to [active entity].charges", "    set [active entity].mood to \"angry\"");
+            var probe = Run(
+                monster,
+                "    add 2 to [active entity].charges",
+                "    set [active entity].mood to \"angry\"");
             Assert.IsTrue(probe.IsCompleted);
             Assert.AreEqual(5, monster.Variables.Get(m_Kit.Declaration("charges")), "3 by the model + 2");
             Assert.AreEqual("angry", monster.Variables.Get(m_Kit.Declaration("mood")));
 
             Run(hero, "    if [[active entity].charges == 2]", "        mark \"declared default\"");
-            Assert.That(m_Trace.Entries, Is.EqualTo(new[] { "declared default" }), "not on the model: read as the declared default");
+            Assert.That(
+                m_Trace.Entries,
+                Is.EqualTo(new[] { "declared default" }),
+                "not on the model: read as the declared default");
         }
 
         [Test]
@@ -115,7 +125,11 @@ namespace TheGrowth.Tests.EditMode.Entities
         {
             var hero = Card(m_Kit.Hero);
 
-            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape("Script error in 'set' at test:3: Variable 'charges' is not a variable of EntityModel 'Hero'")));
+            LogAssert.Expect(
+                LogType.Error,
+                new Regex(
+                    Regex.Escape(
+                        "Script error in 'set' at test:3: Variable 'charges' is not a variable of EntityModel 'Hero'")));
             var probe = Run(hero, "    mark \"before\"", "    set [active entity].charges to 1", "    mark \"after\"");
 
             Assert.IsTrue(probe.IsCompleted);

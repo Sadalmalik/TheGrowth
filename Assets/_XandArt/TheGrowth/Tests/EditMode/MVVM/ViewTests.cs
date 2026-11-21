@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace TheGrowth.Tests.EditMode.MVVM
 {
-    /// <summary>База MVVM: привязка вьюхи, подписки вьюхи и VM, уничтожение VM, свойство окна, мост EventBus.</summary>
+    // База MVVM: привязка вьюхи, подписки вьюхи и VM, уничтожение VM, свойство окна, мост EventBus
     public sealed class ViewTests
     {
         private readonly List<GameObject> m_Objects = new List<GameObject>();

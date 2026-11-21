@@ -9,8 +9,8 @@ namespace TheGrowth.EditorTools.UI
 {
     /// <summary>
     /// Статический SDF-шрифт UI: атлас собирается один раз из набора символов (латиница, кириллица, знаки) и при игре
-    /// не меняется. Динамический атлас дописывает глифы при каждом Play и меняет ассет в git. Исходник — Cormorant
-    /// Garamond из <c>Fonts/</c>. Пересборка создаёт ассет заново (новый GUID) — после неё нужен
+    /// не меняется. Динамический атлас дописывает глифы при каждом Play и меняет ассет в git. Исходник - Cormorant
+    /// Garamond из <c>Fonts/</c>. Пересборка создаёт ассет заново (новый GUID) - после неё нужен
     /// <c>[TheGrowth]/Flow/Rebuild Main UI</c>. Запуск: меню или batchmode
     /// <c>-executeMethod TheGrowth.EditorTools.UI.UIFontBuilder.Build</c>.
     /// </summary>
@@ -24,7 +24,7 @@ namespace TheGrowth.EditorTools.UI
         private const int AtlasPadding = 7;
         private const int AtlasSize = 1024;
 
-        /// <summary>Знаки сверх ASCII; отсутствующие в шрифте — предупреждение.</summary>
+        // Знаки сверх ASCII; отсутствующие в шрифте - предупреждение
         private const string Punctuation = " «»©°·–—‘’‚“”„•…№";
 
         [MenuItem("[TheGrowth]/UI/Rebuild UI Font")]
@@ -37,7 +37,15 @@ namespace TheGrowth.EditorTools.UI
                 return;
             }
 
-            var asset = TMP_FontAsset.CreateFontAsset(font, SamplingPointSize, AtlasPadding, GlyphRenderMode.SDFAA, AtlasSize, AtlasSize, AtlasPopulationMode.Dynamic, false);
+            var asset = TMP_FontAsset.CreateFontAsset(
+                font,
+                SamplingPointSize,
+                AtlasPadding,
+                GlyphRenderMode.SDFAA,
+                AtlasSize,
+                AtlasSize,
+                AtlasPopulationMode.Dynamic,
+                false);
             if (asset == null)
             {
                 Debug.LogError($"[UI] Can't create a font asset from {SourcePath}");

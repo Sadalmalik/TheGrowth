@@ -6,32 +6,32 @@ using UnityEngine.UI;
 
 namespace TheGrowth.UI.Root
 {
-    /// <summary>Вьюха окна без типа VM: то, что нужно корневой вьюхе (анимации, фокус, доступность).</summary>
+    // Вьюха окна без типа VM: то, что нужно корневой вьюхе (анимации, фокус, доступность)
     public interface IWindowView
     {
         ViewBase View { get; }
 
-        /// <summary>Элемент, выбираемый при получении фокуса (геймпад); null — выбирать нечего.</summary>
+        // Элемент, выбираемый при получении фокуса (геймпад); null - выбирать нечего
         Selectable FirstSelected { get; }
 
         /// <summary>
-        /// Ввод окна: <paramref name="interactable"/> — элементы доступны мыши и навигации (только у верхнего окна);
-        /// <paramref name="blocksRaycasts"/> — окно перекрывает клики (все открытые, кроме скрываемых).
+        /// Ввод окна: <paramref name="interactable"/> - элементы доступны мыши и навигации (только у верхнего окна);
+        /// <paramref name="blocksRaycasts"/> - окно перекрывает клики (все открытые, кроме скрываемых).
         /// </summary>
         void SetInput(bool interactable, bool blocksRaycasts);
 
-        /// <summary>Анимация показа; завершается и при прерывании (<see cref="StopAnimation"/>, следующая анимация).</summary>
+        // Анимация показа; завершается и при прерывании (StopAnimation, следующая анимация)
         UniTask PlayShowAsync();
 
-        /// <summary>Анимация скрытия от текущего состояния; завершается и при прерывании.</summary>
+        // Анимация скрытия от текущего состояния; завершается и при прерывании
         UniTask PlayHideAsync();
 
         void StopAnimation();
     }
 
     /// <summary>
-    /// Вьюха окна слоя: префаб на тип VM (<see cref="UIViewConfig"/>), экземпляры — из пула фабрики. Показ и скрытие
-    /// по умолчанию — альфа <see cref="CanvasGroup"/> (DOTween, время без масштаба), длительность 0 — сразу. Вне Play
+    /// Вьюха окна слоя: префаб на тип VM (<see cref="UIViewConfig"/>), экземпляры - из пула фабрики. Показ и скрытие
+    /// по умолчанию - альфа <see cref="CanvasGroup"/> (DOTween, время без масштаба), длительность 0 - сразу. Вне Play
     /// (EditMode-тесты) анимации мгновенные.
     /// </summary>
     [RequireComponent(typeof(CanvasGroup))]
@@ -41,7 +41,7 @@ namespace TheGrowth.UI.Root
         private CanvasGroup m_CanvasGroup;
 
         [SerializeField]
-        [Tooltip("Selected when the window gets focus; null — the first interactable selectable.")]
+        [Tooltip("Selected when the window gets focus; null - the first interactable selectable.")]
         private Selectable m_FirstSelected;
 
         [SerializeField]
@@ -55,7 +55,8 @@ namespace TheGrowth.UI.Root
         private Tween m_Tween;
         private UniTaskCompletionSource m_TweenCompletion;
 
-        public ViewBase View => this;
+        public ViewBase View
+            => this;
 
         public virtual Selectable FirstSelected
         {
@@ -91,7 +92,7 @@ namespace TheGrowth.UI.Root
             CanvasGroup.blocksRaycasts = blocksRaycasts;
         }
 
-        /// <summary>Показ — всегда с прозрачного (экземпляр из префаба или из пула после скрытия).</summary>
+        // Показ - всегда с прозрачного (экземпляр из префаба или из пула после скрытия)
         public UniTask PlayShowAsync()
         {
             CanvasGroup.alpha = 0f;
@@ -121,13 +122,16 @@ namespace TheGrowth.UI.Root
             base.OnDestroy();
         }
 
-        /// <summary>Доступный выбираемый элемент окна (активен и включён в иерархии).</summary>
+        // Доступный выбираемый элемент окна (активен и включен в иерархии)
         protected static bool IsSelectable(Selectable selectable)
         {
-            return selectable != null && selectable.enabled && selectable.gameObject.activeInHierarchy && selectable.interactable;
+            return selectable != null
+                && selectable.enabled
+                && selectable.gameObject.activeInHierarchy
+                && selectable.interactable;
         }
 
-        /// <summary>Альфа до <paramref name="target"/>; время пропорционально оставшемуся пути (прерванный показ скрывается быстрее).</summary>
+        // Альфа до target; время пропорционально оставшемуся пути (прерванный показ скрывается быстрее)
         private UniTask Fade(float target, float duration)
         {
             StopAnimation();

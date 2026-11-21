@@ -1,6 +1,6 @@
 namespace TheGrowth.Core.Saves
 {
-    /// <summary>Вид слота: ручное сохранение (без лимита) или автосейв (<see cref="SaveService.AutosaveSlotCount"/> по кругу).</summary>
+    // Вид слота: ручное сохранение (без лимита) или автосейв (SaveService.AutosaveSlotCount по кругу)
     public enum SaveSlotKind
     {
         Manual = 0,

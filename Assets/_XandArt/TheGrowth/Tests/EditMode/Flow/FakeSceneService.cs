@@ -11,7 +11,7 @@ using UnityEngine;
 namespace TheGrowth.Tests.EditMode.Flow
 {
     /// <summary>
-    /// Сцены без SceneManager: «сцена» — фабрика корневых объектов в памяти. Пишет load / unload в журнал;
+    /// Сцены без SceneManager: "сцена" - фабрика корневых объектов в памяти. Пишет load / unload в журнал;
     /// <see cref="LoadGate"/> задерживает загрузку до <see cref="Gate.Open"/>. Выгрузка уничтожает объекты сцены.
     /// </summary>
     public sealed class FakeSceneService : SharedObject, ISceneService
@@ -25,10 +25,11 @@ namespace TheGrowth.Tests.EditMode.Flow
             m_Journal = journal;
         }
 
-        /// <summary>Ожидание каждой загрузки; null — загрузка завершается сразу.</summary>
+        // Ожидание каждой загрузки; null - загрузка завершается сразу
         public Gate LoadGate { get; set; }
 
-        public IReadOnlyCollection<string> Loaded => m_Loaded.Keys;
+        public IReadOnlyCollection<string> Loaded
+            => m_Loaded.Keys;
 
         public string LastActivated { get; private set; }
 
@@ -37,7 +38,10 @@ namespace TheGrowth.Tests.EditMode.Flow
             m_Scenes.Add(sceneName, createRoots);
         }
 
-        public async UniTask<IReadOnlyList<GameObject>> LoadAdditiveAsync(string sceneName, bool activate, CancellationToken token)
+        public async UniTask<IReadOnlyList<GameObject>> LoadAdditiveAsync(
+            string sceneName,
+            bool activate,
+            CancellationToken token)
         {
             m_Journal.Add($"load:{sceneName}");
             if (LoadGate != null)

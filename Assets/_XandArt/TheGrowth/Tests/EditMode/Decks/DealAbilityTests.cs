@@ -15,7 +15,7 @@ namespace TheGrowth.Tests.EditMode.Decks
     /// <summary>
     /// Раскладка со способностями (<see cref="DealSystem.Deal"/>): способности перемещаются в руку после раскладки поля и до
     /// <c>OnPlacedFirstTime</c>, без своих хуков; способность другого персонажа, больше ёмкости руки, не карта, уничтожена, без
-    /// компонента способности, повтор, герой — ошибка до любых изменений.
+    /// компонента способности, повтор, герой - ошибка до любых изменений.
     /// </summary>
     public sealed class DealAbilityTests
     {
@@ -64,7 +64,12 @@ namespace TheGrowth.Tests.EditMode.Decks
             return cards.Slots.Create(model, cards.Slots.Inventory, -1);
         }
 
-        private static void AssertNothingChanged(CardSession cards, Exception exception, string message, Entity hero, params Entity[] abilities)
+        private static void AssertNothingChanged(
+            CardSession cards,
+            Exception exception,
+            string message,
+            Entity hero,
+            params Entity[] abilities)
         {
             Assert.IsInstanceOf<InvalidOperationException>(exception);
             StringAssert.Contains(message, exception.Message);
@@ -108,12 +113,19 @@ namespace TheGrowth.Tests.EditMode.Decks
             Assert.AreEqual(created + 2, cards.Entities.Count, "only the deck cards are created");
             Assert.IsTrue(cards.Slots.Inventory.IsEmpty);
             Assert.IsTrue(CardSession.IsFaceUp(vision), "the hand turns cards face up");
-            Assert.That(fieldAtHand, Is.EqualTo(new[] { 3, 3 }), "the field is dealt (two cards and the hero) before the abilities");
+            Assert.That(
+                fieldAtHand,
+                Is.EqualTo(new[] { 3, 3 }),
+                "the field is dealt (two cards and the hero) before the abilities");
             Assert.That(heroAtHand, Is.EqualTo(new[] { hero, hero }), "the hero is set before the abilities");
             Assert.AreEqual(3, cards.Trace.Entries.Count, cards.Trace.ToString());
-            Assert.IsTrue(cards.Trace.Entries.All(entry => entry.EndsWith(": OnPlacedFirstTime")), cards.Trace.ToString());
+            Assert.IsTrue(
+                cards.Trace.Entries.All(entry => entry.EndsWith(": OnPlacedFirstTime")),
+                cards.Trace.ToString());
             Assert.AreEqual("LuciaCard: OnPlacedFirstTime", cards.Trace.Entries.Last());
-            Assert.IsFalse(cards.Trace.Entries.Any(entry => entry.StartsWith("Vision") || entry.StartsWith("Talisman")), "abilities have no OnPlacedFirstTime");
+            Assert.IsFalse(
+                cards.Trace.Entries.Any(entry => entry.StartsWith("Vision") || entry.StartsWith("Talisman")),
+                "abilities have no OnPlacedFirstTime");
         }
 
         [Test]
@@ -181,7 +193,13 @@ namespace TheGrowth.Tests.EditMode.Decks
             m_Kit.Deck(new DeckEntry(m_Kit.Alpha, 2));
             var cards = Open();
             var hero = InInventory(cards, m_LuciaCard);
-            var abilities = new[] { m_Vision, m_Confuse, m_Talisman, m_Talisman }.Select(model => InInventory(cards, model)).ToArray();
+            var abilities = new[]
+            {
+                m_Vision,
+                m_Confuse,
+                m_Talisman,
+                m_Talisman,
+            }.Select(model => InInventory(cards, model)).ToArray();
 
             var probe = Probe.Watch(cards.Dealer.Deal(hero, abilities));
 

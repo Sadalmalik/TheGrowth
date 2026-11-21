@@ -1,6 +1,6 @@
 namespace TheGrowth.Model.Locations
 {
-    /// <summary>Тип локации: определяет состояние <c>GameFlow</c> после входа (Hub / Expedition).</summary>
+    // Тип локации: определяет состояние GameFlow после входа (Hub / Expedition)
     public enum LocationType
     {
         Hub = 0,

@@ -8,7 +8,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
     {
         private static void AssertError(ScriptError[] errors, int line, string fragment)
         {
-            Assert.IsTrue(errors.Any(e => e.Line == line && e.Message.Contains(fragment)),
+            Assert.IsTrue(
+                errors.Any(e => e.Line == line && e.Message.Contains(fragment)),
                 $"No error at line {line} containing '{fragment}':\n{string.Join("\n", errors)}");
         }
 
@@ -44,7 +45,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void ZeroIndentation_TextIsError()
         {
-            var errors = ParseErrors(Lines("mark \"a\"", "S:", "mark \"b\"", "Lucia: hello", "// comment", "Bad name:"));
+            var errors = ParseErrors(
+                Lines("mark \"a\"", "S:", "mark \"b\"", "Lucia: hello", "// comment", "Bad name:"));
 
             AssertError(errors, 1, "text at zero indentation");
             AssertError(errors, 3, "text at zero indentation");
@@ -64,6 +66,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
 #endregion
 
+
 #region Indentation
 
         [TestCase(2)]
@@ -73,7 +76,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         {
             var i1 = new string(' ', width);
             var i2 = new string(' ', width * 2);
-            var file = ParseOk(Lines("S:", i1 + "if [flag true]", i2 + "mark \"a\"", i2 + "mark \"b\"", i1 + "mark \"c\""));
+            var file = ParseOk(
+                Lines("S:", i1 + "if [flag true]", i2 + "mark \"a\"", i2 + "mark \"b\"", i1 + "mark \"c\""));
 
             var branch = (Branch)file.Sections[0].Commands[0];
             Assert.AreEqual(2, branch.OnTrue.Count);
@@ -83,7 +87,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Indentation_MixedWidthsPerBlock()
         {
-            // Блок глубже родителя и одинаков внутри себя; ширина у разных блоков может отличаться.
+            // Блок глубже родителя и одинаков внутри себя; ширина у разных блоков может отличаться
             var file = ParseOk(Lines(
                 "S:",
                 "  parallel",
@@ -100,7 +104,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Indentation_DedentToUnknownLevel_IsError()
         {
-            var errors = ParseErrors(Lines("S:", "    if [flag true]", "        mark \"a\"", "      mark \"b\"", "    mark \"c\""));
+            var errors = ParseErrors(
+                Lines("S:", "    if [flag true]", "        mark \"a\"", "      mark \"b\"", "    mark \"c\""));
 
             Assert.AreEqual(1, errors.Length, string.Join("\n", errors));
             AssertError(errors, 4, "indentation does not match any outer block");
@@ -137,12 +142,20 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
 #endregion
 
+
 #region Blocks and continuations
 
         [Test]
         public void Blocks_ParallelAndBackground()
         {
-            var file = ParseOk(Lines("S:", "    parallel", "        mark \"a\"", "        mark \"b\"", "    background", "        mark \"c\""));
+            var file = ParseOk(
+                Lines(
+                    "S:",
+                    "    parallel",
+                    "        mark \"a\"",
+                    "        mark \"b\"",
+                    "    background",
+                    "        mark \"c\""));
 
             Assert.AreEqual(2, ((Parallel)file.Sections[0].Commands[0]).Commands.Count);
             Assert.AreEqual(1, ((Background)file.Sections[0].Commands[1]).Commands.Count);
@@ -151,7 +164,15 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void If_WithElse()
         {
-            var file = ParseOk(Lines("S:", "    if [flag true]", "        mark \"a\"", "    else", "        mark \"b\"", "        mark \"c\"", "    mark \"d\""));
+            var file = ParseOk(
+                Lines(
+                    "S:",
+                    "    if [flag true]",
+                    "        mark \"a\"",
+                    "    else",
+                    "        mark \"b\"",
+                    "        mark \"c\"",
+                    "    mark \"d\""));
 
             var commands = file.Sections[0].Commands;
             var branch = (Branch)commands[0];
@@ -200,7 +221,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Continuation_WithInvalidText_IsError()
         {
-            var errors = ParseErrors(Lines("S:", "    if [flag true]", "        mark \"a\"", "    else now", "        mark \"b\""));
+            var errors = ParseErrors(
+                Lines("S:", "    if [flag true]", "        mark \"a\"", "    else now", "        mark \"b\""));
 
             AssertError(errors, 4, "cannot parse 'if': unexpected 'now'");
         }
@@ -208,7 +230,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void TrailingLine_RepeatUntil()
         {
-            var file = ParseOk(Lines("S:", "    repeat", "        mark \"a\"", "    until [flag true]", "    mark \"b\""));
+            var file = ParseOk(
+                Lines("S:", "    repeat", "        mark \"a\"", "    until [flag true]", "    mark \"b\""));
 
             var repeat = (RepeatUntilCommand)file.Sections[0].Commands[0];
             Assert.AreEqual(2, file.Sections[0].Commands.Count);
@@ -219,7 +242,15 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void TrailingLine_Missing_IsError()
         {
-            var errors = ParseErrors(Lines("S:", "    repeat", "        mark \"a\"", "    mark \"b\"", "T:", "    repeat", "        mark \"c\""));
+            var errors = ParseErrors(
+                Lines(
+                    "S:",
+                    "    repeat",
+                    "        mark \"a\"",
+                    "    mark \"b\"",
+                    "T:",
+                    "    repeat",
+                    "        mark \"c\""));
 
             AssertError(errors, 4, "expected 'until [Condition]' (continuation of 'repeat' at line 2)");
             AssertError(errors, 6, "'repeat': missing line 'until [Condition]' after the block");
@@ -245,6 +276,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
 
 #endregion
+
 
 #region Parameters
 
@@ -373,7 +405,14 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Brackets_Errors()
         {
-            var errors = ParseErrors(Lines("S:", "    if []", "    if [flag true", "    if [flag true]]", "    if [flag maybe]", "    log [\"text\"]"));
+            var errors = ParseErrors(
+                Lines(
+                    "S:",
+                    "    if []",
+                    "    if [flag true",
+                    "    if [flag true]]",
+                    "    if [flag maybe]",
+                    "    log [\"text\"]"));
 
             AssertError(errors, 2, "empty brackets");
             AssertError(errors, 3, "unclosed '['");
@@ -402,7 +441,13 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void LineId_OnContinuationLine_IsError()
         {
-            var errors = ParseErrors(Lines("S:", "    if [flag true] #abcdef", "        mark \"a\"", "    else #ghijkl", "        mark \"b\""));
+            var errors = ParseErrors(
+                Lines(
+                    "S:",
+                    "    if [flag true] #abcdef",
+                    "        mark \"a\"",
+                    "    else #ghijkl",
+                    "        mark \"b\""));
 
             Assert.AreEqual(1, errors.Length, string.Join("\n", errors));
             AssertError(errors, 4, "line id is allowed only on the first line");
@@ -412,7 +457,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void MultipleTemplates_PerClass()
         {
-            var file = ParseOk(Lines("Start:", "    Lucia: Hi, there!", "    Lucia.happy: You came!"), ScriptFileKind.Dialog);
+            var file = ParseOk(
+                Lines("Start:", "    Lucia: Hi, there!", "    Lucia.happy: You came!"),
+                ScriptFileKind.Dialog);
 
             var plain = (LineCommand)file.Sections[0].Commands[0];
             var happy = (LineCommand)file.Sections[0].Commands[1];
@@ -425,12 +472,14 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
 #endregion
 
+
 #region Comments, locations, errors
 
         [Test]
         public void Comments_AreCommands()
         {
-            var file = ParseOk(Lines("S:", "    // first", "    if [flag true]", "        //nested", "        mark \"a\""));
+            var file = ParseOk(
+                Lines("S:", "    // first", "    if [flag true]", "        //nested", "        mark \"a\""));
 
             var commands = file.Sections[0].Commands;
             Assert.AreEqual(" first", ((Comment)commands[0]).Text);
@@ -440,7 +489,16 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Locations_OnEveryCommand()
         {
-            var file = ParseOk(Lines("S:", "    mark \"a\"", "", "    if [flag true]", "        mark \"b\"", "    else", "        mark \"c\""), fileId: "cards/lucia");
+            var file = ParseOk(
+                Lines(
+                    "S:",
+                    "    mark \"a\"",
+                    "",
+                    "    if [flag true]",
+                    "        mark \"b\"",
+                    "    else",
+                    "        mark \"c\""),
+                fileId: "cards/lucia");
 
             var commands = file.Sections[0].Commands;
             var branch = (Branch)commands[1];
@@ -464,7 +522,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Errors_FailedCommand_SkipsItsContinuations()
         {
-            var errors = ParseErrors(Lines("S:", "    if [flag true", "        mark \"a\"", "    else", "        log 5", "    mark \"b\""));
+            var errors = ParseErrors(
+                Lines("S:", "    if [flag true", "        mark \"a\"", "    else", "        log 5", "    mark \"b\""));
 
             Assert.AreEqual(2, errors.Length, string.Join("\n", errors));
             AssertError(errors, 2, "unclosed '['");
@@ -491,7 +550,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Assert.That(result.Errors.Select(e => e.Line), Is.EqualTo(new[] { 3, 5, 8, 10, 11 }), result.ToString());
             Assert.That(result.Errors.Select(e => e.FileId).Distinct(), Is.EqualTo(new[] { "test" }));
 
-            // Остальное разобрано; команда с ошибкой в значении остаётся в дереве без этого значения.
+            // Остальное разобрано; команда с ошибкой в значении остается в дереве без этого значения
             var start = result.File.Sections[0].Commands;
             Assert.AreEqual(2, start.Count);
             Assert.AreEqual(2, ((Branch)start[1]).OnTrue.Count);
@@ -500,6 +559,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
 
 #endregion
+
 
 #region File kinds
 

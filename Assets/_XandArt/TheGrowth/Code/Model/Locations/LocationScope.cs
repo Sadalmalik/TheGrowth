@@ -5,9 +5,9 @@ namespace TheGrowth.Model.Locations
 {
     /// <summary>
     /// Область загруженной локации: дочерняя область сессии (презентеры сцены, корень сцены). Живёт, пока загружена
-    /// сцена локации. Создаётся так же, как <see cref="Session"/>, — одним путём <see cref="Create"/>. Уничтожение
-    /// (<see cref="LifetimeScope.Dispose"/>): отмена токена → Dispose систем в обратном порядке; выгрузка сцены — после
-    /// (<c>GameFlow</c>). Сцены не знает: связь со сценой — у корня сцены, который регистрируется в контейнере.
+    /// сцена локации. Создаётся так же, как <see cref="Session"/>, - одним путём <see cref="Create"/>. Уничтожение
+    /// (<see cref="LifetimeScope.Dispose"/>): отмена токена -> Dispose систем в обратном порядке; выгрузка сцены - после
+    /// (<c>GameFlow</c>). Сцены не знает: связь со сценой - у корня сцены, который регистрируется в контейнере.
     /// </summary>
     public sealed class LocationScope : LifetimeScope
     {
@@ -18,10 +18,11 @@ namespace TheGrowth.Model.Locations
 
         public LocationModel Model { get; }
 
-        public Session Session => (Session)Parent;
+        public Session Session
+            => (Session)Parent;
 
         /// <summary>
-        /// Порядок: <paramref name="configure"/> (системы локации, корень сцены) → инжект и <c>Init</c> систем.
+        /// Порядок: <paramref name="configure"/> (системы локации, корень сцены) -> инжект и <c>Init</c> систем.
         /// Ошибка на любом шаге уничтожает недособранную область.
         /// </summary>
         public static LocationScope Create(Session session, LocationModel model, Action<LocationScope> configure = null)

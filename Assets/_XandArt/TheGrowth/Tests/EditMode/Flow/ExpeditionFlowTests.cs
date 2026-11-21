@@ -31,9 +31,9 @@ namespace TheGrowth.Tests.EditMode.Flow
 {
     /// <summary>
     /// Старт и конец экспедиции через <see cref="GameFlow"/> без сцен: контент карт <see cref="CardTestKit"/> (локация экспедиции
-    /// <c>Field</c> — поле 3 × 3 с шагом 1,5 × 2, a1 — <c>PlayerSpawn</c>; Lucia, Vision, Talisman, Revolver контента), хабы
-    /// <c>hub</c> (стартовая локация) и <c>hub2</c>; «сцены» — объекты в памяти. <c>Game.script</c>: <c>OnHubEntered</c> и
-    /// <c>OnExpeditionEnded</c> — <c>autosave</c>, <c>OnExpeditionStarted</c> — запись в журнал. Seed ГСЧ фиксирован.
+    /// <c>Field</c> - поле 3 * 3 с шагом 1,5 * 2, a1 - <c>PlayerSpawn</c>; Lucia, Vision, Talisman, Revolver контента), хабы
+    /// <c>hub</c> (стартовая локация) и <c>hub2</c>; "сцены" - объекты в памяти. <c>Game.script</c>: <c>OnHubEntered</c> и
+    /// <c>OnExpeditionEnded</c> - <c>autosave</c>, <c>OnExpeditionStarted</c> - запись в журнал. Seed ГСЧ фиксирован.
     /// </summary>
     public sealed class ExpeditionFlowTests
     {
@@ -117,15 +117,20 @@ namespace TheGrowth.Tests.EditMode.Flow
 
 #region Helpers
 
-        private Session Session => m_Flow.Session;
+        private Session Session
+            => m_Flow.Session;
 
-        private SlotSystem Slots => Session.Get<SlotSystem>();
+        private SlotSystem Slots
+            => Session.Get<SlotSystem>();
 
-        private LoadoutSystem Loadout => Session.Get<LoadoutSystem>();
+        private LoadoutSystem Loadout
+            => Session.Get<LoadoutSystem>();
 
-        private ExpeditionSystem Expedition => Session.Get<ExpeditionSystem>();
+        private ExpeditionSystem Expedition
+            => Session.Get<ExpeditionSystem>();
 
-        private int AutosaveCount => m_Storage.Slots.Keys.Count(id => id.StartsWith(SaveService.AutosavePrefix, StringComparison.Ordinal));
+        private int AutosaveCount
+            => m_Storage.Slots.Keys.Count(id => id.StartsWith(SaveService.AutosavePrefix, StringComparison.Ordinal));
 
         private void Completed(IFlowRequest request)
         {
@@ -139,7 +144,7 @@ namespace TheGrowth.Tests.EditMode.Flow
             Assert.AreEqual(FlowState.Hub, m_Flow.State);
         }
 
-        /// <summary>Lucia, Vision и Talisman — в инвентарь и в выбор для экспедиции.</summary>
+        // Lucia, Vision и Talisman - в инвентарь и в выбор для экспедиции
         private Entity SelectHero()
         {
             var hero = Slots.Create(m_Lucia, Slots.Inventory);
@@ -154,7 +159,7 @@ namespace TheGrowth.Tests.EditMode.Flow
             return Slots.Expedition.Field.GetCell(id);
         }
 
-        /// <summary>Победа: выход лицом вверх рядом с героем (a2), герой на него (<c>Cards.HeroStep</c>).</summary>
+        // Победа: выход лицом вверх рядом с героем (a2), герой на него (Cards.HeroStep)
         private void Win(Entity hero)
         {
             var exit = Slots.Create(m_Kit.Exit, Cell("a2"));
@@ -197,15 +202,23 @@ namespace TheGrowth.Tests.EditMode.Flow
 
             Completed(new StartExpeditionRequest("Field"));
 
-            Assert.That(m_Journal, Is.EqualTo(new[] { "hub:dispose:cancelled", "unload:HubScene", "load:Field", "field:init" }));
+            Assert.That(
+                m_Journal,
+                Is.EqualTo(new[] { "hub:dispose:cancelled", "unload:HubScene", "load:Field", "field:init" }));
             Assert.AreEqual(FlowState.Expedition, m_Flow.State);
             Assert.AreEqual("Field", m_Flow.Location.Model.Id);
             Assert.IsTrue(Expedition.IsActive);
             Assert.AreSame(hero, Slots.Expedition.Hero);
             Assert.AreSame(Cell("a1"), Slots.GetSlot(hero), "the hero is dealt on PlayerSpawn");
-            Assert.That(Slots.Expedition.Hand.Entities, Is.EqualTo(abilities), "the selected abilities are moved into the hand");
+            Assert.That(
+                Slots.Expedition.Hand.Entities,
+                Is.EqualTo(abilities),
+                "the selected abilities are moved into the hand");
             Assert.AreEqual(25, Expedition.TurnsLeft);
-            Assert.That(Session.Get<CardTrace>().Entries, Is.EqualTo(new[] { "Lucia: started" }), "OnExpeditionStarted after the deal");
+            Assert.That(
+                Session.Get<CardTrace>().Entries,
+                Is.EqualTo(new[] { "Lucia: started" }),
+                "OnExpeditionStarted after the deal");
             Assert.AreEqual("hub", Session.Get<LocationSystem>().LastHub.Id, "the hub of the start is remembered");
             Assert.AreSame(hero, Loadout.Hero, "the selection is unchanged");
             Assert.IsTrue(m_Flow.CanSave);
@@ -243,7 +256,9 @@ namespace TheGrowth.Tests.EditMode.Flow
             Completed(new StartExpeditionRequest("Field"));
             Assert.IsTrue(Expedition.IsActive);
 
-            LogAssert.Expect(LogType.Warning, new Regex("StartExpeditionRequest\\(Field\\) is not allowed in state Expedition"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("StartExpeditionRequest\\(Field\\) is not allowed in state Expedition"));
             Completed(new StartExpeditionRequest("Field"));
         }
 
@@ -257,7 +272,9 @@ namespace TheGrowth.Tests.EditMode.Flow
             var abilities = Loadout.Abilities;
             Completed(new StartExpeditionRequest("Field"));
 
-            LogAssert.Expect(LogType.Warning, new Regex("LeaveExpeditionRequest refused: the expedition in .* is not over"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("LeaveExpeditionRequest refused: the expedition in .* is not over"));
             Completed(new LeaveExpeditionRequest());
             Assert.AreEqual(FlowState.Expedition, m_Flow.State);
             Assert.IsTrue(Expedition.IsActive);
@@ -265,13 +282,18 @@ namespace TheGrowth.Tests.EditMode.Flow
             Win(hero);
 
             Assert.AreEqual(2, AutosaveCount, "OnExpeditionEnded: autosave after the action");
-            Assert.IsTrue(SaveTestKit.Sync(m_Saves.ListAsync()).Any(slot => slot.Meta.Location == "Field"), "saved in the expedition after the end");
+            Assert.IsTrue(
+                SaveTestKit.Sync(m_Saves.ListAsync()).Any(slot => slot.Meta.Location == "Field"),
+                "saved in the expedition after the end");
             Assert.AreEqual(FlowState.Expedition, m_Flow.State, "the player stays on the scene until leaving");
             m_Journal.Clear();
 
             Completed(new LeaveExpeditionRequest());
 
-            Assert.That(m_Journal, Is.EqualTo(new[] { "field:dispose:cancelled", "unload:Field", "load:Hub2Scene", "hub2:init" }), "the hub of the start, not the start location");
+            Assert.That(
+                m_Journal,
+                Is.EqualTo(new[] { "field:dispose:cancelled", "unload:Field", "load:Hub2Scene", "hub2:init" }),
+                "the hub of the start, not the start location");
             Assert.AreEqual(FlowState.Hub, m_Flow.State);
             Assert.AreEqual("hub2", m_Flow.Location.Model.Id);
             Assert.AreEqual(3, AutosaveCount, "OnHubEntered: autosave");
@@ -311,14 +333,18 @@ namespace TheGrowth.Tests.EditMode.Flow
             SetDebug(m_Lucia, m_Vision, m_Revolver, m_Talisman);
             Completed(new ToMainMenuRequest());
 
-            LogAssert.Expect(LogType.Warning, new Regex("Debug ability .*Revolver.* is skipped: .*does not fit the hero"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("Debug ability .*Revolver.* is skipped: .*does not fit the hero"));
             Completed(new NewGameRequest("Field"));
 
             Assert.AreEqual(FlowState.Expedition, m_Flow.State);
             Assert.IsTrue(Expedition.IsActive);
             Assert.AreSame(m_Lucia, Loadout.Hero.Model);
             Assert.AreSame(Loadout.Hero, Slots.Expedition.Hero);
-            Assert.That(Slots.Expedition.Hand.Entities.Select(card => card.Model.Id), Is.EqualTo(new[] { "Vision", "Talisman" }));
+            Assert.That(
+                Slots.Expedition.Hand.Entities.Select(card => card.Model.Id),
+                Is.EqualTo(new[] { "Vision", "Talisman" }));
             Assert.That(Session.Get<CardTrace>().Entries, Is.EqualTo(new[] { "Lucia: started" }));
             Assert.IsNull(Session.Get<LocationSystem>().LastHub);
 
@@ -326,7 +352,10 @@ namespace TheGrowth.Tests.EditMode.Flow
             m_Journal.Clear();
             Completed(new LeaveExpeditionRequest());
 
-            Assert.That(m_Journal, Is.EqualTo(new[] { "field:dispose:cancelled", "unload:Field", "load:HubScene", "hub:init" }), "no hub yet: the start location");
+            Assert.That(
+                m_Journal,
+                Is.EqualTo(new[] { "field:dispose:cancelled", "unload:Field", "load:HubScene", "hub:init" }),
+                "no hub yet: the start location");
             Assert.AreEqual(FlowState.Hub, m_Flow.State);
         }
 

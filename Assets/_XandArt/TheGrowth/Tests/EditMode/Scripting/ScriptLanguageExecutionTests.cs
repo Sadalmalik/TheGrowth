@@ -3,12 +3,13 @@ using TheGrowth.Core.Scripting;
 
 namespace TheGrowth.Tests.EditMode.Scripting
 {
-    /// <summary>Разобранное дерево исполняется <see cref="ScriptRunner"/>.</summary>
+    // Разобранное дерево исполняется ScriptRunner
     public sealed class ScriptLanguageExecutionTests : ScriptTestBase
     {
         private static ScriptRegistry m_Registry;
 
-        private static ScriptRegistry Registry => m_Registry ??= ScriptRegistry.Build(ScriptLanguageTypes.All());
+        private static ScriptRegistry Registry
+            => m_Registry ??= ScriptRegistry.Build(ScriptLanguageTypes.All());
 
         private ScriptFile AddParsed(string id, string text)
         {
@@ -21,14 +22,16 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [TestCase(1, new[] { "start", "other sub", "other tail", "r", "small", "after if" })]
         public void ParsedScript_GotoAndCallAcrossSectionsAndFiles(int x, string[] expected)
         {
-            AddParsed("other", string.Join("\n",
+            AddParsed("other", string.Join(
+                "\n",
                 "Sub:",
                 "    mark \"other sub\"",
                 "    goto Tail",
                 "",
                 "Tail:",
                 "    mark \"other tail\""));
-            var file = AddParsed("test", string.Join("\n",
+            var file = AddParsed("test", string.Join(
+                "\n",
                 "Start:",
                 "    mark \"start\"",
                 "    call other.Sub",

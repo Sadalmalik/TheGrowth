@@ -11,7 +11,7 @@ namespace TheGrowth.Core.Scripting
         }
     }
 
-    /// <summary>Логическое «и»; B не вычисляется, если A ложно.</summary>
+    // Логическое "и"; B не вычисляется, если A ложно
     [Script("and", "[A] and [B]")]
     public sealed class And : Condition
     {
@@ -24,7 +24,7 @@ namespace TheGrowth.Core.Scripting
         }
     }
 
-    /// <summary>Логическое «или»; B не вычисляется, если A истинно.</summary>
+    // Логическое "или"; B не вычисляется, если A истинно
     [Script("or", "[A] or [B]")]
     public sealed class Or : Condition
     {

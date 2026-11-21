@@ -7,7 +7,7 @@ using TheGrowth.UI.Saves;
 
 namespace TheGrowth.Tests.EditMode.UI
 {
-    /// <summary>Наблюдатели: главное меню по состоянию игры (глобальный), пауза в сессии и её окна (сессионный).</summary>
+    // Наблюдатели: главное меню по состоянию игры (глобальный), пауза в сессии и ее окна (сессионный)
     public sealed class ObserverTests
     {
         private UITestKit m_Kit;
@@ -27,7 +27,10 @@ namespace TheGrowth.Tests.EditMode.UI
         private Session CreateSession(out SessionUIObserver observer)
         {
             SessionUIObserver created = null;
-            var session = Session.Create(m_Kit.Global, new SaveGame(), scope => created = scope.Container.Add(new SessionUIObserver()));
+            var session = Session.Create(
+                m_Kit.Global,
+                new SaveGame(),
+                scope => created = scope.Container.Add(new SessionUIObserver()));
             observer = created;
             return session;
         }

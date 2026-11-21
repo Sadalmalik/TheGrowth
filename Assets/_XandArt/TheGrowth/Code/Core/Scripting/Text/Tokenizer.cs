@@ -4,7 +4,7 @@ using System.Text;
 namespace TheGrowth.Core.Scripting.Text
 {
     /// <summary>
-    /// Разбивает строку на токены. Не бросает исключений: ошибки лексики — токены <see cref="TokenKind.Error"/>,
+    /// Разбивает строку на токены. Не бросает исключений: ошибки лексики - токены <see cref="TokenKind.Error"/>,
     /// потому что текст до конца строки (<c>[Field...]</c>) может содержать что угодно.
     /// </summary>
     public static class Tokenizer
@@ -39,7 +39,7 @@ namespace TheGrowth.Core.Scripting.Text
             }
         }
 
-        /// <summary>Значение строки в записи языка: кавычки и экранирование <c>\"</c>, <c>\\</c>, <c>\n</c>.</summary>
+        // Значение строки в записи языка: кавычки и экранирование \", \\, \n
         public static string QuoteString(string value)
         {
             var builder = new StringBuilder(value.Length + 2);
@@ -154,7 +154,8 @@ namespace TheGrowth.Core.Scripting.Text
                 i += 2;
             }
 
-            output.Add(new Token(TokenKind.Error, error ?? "unterminated string: missing closing '\"'", start, end - start));
+            output.Add(
+                new Token(TokenKind.Error, error ?? "unterminated string: missing closing '\"'", start, end - start));
             return end;
         }
 

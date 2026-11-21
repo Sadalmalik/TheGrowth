@@ -10,10 +10,10 @@ using UnityEngine;
 namespace TheGrowth.Core.Profile
 {
     /// <summary>
-    /// Профиль игрока (глобальная область): переменные области «профиль» — общие для всех слотов (открытые концовки,
+    /// Профиль игрока (глобальная область): переменные области "профиль" - общие для всех слотов (открытые концовки,
     /// галерея). Читается из <see cref="IProfileStorage"/> при <c>Init</c> глобальной области; записывается целиком сразу
     /// при каждом изменении значения (изменения редкие, запись атомарная: сбой посреди игры не теряет уже открытое).
-    /// Ошибка чтения или записи — в лог, игра продолжается. Нечитаемый профиль сохраняется копией рядом
+    /// Ошибка чтения или записи - в лог, игра продолжается. Нечитаемый профиль сохраняется копией рядом
     /// (<see cref="IProfileStorage.KeepCopy"/>) и начинается с значений по умолчанию. Профиль более новой версии игры и
     /// нечитаемый профиль, копию которого сделать не удалось, не перезаписываются (<see cref="IsReadOnly"/>).
     /// Требует в контейнере <see cref="IProfileStorage"/>, <see cref="VariableCatalog"/>, <see cref="EventBus"/>.
@@ -37,10 +37,10 @@ namespace TheGrowth.Core.Profile
 
         public VariableStore Variables { get; private set; }
 
-        /// <summary>Изменения не записываются: перезапись уничтожила бы данные, которые эта версия не читает.</summary>
+        // Изменения не записываются: перезапись уничтожила бы данные, которые эта версия не читает
         public bool IsReadOnly { get; private set; }
 
-        /// <summary>Сколько раз профиль записан (для тестов).</summary>
+        // Сколько раз профиль записан (для тестов)
         internal int WriteCount { get; private set; }
 
         public override void Init()
@@ -56,7 +56,7 @@ namespace TheGrowth.Core.Profile
                 Variables.Changed -= HandleChanged;
         }
 
-        /// <summary>Записать профиль сейчас. Ошибка — в лог.</summary>
+        // Записать профиль сейчас. Ошибка - в лог
         public void Save()
         {
             if (IsReadOnly)
@@ -101,7 +101,7 @@ namespace TheGrowth.Core.Profile
             VariableValues.Read(Variables, m_Catalog, save?.Variables, LogSource);
         }
 
-        /// <summary>Копия нечитаемого профиля; не удалась — профиль не перезаписывается.</summary>
+        // Копия нечитаемого профиля; не удалась - профиль не перезаписывается
         private void KeepUnreadable()
         {
             try

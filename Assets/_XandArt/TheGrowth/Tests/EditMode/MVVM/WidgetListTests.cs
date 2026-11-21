@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace TheGrowth.Tests.EditMode.MVVM
 {
-    /// <summary>Список виджетов: порядок вьюх и иерархии по списку, пул при удалении и сбросе.</summary>
+    // Список виджетов: порядок вьюх и иерархии по списку, пул при удалении и сбросе
     public sealed class WidgetListTests
     {
         private GameObject m_Root;

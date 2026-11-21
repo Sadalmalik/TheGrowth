@@ -5,21 +5,21 @@ using TheGrowth.Core.Entities;
 
 namespace TheGrowth.Model.Slots
 {
-    /// <summary>Как карта ложится в слот (у сущностей без мозга карты не действует).</summary>
+    // Как карта ложится в слот (у сущностей без мозга карты не действует)
     public enum SlotFacing
     {
-        /// <summary>Как лежала.</summary>
+        // Как лежала
         Keep = 0,
 
-        /// <summary>Лицом вверх.</summary>
+        // Лицом вверх
         FaceUp = 1,
 
-        /// <summary>Рубашкой вверх.</summary>
+        // Рубашкой вверх
         FaceDown = 2,
     }
 
     /// <summary>
-    /// Правила слота: какие сущности можно положить (виды; теги — хотя бы один из списка, пусто — любые), ёмкость (0 — без
+    /// Правила слота: какие сущности можно положить (виды; теги - хотя бы один из списка, пусто - любые), ёмкость (0 - без
     /// ограничения), как класть карту, вызываются ли хуки размещения карт (<see cref="InvokePlaceEvent"/>). Проверяются при
     /// создании сущности в слоте и при перемещении; загрузка сейва правила не проверяет (состояние восстанавливается как
     /// было). Модификаторы в слоты не кладутся. Неизменяемые.
@@ -29,7 +29,11 @@ namespace TheGrowth.Model.Slots
         private readonly EntityKind[] m_Kinds;
         private readonly string[] m_AnyTags;
 
-        public SlotRules(IEnumerable<EntityKind> kinds, int capacity = 0, SlotFacing facing = SlotFacing.Keep, IEnumerable<string> anyTags = null,
+        public SlotRules(
+            IEnumerable<EntityKind> kinds,
+            int capacity = 0,
+            SlotFacing facing = SlotFacing.Keep,
+            IEnumerable<string> anyTags = null,
             bool invokePlaceEvent = false)
         {
             if (kinds == null)
@@ -43,7 +47,10 @@ namespace TheGrowth.Model.Slots
                 throw new ArgumentException("Modifiers are on their owners, not in slots", nameof(kinds));
 
             if (capacity < 0)
-                throw new ArgumentOutOfRangeException(nameof(capacity), capacity, "Capacity is 0 (unlimited) or positive");
+                throw new ArgumentOutOfRangeException(
+                    nameof(capacity),
+                    capacity,
+                    "Capacity is 0 (unlimited) or positive");
 
             Capacity = capacity;
             Facing = facing;
@@ -51,24 +58,26 @@ namespace TheGrowth.Model.Slots
             m_AnyTags = (anyTags ?? Array.Empty<string>()).Distinct().ToArray();
         }
 
-        public IReadOnlyList<EntityKind> Kinds => m_Kinds;
+        public IReadOnlyList<EntityKind> Kinds
+            => m_Kinds;
 
-        /// <summary>Сущность должна иметь хотя бы один из тегов; пусто — любые теги.</summary>
-        public IReadOnlyList<string> AnyTags => m_AnyTags;
+        // Сущность должна иметь хотя бы один из тегов; пусто - любые теги
+        public IReadOnlyList<string> AnyTags
+            => m_AnyTags;
 
-        /// <summary>Сколько сущностей помещается; 0 — без ограничения.</summary>
+        // Сколько сущностей помещается; 0 - без ограничения
         public int Capacity { get; }
 
         public SlotFacing Facing { get; }
 
         /// <summary>
-        /// В слоте вызываются хуки размещения карт (<c>OnPlaced</c>, <c>OnCovered</c>, <c>OnUnCovered</c>): у клеток поля —
-        /// да, у служебных слотов (инвентарь, колода, рука, сброс, рюкзак) и слотов связей — нет. Хуки вызывает
+        /// В слоте вызываются хуки размещения карт (<c>OnPlaced</c>, <c>OnCovered</c>, <c>OnUnCovered</c>): у клеток поля -
+        /// да, у служебных слотов (инвентарь, колода, рука, сброс, рюкзак) и слотов связей - нет. Хуки вызывает
         /// <c>CardSystem</c>; <see cref="SlotSystem.Move"/> хуков не вызывает.
         /// </summary>
         public bool InvokePlaceEvent { get; }
 
-        /// <summary>Вид и теги конфига подходят слоту (ёмкость проверяет система слотов).</summary>
+        // Вид и теги конфига подходят слоту (емкость проверяет система слотов)
         public bool Accepts(EntityModel model, out string reason)
         {
             reason = null;

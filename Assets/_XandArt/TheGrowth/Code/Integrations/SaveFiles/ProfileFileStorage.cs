@@ -24,12 +24,14 @@ namespace TheGrowth.Integrations.SaveFiles
             Folder = folder;
         }
 
-        /// <summary><c>Application.persistentDataPath</c>.</summary>
-        public static string DefaultFolder => Application.persistentDataPath;
+        // Application.persistentDataPath
+        public static string DefaultFolder
+            => Application.persistentDataPath;
 
         public string Folder { get; }
 
-        public string FilePath => Path.Combine(Folder, FileName);
+        public string FilePath
+            => Path.Combine(Folder, FileName);
 
         public Stream OpenRead()
         {
@@ -42,7 +44,7 @@ namespace TheGrowth.Integrations.SaveFiles
             AtomicFile.Write(FilePath, write);
         }
 
-        /// <summary><c>profile.&lt;tag&gt;-&lt;дата UTC&gt;.json</c> рядом с профилем; при совпадении имени — с номером.</summary>
+        // profile.&lt;tag&gt;-&lt;дата UTC&gt;.json рядом с профилем; при совпадении имени - с номером
         public string KeepCopy(string tag)
         {
             var path = FilePath;

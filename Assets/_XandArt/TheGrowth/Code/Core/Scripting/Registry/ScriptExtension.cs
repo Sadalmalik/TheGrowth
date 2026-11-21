@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace TheGrowth.Core.Scripting
 {
     /// <summary>
-    /// Расширение языка из верхнего слоя — объявления снизу вверх, без ссылки Core на верхние сборки: типы значений
+    /// Расширение языка из верхнего слоя - объявления снизу вверх, без ссылки Core на верхние сборки: типы значений
     /// (<c>==</c>, <c>!=</c>, параметры-значения <see cref="IEvaluator"/>), свойства файлов (<c>Имя -> [выражение]</c>),
     /// преобразования одиночного значения (<c>[slot of [active card]]</c> там, где ждут набор слотов). Реестр находит
     /// неабстрактных наследников с конструктором без параметров среди переданных типов (<see cref="ScriptRegistry.CollectTypes"/>)
@@ -15,7 +15,7 @@ namespace TheGrowth.Core.Scripting
         public abstract void Declare(ScriptDeclarations declarations);
     }
 
-    /// <summary>Объявления расширений языка; собирает <see cref="ScriptRegistry"/>.</summary>
+    // Объявления расширений языка; собирает ScriptRegistry
     public sealed class ScriptDeclarations
     {
         internal readonly List<Type> ValueTypes = new List<Type>();
@@ -36,8 +36,8 @@ namespace TheGrowth.Core.Scripting
         }
 
         /// <summary>
-        /// Свойство файла скрипта <c>Имя -> [выражение]</c> (строка с нулевым отступом): значение — эвалуатор
-        /// <typeparamref name="T"/>. Имя — идентификатор, уникально в языке.
+        /// Свойство файла скрипта <c>Имя -> [выражение]</c> (строка с нулевым отступом): значение - эвалуатор
+        /// <typeparamref name="T"/>. Имя - идентификатор, уникально в языке.
         /// </summary>
         public void AddProperty<T>(string name)
         {
@@ -55,11 +55,15 @@ namespace TheGrowth.Core.Scripting
             if (convert == null)
                 throw new ArgumentNullException(nameof(convert));
 
-            Conversions.Add(new ScriptConversion(typeof(TFrom), typeof(TTo), source => new ConversionValue<TFrom, TTo>((Evaluator<TFrom>)source, convert)));
+            Conversions.Add(
+                new ScriptConversion(
+                    typeof(TFrom),
+                    typeof(TTo),
+                    source => new ConversionValue<TFrom, TTo>((Evaluator<TFrom>)source, convert)));
         }
     }
 
-    /// <summary>Преобразование значения из расширения языка: типы и создание узла-обёртки.</summary>
+    // Преобразование значения из расширения языка: типы и создание узла-обертки
     public sealed class ScriptConversion
     {
         private readonly Func<IEvaluator, IEvaluator> m_Wrap;
@@ -75,7 +79,7 @@ namespace TheGrowth.Core.Scripting
 
         public Type To { get; }
 
-        /// <summary>Узел <see cref="ConversionValue{TFrom,TTo}"/> над эвалуатором <see cref="From"/>.</summary>
+        // Узел ConversionValue{TFrom,TTo} над эвалуатором From
         public IEvaluator Wrap(IEvaluator source)
         {
             return m_Wrap(source);
@@ -87,7 +91,7 @@ namespace TheGrowth.Core.Scripting
         }
     }
 
-    /// <summary>Объявление свойства файла скрипта: имя и тип значения.</summary>
+    // Объявление свойства файла скрипта: имя и тип значения
     public sealed class ScriptPropertyDeclaration
     {
         internal ScriptPropertyDeclaration(string name, Type type, ScriptValueType value)
@@ -99,10 +103,10 @@ namespace TheGrowth.Core.Scripting
 
         public string Name { get; }
 
-        /// <summary>T значения (эвалуатор <c>Evaluator&lt;T&gt;</c>).</summary>
+        // T значения (эвалуатор Evaluator&lt;T&gt;)
         public Type Type { get; }
 
-        /// <summary>Как разбирать значение.</summary>
+        // Как разбирать значение
         public ScriptValueType Value { get; }
 
         public override string ToString()

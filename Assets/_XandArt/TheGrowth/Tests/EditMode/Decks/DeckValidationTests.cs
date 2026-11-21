@@ -13,8 +13,8 @@ using UnityEditor;
 namespace TheGrowth.Tests.EditMode.Decks
 {
     /// <summary>
-    /// Валидатор контента для колод и раскладки на контенте <see cref="CardTestKit"/> (поле 3 × 3: a1 — <c>PlayerSpawn</c>, c3 —
-    /// <c>Exit</c>; выход — <c>SpawnSlot -> [slots tagged Exit]</c>): строки колоды, вид конфига, клетка героя, предупреждения
+    /// Валидатор контента для колод и раскладки на контенте <see cref="CardTestKit"/> (поле 3 * 3: a1 - <c>PlayerSpawn</c>, c3 -
+    /// <c>Exit</c>; выход - <c>SpawnSlot -> [slots tagged Exit]</c>): строки колоды, вид конфига, клетка героя, предупреждения
     /// <c>SpawnSlot</c> (раскладка на пустом поле без сцены) и локации экспедиции без колоды.
     /// </summary>
     public sealed class DeckValidationTests
@@ -74,6 +74,7 @@ namespace TheGrowth.Tests.EditMode.Decks
 
 #endregion
 
+
 #region Field
 
         [Test]
@@ -106,7 +107,9 @@ namespace TheGrowth.Tests.EditMode.Decks
 
             Assert.AreEqual(1, warnings.Length, string.Join("\n", warnings));
             Assert.IsTrue(warnings[0].IsWarning);
-            StringAssert.Contains("the expedition location has a field but no deck: only the hero is dealt", warnings[0].Message);
+            StringAssert.Contains(
+                "the expedition location has a field but no deck: only the hero is dealt",
+                warnings[0].Message);
         }
 
         [Test]
@@ -126,6 +129,7 @@ namespace TheGrowth.Tests.EditMode.Decks
         }
 
 #endregion
+
 
 #region SpawnSlot
 
@@ -147,7 +151,9 @@ namespace TheGrowth.Tests.EditMode.Decks
 
             Assert.AreEqual(1, warnings.Length, string.Join("\n", warnings));
             Assert.IsTrue(warnings[0].IsWarning);
-            StringAssert.Contains("SpawnSlot of 'Exit' has free field slots for 1 of 3 card(s) of deck 'Deck': 2 stay in the deck", warnings[0].Message);
+            StringAssert.Contains(
+                "SpawnSlot of 'Exit' has free field slots for 1 of 3 card(s) of deck 'Deck': 2 stay in the deck",
+                warnings[0].Message);
             Assert.AreEqual(0, ContentValidator.CountErrors(errors));
         }
 
@@ -186,12 +192,13 @@ namespace TheGrowth.Tests.EditMode.Decks
 
 #endregion
 
+
 #region Project
 
         [Test]
         public void Project_TestLocation_HasDeck_RowsValid()
         {
-            // Колода тестовой локации — пример контента; граф автор правит руками, на его содержимое тест не опирается.
+            // Колода тестовой локации - пример контента; граф автор правит руками, на его содержимое тест не опирается
             var location = AssetDatabase.LoadAssetAtPath<LocationModel>(FlowSceneSetup.TestLocationPath);
 
             Assert.IsNotNull(location.Deck);

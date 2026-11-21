@@ -7,11 +7,11 @@ using TheGrowth.Model.Slots;
 namespace TheGrowth.Tests.EditMode.Cards
 {
     /// <summary>
-    /// Скрипты примеров контента (<c>Content/Entities/*.script</c>, <c>Content/Scripts/Monsters.script</c>) на поле 3 × 3 с шагом
-    /// 1,5 × 2 (как карта) без старта экспедиции, герой — карта контента Lucia (<c>Content/Entities/Heroes/Lucia</c>): монстр
-    /// (заряды, шаг к герою в обход монстров и выхода, шаг на героя), ресурс (герой накрыл — в рюкзак), герой (открывает карты
+    /// Скрипты примеров контента (<c>Content/Entities/*.script</c>, <c>Content/Scripts/Monsters.script</c>) на поле 3 * 3 с шагом
+    /// 1,5 * 2 (как карта) без старта экспедиции, герой - карта контента Lucia (<c>Content/Entities/Heroes/Lucia</c>): монстр
+    /// (заряды, шаг к герою в обход монстров и выхода, шаг на героя), ресурс (герой накрыл - в рюкзак), герой (открывает карты
     /// вокруг квадратом 1 и под собой, <c>AllowedMoves</c> крестом на 1), выход (<c>SpawnSlot</c>). Ход экспедиции в скриптах
-    /// (<c>end turn</c>, итоги, счётчик) вне экспедиции ничего не делает — он проверяется в <c>ExpeditionTests</c>.
+    /// (<c>end turn</c>, итоги, счётчик) вне экспедиции ничего не делает - он проверяется в <c>ExpeditionTests</c>.
     /// </summary>
     public sealed class CardContentTests
     {
@@ -34,7 +34,8 @@ namespace TheGrowth.Tests.EditMode.Cards
             m_Kit.Dispose();
         }
 
-        private CardSystem Cards => m_Cards.Cards;
+        private CardSystem Cards
+            => m_Cards.Cards;
 
 #region Monster
 
@@ -59,7 +60,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             var monster = m_Cards.Place(m_Kit.Monster, "c3");
             m_Cards.Run(monster, "set [active card].charges to 0");
 
-            // Около c3: b3 и c2, по 2 шага до героя на a2; b3 ближе по позиции.
+            // Около c3: b3 и c2, по 2 шага до героя на a2; b3 ближе по позиции
             CardSession.Complete(Cards.InvokeHook(monster, CardHooks.OnStep));
 
             Assert.AreSame(m_Cards.Cell("b3"), m_Cards.Slots.GetSlot(monster));
@@ -106,7 +107,10 @@ namespace TheGrowth.Tests.EditMode.Cards
 
             CardSession.Complete(Cards.InvokeHook(monster, CardHooks.OnStep));
 
-            Assert.AreSame(m_Cards.Cell("c3"), m_Cards.Slots.GetSlot(monster), "a card tagged Hero is not the hero of the expedition");
+            Assert.AreSame(
+                m_Cards.Cell("c3"),
+                m_Cards.Slots.GetSlot(monster),
+                "a card tagged Hero is not the hero of the expedition");
         }
 
         [Test]
@@ -133,6 +137,7 @@ namespace TheGrowth.Tests.EditMode.Cards
         }
 
 #endregion
+
 
 #region Resource
 
@@ -163,6 +168,7 @@ namespace TheGrowth.Tests.EditMode.Cards
 
 #endregion
 
+
 #region Hero
 
         [Test]
@@ -170,7 +176,13 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             var hero = m_Cards.PlaceHero(m_Lucia, "a1");
             var under = m_Cards.Place(m_Kit.Monster, "a2", false);
-            var around = new[] { "a3", "b1", "b2", "b3" }.Select(cell => m_Cards.Place(m_Kit.Exit, cell, false)).ToArray();
+            var around = new[]
+            {
+                "a3",
+                "b1",
+                "b2",
+                "b3",
+            }.Select(cell => m_Cards.Place(m_Kit.Exit, cell, false)).ToArray();
             var far = new[] { "c1", "c2", "c3" }.Select(cell => m_Cards.Place(m_Kit.Exit, cell, false)).ToArray();
 
             CardSession.Complete(Cards.Move(hero, m_Cards.Cell("a2")));
@@ -200,7 +212,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             m_Cards.Place(m_Kit.Rock, "b3");
             m_Cards.Place(m_Kit.Exit, "c3");
 
-            // c2 свободна, c3 не рядом.
+            // c2 свободна, c3 не рядом
             Assert.IsTrue(Cards.TryEvaluate<SlotSet>(hero, CardProperties.AllowedMoves, out var moves));
             Assert.That(moves.Select(CardTrace.Name), Is.EqualTo(new[] { "a2" }));
 
@@ -217,12 +229,13 @@ namespace TheGrowth.Tests.EditMode.Cards
             m_Cards.Place(m_Kit.Herb, "a2");
             m_Cards.Place(m_Kit.Herb, "b1");
 
-            // Отличие от прототипа: там учитывались только верхние карты (OnTop) и a2 с травой сверху была бы доступна.
+            // Отличие от прототипа: там учитывались только верхние карты (OnTop) и a2 с травой сверху была бы доступна
             Assert.IsTrue(Cards.TryEvaluate<SlotSet>(hero, CardProperties.AllowedMoves, out var moves));
             Assert.That(moves.Select(CardTrace.Name), Is.EqualTo(new[] { "b1" }));
         }
 
 #endregion
+
 
 #region Exit
 

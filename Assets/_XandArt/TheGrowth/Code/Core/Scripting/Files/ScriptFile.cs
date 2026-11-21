@@ -15,11 +15,13 @@ namespace TheGrowth.Core.Scripting
 
         public string Id { get; }
 
-        /// <summary>Секции в порядке объявления.</summary>
-        public IReadOnlyList<ScriptSection> Sections => m_Sections;
+        // Секции в порядке объявления
+        public IReadOnlyList<ScriptSection> Sections
+            => m_Sections;
 
-        /// <summary>Свойства в порядке объявления.</summary>
-        public IReadOnlyList<ScriptProperty> Properties => m_Properties;
+        // Свойства в порядке объявления
+        public IReadOnlyList<ScriptProperty> Properties
+            => m_Properties;
 
         public ScriptFile(string id, IEnumerable<ScriptSection> sections, IEnumerable<ScriptProperty> properties = null)
         {
@@ -38,7 +40,9 @@ namespace TheGrowth.Core.Scripting
                     throw new ArgumentException($"Script file '{id}' contains null section", nameof(sections));
 
                 if (m_SectionsByName.ContainsKey(section.Name))
-                    throw new ArgumentException($"Script file '{id}' contains section '{section.Name}' twice", nameof(sections));
+                    throw new ArgumentException(
+                        $"Script file '{id}' contains section '{section.Name}' twice",
+                        nameof(sections));
 
                 m_Sections.Add(section);
                 m_SectionsByName.Add(section.Name, section);
@@ -76,7 +80,9 @@ namespace TheGrowth.Core.Scripting
                     throw new ArgumentException($"Script file '{Id}' contains null property", nameof(properties));
 
                 if (m_Properties.Exists(item => item.Name == property.Name))
-                    throw new ArgumentException($"Script file '{Id}' contains property '{property.Name}' twice", nameof(properties));
+                    throw new ArgumentException(
+                        $"Script file '{Id}' contains property '{property.Name}' twice",
+                        nameof(properties));
 
                 m_Properties.Add(property);
             }

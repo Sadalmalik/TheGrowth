@@ -11,7 +11,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         // Sub:   [0] c, [1] w (ожидание игрока), [2] d
         private ScriptFile AddDialog(Gate gate)
         {
-            return AddFile("test",
+            return AddFile(
+                "test",
                 Section("Start", Mark("a"), If(true, Block(Mark("b"), CallTo("Sub"), Mark("e"))), Mark("f")),
                 Section("Sub", Mark("c"), Wait("w", gate, forPlayer: true), Mark("d")));
         }
@@ -27,7 +28,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Assert.AreEqual(2, position.Sections.Count);
             Assert.AreEqual("test", position.Sections[0].FileId);
             Assert.AreEqual("Start", position.Sections[0].Section);
-            // if — команда 1, блок 0 (OnTrue); в блоке после call продолжится команда 2.
+            // if - команда 1, блок 0 (OnTrue); в блоке после call продолжится команда 2
             Assert.That(position.Sections[0].Path, Is.EqualTo(new[] { 1, 0, 2 }));
             Assert.AreEqual("test", position.Sections[1].FileId);
             Assert.AreEqual("Sub", position.Sections[1].Section);
@@ -44,7 +45,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
             var json = JsonUtility.ToJson(Runner.ActiveExecutions[0].CapturePosition());
 
-            // Сессия уничтожена: запуск отменён, позиция прочитана из сейва.
+            // Сессия уничтожена: запуск отменен, позиция прочитана из сейва
             Runner.ActiveExecutions[0].Cancel();
             Assert.AreEqual(0, Runner.ActiveCount);
             Trace.Entries.Clear();
@@ -68,7 +69,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
         {
             var first = new Gate();
             var second = new Gate();
-            var file = AddFile("test", Section("Start", Wait("w1", first, forPlayer: true), Wait("w2", second, forPlayer: true)));
+            var file = AddFile(
+                "test",
+                Section("Start", Wait("w1", first, forPlayer: true), Wait("w2", second, forPlayer: true)));
             RunFile(file);
             var position = Runner.ActiveExecutions[0].CapturePosition();
             Runner.ActiveExecutions[0].Cancel();
@@ -87,11 +90,11 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
             Assert.Throws<ScriptPositionException>(() => Runner.Resume(Position("missing", "Start", 0), Context));
             Assert.Throws<ScriptPositionException>(() => Runner.Resume(Position("test", "Missing", 0), Context));
-            // Команда 0 — не управляющая.
+            // Команда 0 - не управляющая
             Assert.Throws<ScriptPositionException>(() => Runner.Resume(Position("test", "Start", 0, 0, 0), Context));
-            // У if нет блока 2.
+            // У if нет блока 2
             Assert.Throws<ScriptPositionException>(() => Runner.Resume(Position("test", "Start", 1, 2, 0), Context));
-            // Чётная длина пути.
+            // Четная длина пути
             Assert.Throws<ScriptPositionException>(() => Runner.Resume(Position("test", "Start", 1, 0), Context));
             Assert.Throws<ScriptPositionException>(() => Runner.Resume(Position("test", "Start", 10), Context));
             Assert.Throws<ScriptPositionException>(() => Runner.Resume(new ScriptPosition(), Context));

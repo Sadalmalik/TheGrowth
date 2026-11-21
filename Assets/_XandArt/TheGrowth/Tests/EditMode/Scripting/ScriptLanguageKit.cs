@@ -52,7 +52,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
     }
 
-    /// <summary>Узел переменной: создаёт <see cref="TestVariableResolver"/>.</summary>
+    // Узел переменной: создает TestVariableResolver
     public sealed class TestVariable : Evaluator<int>
     {
         public string Name;
@@ -64,6 +64,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
     }
 
 #endregion
+
 
 #region Commands
 
@@ -184,9 +185,10 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
 #endregion
 
+
 #region Resolvers
 
-    /// <summary>Конфиги по имени; созданные объекты уничтожаются в <see cref="Dispose"/>.</summary>
+    // Конфиги по имени; созданные объекты уничтожаются в Dispose
     public sealed class TestContentResolver : IScriptContentResolver, IDisposable
     {
         private readonly Dictionary<string, TestConfig> m_Items = new Dictionary<string, TestConfig>();
@@ -237,14 +239,20 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
     }
 
-    /// <summary>Переменные int: <c>$x</c>, <c>$coins</c>, <c>$trust</c>. Владельцев переменных нет.</summary>
+    // Переменные int: $x, $coins, $trust. Владельцев переменных нет
     public sealed class TestVariableResolver : IScriptVariableResolver
     {
         private readonly HashSet<string> m_Names = new HashSet<string> { "x", "coins", "trust" };
 
-        public Type OwnerType => null;
+        public Type OwnerType
+            => null;
 
-        public bool TryResolve(string name, object owner, Type type, out object value, out string error)
+        public bool TryResolve(
+            string name,
+            object owner,
+            Type type,
+            out object value,
+            out string error)
         {
             value = null;
             error = null;

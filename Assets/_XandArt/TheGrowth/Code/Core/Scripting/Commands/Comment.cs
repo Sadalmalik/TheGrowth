@@ -6,7 +6,7 @@ namespace TheGrowth.Core.Scripting
     /// </summary>
     public sealed class Comment : InstantCommand
     {
-        /// <summary>Текст после <c>//</c> как есть (с ведущим пробелом, если он был).</summary>
+        // Текст после // как есть (с ведущим пробелом, если он был)
         public string Text;
 
         protected override void Run(ScriptContext context)

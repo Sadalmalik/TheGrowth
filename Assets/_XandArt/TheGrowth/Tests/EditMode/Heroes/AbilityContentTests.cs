@@ -9,12 +9,12 @@ using TheGrowth.Tests.EditMode.Cards;
 namespace TheGrowth.Tests.EditMode.Heroes
 {
     /// <summary>
-    /// Примеры контента проекта — карты героев (<c>Content/Entities/Heroes</c>) и способностей (<c>Content/Entities/Abilities</c>),
-    /// сами ассеты и их скрипты — на поле 5 × 5 с шагом 1,5 × 2 (как карта 1,5 × 2; клетки <c>a1..e5</c>, герой — в <c>c3</c>):
+    /// Примеры контента проекта - карты героев (<c>Content/Entities/Heroes</c>) и способностей (<c>Content/Entities/Abilities</c>),
+    /// сами ассеты и их скрипты - на поле 5 * 5 с шагом 1,5 * 2 (как карта 1,5 * 2; клетки <c>a1..e5</c>, герой - в <c>c3</c>):
     /// ходы героев (крест и ромб на 1), раскрытие карт, <c>AllowedMoves</c> способностей фигурами от героя и сценарии
     /// прототипа: Vision открывает карты, Revolver убирает монстра, Teleport меняет героя местами с картой, Confuse задаёт заряды
-    /// монстру, Talisman тратит заряд; заряды кончились — в рюкзак рубашкой вверх, иначе — в руку. Розыгрыш способности (шаг 7) в
-    /// тестах — перемещение карты из руки в клетку через <see cref="CardSystem.Move"/>.
+    /// монстру, Talisman тратит заряд; заряды кончились - в рюкзак рубашкой вверх, иначе - в руку. Розыгрыш способности (шаг 7) в
+    /// тестах - перемещение карты из руки в клетку через <see cref="CardSystem.Move"/>.
     /// </summary>
     public sealed class AbilityContentTests
     {
@@ -53,9 +53,11 @@ namespace TheGrowth.Tests.EditMode.Heroes
             m_Kit.Dispose();
         }
 
-        private CardSystem Cards => m_Cards.Cards;
+        private CardSystem Cards
+            => m_Cards.Cards;
 
-        private Slot Hand => m_Cards.Slots.Expedition.Hand;
+        private Slot Hand
+            => m_Cards.Slots.Expedition.Hand;
 
         private Entity PlaceHero(EntityModel model, string cell = "c3")
         {
@@ -71,11 +73,13 @@ namespace TheGrowth.Tests.EditMode.Heroes
 
         private string[] Moves(Entity card)
         {
-            Assert.IsTrue(Cards.TryEvaluate<SlotSet>(card, CardProperties.AllowedMoves, out var moves), $"{card} has no {CardProperties.AllowedMoves}");
+            Assert.IsTrue(
+                Cards.TryEvaluate<SlotSet>(card, CardProperties.AllowedMoves, out var moves),
+                $"{card} has no {CardProperties.AllowedMoves}");
             return moves.Select(CardTrace.Name).ToArray();
         }
 
-        /// <summary>Розыгрыш: карта способности из руки — в клетку, с хуками.</summary>
+        // Розыгрыш: карта способности из руки - в клетку, с хуками
         private void Play(Entity ability, string cell)
         {
             Assert.That(Moves(ability), Does.Contain(cell), $"{cell} is not an allowed move of {ability}");
@@ -101,7 +105,7 @@ namespace TheGrowth.Tests.EditMode.Heroes
                 m_Cards.Place(m_Kit.Herb, "b2");
                 m_Cards.Place(m_Kit.Herb, "a3");
 
-                // d3 свободна; b2 — по диагонали, a3 — через клетку.
+                // d3 свободна; b2 - по диагонали, a3 - через клетку
                 Assert.That(Moves(hero), Is.EqualTo(new[] { "b3" }), model.Id);
 
                 m_Cards.Place(m_Kit.Exit, "d3");
@@ -131,7 +135,13 @@ namespace TheGrowth.Tests.EditMode.Heroes
             {
                 var hero = PlaceHero(model, "b2");
                 var under = m_Cards.Place(m_Kit.Monster, "c3", false);
-                var around = new[] { "b3", "c2", "c4", "d3" }.Select(cell => m_Cards.Place(m_Kit.Exit, cell, false)).ToArray();
+                var around = new[]
+                {
+                    "b3",
+                    "c2",
+                    "c4",
+                    "d3",
+                }.Select(cell => m_Cards.Place(m_Kit.Exit, cell, false)).ToArray();
                 var diagonal = m_Cards.Place(m_Kit.Exit, "b4", false);
                 var far = m_Cards.Place(m_Kit.Exit, "e3", false);
 
@@ -164,6 +174,7 @@ namespace TheGrowth.Tests.EditMode.Heroes
 
 #endregion
 
+
 #region Allowed moves of abilities
 
         [Test]
@@ -176,7 +187,10 @@ namespace TheGrowth.Tests.EditMode.Heroes
 
             Assert.That(Moves(vision), Is.EqualTo(AllCells), "Vision: square 2 around the hero");
             Assert.That(Moves(confuse), Is.EqualTo(AllCells), "Confuse: square 2 around the hero");
-            Assert.That(Moves(revolver), Is.EqualTo(new[] { "b2", "b3", "b4", "c2", "c4", "d2", "d3", "d4" }), "Revolver: square 1 without the hero cell");
+            Assert.That(
+                Moves(revolver),
+                Is.EqualTo(new[] { "b2", "b3", "b4", "c2", "c4", "d2", "d3", "d4" }),
+                "Revolver: square 1 without the hero cell");
 
             m_Cards.Slots.Move(revolver, m_Cards.Slots.Inventory);
             var talisman = InHand(m_Talisman);
@@ -191,13 +205,19 @@ namespace TheGrowth.Tests.EditMode.Heroes
             foreach (var cell in AllCells.Where(cell => cell != "c3"))
                 m_Cards.Place(m_Kit.Herb, cell);
 
-            Assert.That(Moves(teleport), Is.EqualTo(Except("a1", "a5", "c3", "e1", "e5")), "rhombus 3 without the hero cell");
+            Assert.That(
+                Moves(teleport),
+                Is.EqualTo(Except("a1", "a5", "c3", "e1", "e5")),
+                "rhombus 3 without the hero cell");
 
             m_Cards.Place(m_Kit.Rock, "a3");
             m_Cards.Place(m_Kit.Exit, "e3");
             m_Cards.Place(m_Kit.Monster, "c5");
             m_Cards.Slots.Move(m_Cards.Cell("b3").Entities[0], m_Cards.Slots.Expedition.Discard);
-            Assert.That(Moves(teleport), Is.EqualTo(Except("a1", "a5", "c3", "e1", "e5", "a3", "e3", "b3")), "monsters are allowed");
+            Assert.That(
+                Moves(teleport),
+                Is.EqualTo(Except("a1", "a5", "c3", "e1", "e5", "a3", "e3", "b3")),
+                "monsters are allowed");
         }
 
         [Test]
@@ -209,6 +229,7 @@ namespace TheGrowth.Tests.EditMode.Heroes
         }
 
 #endregion
+
 
 #region Scenarios
 
@@ -257,7 +278,10 @@ namespace TheGrowth.Tests.EditMode.Heroes
 
             Play(revolver, "b2");
 
-            Assert.AreSame(m_Cards.Slots.Expedition.Deck, m_Cards.Slots.GetSlot(monster), "the monster is removed into the deck");
+            Assert.AreSame(
+                m_Cards.Slots.Expedition.Deck,
+                m_Cards.Slots.GetSlot(monster),
+                "the monster is removed into the deck");
             Assert.IsFalse(CardSession.IsFaceUp(monster));
             Assert.That(m_Cards.Cell("b2").Entities, Is.EqualTo(new[] { herb }));
             Assert.AreEqual(1, m_Cards.Charges(revolver));
@@ -312,7 +336,10 @@ namespace TheGrowth.Tests.EditMode.Heroes
             Assert.AreSame(Hand, m_Cards.Slots.GetSlot(confuse));
 
             CardSession.Complete(Cards.InvokeHook(monster, CardHooks.OnStep));
-            Assert.AreSame(m_Cards.Cell("e5"), m_Cards.Slots.GetSlot(monster), "the monster spends its charge instead of moving");
+            Assert.AreSame(
+                m_Cards.Cell("e5"),
+                m_Cards.Slots.GetSlot(monster),
+                "the monster spends its charge instead of moving");
         }
 
         [Test]
@@ -354,9 +381,12 @@ namespace TheGrowth.Tests.EditMode.Heroes
                 return m_Cards.Slots.Create(ability, m_Cards.Slots.Inventory).GetRequired<AbilityCard>().Fits(hero);
             }
 
-            Assert.IsTrue(Fits(m_Vision, lucia) && Fits(m_Confuse, lucia) && !Fits(m_Vision, stefan) && !Fits(m_Confuse, alfredo));
+            Assert.IsTrue(
+                Fits(m_Vision, lucia) && Fits(m_Confuse, lucia) && !Fits(m_Vision, stefan) && !Fits(m_Confuse, alfredo));
             Assert.IsTrue(Fits(m_Revolver, stefan) && !Fits(m_Revolver, lucia));
-            Assert.IsTrue(new[] { lucia, stefan, alfredo }.All(hero => Fits(m_Teleport, hero) && Fits(m_Talisman, hero)), "player abilities");
+            Assert.IsTrue(
+                new[] { lucia, stefan, alfredo }.All(hero => Fits(m_Teleport, hero) && Fits(m_Talisman, hero)),
+                "player abilities");
         }
 
 #endregion

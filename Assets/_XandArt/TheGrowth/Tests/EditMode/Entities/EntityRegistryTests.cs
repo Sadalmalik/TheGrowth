@@ -71,7 +71,9 @@ namespace TheGrowth.Tests.EditMode.Entities
 
             Assert.AreEqual((1, 2, 3), (hero.InstanceId, wall.InstanceId, poison.InstanceId));
             Assert.AreEqual(4, m_Entities.NextInstanceId);
-            Assert.AreEqual((EntityKind.Card, EntityKind.Mechanic, EntityKind.Modifier), (hero.Kind, wall.Kind, poison.Kind));
+            Assert.AreEqual(
+                (EntityKind.Card, EntityKind.Mechanic, EntityKind.Modifier),
+                (hero.Kind, wall.Kind, poison.Kind));
             Assert.AreSame(m_Kit.Hero, hero.Model);
             Assert.AreSame(hero, m_Entities.Get(1));
             Assert.IsTrue(m_Entities.TryGet(3, out var found) && found == poison);
@@ -88,7 +90,9 @@ namespace TheGrowth.Tests.EditMode.Entities
         {
             var counter = Card(m_Kit.Counter);
 
-            Assert.That(counter.Components.Select(component => component.Key), Is.EqualTo(new[] { "card_brain", "test_counter" }));
+            Assert.That(
+                counter.Components.Select(component => component.Key),
+                Is.EqualTo(new[] { "card_brain", "test_counter" }));
             Assert.AreEqual(5, counter.GetRequired<CounterBehaviour>().Value, "OnCreated reads the settings");
             Assert.AreSame(counter, counter.Find("test_counter").Entity);
             Assert.AreSame(m_Kit.Counter.Components[1], counter.Find("test_counter").Settings);
@@ -109,7 +113,8 @@ namespace TheGrowth.Tests.EditMode.Entities
         {
             var events = m_Kit.Global.Get<EventBus>();
             var created = new List<string>();
-            Action<EntityCreated> handler = signal => created.Add($"{signal.Entity.Model.Id}:{m_Slots.GetSlot(signal.Entity)?.Id ?? signal.Entity.Owner?.Model.Id}");
+            Action<EntityCreated> handler = signal => created.Add(
+                $"{signal.Entity.Model.Id}:{m_Slots.GetSlot(signal.Entity)?.Id ?? signal.Entity.Owner?.Model.Id}");
             var local = new List<Entity>();
             m_Entities.Created += signal => local.Add(signal.Entity);
             events.Subscribe(handler);
@@ -129,6 +134,7 @@ namespace TheGrowth.Tests.EditMode.Entities
 
 #endregion
 
+
 #region Variables
 
         [Test]
@@ -140,7 +146,10 @@ namespace TheGrowth.Tests.EditMode.Entities
             var mood = m_Kit.Declaration("mood");
 
             Assert.AreEqual(3, monster.Variables.Get(charges), "default of the model");
-            Assert.AreEqual("calm", monster.Variables.Get(mood), "on the model without a value: default of the declaration");
+            Assert.AreEqual(
+                "calm",
+                monster.Variables.Get(mood),
+                "on the model without a value: default of the declaration");
             Assert.AreEqual(2, hero.Variables.Get(charges), "not on the model: default of the declaration");
             Assert.IsTrue(monster.Variables.Contains(charges));
             Assert.IsFalse(hero.Variables.Contains(charges));
@@ -151,7 +160,9 @@ namespace TheGrowth.Tests.EditMode.Entities
             var error = Assert.Throws<InvalidOperationException>(() => hero.Variables.Set(charges, 5));
             StringAssert.Contains("'charges' is not a variable of EntityModel 'Hero'", error.Message);
             Assert.AreEqual(2, hero.Variables.Get(charges));
-            Assert.Throws<InvalidOperationException>(() => monster.Variables.Set(m_Kit.Declaration("coins"), 1), "not a card variable");
+            Assert.Throws<InvalidOperationException>(
+                () => monster.Variables.Set(m_Kit.Declaration("coins"), 1),
+                "not a card variable");
         }
 
         [Test]
@@ -172,17 +183,30 @@ namespace TheGrowth.Tests.EditMode.Entities
         public void Variables_InSaveNotOnModel_Ignored()
         {
             var save = new SaveGame();
-            var hero = new EntitySave { Id = 1, Model = "Hero", Variables = new Dictionary<string, JToken> { ["charges"] = 4 } };
-            save.AddSection(SaveSection.FromObject(EntityRegistry.Key, 1, new EntitiesSave { NextId = 2, Entities = { hero } }));
-            save.AddSection(SaveSection.FromObject(SlotSystem.Key, 1, new SlotsSave { Slots = { new SlotSave { Id = SlotIds.Inventory, Entities = { 1 } } } }));
+            var hero = new EntitySave
+            {
+                Id = 1,
+                Model = "Hero",
+                Variables = new Dictionary<string, JToken> { ["charges"] = 4 },
+            };
+            save.AddSection(
+                SaveSection.FromObject(EntityRegistry.Key, 1, new EntitiesSave { NextId = 2, Entities = { hero } }));
+            save.AddSection(
+                SaveSection.FromObject(
+                    SlotSystem.Key,
+                    1,
+                    new SlotsSave { Slots = { new SlotSave { Id = SlotIds.Inventory, Entities = { 1 } } } }));
 
-            LogAssert.Expect(LogType.Warning, new Regex("variable 'charges' is not a variable of EntityModel 'Hero' any more"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("variable 'charges' is not a variable of EntityModel 'Hero' any more"));
             Open(m_Kit.Load(save));
 
             Assert.AreEqual(2, m_Entities.Get(1).Variables.Get(m_Kit.Declaration("charges")));
         }
 
 #endregion
+
 
 #region Modifiers
 
@@ -200,8 +224,12 @@ namespace TheGrowth.Tests.EditMode.Entities
             Assert.IsEmpty(poison.Modifiers);
 
             var count = m_Entities.Count;
-            Assert.Throws<InvalidOperationException>(() => m_Entities.AddModifier(monster, m_Kit.Hero), "not a modifier config");
-            Assert.Throws<InvalidOperationException>(() => m_Entities.AddModifier(poison, m_Kit.Burn), "no modifiers on modifiers");
+            Assert.Throws<InvalidOperationException>(
+                () => m_Entities.AddModifier(monster, m_Kit.Hero),
+                "not a modifier config");
+            Assert.Throws<InvalidOperationException>(
+                () => m_Entities.AddModifier(poison, m_Kit.Burn),
+                "no modifiers on modifiers");
             Assert.Throws<ArgumentOutOfRangeException>(() => m_Entities.AddModifier(monster, m_Kit.Burn, 3));
             Assert.AreEqual(count, m_Entities.Count, "failed calls create nothing");
             EntityTestKit.AssertPlacement(m_Session);
@@ -224,7 +252,8 @@ namespace TheGrowth.Tests.EditMode.Entities
         {
             var events = m_Kit.Global.Get<EventBus>();
             var journal = new List<string>();
-            Action<EntityDestroyed> handler = signal => journal.Add($"{signal.Entity.Model.Id}<{signal.Owner?.Model.Id}>");
+            Action<EntityDestroyed> handler = signal => journal.Add(
+                $"{signal.Entity.Model.Id}<{signal.Owner?.Model.Id}>");
             var monster = Card(m_Kit.Monster);
             var poison = m_Entities.AddModifier(monster, m_Kit.Poison);
             var burn = m_Entities.AddModifier(monster, m_Kit.Burn);
@@ -266,6 +295,7 @@ namespace TheGrowth.Tests.EditMode.Entities
 
 #endregion
 
+
 #region Save
 
         [Test]
@@ -281,7 +311,11 @@ namespace TheGrowth.Tests.EditMode.Entities
 
             Assert.AreEqual(1, section.Version);
             Assert.AreEqual("Counter", (string)entity["model"]);
-            Assert.IsTrue(JToken.DeepEquals(JObject.Parse("{\"card_brain\": {\"faceUp\": false}, \"test_counter\": {\"value\": 9}}"), entity["components"]), entity.ToString());
+            Assert.IsTrue(
+                JToken.DeepEquals(
+                    JObject.Parse("{\"card_brain\": {\"faceUp\": false}, \"test_counter\": {\"value\": 9}}"),
+                    entity["components"]),
+                entity.ToString());
             Assert.AreEqual("Poison", (string)entity["modifiers"][0]["model"]);
             var text = section.Data.ToString();
             StringAssert.DoesNotContain("CardBrain", text);
@@ -323,12 +357,21 @@ namespace TheGrowth.Tests.EditMode.Entities
                 NextId = 2,
                 Entities =
                 {
-                    new EntitySave { Id = 1, Model = "Monster", Modifiers = new List<EntitySave> { new EntitySave { Id = 5, Model = "Hero" } } },
+                    new EntitySave
+                    {
+                        Id = 1,
+                        Model = "Monster",
+                        Modifiers = new List<EntitySave> { new EntitySave { Id = 5, Model = "Hero" } },
+                    },
                     new EntitySave { Id = 7, Model = "Removed" },
                     new EntitySave { Id = 8, Model = "Poison" },
                 },
             }));
-            save.AddSection(SaveSection.FromObject(SlotSystem.Key, 1, new SlotsSave { Slots = { new SlotSave { Id = SlotIds.Inventory, Entities = { 1, 7, 8 } } } }));
+            save.AddSection(
+                SaveSection.FromObject(
+                    SlotSystem.Key,
+                    1,
+                    new SlotsSave { Slots = { new SlotSave { Id = SlotIds.Inventory, Entities = { 1, 7, 8 } } } }));
 
             LogAssert.Expect(LogType.Warning, new Regex("modifier 5 of card 1 'Monster': config 'Hero' is now a card"));
             LogAssert.Expect(LogType.Warning, new Regex("config 'Removed' of entity 7 is not in the content"));
@@ -346,11 +389,24 @@ namespace TheGrowth.Tests.EditMode.Entities
         public void Load_UnknownComponentState_Ignored()
         {
             var save = new SaveGame();
-            var hero = new EntitySave { Id = 1, Model = "Hero", Components = new Dictionary<string, JToken> { ["card_brain"] = JObject.Parse("{\"faceUp\": false}"), ["removed"] = new JObject() } };
-            save.AddSection(SaveSection.FromObject(EntityRegistry.Key, 1, new EntitiesSave { NextId = 2, Entities = { hero } }));
-            save.AddSection(SaveSection.FromObject(SlotSystem.Key, 1, new SlotsSave { Slots = { new SlotSave { Id = SlotIds.Inventory, Entities = { 1 } } } }));
+            var hero = new EntitySave
+            {
+                Id = 1,
+                Model = "Hero",
+                Components = new Dictionary<string, JToken> { ["card_brain"] = JObject.Parse(
+                    "{\"faceUp\": false}"), ["removed"] = new JObject() },
+            };
+            save.AddSection(
+                SaveSection.FromObject(EntityRegistry.Key, 1, new EntitiesSave { NextId = 2, Entities = { hero } }));
+            save.AddSection(
+                SaveSection.FromObject(
+                    SlotSystem.Key,
+                    1,
+                    new SlotsSave { Slots = { new SlotSave { Id = SlotIds.Inventory, Entities = { 1 } } } }));
 
-            LogAssert.Expect(LogType.Warning, new Regex("component 'removed' has no saved state on the entity any more"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("component 'removed' has no saved state on the entity any more"));
             Open(m_Kit.Load(save));
 
             Assert.IsFalse(m_Entities.Get(1).GetRequired<CardBrain>().IsFaceUp);

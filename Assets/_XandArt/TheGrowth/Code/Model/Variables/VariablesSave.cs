@@ -5,7 +5,7 @@ namespace TheGrowth.Model.Variables
 {
     /// <summary>
     /// DTO секции <c>variables</c> (<see cref="VariablesSystem"/>): явно заданные переменные игры <c>{ имя: значение }</c>.
-    /// Имена полей — ключи JSON: переименование поля — миграция.
+    /// Имена полей - ключи JSON: переименование поля - миграция.
     /// </summary>
     public sealed class VariablesSave
     {

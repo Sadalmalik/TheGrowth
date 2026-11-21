@@ -6,9 +6,9 @@ using TheGrowth.Model.Graphs;
 namespace TheGrowth.Model.Slots
 {
     /// <summary>
-    /// Слот — место, куда кладутся одна или несколько сущностей (колода, рука, клетка поля, слот связи): упорядоченный
-    /// список и правила. Меняет содержимое только <see cref="SlotSystem"/>; раскладка в слоте (стопка, веер) — забота вьюхи.
-    /// Клетка поля помнит слот графа (теги, позиция), слот связи — связь графа.
+    /// Слот - место, куда кладутся одна или несколько сущностей (колода, рука, клетка поля, слот связи): упорядоченный
+    /// список и правила. Меняет содержимое только <see cref="SlotSystem"/>; раскладка в слоте (стопка, веер) - забота вьюхи.
+    /// Клетка поля помнит слот графа (теги, позиция), слот связи - связь графа.
     /// </summary>
     public sealed class Slot
     {
@@ -29,23 +29,27 @@ namespace TheGrowth.Model.Slots
 
         public SlotRules Rules { get; }
 
-        /// <summary>Клетка поля: слот графа; не клетка — null.</summary>
+        // Клетка поля: слот графа; не клетка - null
         public GraphSlot GraphSlot { get; }
 
-        /// <summary>Слот связи поля: связь графа; не слот связи — null.</summary>
+        // Слот связи поля: связь графа; не слот связи - null
         public GraphLink GraphLink { get; }
 
-        /// <summary>Сущности по порядку (0 — низ стопки).</summary>
-        public IReadOnlyList<Entity> Entities => m_Entities;
+        // Сущности по порядку (0 - низ стопки)
+        public IReadOnlyList<Entity> Entities
+            => m_Entities;
 
-        public int Count => m_Entities.Count;
+        public int Count
+            => m_Entities.Count;
 
-        public bool IsEmpty => m_Entities.Count == 0;
+        public bool IsEmpty
+            => m_Entities.Count == 0;
 
-        /// <summary>Ёмкость исчерпана (<see cref="SlotRules.Capacity"/>); слот без ограничения полным не бывает.</summary>
-        public bool IsFull => Rules.Capacity > 0 && m_Entities.Count >= Rules.Capacity;
+        // Емкость исчерпана (SlotRules.Capacity); слот без ограничения полным не бывает
+        public bool IsFull
+            => Rules.Capacity > 0 && m_Entities.Count >= Rules.Capacity;
 
-        /// <summary>Тег клетки поля (из графа); у остальных слотов тегов нет.</summary>
+        // Тег клетки поля (из графа); у остальных слотов тегов нет
         public bool HasTag(string tag)
         {
             return GraphSlot != null && GraphSlot.HasTag(tag);

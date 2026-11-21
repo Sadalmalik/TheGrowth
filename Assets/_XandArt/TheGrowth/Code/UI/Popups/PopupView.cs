@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace TheGrowth.UI.Popups
 {
-    /// <summary>Всплывающее окно: сообщение и кнопки (список виджетов); фокус — на кнопке отмены.</summary>
+    // Всплывающее окно: сообщение и кнопки (список виджетов); фокус - на кнопке отмены
     public sealed class PopupView : WindowView<PopupViewModel>
     {
         [SerializeField]
@@ -37,8 +37,9 @@ namespace TheGrowth.UI.Popups
             }
         }
 
-        /// <summary>Вьюхи кнопок в порядке кнопок (тесты).</summary>
-        public WidgetList<PopupButton, PopupButtonView> Buttons => m_Buttons;
+        // Вьюхи кнопок в порядке кнопок (тесты)
+        public WidgetList<PopupButton, PopupButtonView> Buttons
+            => m_Buttons;
 
         protected override void OnBind()
         {

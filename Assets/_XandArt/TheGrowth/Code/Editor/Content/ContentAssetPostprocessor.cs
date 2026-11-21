@@ -17,7 +17,11 @@ namespace TheGrowth.EditorTools.Content
 
         private static bool m_IsRebuilding;
 
-        private static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths)
+        private static void OnPostprocessAllAssets(
+            string[] importedAssets,
+            string[] deletedAssets,
+            string[] movedAssets,
+            string[] movedFromAssetPaths)
         {
             if (m_IsRebuilding || !IsRelevant(importedAssets, deletedAssets, movedAssets, movedFromAssetPaths))
                 return;
@@ -48,13 +52,15 @@ namespace TheGrowth.EditorTools.Content
 
             foreach (var path in deleted)
             {
-                if (IsInContent(path) && (IsScript(path) || path.EndsWith(AssetExtension, StringComparison.OrdinalIgnoreCase)))
+                if (IsInContent(path)
+                    && (IsScript(path) || path.EndsWith(AssetExtension, StringComparison.OrdinalIgnoreCase)))
                     return true;
             }
 
             for (var i = 0; i < moved.Length; i++)
             {
-                if ((IsInContent(moved[i]) || IsInContent(movedFrom[i])) && (IsScript(moved[i]) || IsContentAsset(moved[i])))
+                if ((IsInContent(moved[i]) || IsInContent(movedFrom[i]))
+                    && (IsScript(moved[i]) || IsContentAsset(moved[i])))
                     return true;
             }
 

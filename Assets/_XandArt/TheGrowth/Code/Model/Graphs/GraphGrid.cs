@@ -3,30 +3,30 @@ using UnityEngine;
 
 namespace TheGrowth.Model.Graphs
 {
-    /// <summary>Тип сетки поля.</summary>
+    // Тип сетки поля
     public enum GridType
     {
         Square = 0,
         Hex = 1,
     }
 
-    /// <summary>Ориентация гекса относительно «верха» поля — локальной оси Z графа.</summary>
+    // Ориентация гекса относительно "верха" поля - локальной оси Z графа
     public enum HexOrientation
     {
-        /// <summary>Вершиной вверх: соседи в ряду — вдоль X, ряды — вдоль Z.</summary>
+        // Вершиной вверх: соседи в ряду - вдоль X, ряды - вдоль Z
         VertexUp = 0,
 
-        /// <summary>Гранью вверх: соседи в столбце — вдоль Z, столбцы — вдоль X.</summary>
+        // Гранью вверх: соседи в столбце - вдоль Z, столбцы - вдоль X
         EdgeUp = 1,
     }
 
     /// <summary>
-    /// Сетка-группа поля: как она была натянута — тип, шаг (множитель размера карты: по X — шаг × ширина карты, по Z —
-    /// шаг × длина), высота рейкаста (клетка ищет высоту лучом вниз с высоты <see cref="From"/> + это смещение), прямоугольник
+    /// Сетка-группа поля: как она была натянута - тип, шаг (множитель размера карты: по X - шаг * ширина карты, по Z -
+    /// шаг * длина), высота рейкаста (клетка ищет высоту лучом вниз с высоты <see cref="From"/> + это смещение), прямоугольник
     /// натягивания от <see cref="From"/> к <see cref="To"/> в локальных координатах графа. Сетку можно сдвинуть (сдвигаются
     /// <see cref="From"/> и <see cref="To"/>) и повернуть вокруг <see cref="Center"/> по оси Y графа (<see cref="Angle"/>;
-    /// <see cref="From"/> и <see cref="To"/> — углы прямоугольника до поворота). Слоты сетки помнят её ID; перенастройки
-    /// нет — сетка удаляется целиком и натягивается заново.
+    /// <see cref="From"/> и <see cref="To"/> - углы прямоугольника до поворота). Слоты сетки помнят её ID; перенастройки
+    /// нет - сетка удаляется целиком и натягивается заново.
     /// </summary>
     [Serializable]
     public sealed class GraphGrid
@@ -58,13 +58,20 @@ namespace TheGrowth.Model.Graphs
         [SerializeField]
         private float m_Angle;
 
-        /// <summary>Для сериализации Unity.</summary>
+        // Для сериализации Unity
         public GraphGrid()
         {
         }
 
-        public GraphGrid(string id, GridType type, float step, Vector3 from, Vector3 to, HexOrientation hexOrientation = HexOrientation.VertexUp,
-            bool diagonals = false, float raycastHeight = 0f)
+        public GraphGrid(
+            string id,
+            GridType type,
+            float step,
+            Vector3 from,
+            Vector3 to,
+            HexOrientation hexOrientation = HexOrientation.VertexUp,
+            bool diagonals = false,
+            float raycastHeight = 0f)
         {
             m_Id = id;
             m_Type = type;
@@ -76,33 +83,43 @@ namespace TheGrowth.Model.Graphs
             m_RaycastHeight = raycastHeight;
         }
 
-        public string Id => m_Id;
+        public string Id
+            => m_Id;
 
-        public GridType Type => m_Type;
+        public GridType Type
+            => m_Type;
 
-        /// <summary>Шаг в размерах карты: 1 — карты встык.</summary>
-        public float Step => m_Step;
+        // Шаг в размерах карты: 1 - карты встык
+        public float Step
+            => m_Step;
 
-        public Vector3 From => m_From;
+        public Vector3 From
+            => m_From;
 
-        public Vector3 To => m_To;
+        public Vector3 To
+            => m_To;
 
-        /// <summary>Только для <see cref="GridType.Hex"/>.</summary>
-        public HexOrientation HexOrientation => m_HexOrientation;
+        // Только для GridType.Hex
+        public HexOrientation HexOrientation
+            => m_HexOrientation;
 
-        /// <summary>Только для <see cref="GridType.Square"/>: связи и по диагоналям (8 соседей).</summary>
-        public bool Diagonals => m_Diagonals;
+        // Только для GridType.Square: связи и по диагоналям (8 соседей)
+        public bool Diagonals
+            => m_Diagonals;
 
-        /// <summary>Смещение начала луча над высотой <see cref="From"/>, в локальных единицах графа.</summary>
-        public float RaycastHeight => m_RaycastHeight;
+        // Смещение начала луча над высотой From, в локальных единицах графа
+        public float RaycastHeight
+            => m_RaycastHeight;
 
-        /// <summary>Поворот вокруг <see cref="Center"/> по оси Y графа, градусы в [-180, 180).</summary>
-        public float Angle => m_Angle;
+        // Поворот вокруг Center по оси Y графа, градусы в [-180, 180)
+        public float Angle
+            => m_Angle;
 
-        /// <summary>Центр прямоугольника натягивания на высоте <see cref="From"/>: ось поворота сетки.</summary>
-        public Vector3 Center => new Vector3((m_From.x + m_To.x) * 0.5f, m_From.y, (m_From.z + m_To.z) * 0.5f);
+        // Центр прямоугольника натягивания на высоте From: ось поворота сетки
+        public Vector3 Center
+            => new Vector3((m_From.x + m_To.x) * 0.5f, m_From.y, (m_From.z + m_To.z) * 0.5f);
 
-        /// <summary>Углы прямоугольника натягивания с учётом поворота, на высоте <see cref="From"/>, по порядку обхода.</summary>
+        // Углы прямоугольника натягивания с учетом поворота, на высоте From, по порядку обхода
         public Vector3[] GetCorners()
         {
             var center = Center;
@@ -117,14 +134,14 @@ namespace TheGrowth.Model.Graphs
             };
         }
 
-        /// <summary>Только редактор поля: сдвинуть прямоугольник натягивания.</summary>
+        // Только редактор поля: сдвинуть прямоугольник натягивания
         internal void Move(Vector3 delta)
         {
             m_From += delta;
             m_To += delta;
         }
 
-        /// <summary>Только редактор поля: повернуть вокруг <see cref="Center"/>.</summary>
+        // Только редактор поля: повернуть вокруг Center
         internal void Rotate(float degrees)
         {
             m_Angle = Mathf.Repeat(m_Angle + degrees + 180f, 360f) - 180f;

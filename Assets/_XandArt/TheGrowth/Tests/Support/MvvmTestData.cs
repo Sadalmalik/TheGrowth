@@ -4,14 +4,15 @@ using TheGrowth.Architecture.MVVM;
 
 namespace TheGrowth.Tests.Support
 {
-    /// <summary>VM-проба: значение для подписки вьюхи, счётчик <see cref="OnDispose"/>, токен жизни.</summary>
+    // VM-проба: значение для подписки вьюхи, счетчик OnDispose, токен жизни
     public sealed class TestViewModel : ViewModel
     {
         public readonly ReactiveProperty<int> Value = new ReactiveProperty<int>();
 
         public int DisposeCount { get; private set; }
 
-        public CancellationToken Token => Lifetime;
+        public CancellationToken Token
+            => Lifetime;
 
         protected override void OnDispose()
         {
@@ -20,7 +21,7 @@ namespace TheGrowth.Tests.Support
         }
     }
 
-    /// <summary>Данные без VM для вьюхи и списка виджетов.</summary>
+    // Данные без VM для вьюхи и списка виджетов
     public sealed class TestItem
     {
         public TestItem(string name)

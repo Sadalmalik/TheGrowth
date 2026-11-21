@@ -17,31 +17,31 @@ namespace TheGrowth.Model.Decks
 {
     /// <summary>
     /// Начальная раскладка поля экспедиции (система сессии, без состояния). Экспедиция уже создана
-    /// (<see cref="SlotSystem.CreateExpedition"/>), карта героя — живая карта в любом слоте (например, в инвентаре).
+    /// (<see cref="SlotSystem.CreateExpedition"/>), карта героя - живая карта в любом слоте (например, в инвентаре).
     /// <list type="number">
-    /// <item>Объекты механики связей графа (<see cref="GraphLink.Mechanic"/>, стены) создаются в слотах связей — до колоды.</item>
+    /// <item>Объекты механики связей графа (<see cref="GraphLink.Mechanic"/>, стены) создаются в слотах связей - до колоды.</item>
     /// <item>Колода экспедиции наполняется картами строк колоды локации (<c>LocationModel.Deck</c>, создание в
     /// <see cref="SlotIds.Deck"/>) и перемешивается ГСЧ сессии (<see cref="RngSystem"/>). Раздача идёт сверху колоды; карты строк
-    /// «не раскладывать» остаются в колоде.</item>
-    /// <item>Клетка героя выбирается сразу — случайная свободная клетка с тегом <see cref="PlayerSpawnTag"/>, чтобы её не заняли
-    /// карты с <c>SpawnSlot</c>; свободной нет — <see cref="InvalidOperationException"/> до любых изменений.</item>
-    /// <item>Карты со свойством <c>SpawnSlot</c> — первыми: каждая занимает случайную свободную клетку поля из набора свойства
-    /// (слоты набора не на поле не учитываются); свободной нет — карта остаётся в колоде, предупреждение в лог.</item>
-    /// <item>Остальные — по одной в случайные свободные клетки без тега <see cref="PlayerSpawnTag"/>; клетки кончились —
-    /// остаток в колоде, карт меньше — клетки пустые.</item>
-    /// <item>Герой — последним, лицом вверх; <see cref="SlotSystem.SetHero"/>.</item>
+    /// "не раскладывать" остаются в колоде.</item>
+    /// <item>Клетка героя выбирается сразу - случайная свободная клетка с тегом <see cref="PlayerSpawnTag"/>, чтобы её не заняли
+    /// карты с <c>SpawnSlot</c>; свободной нет - <see cref="InvalidOperationException"/> до любых изменений.</item>
+    /// <item>Карты со свойством <c>SpawnSlot</c> - первыми: каждая занимает случайную свободную клетку поля из набора свойства
+    /// (слоты набора не на поле не учитываются); свободной нет - карта остаётся в колоде, предупреждение в лог.</item>
+    /// <item>Остальные - по одной в случайные свободные клетки без тега <see cref="PlayerSpawnTag"/>; клетки кончились -
+    /// остаток в колоде, карт меньше - клетки пустые.</item>
+    /// <item>Герой - последним, лицом вверх; <see cref="SlotSystem.SetHero"/>.</item>
     /// <item>Способности героя перемещаются (не копируются) в руку экспедиции (<see cref="SlotIds.Hand"/>, лицом вверх) в
-    /// переданном порядке — после раскладки поля, до хуков: хуки уже видят их в руке. <c>OnPlacedFirstTime</c> у них нет (рука —
+    /// переданном порядке - после раскладки поля, до хуков: хуки уже видят их в руке. <c>OnPlacedFirstTime</c> у них нет (рука -
     /// не клетка поля).</item>
-    /// <item><c>OnPlacedFirstTime</c> (<see cref="CardSystem.InvokeHook"/>) — отдельным циклом в порядке раздачи, у героя
-    /// последним. Хук каждой карты — отдельный запуск: ошибка в хуке одной карты не прерывает раскладку.</item>
+    /// <item><c>OnPlacedFirstTime</c> (<see cref="CardSystem.InvokeHook"/>) - отдельным циклом в порядке раздачи, у героя
+    /// последним. Хук каждой карты - отдельный запуск: ошибка в хуке одной карты не прерывает раскладку.</item>
     /// </list>
-    /// Карты двигаются через <see cref="SlotSystem"/> напрямую — без хуков размещения и анимаций. Вся раскладка — один запуск
+    /// Карты двигаются через <see cref="SlotSystem"/> напрямую - без хуков размещения и анимаций. Вся раскладка - один запуск
     /// <see cref="ScriptRunner.RunCode"/>: пока она идёт, точки сохранения нет.
     /// </summary>
     public sealed class DealSystem : SharedObject
     {
-        /// <summary>Тег клеток поля, где начинает герой; обычные карты на них не раскладываются.</summary>
+        // Тег клеток поля, где начинает герой; обычные карты на них не раскладываются
         public const string PlayerSpawnTag = "PlayerSpawn";
 
         private const string LogSource = "[Deal]";
@@ -67,21 +67,26 @@ namespace TheGrowth.Model.Decks
         /// Разложить колоду локации экспедиции, героя и его способности (в руку). Экспедиции нет, герой не живая карта, на поле
         /// нет свободной клетки <see cref="PlayerSpawnTag"/>, способность не живая карта, не карта способности
         /// (<see cref="AbilityCard"/>), повторяется, не подходит герою (<see cref="AbilityCard.Fits"/>) или способностей больше,
-        /// чем места в руке, — <see cref="InvalidOperationException"/>, ничего не меняется.
+        /// чем места в руке, - <see cref="InvalidOperationException"/>, ничего не меняется.
         /// </summary>
-        /// <param name="abilities">Карты способностей (например, из инвентаря); null — без способностей.</param>
+        /// <param name="abilities">Карты способностей (например, из инвентаря); null - без способностей.</param>
         public UniTask Deal(Entity hero, IReadOnlyList<Entity> abilities = null)
         {
             var expedition = m_Slots.Expedition;
             if (expedition == null)
-                return UniTask.FromException(new InvalidOperationException("Can't deal: there are no expedition slots (create the expedition first)"));
+                return UniTask.FromException(
+                    new InvalidOperationException(
+                        "Can't deal: there are no expedition slots (create the expedition first)"));
 
             if (!m_Entities.Contains(hero) || hero.Kind != EntityKind.Card)
-                return UniTask.FromException(new InvalidOperationException($"Can't deal {expedition.Location}: the hero {hero?.ToString() ?? "null"} is destroyed, not from this session or not a card"));
+                return UniTask.FromException(
+                    new InvalidOperationException(
+                        $"Can't deal {expedition.Location}: the hero {hero?.ToString() ?? "null"} is destroyed, not from this session or not a card"));
 
             var list = abilities?.ToList() ?? new List<Entity>();
             if (!CheckAbilities(expedition, hero, list, out var reason))
-                return UniTask.FromException(new InvalidOperationException($"Can't deal {expedition.Location}: {reason}"));
+                return UniTask.FromException(
+                    new InvalidOperationException($"Can't deal {expedition.Location}: {reason}"));
 
             var spawns = expedition.Field.Cells.Where(cell => cell.IsEmpty && cell.HasTag(PlayerSpawnTag)).ToList();
             if (spawns.Count == 0)
@@ -91,10 +96,17 @@ namespace TheGrowth.Model.Decks
                     $"Can't deal {expedition.Location}: no free field slot tagged {PlayerSpawnTag} for the hero {hero} ({total} slot(s) with the tag in the graph)"));
             }
 
-            return m_Runner.RunCode($"deal {expedition.Location.Id}", context => DealAsync(expedition, hero, list, spawns, context));
+            return m_Runner.RunCode(
+                $"deal {expedition.Location.Id}",
+                context => DealAsync(expedition, hero, list, spawns, context));
         }
 
-        private async UniTask DealAsync(ExpeditionSlots expedition, Entity hero, List<Entity> abilities, List<Slot> spawns, ScriptContext context)
+        private async UniTask DealAsync(
+            ExpeditionSlots expedition,
+            Entity hero,
+            List<Entity> abilities,
+            List<Slot> spawns,
+            ScriptContext context)
         {
             PlaceMechanics(expedition);
             var kept = Fill(expedition);
@@ -113,7 +125,9 @@ namespace TheGrowth.Model.Decks
                     continue;
                 }
 
-                var spawn = m_Cards.TryEvaluate<SlotSet>(card, CardProperties.SpawnSlot, out var set) ? set : SlotSet.Empty;
+                var spawn = m_Cards.TryEvaluate<SlotSet>(card, CardProperties.SpawnSlot, out var set)
+                    ? set
+                    : SlotSet.Empty;
                 var free = spawn.Where(slot => slot != heroCell && slot.IsEmpty && cells.Contains(slot)).ToList();
                 if (free.Count == 0)
                 {
@@ -211,8 +225,8 @@ namespace TheGrowth.Model.Decks
         }
 
         /// <summary>
-        /// Объекты механики связей графа (<see cref="GraphLink.Mechanic"/>) — в слоты связей, до колоды: <c>SpawnSlot</c> и хуки
-        /// раскладки видят стены. Не объект механики — предупреждение, связь пуста.
+        /// Объекты механики связей графа (<see cref="GraphLink.Mechanic"/>) - в слоты связей, до колоды: <c>SpawnSlot</c> и хуки
+        /// раскладки видят стены. Не объект механики - предупреждение, связь пуста.
         /// </summary>
         private void PlaceMechanics(ExpeditionSlots expedition)
         {
@@ -232,7 +246,7 @@ namespace TheGrowth.Model.Decks
             }
         }
 
-        /// <summary>Карты строк колоды локации — в колоду экспедиции; результат — карты строк «не раскладывать».</summary>
+        // Карты строк колоды локации - в колоду экспедиции; результат - карты строк "не раскладывать"
         private HashSet<Entity> Fill(ExpeditionSlots expedition)
         {
             var kept = new HashSet<Entity>();
@@ -259,7 +273,7 @@ namespace TheGrowth.Model.Decks
             return kept;
         }
 
-        /// <summary>Перемешать слот (Фишер — Йетс): новый порядок собирается перемещениями в конец слота.</summary>
+        // Перемешать слот (Фишер - Йетс): новый порядок собирается перемещениями в конец слота
         private void Shuffle(Slot slot)
         {
             var cards = slot.Entities.ToList();

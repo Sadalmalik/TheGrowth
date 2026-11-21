@@ -5,8 +5,8 @@ using TheGrowth.Core.Tags;
 namespace TheGrowth.Core.Content
 {
     /// <summary>
-    /// ID контента в скриптах по реестру контента: литерал в параметре типа конфига — <see cref="ContentAsset"/>
-    /// этого типа (или наследника) с таким ID; в параметре-теге (<see cref="Tag"/>) — тег, объявленный в реестре тегов
+    /// ID контента в скриптах по реестру контента: литерал в параметре типа конфига - <see cref="ContentAsset"/>
+    /// этого типа (или наследника) с таким ID; в параметре-теге (<see cref="Tag"/>) - тег, объявленный в реестре тегов
     /// (<see cref="TagCatalog"/> из конфигов реестра). Параметры других типов <c>UnityEngine.Object</c> не разрешаются.
     /// </summary>
     public sealed class ContentScriptResolver : IScriptContentResolver

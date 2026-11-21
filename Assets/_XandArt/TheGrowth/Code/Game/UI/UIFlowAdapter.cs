@@ -12,7 +12,7 @@ using UnityEngine;
 namespace TheGrowth.Game.UI
 {
     /// <summary>
-    /// Стык UI и Game (глобальная область): <see cref="IUIFlow"/> поверх <see cref="GameFlow"/> — состояние для выбора
+    /// Стык UI и Game (глобальная область): <see cref="IUIFlow"/> поверх <see cref="GameFlow"/> - состояние для выбора
     /// окон и действия меню как запросы GameFlow. Неудачную загрузку слота (<see cref="GameFlow.LoadFailed"/>)
     /// показывает игроку всплывающим окном с причиной.
     /// </summary>
@@ -28,9 +28,11 @@ namespace TheGrowth.Game.UI
 
         private readonly ReactiveProperty<UIFlowState> m_State = new ReactiveProperty<UIFlowState>(UIFlowState.Boot);
 
-        public ReadOnlyReactiveProperty<UIFlowState> State => m_State;
+        public ReadOnlyReactiveProperty<UIFlowState> State
+            => m_State;
 
-        public bool CanSave => m_Flow.CanSave;
+        public bool CanSave
+            => m_Flow.CanSave;
 
         public bool IsPaused
         {

@@ -14,8 +14,8 @@ namespace TheGrowth.EditorTools.Graphs
 {
     /// <summary>
     /// Инспектор <see cref="Graph"/>: конфиг графа (создание рядом со сценой), его сцена и локация, параметры выбранного в
-    /// Scene View элемента — ID, позиция и теги слота (из реестра тегов), слоты связи, параметры сетки (шаг в размерах карты,
-    /// высота рейкаста, центр и угол поворота); удаление элемента (сетки — целиком). Гизмо графа — <see cref="DrawGizmos"/>.
+    /// Scene View элемента - ID, позиция и теги слота (из реестра тегов), слоты связи, параметры сетки (шаг в размерах карты,
+    /// высота рейкаста, центр и угол поворота); удаление элемента (сетки - целиком). Гизмо графа - <see cref="DrawGizmos"/>.
     /// </summary>
     [CustomEditor(typeof(Graph))]
     public sealed class GraphInspector : UnityEditor.Editor
@@ -55,7 +55,9 @@ namespace TheGrowth.EditorTools.Graphs
             }
 
             DrawBinding(graph, model);
-            EditorGUILayout.LabelField("Content", $"{model.Slots.Count} slots, {model.Links.Count} links, {model.Grids.Count} grids");
+            EditorGUILayout.LabelField(
+                "Content",
+                $"{model.Slots.Count} slots, {model.Links.Count} links, {model.Grids.Count} grids");
             if (GraphToolState.Mode == GraphToolMode.None && GUILayout.Button("Edit in Scene View"))
                 GraphToolState.SetMode(GraphToolMode.Select);
 
@@ -73,7 +75,9 @@ namespace TheGrowth.EditorTools.Graphs
                     DrawGrid(model, model.FindGrid(id));
                     break;
                 default:
-                    EditorGUILayout.HelpBox("Select a slot, a link or a grid with the Select tool in the Scene View.", MessageType.None);
+                    EditorGUILayout.HelpBox(
+                        "Select a slot, a link or a grid with the Select tool in the Scene View.",
+                        MessageType.None);
                     break;
             }
         }
@@ -114,7 +118,9 @@ namespace TheGrowth.EditorTools.Graphs
             var scene = graph.gameObject.scene;
             if (!string.IsNullOrEmpty(model.SceneName) && model.SceneName != scene.name)
             {
-                EditorGUILayout.HelpBox($"The graph config belongs to scene '{model.SceneName}'. Create a graph for this scene or rebind the config.", MessageType.Warning);
+                EditorGUILayout.HelpBox(
+                    $"The graph config belongs to scene '{model.SceneName}'. Create a graph for this scene or rebind the config.",
+                    MessageType.Warning);
                 if (GUILayout.Button($"Rebind to scene '{scene.name}'"))
                 {
                     GraphLocationSync.Rebind(model, scene.name);
@@ -130,20 +136,23 @@ namespace TheGrowth.EditorTools.Graphs
 
             if (location == null)
             {
-                EditorGUILayout.HelpBox($"No location references scene '{scene.name}': the graph is not used by the game.", MessageType.Warning);
+                EditorGUILayout.HelpBox(
+                    $"No location references scene '{scene.name}': the graph is not used by the game.",
+                    MessageType.Warning);
                 return;
             }
 
             if (location.Graph == model)
                 return;
 
-            // Записывается и сам: при включении инструментов поля и при сохранении сцены.
+            // Записывается и сам: при включении инструментов поля и при сохранении сцены
             EditorGUILayout.HelpBox($"Location '{location.Id}' references another graph.", MessageType.Warning);
             if (GUILayout.Button("Write the graph to the location"))
                 GraphLocationSync.Sync(graph);
         }
 
 #endregion
+
 
 #region Elements
 
@@ -183,7 +192,9 @@ namespace TheGrowth.EditorTools.Graphs
                     using (new EditorGUILayout.HorizontalScope())
                     {
                         var declared = catalog.TryGet(tag, out var declaration);
-                        var label = new GUIContent(tag, declared ? declaration.Description : "Not declared in the tag registry");
+                        var label = new GUIContent(
+                            tag,
+                            declared ? declaration.Description : "Not declared in the tag registry");
                         EditorGUILayout.LabelField(label, declared ? EditorStyles.label : EditorStyles.boldLabel);
                         if (GUILayout.Button("Remove", GUILayout.Width(60f)))
                             GraphActions.RemoveTag(model, slot.Id, tag);
@@ -209,7 +220,9 @@ namespace TheGrowth.EditorTools.Graphs
             }
 
             if (catalog.Tags.Count == 0)
-                menu.AddDisabledItem(new GUIContent($"No tags: declare them in a Tags config ([Game]/Tags) under {ContentRegistryBuilder.ContentRoot}"));
+                menu.AddDisabledItem(
+                    new GUIContent(
+                        $"No tags: declare them in a Tags config ([Game]/Tags) under {ContentRegistryBuilder.ContentRoot}"));
 
             menu.ShowAsContext();
         }
@@ -225,7 +238,7 @@ namespace TheGrowth.EditorTools.Graphs
                 GraphTool.Delete(graph.Model, GraphElementKind.Link, link.Id);
         }
 
-        /// <summary>Объект механики связи — через <see cref="SerializedObject"/>: фильтр вида (<c>ModelKindDrawer</c>) и Undo.</summary>
+        // Объект механики связи - через SerializedObject: фильтр вида (ModelKindDrawer) и Undo
         private static void DrawMechanic(GraphModel model, GraphLink link)
         {
             var index = model.LinkList.IndexOf(link);
@@ -233,7 +246,8 @@ namespace TheGrowth.EditorTools.Graphs
                 return;
 
             var serialized = new SerializedObject(model);
-            var property = serialized.FindProperty("m_Links").GetArrayElementAtIndex(index).FindPropertyRelative("m_Mechanic");
+            var property = serialized.FindProperty("m_Links").GetArrayElementAtIndex(index).FindPropertyRelative(
+                "m_Mechanic");
             EditorGUILayout.PropertyField(property, new GUIContent("Mechanic"));
             serialized.ApplyModifiedProperties();
         }
@@ -251,7 +265,11 @@ namespace TheGrowth.EditorTools.Graphs
         private static void DrawGrid(GraphModel model, GraphGrid grid)
         {
             EditorGUILayout.LabelField("Grid", grid.Id, EditorStyles.boldLabel);
-            var type = grid.Type == GridType.Hex ? $"Hex, {ObjectNames.NicifyVariableName(grid.HexOrientation.ToString())}" : grid.Diagonals ? "Square, diagonals" : "Square";
+            var type = grid.Type == GridType.Hex
+                ? $"Hex, {ObjectNames.NicifyVariableName(grid.HexOrientation.ToString())}"
+                : grid.Diagonals
+                    ? "Square, diagonals"
+                    : "Square";
             EditorGUILayout.LabelField("Type", type);
             EditorGUILayout.LabelField("Step", $"{grid.Step:0.###} cards");
             EditorGUILayout.LabelField("Raycast height", grid.RaycastHeight.ToString("0.###"));
@@ -265,7 +283,7 @@ namespace TheGrowth.EditorTools.Graphs
                 GraphTool.Delete(model, GraphElementKind.Grid, grid.Id);
         }
 
-        /// <summary>Теги из реестра контента проекта; реестра нет — пустой каталог.</summary>
+        // Теги из реестра контента проекта; реестра нет - пустой каталог
         internal static TagCatalog LoadTags()
         {
             var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
@@ -274,13 +292,14 @@ namespace TheGrowth.EditorTools.Graphs
 
 #endregion
 
+
 #region Gizmos
 
-        /// <summary>Гизмо графа: слоты и связи всегда, при выделении объекта — радиусы, теги и выбранный элемент.</summary>
+        // Гизмо графа: слоты и связи всегда, при выделении объекта - радиусы, теги и выбранный элемент
         [DrawGizmo(GizmoType.Selected | GizmoType.NonSelected)]
         private static void DrawGizmos(Graph graph, GizmoType type)
         {
-            var selected = (type & GizmoType.Selected) != 0;
+            bool selected = (type & GizmoType.Selected) != 0;
             GraphSceneUtility.DrawGraph(graph, selected);
             if (selected)
                 GraphSceneUtility.DrawSelection(graph);

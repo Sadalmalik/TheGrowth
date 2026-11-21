@@ -13,8 +13,8 @@ using UnityEngine;
 namespace TheGrowth.UI.MainMenu
 {
     /// <summary>
-    /// Главное меню: «Продолжить» (последний по дате читаемый слот; нет слотов — кнопки нет), «Новая игра»,
-    /// «Загрузить» (окно слотов поверх меню — дочернее окно, уничтожается вместе с меню), «Выход» (с подтверждением).
+    /// Главное меню: "Продолжить" (последний по дате читаемый слот; нет слотов - кнопки нет), "Новая игра",
+    /// "Загрузить" (окно слотов поверх меню - дочернее окно, уничтожается вместе с меню), "Выход" (с подтверждением).
     /// Открыто, пока игра в главном меню (<see cref="Observers.GlobalUIObserver"/>); отмену не принимает.
     /// </summary>
     public sealed class MainMenuViewModel : WindowViewModel
@@ -36,19 +36,22 @@ namespace TheGrowth.UI.MainMenu
             RefreshAsync().Forget();
         }
 
-        public override bool IsModal => false;
+        public override bool IsModal
+            => false;
 
-        public ReadOnlyReactiveProperty<bool> CanContinue => m_CanContinue;
+        public ReadOnlyReactiveProperty<bool> CanContinue
+            => m_CanContinue;
 
-        /// <summary>Слот для «Продолжить» или null.</summary>
-        public SaveSlotInfo Latest => m_Latest;
+        // Слот для "Продолжить" или null
+        public SaveSlotInfo Latest
+            => m_Latest;
 
         public override bool Cancel()
         {
             return false;
         }
 
-        /// <summary>Перечитать последний слот (после удаления слотов в окне слотов).</summary>
+        // Перечитать последний слот (после удаления слотов в окне слотов)
         public async UniTask RefreshAsync()
         {
             SaveSlotInfo latest = null;

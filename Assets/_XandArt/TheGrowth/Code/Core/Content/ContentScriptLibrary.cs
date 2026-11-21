@@ -9,7 +9,7 @@ namespace TheGrowth.Core.Content
     /// <summary>
     /// Файлы скриптов из реестра контента (система сессии). Файл разбирается при первом запросе и кешируется
     /// до конца сессии. Файл с ошибками разбора недоступен: ошибки логируются один раз, с файлом и строкой.
-    /// ID конфигов и теги — по реестру (<see cref="ContentScriptResolver"/>), переменные — по объявлениям
+    /// ID конфигов и теги - по реестру (<see cref="ContentScriptResolver"/>), переменные - по объявлениям
     /// (<see cref="VariableScriptResolver"/>).
     /// Требует в контейнере (обычно глобальном) <see cref="IContentRegistry"/>, <see cref="ScriptLanguage"/> и
     /// <see cref="VariableCatalog"/>.
@@ -27,16 +27,19 @@ namespace TheGrowth.Core.Content
         private VariableCatalog m_Variables;
 #pragma warning restore CS0649
 
-        /// <summary>Разобранные файлы по ID; null — файла нет или он с ошибками.</summary>
+        // Разобранные файлы по ID; null - файла нет или он с ошибками
         private readonly Dictionary<string, ScriptFile> m_Files = new Dictionary<string, ScriptFile>();
         private ScriptParser m_Parser;
 
-        /// <summary>Сколько файлов разобрано (для тестов кеша).</summary>
+        // Сколько файлов разобрано (для тестов кеша)
         internal int ParseCount { get; private set; }
 
         public override void Init()
         {
-            m_Parser = new ScriptParser(m_Language.Registry, new ContentScriptResolver(m_Content), new VariableScriptResolver(m_Variables));
+            m_Parser = new ScriptParser(
+                m_Language.Registry,
+                new ContentScriptResolver(m_Content),
+                new VariableScriptResolver(m_Variables));
         }
 
         public override void Dispose()

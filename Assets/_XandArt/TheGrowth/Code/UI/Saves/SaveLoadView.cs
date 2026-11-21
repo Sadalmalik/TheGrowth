@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace TheGrowth.UI.Saves
 {
-    /// <summary>Окно слотов: заголовок по режиму, «Новое сохранение» (режим сохранения), список строк, «Назад».</summary>
+    // Окно слотов: заголовок по режиму, "Новое сохранение" (режим сохранения), список строк, "Назад"
     public sealed class SaveLoadView : WindowView<SaveLoadViewModel>
     {
         [SerializeField]
@@ -30,12 +30,15 @@ namespace TheGrowth.UI.Saves
 
         private WidgetList<SaveSlotViewModel, SaveSlotView> m_Slots;
 
-        /// <summary>Строки в порядке слотов (тесты).</summary>
-        public WidgetList<SaveSlotViewModel, SaveSlotView> Slots => m_Slots;
+        // Строки в порядке слотов (тесты)
+        public WidgetList<SaveSlotViewModel, SaveSlotView> Slots
+            => m_Slots;
 
-        public Button NewSaveButton => m_NewSaveButton;
+        public Button NewSaveButton
+            => m_NewSaveButton;
 
-        public Button BackButton => m_BackButton;
+        public Button BackButton
+            => m_BackButton;
 
         public override Selectable FirstSelected
         {

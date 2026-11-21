@@ -11,24 +11,24 @@ namespace TheGrowth.Core.Content
     /// </summary>
     public interface IContentRegistry : ISharedInterface
     {
-        /// <summary>Все конфиги реестра (пропавшие ссылки — null).</summary>
+        // Все конфиги реестра (пропавшие ссылки - null)
         IReadOnlyList<ContentAsset> Assets { get; }
 
-        /// <summary>Все файлы скриптов реестра.</summary>
+        // Все файлы скриптов реестра
         IReadOnlyList<ScriptFileEntry> Scripts { get; }
 
         bool TryGet<T>(string id, out T asset) where T : ContentAsset;
 
-        /// <summary>Конфиг по ID; нет — <see cref="KeyNotFoundException"/>.</summary>
+        // Конфиг по ID; нет - KeyNotFoundException
         T Get<T>(string id) where T : ContentAsset;
 
-        /// <summary>Конфиги типа <typeparamref name="T"/> и его наследников, в порядке реестра.</summary>
+        // Конфиги типа T и его наследников, в порядке реестра
         IReadOnlyList<T> GetAll<T>() where T : ContentAsset;
 
-        /// <summary>Конфиг типа <paramref name="type"/> (или наследника) по ID.</summary>
+        // Конфиг типа type (или наследника) по ID
         bool TryGet(Type type, string id, out ContentAsset asset);
 
-        /// <summary>Объект — тот самый конфиг реестра, что находится по его типу и ID.</summary>
+        // Объект - тот самый конфиг реестра, что находится по его типу и ID
         bool Contains(ContentAsset asset);
 
         bool TryGetScript(string id, out ScriptFileEntry script);

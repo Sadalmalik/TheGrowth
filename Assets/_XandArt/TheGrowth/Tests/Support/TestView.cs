@@ -3,7 +3,7 @@ using TheGrowth.Architecture.MVVM;
 
 namespace TheGrowth.Tests.Support
 {
-    /// <summary>Вьюха-проба: подписка на <see cref="TestViewModel.Value"/>, счётчики привязки и отвязки.</summary>
+    // Вьюха-проба: подписка на TestViewModel.Value, счетчики привязки и отвязки
     public sealed class TestView : View<TestViewModel>
     {
         public int BindCount { get; private set; }

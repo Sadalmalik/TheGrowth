@@ -15,7 +15,7 @@ namespace TheGrowth.Architecture.MVVM
         private readonly Stack<T> m_Free = new Stack<T>();
 
         /// <param name="prefab">Префаб (или объект-шаблон в памяти).</param>
-        /// <param name="root">Родитель свободных экземпляров; null — корень сцены.</param>
+        /// <param name="root">Родитель свободных экземпляров; null - корень сцены.</param>
         public ViewPool(T prefab, Transform root = null)
         {
             Prefab = prefab != null ? prefab : throw new ArgumentNullException(nameof(prefab));
@@ -26,11 +26,12 @@ namespace TheGrowth.Architecture.MVVM
 
         public Transform Root { get; }
 
-        /// <summary>Создано экземпляров за жизнь пула.</summary>
+        // Создано экземпляров за жизнь пула
         public int CountCreated { get; private set; }
 
-        /// <summary>Свободных экземпляров (включая уничтоженные снаружи, до следующего <see cref="Get"/>).</summary>
-        public int CountFree => m_Free.Count;
+        // Свободных экземпляров (включая уничтоженные снаружи, до следующего Get)
+        public int CountFree
+            => m_Free.Count;
 
         public T Get(Transform parent)
         {
@@ -68,7 +69,7 @@ namespace TheGrowth.Architecture.MVVM
                 m_Free.Push(item);
         }
 
-        /// <summary>Уничтожить свободные экземпляры.</summary>
+        // Уничтожить свободные экземпляры
         public void Clear()
         {
             while (m_Free.Count > 0)

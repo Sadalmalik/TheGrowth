@@ -4,19 +4,19 @@ namespace TheGrowth.Core.Scripting
 {
     internal enum ScriptFrameKind
     {
-        /// <summary>Нижний кадр ветки: секция или блок вложенного запуска. Граница для goto и return.</summary>
+        // Нижний кадр ветки: секция или блок вложенного запуска. Граница для goto и return
         Root,
 
-        /// <summary>Секция, вызванная через call. Граница для goto и return.</summary>
+        // Секция, вызванная через call. Граница для goto и return
         Call,
 
-        /// <summary>Блок, в который вошла управляющая команда.</summary>
+        // Блок, в который вошла управляющая команда
         Block,
     }
 
     /// <summary>
     /// Кадр исполнения: файл, секция, блок и индекс команды.
-    /// Index — команда, которая выполняется сейчас или будет выполнена следующей.
+    /// Index - команда, которая выполняется сейчас или будет выполнена следующей.
     /// </summary>
     internal sealed class ScriptFrame
     {
@@ -25,14 +25,19 @@ namespace TheGrowth.Core.Scripting
         public readonly ScriptSection Section;
         public readonly IReadOnlyList<Command> Block;
 
-        /// <summary>Для Block: индекс управляющей команды в родительском кадре и индекс её блока.</summary>
+        // Для Block: индекс управляющей команды в родительском кадре и индекс ее блока
         public readonly int OwnerIndex;
         public readonly int BlockIndex;
 
         public int Index;
 
-        private ScriptFrame(ScriptFrameKind kind, ScriptFile file, ScriptSection section, IReadOnlyList<Command> block,
-            int ownerIndex, int blockIndex)
+        private ScriptFrame(
+            ScriptFrameKind kind,
+            ScriptFile file,
+            ScriptSection section,
+            IReadOnlyList<Command> block,
+            int ownerIndex,
+            int blockIndex)
         {
             Kind = kind;
             File = file;
@@ -47,21 +52,25 @@ namespace TheGrowth.Core.Scripting
             return new ScriptFrame(kind, file, section, section.Commands, -1, -1);
         }
 
-        /// <summary>Нижний кадр вложенного или фонового запуска блока; секции нет.</summary>
+        // Нижний кадр вложенного или фонового запуска блока; секции нет
         public static ScriptFrame ForRootBlock(ScriptFile file, IReadOnlyList<Command> block)
         {
             return new ScriptFrame(ScriptFrameKind.Root, file, null, block, -1, -1);
         }
 
-        public static ScriptFrame ForEnteredBlock(ScriptFrame parent, IReadOnlyList<Command> block, int ownerIndex, int blockIndex)
+        public static ScriptFrame ForEnteredBlock(
+            ScriptFrame parent,
+            IReadOnlyList<Command> block,
+            int ownerIndex,
+            int blockIndex)
         {
             return new ScriptFrame(ScriptFrameKind.Block, parent.File, parent.Section, block, ownerIndex, blockIndex);
         }
     }
 
     /// <summary>
-    /// Ветка исполнения — один стек кадров. Корневая ветка запуска сохраняема; вложенные
-    /// (<see cref="ScriptRunner.RunBlock"/>) — часть того же запуска, но в позицию не входят.
+    /// Ветка исполнения - один стек кадров. Корневая ветка запуска сохраняема; вложенные
+    /// (<see cref="ScriptRunner.RunBlock"/>) - часть того же запуска, но в позицию не входят.
     /// </summary>
     internal sealed class ScriptRun
     {
@@ -69,10 +78,11 @@ namespace TheGrowth.Core.Scripting
         public readonly bool IsRoot;
         public readonly List<ScriptFrame> Frames = new List<ScriptFrame>();
 
-        /// <summary>Контекст, который получают команды ветки.</summary>
+        // Контекст, который получают команды ветки
         public ScriptContext Context;
 
-        public ScriptFile CurrentFile => Frames.Count > 0 ? Frames[Frames.Count - 1].File : null;
+        public ScriptFile CurrentFile
+            => Frames.Count > 0 ? Frames[Frames.Count - 1].File : null;
 
         public ScriptRun(ScriptExecution execution, bool isRoot)
         {

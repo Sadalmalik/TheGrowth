@@ -14,9 +14,10 @@ namespace TheGrowth.Core.Variables
         [SerializeField]
         private List<VariableDeclaration> m_Variables = new List<VariableDeclaration>();
 
-        public IReadOnlyList<VariableDeclaration> Variables => m_Variables;
+        public IReadOnlyList<VariableDeclaration> Variables
+            => m_Variables;
 
-        /// <summary>Только тесты.</summary>
+        // Только тесты
         internal void SetVariables(IEnumerable<VariableDeclaration> variables)
         {
             m_Variables = new List<VariableDeclaration>(variables);

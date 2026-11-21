@@ -9,8 +9,8 @@ using UnityEngine;
 namespace TheGrowth.Tests.EditMode.Graphs
 {
     /// <summary>
-    /// Отмена и повтор правок графа (<see cref="GraphActions"/>): каждая операция — один шаг Undo; перетаскивание сетки и
-    /// протягивание кисти тегов (несколько операций в одной группе) — один шаг; выбор элемента после отмены.
+    /// Отмена и повтор правок графа (<see cref="GraphActions"/>): каждая операция - один шаг Undo; перетаскивание сетки и
+    /// протягивание кисти тегов (несколько операций в одной группе) - один шаг; выбор элемента после отмены.
     /// </summary>
     public sealed class GraphUndoTests
     {
@@ -30,7 +30,7 @@ namespace TheGrowth.Tests.EditMode.Graphs
             m_Kit.Dispose();
         }
 
-        /// <summary>Отдельная группа Undo — как отдельное действие пользователя (записи прежнего действия сброшены в его группу).</summary>
+        // Отдельная группа Undo - как отдельное действие пользователя (записи прежнего действия сброшены в его группу)
         private static void BeginAction()
         {
             Undo.FlushUndoRecordObjects();
@@ -141,7 +141,9 @@ namespace TheGrowth.Tests.EditMode.Graphs
 
             BeginAction();
             for (var i = 1; i <= 5; i++)
-                Assert.IsTrue(GraphActions.MoveGrid(m_Graph, id, new Vector3(0.2f, 0f, 0.1f), origin => 0.5f), "one drag event");
+                Assert.IsTrue(
+                    GraphActions.MoveGrid(m_Graph, id, new Vector3(0.2f, 0f, 0.1f), origin => 0.5f),
+                    "one drag event");
 
             var moved = m_Graph.Slots.Select(slot => slot.Position).ToArray();
             Assert.IsTrue(EditorUtility.IsDirty(m_Graph));

@@ -4,12 +4,17 @@ namespace TheGrowth.Model.Slots
 {
     /// <summary>
     /// Сущность перемещена (<see cref="SlotSystem.Move"/>): событие <see cref="SlotSystem.Moved"/> и <c>EventBus</c>, после
-    /// перемещения. Индексы — место в слоте до и после; при перестановке в том же слоте <see cref="From"/> и
+    /// перемещения. Индексы - место в слоте до и после; при перестановке в том же слоте <see cref="From"/> и
     /// <see cref="To"/> совпадают.
     /// </summary>
     public readonly struct EntityMoved
     {
-        public EntityMoved(Entity entity, Slot from, int fromIndex, Slot to, int toIndex)
+        public EntityMoved(
+            Entity entity,
+            Slot from,
+            int fromIndex,
+            Slot to,
+            int toIndex)
         {
             Entity = entity;
             From = from;

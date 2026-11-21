@@ -10,8 +10,8 @@ namespace TheGrowth.Model
 {
     /// <summary>
     /// Игровая сессия: дочерняя область глобальной (контейнер систем модели + токен отмены). Живёт от новой игры
-    /// или загрузки до выхода в меню. Создаётся одним путём — <see cref="Create"/> из сейва (новая игра — пустой сейв);
-    /// уничтожение (<see cref="LifetimeScope.Dispose"/>): отмена токена → дочерние области (локация) → Dispose систем.
+    /// или загрузки до выхода в меню. Создаётся одним путём - <see cref="Create"/> из сейва (новая игра - пустой сейв);
+    /// уничтожение (<see cref="LifetimeScope.Dispose"/>): отмена токена -> дочерние области (локация) -> Dispose систем.
     /// </summary>
     public sealed class Session : LifetimeScope
     {
@@ -19,17 +19,18 @@ namespace TheGrowth.Model
         {
         }
 
-        /// <summary>Исполнитель скриптов сессии: <see cref="ScriptRunner.IsIdle"/> — условие точки сохранения.</summary>
-        public ScriptRunner Scripts => Container.Get<ScriptRunner>();
+        // Исполнитель скриптов сессии: ScriptRunner.IsIdle - условие точки сохранения
+        public ScriptRunner Scripts
+            => Container.Get<ScriptRunner>();
 
         /// <summary>
-        /// Порядок: <see cref="SessionBuilder.Register"/> → <paramref name="configure"/> (дополнительные системы и
-        /// заглушки, например в тестах) → инжект и <c>Init</c> систем → <see cref="ISaveable.Read"/> по
-        /// <see cref="ISaveable.LoadOrder"/> (секции нет — значения по умолчанию) → <see cref="ISessionReady.OnSessionReady"/>.
+        /// Порядок: <see cref="SessionBuilder.Register"/> -> <paramref name="configure"/> (дополнительные системы и
+        /// заглушки, например в тестах) -> инжект и <c>Init</c> систем -> <see cref="ISaveable.Read"/> по
+        /// <see cref="ISaveable.LoadOrder"/> (секции нет - значения по умолчанию) -> <see cref="ISessionReady.OnSessionReady"/>.
         /// Ошибка на любом шаге уничтожает недособранную сессию.
         /// </summary>
         /// <param name="parent">Глобальная область, уже инициализированная.</param>
-        /// <param name="save">Сейв слота; новая игра — пустой <c>new SaveGame()</c>.</param>
+        /// <param name="save">Сейв слота; новая игра - пустой <c>new SaveGame()</c>.</param>
         public static Session Create(LifetimeScope parent, SaveGame save, Action<Session> configure = null)
         {
             if (parent == null)
@@ -84,7 +85,7 @@ namespace TheGrowth.Model
             }
         }
 
-        /// <summary>Сохраняемые системы по <see cref="ISaveable.LoadOrder"/>, при равных — в порядке регистрации.</summary>
+        // Сохраняемые системы по ISaveable.LoadOrder, при равных - в порядке регистрации
         private List<ISaveable> GetSaveables()
         {
             var saveables = Container.GetAll<ISaveable>().OrderBy(saveable => saveable.LoadOrder).ToList();
@@ -92,10 +93,12 @@ namespace TheGrowth.Model
             foreach (var saveable in saveables)
             {
                 if (!SaveSection.IsValidKey(saveable.SaveKey))
-                    throw new InvalidOperationException($"{saveable.GetType().Name}: invalid save key '{saveable.SaveKey}'");
+                    throw new InvalidOperationException(
+                        $"{saveable.GetType().Name}: invalid save key '{saveable.SaveKey}'");
 
                 if (!keys.Add(saveable.SaveKey))
-                    throw new InvalidOperationException($"{saveable.GetType().Name}: save key '{saveable.SaveKey}' is used by another system");
+                    throw new InvalidOperationException(
+                        $"{saveable.GetType().Name}: save key '{saveable.SaveKey}' is used by another system");
             }
 
             return saveables;

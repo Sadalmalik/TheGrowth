@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace TheGrowth.Tests.EditMode.UI
 {
-    /// <summary>VM экранов с заглушкой Game: главное меню, окно слотов, пауза. Хранилище в памяти завершается синхронно.</summary>
+    // VM экранов с заглушкой Game: главное меню, окно слотов, пауза. Хранилище в памяти завершается синхронно
     public sealed class ScreenViewModelTests
     {
         private UITestKit m_Kit;
@@ -101,6 +101,7 @@ namespace TheGrowth.Tests.EditMode.UI
         }
 
 #endregion
+
 
 #region Slots
 
@@ -213,6 +214,7 @@ namespace TheGrowth.Tests.EditMode.UI
 
 #endregion
 
+
 #region Pause
 
         [Test]
@@ -249,7 +251,9 @@ namespace TheGrowth.Tests.EditMode.UI
 
         private static void LogAssert_IgnoreBrokenSlot()
         {
-            UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Slot 'manual_broken' is broken"));
+            UnityEngine.TestTools.LogAssert.Expect(
+                LogType.Warning,
+                new System.Text.RegularExpressions.Regex("Slot 'manual_broken' is broken"));
         }
     }
 }

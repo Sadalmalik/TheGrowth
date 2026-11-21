@@ -1,6 +1,6 @@
 namespace TheGrowth.Game.Flow
 {
-    /// <summary>Состояние автомата <see cref="GameFlow"/>. Диалог и пауза — флаги-оверлеи, не состояния.</summary>
+    // Состояние автомата GameFlow. Диалог и пауза - флаги-оверлеи, не состояния
     public enum FlowState
     {
         Boot = 0,

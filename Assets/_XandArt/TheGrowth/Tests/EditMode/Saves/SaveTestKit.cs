@@ -20,7 +20,7 @@ namespace TheGrowth.Tests.EditMode.Saves
 
     /// <summary>
     /// Сохраняемая система-проба без базового класса: журнал init / read / ready. Контейнер регистрирует объект по типу,
-    /// поэтому для нескольких проб в одной сессии — разные наследники.
+    /// поэтому для нескольких проб в одной сессии - разные наследники.
     /// </summary>
     public abstract class ProbeSaveable : SharedObject, ISaveable, ISessionReady
     {
@@ -35,7 +35,8 @@ namespace TheGrowth.Tests.EditMode.Saves
 
         public string SaveKey { get; }
 
-        public int SaveVersion => 1;
+        public int SaveVersion
+            => 1;
 
         public int LoadOrder { get; }
 
@@ -84,7 +85,7 @@ namespace TheGrowth.Tests.EditMode.Saves
         }
     }
 
-    /// <summary>DTO <see cref="CounterSystem"/>, версия 3.</summary>
+    // DTO CounterSystem, версия 3
     public sealed class CounterSave
     {
         public int Value;
@@ -92,8 +93,8 @@ namespace TheGrowth.Tests.EditMode.Saves
     }
 
     /// <summary>
-    /// Система с историей схемы: v1 <c>{ count }</c> → v2 <c>{ value }</c> (переименование) → v3 <c>{ value, tags }</c>
-    /// (новое поле со значением «migrated»). Журнал применённых шагов — <see cref="Steps"/>.
+    /// Система с историей схемы: v1 <c>{ count }</c> -> v2 <c>{ value }</c> (переименование) -> v3 <c>{ value, tags }</c>
+    /// (новое поле со значением "migrated"). Журнал применённых шагов - <see cref="Steps"/>.
     /// </summary>
     public sealed class CounterSystem : SaveableSystem<CounterSave>
     {
@@ -102,9 +103,11 @@ namespace TheGrowth.Tests.EditMode.Saves
 
         public readonly List<string> Steps = new List<string>();
 
-        public override string SaveKey => Key;
+        public override string SaveKey
+            => Key;
 
-        public override int SaveVersion => Version;
+        public override int SaveVersion
+            => Version;
 
         public int Value { get; set; }
 
@@ -151,20 +154,20 @@ namespace TheGrowth.Tests.EditMode.Saves
 
 #endregion
 
-    /// <summary>Упаковка и фикстуры сейвов в памяти; синхронное ожидание задач хранилищ в памяти.</summary>
+    // Упаковка и фикстуры сейвов в памяти; синхронное ожидание задач хранилищ в памяти
     public static class SaveTestKit
     {
-        /// <summary>meta.json, как его записала игра версии 0.9 (формат 1).</summary>
+        // meta.json, как его записала игра версии 0.9 (формат 1)
         public const string MetaV1 = "{\n  \"formatVersion\": 1,\n  \"gameVersion\": \"0.9.0\",\n  \"savedAtUtc\": \"2026-01-02T03:04:05Z\",\n"
             + "  \"playTimeSeconds\": 3600.5,\n  \"storyStep\": null,\n  \"location\": \"hub\",\n  \"kind\": \"manual\"\n}";
 
-        /// <summary>Секция counter версии 1 (поле ещё называлось count).</summary>
+        // Секция counter версии 1 (поле еще называлось count)
         public const string CounterV1 = "{\n  \"version\": 1,\n  \"data\": {\n    \"count\": 5\n  }\n}";
 
-        /// <summary>Секция locations версии 1.</summary>
+        // Секция locations версии 1
         public const string LocationsV1 = "{\n  \"version\": 1,\n  \"data\": {\n    \"current\": \"hub\"\n  }\n}";
 
-        /// <summary>Архив из готовых текстов записей — как файл, записанный старой версией игры (не через <see cref="SaveArchive"/>).</summary>
+        // Архив из готовых текстов записей - как файл, записанный старой версией игры (не через SaveArchive)
         public static byte[] Zip(params (string Name, string Text)[] entries)
         {
             using (var buffer = new MemoryStream())
@@ -207,7 +210,7 @@ namespace TheGrowth.Tests.EditMode.Saves
                 return reader.ReadToEnd();
         }
 
-        /// <summary>Результат задачи, которая должна была завершиться синхронно (хранилище в памяти без ворот).</summary>
+        // Результат задачи, которая должна была завершиться синхронно (хранилище в памяти без ворот)
         public static T Sync<T>(UniTask<T> task)
         {
             if (!task.Status.IsCompleted())

@@ -1,8 +1,6 @@
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Ошибка разбора скрипта: файл, строка, колонка (с 1; 0 — колонка неизвестна), сообщение.
-    /// </summary>
+    // Ошибка разбора скрипта: файл, строка, колонка (с 1; 0 - колонка неизвестна), сообщение
     public readonly struct ScriptError
     {
         public ScriptLocation Location { get; }
@@ -11,9 +9,11 @@ namespace TheGrowth.Core.Scripting
 
         public string Message { get; }
 
-        public string FileId => Location.FileId;
+        public string FileId
+            => Location.FileId;
 
-        public int Line => Location.Line;
+        public int Line
+            => Location.Line;
 
         public ScriptError(ScriptLocation location, int column, string message)
         {

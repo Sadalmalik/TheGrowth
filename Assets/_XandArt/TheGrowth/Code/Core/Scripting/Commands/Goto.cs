@@ -2,9 +2,7 @@ using Cysharp.Threading.Tasks;
 
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Переход на начало секции без возврата. Внутри call — возврат к вызвавшему после целевой секции.
-    /// </summary>
+    // Переход на начало секции без возврата. Внутри call - возврат к вызвавшему после целевой секции
     [Script("goto", "goto [Target]")]
     public sealed class Goto : ControlCommand
     {

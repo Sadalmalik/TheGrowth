@@ -4,46 +4,46 @@ namespace TheGrowth.EditorTools.Content
 {
     public enum ContentErrorKind
     {
-        /// <summary>Пустая (пропавшая) ссылка в реестре.</summary>
+        // Пустая (пропавшая) ссылка в реестре
         MissingAsset,
         EmptyId,
         InvalidId,
         DuplicateId,
 
-        /// <summary>Конфиг или файл скрипта есть в проекте, но не в реестре.</summary>
+        // Конфиг или файл скрипта есть в проекте, но не в реестре
         NotInRegistry,
         MissingScriptText,
         InvalidScriptId,
         DuplicateScriptId,
 
-        /// <summary>Объявление переменной: имя, дубль имени или прежнего имени, значение по умолчанию.</summary>
+        // Объявление переменной: имя, дубль имени или прежнего имени, значение по умолчанию
         InvalidVariable,
 
-        /// <summary>Объявление тега: имя, дубль имени.</summary>
+        // Объявление тега: имя, дубль имени
         InvalidTag,
 
-        /// <summary>Граф поля локации: сцена графа и локации, граф у двух локаций, данные графа, теги слотов.</summary>
+        // Граф поля локации: сцена графа и локации, граф у двух локаций, данные графа, теги слотов
         InvalidGraph,
 
-        /// <summary>Настройки поля (<c>FieldConfig</c>): в реестре проекта нет ни одного или их несколько.</summary>
+        // Настройки поля (FieldConfig): в реестре проекта нет ни одного или их несколько
         InvalidFieldConfig,
 
-        /// <summary>Ёмкость слотов (<c>SlotsConfig</c>): в реестре проекта нет ни одного или их несколько.</summary>
+        // Емкость слотов (SlotsConfig): в реестре проекта нет ни одного или их несколько
         InvalidSlotsConfig,
 
-        /// <summary>Конфиг сущности: вид, компоненты (пустые, пропавшие типы, ключи), обязательные компоненты, теги, переменные.</summary>
+        // Конфиг сущности: вид, компоненты (пустые, пропавшие типы, ключи), обязательные компоненты, теги, переменные
         InvalidEntity,
 
         /// <summary>
-        /// Карта героя или способности: компонент не у карты, у героя нет персонажа; предупреждение — компонент героя без тега
+        /// Карта героя или способности: компонент не у карты, у героя нет персонажа; предупреждение - компонент героя без тега
         /// <c>Hero</c> или тег без компонента.
         /// </summary>
         InvalidHero,
 
-        /// <summary>Поле с <c>[ModelKind]</c> ссылается на конфиг сущности другого вида.</summary>
+        // Поле с [ModelKind] ссылается на конфиг сущности другого вида
         WrongModelKind,
 
-        /// <summary>Тип компонента сущности: без ключа, неверный ключ, один ключ у двух типов, не сериализуется.</summary>
+        // Тип компонента сущности: без ключа, неверный ключ, один ключ у двух типов, не сериализуется
         InvalidComponentType,
 
         /// <summary>
@@ -52,11 +52,11 @@ namespace TheGrowth.EditorTools.Content
         /// </summary>
         InvalidScript,
 
-        /// <summary>Колода (<c>DeckModel</c>): строка без конфига, количество меньше 1.</summary>
+        // Колода (DeckModel): строка без конфига, количество меньше 1
         InvalidDeck,
 
         /// <summary>
-        /// Раскладка локации с колодой: у поля нет клетки <c>PlayerSpawn</c>, нет поля; предупреждение — набор <c>SpawnSlot</c>
+        /// Раскладка локации с колодой: у поля нет клетки <c>PlayerSpawn</c>, нет поля; предупреждение - набор <c>SpawnSlot</c>
         /// карты колоды на пустом поле пуст или меньше числа её карт, у локации экспедиции с полем нет колоды.
         /// </summary>
         InvalidDeal,
@@ -78,7 +78,12 @@ namespace TheGrowth.EditorTools.Content
 
         public bool IsWarning { get; }
 
-        public ContentError(ContentErrorKind kind, string path, string message, Object context, bool isWarning = false)
+        public ContentError(
+            ContentErrorKind kind,
+            string path,
+            string message,
+            Object context,
+            bool isWarning = false)
         {
             Kind = kind;
             Path = path;

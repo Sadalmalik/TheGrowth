@@ -28,8 +28,17 @@ namespace TheGrowth.Tests.EditMode.Content
         public void ValidContent_NoErrors()
         {
             var errors = ContentValidator.Validate(
-                new ContentAsset[] { m_Kit.Asset<TestCardModel>("monster_1"), m_Kit.Asset<TestLocationModel>("monster_1"), m_Kit.Asset<TestCardModel>("Лес_2") },
-                new[] { m_Kit.Script("Hub", "Start:\n"), m_Kit.Script("Lucia_intro", "Start:\n", ScriptFileKind.Dialog) });
+                new ContentAsset[]
+                {
+                    m_Kit.Asset<TestCardModel>("monster_1"),
+                    m_Kit.Asset<TestLocationModel>("monster_1"),
+                    m_Kit.Asset<TestCardModel>("Лес_2"),
+                },
+                new[]
+                {
+                    m_Kit.Script("Hub", "Start:\n"),
+                    m_Kit.Script("Lucia_intro", "Start:\n", ScriptFileKind.Dialog),
+                });
 
             Assert.IsEmpty(errors, string.Join("\n", errors));
         }
@@ -52,13 +61,17 @@ namespace TheGrowth.Tests.EditMode.Content
             Assert.AreEqual(1, errors.Count, string.Join("\n", errors));
             Assert.AreEqual(ContentErrorKind.InvalidScript, errors[0].Kind);
             Assert.AreSame(shared.Text, errors[0].Context);
-            StringAssert.Contains("line 3: property 'SpawnSlot' is allowed only in a script file of an entity", errors[0].Message);
+            StringAssert.Contains(
+                "line 3: property 'SpawnSlot' is allowed only in a script file of an entity",
+                errors[0].Message);
         }
 
         [Test]
         public void GameScript_OnlyGameEventSections()
         {
-            var game = m_Kit.Script("Game", "OnHubEntered:\n    autosave\n\nOnExpeditionEnded:\n    autosave\n\nHelper:\n    log \"a\"\n\nOnTurnSkipped:\n    log \"b\"\n");
+            var game = m_Kit.Script(
+                "Game",
+                "OnHubEntered:\n    autosave\n\nOnExpeditionEnded:\n    autosave\n\nHelper:\n    log \"a\"\n\nOnTurnSkipped:\n    log \"b\"\n");
 
             var errors = ContentValidator.Validate(null, new[]
             {
@@ -70,7 +83,9 @@ namespace TheGrowth.Tests.EditMode.Content
             var scripts = errors.Where(error => error.Kind == ContentErrorKind.InvalidScript).ToList();
             Assert.AreEqual(1, scripts.Count, string.Join("\n", errors));
             Assert.AreSame(game.Text, scripts[0].Context);
-            StringAssert.Contains("line 7: unknown game event section 'Helper' (game events: OnExpeditionStarted, OnExpeditionEnded, OnHubEntered, OnTurnSkipped)", scripts[0].Message);
+            StringAssert.Contains(
+                "line 7: unknown game event section 'Helper' (game events: OnExpeditionStarted, OnExpeditionEnded, OnHubEntered, OnTurnSkipped)",
+                scripts[0].Message);
         }
 
         [Test]
@@ -90,7 +105,9 @@ namespace TheGrowth.Tests.EditMode.Content
         [Test]
         public void EmptyId_Error()
         {
-            var errors = ContentValidator.Validate(new ContentAsset[] { m_Kit.Asset<TestCardModel>("", "Nameless") }, null);
+            var errors = ContentValidator.Validate(
+                new ContentAsset[] { m_Kit.Asset<TestCardModel>("", "Nameless") },
+                null);
 
             Assert.AreEqual(1, errors.Count);
             Assert.AreEqual(ContentErrorKind.EmptyId, errors[0].Kind);
@@ -121,7 +138,9 @@ namespace TheGrowth.Tests.EditMode.Content
 
             Assert.AreEqual(2, errors.Count, string.Join("\n", errors));
             Assert.IsTrue(errors.All(error => error.Kind == ContentErrorKind.DuplicateId));
-            Assert.That(errors.Select(error => error.Path), Is.EquivalentTo(new[] { "<memory:CardLucia>", "<memory:HeroLucia>" }));
+            Assert.That(
+                errors.Select(error => error.Path),
+                Is.EquivalentTo(new[] { "<memory:CardLucia>", "<memory:HeroLucia>" }));
             StringAssert.Contains("duplicate TestCardModel id 'lucia'", errors[0].Message);
             StringAssert.Contains("<memory:HeroLucia>", errors[0].Message);
         }

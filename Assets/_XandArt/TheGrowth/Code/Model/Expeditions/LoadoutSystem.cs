@@ -13,32 +13,32 @@ using UnityEngine;
 namespace TheGrowth.Model.Expeditions
 {
     /// <summary>
-    /// Выбор для экспедиции (система сессии, секция <c>loadout</c>): что игрок возьмёт с собой. Позиции — герой
-    /// (<see cref="Hero"/>) и рука (<see cref="Hand"/>, <c>hand[0..N]</c>, N — ёмкость руки экспедиции из <see cref="SlotsConfig"/>;
-    /// 0 — без ограничения) — ссылаются на карты, как быстрые слоты в RPG. Владение и выбор — разные связи: выбор карту не
+    /// Выбор для экспедиции (система сессии, секция <c>loadout</c>): что игрок возьмёт с собой. Позиции - герой
+    /// (<see cref="Hero"/>) и рука (<see cref="Hand"/>, <c>hand[0..N]</c>, N - ёмкость руки экспедиции из <see cref="SlotsConfig"/>;
+    /// 0 - без ограничения) - ссылаются на карты, как быстрые слоты в RPG. Владение и выбор - разные связи: выбор карту не
     /// перемещает, она остаётся там, где лежит (инвентарь); связь хранится только здесь, инвентарь не перебирается.
     /// <list type="bullet">
-    /// <item>Назначение (<see cref="SetHero"/>, <see cref="SetHand"/>) проверяет: живая карта сессии; на героя — карта героя
-    /// (<see cref="HeroCard"/>), в руку — карта способности (<see cref="AbilityCard"/>), подходящая выбранному герою (героя нет —
-    /// только способности игрока); одна карта — одна позиция. Нарушение — исключение, ничего не меняется; null — очистить
+    /// <item>Назначение (<see cref="SetHero"/>, <see cref="SetHand"/>) проверяет: живая карта сессии; на героя - карта героя
+    /// (<see cref="HeroCard"/>), в руку - карта способности (<see cref="AbilityCard"/>), подходящая выбранному герою (героя нет -
+    /// только способности игрока); одна карта - одна позиция. Нарушение - исключение, ничего не меняется; null - очистить
     /// позицию.</item>
     /// <item>Смена героя очищает позиции руки со способностями, которые новому герою не подходят.</item>
-    /// <item>Карта уничтожена — её позиция пустеет. Старт и конец экспедиции ссылки не меняют: после экспедиции герой и
+    /// <item>Карта уничтожена - её позиция пустеет. Старт и конец экспедиции ссылки не меняют: после экспедиции герой и
     /// способности снова в инвентаре, выбор прежний.</item>
-    /// <item>Старт (<see cref="CanStartExpedition"/>, <see cref="StartExpedition"/>): локация — экспедиция, герой выбран, все карты
-    /// выбора — в инвентаре, проверки <see cref="ExpeditionSystem.CanStart"/>; затем <see cref="ExpeditionSystem.Start"/> с героем и
+    /// <item>Старт (<see cref="CanStartExpedition"/>, <see cref="StartExpedition"/>): локация - экспедиция, герой выбран, все карты
+    /// выбора - в инвентаре, проверки <see cref="ExpeditionSystem.CanStart"/>; затем <see cref="ExpeditionSystem.Start"/> с героем и
     /// способностями выбора.</item>
     /// </list>
-    /// Сейв — <c>InstanceId</c> по позициям; связывается с сущностями в <see cref="OnSessionReady"/> (после слотов: они уничтожают
+    /// Сейв - <c>InstanceId</c> по позициям; связывается с сущностями в <see cref="OnSessionReady"/> (после слотов: они уничтожают
     /// сущности без слота). Карта не восстановлена или её нельзя выбрать на позицию (<see cref="CanSetHero"/>,
-    /// <see cref="CanSetHand"/>: не того вида, не подходит герою, повторяется, позиция за ёмкостью руки) — предупреждение, позиция
+    /// <see cref="CanSetHand"/>: не того вида, не подходит герою, повторяется, позиция за ёмкостью руки) - предупреждение, позиция
     /// пуста.
     /// </summary>
     public sealed class LoadoutSystem : SaveableSystem<LoadoutSave>, ISessionReady
     {
         public const string Key = "loadout";
 
-        /// <summary>После секций сущностей и слотов.</summary>
+        // После секций сущностей и слотов
         public const int Order = ExpeditionSystem.Order + 10;
 
         private const string LogSource = "[Saves] Section '" + Key + "'";
@@ -57,23 +57,27 @@ namespace TheGrowth.Model.Expeditions
         private readonly List<Entity> m_Hand = new List<Entity>();
         private LoadoutSave m_Pending;
 
-        public override string SaveKey => Key;
+        public override string SaveKey
+            => Key;
 
-        public override int LoadOrder => Order;
+        public override int LoadOrder
+            => Order;
 
-        /// <summary>Выбранная карта героя; null — герой не выбран.</summary>
+        // Выбранная карта героя; null - герой не выбран
         public Entity Hero { get; private set; }
 
         /// <summary>
-        /// Позиции руки по порядку, пустая — null: с ограничением ёмкости — ровно <see cref="HandCapacity"/> позиций, без
-        /// ограничения — до последней заданной.
+        /// Позиции руки по порядку, пустая - null: с ограничением ёмкости - ровно <see cref="HandCapacity"/> позиций, без
+        /// ограничения - до последней заданной.
         /// </summary>
-        public IReadOnlyList<Entity> Hand => m_Hand;
+        public IReadOnlyList<Entity> Hand
+            => m_Hand;
 
-        /// <summary>Число позиций руки — ёмкость руки экспедиции (<see cref="SlotSystem.HandRules"/>); 0 — без ограничения.</summary>
-        public int HandCapacity => m_Slots.HandRules.Capacity;
+        // Число позиций руки - емкость руки экспедиции (SlotSystem.HandRules); 0 - без ограничения
+        public int HandCapacity
+            => m_Slots.HandRules.Capacity;
 
-        /// <summary>Выбранные карты способностей по порядку позиций, без пустых.</summary>
+        // Выбранные карты способностей по порядку позиций, без пустых
         public IReadOnlyList<Entity> Abilities
         {
             get
@@ -94,7 +98,7 @@ namespace TheGrowth.Model.Expeditions
             m_Entities.Detaching += HandleDetaching;
         }
 
-        /// <summary>Недособранная сессия (ошибка инжекта) тоже уничтожается: реестра может не быть.</summary>
+        // Недособранная сессия (ошибка инжекта) тоже уничтожается: реестра может не быть
         public override void Dispose()
         {
             if (m_Entities != null)
@@ -103,7 +107,7 @@ namespace TheGrowth.Model.Expeditions
 
 #region Selection
 
-        /// <summary>Карту можно выбрать героем: живая карта сессии с <see cref="HeroCard"/>, не выбрана в руку. null — очистка, можно.</summary>
+        // Карту можно выбрать героем: живая карта сессии с HeroCard, не выбрана в руку. null - очистка, можно
         public bool CanSetHero(Entity card, out string reason)
         {
             reason = null;
@@ -128,8 +132,8 @@ namespace TheGrowth.Model.Expeditions
         }
 
         /// <summary>
-        /// Выбрать героя (null — очистить позицию); способности руки, которые ему не подходят, убираются из выбора. Нарушение
-        /// (<see cref="CanSetHero"/>) — <see cref="InvalidOperationException"/>, ничего не меняется.
+        /// Выбрать героя (null - очистить позицию); способности руки, которые ему не подходят, убираются из выбора. Нарушение
+        /// (<see cref="CanSetHero"/>) - <see cref="InvalidOperationException"/>, ничего не меняется.
         /// </summary>
         public void SetHero(Entity card)
         {
@@ -146,7 +150,7 @@ namespace TheGrowth.Model.Expeditions
 
         /// <summary>
         /// Карту можно выбрать на позицию руки <paramref name="index"/>: позиция в руке (до <see cref="HandCapacity"/>), живая карта
-        /// сессии с <see cref="AbilityCard"/>, подходит выбранному герою, не выбрана на другую позицию. null — очистка, можно.
+        /// сессии с <see cref="AbilityCard"/>, подходит выбранному герою, не выбрана на другую позицию. null - очистка, можно.
         /// </summary>
         public bool CanSetHand(int index, Entity card, out string reason)
         {
@@ -188,14 +192,17 @@ namespace TheGrowth.Model.Expeditions
         }
 
         /// <summary>
-        /// Выбрать способность на позицию руки (null — очистить позицию). Позиция вне руки —
-        /// <see cref="ArgumentOutOfRangeException"/>, другое нарушение (<see cref="CanSetHand"/>) —
+        /// Выбрать способность на позицию руки (null - очистить позицию). Позиция вне руки -
+        /// <see cref="ArgumentOutOfRangeException"/>, другое нарушение (<see cref="CanSetHand"/>) -
         /// <see cref="InvalidOperationException"/>; ничего не меняется.
         /// </summary>
         public void SetHand(int index, Entity card)
         {
             if (!IsInHand(index, out var reason))
-                throw new ArgumentOutOfRangeException(nameof(index), index, $"Can't select {card} at hand[{index}]: {reason}");
+                throw new ArgumentOutOfRangeException(
+                    nameof(index),
+                    index,
+                    $"Can't select {card} at hand[{index}]: {reason}");
 
             if (!CanSetHand(index, card, out reason))
                 throw new InvalidOperationException($"Can't select {card} at hand[{index}]: {reason}");
@@ -204,8 +211,8 @@ namespace TheGrowth.Model.Expeditions
         }
 
         /// <summary>
-        /// С выбором можно начать экспедицию в локации — проверки до любых изменений: локация — экспедиция, герой выбран, герой и
-        /// способности — в инвентаре (<see cref="SlotSystem.Inventory"/>), проверки <see cref="ExpeditionSystem.CanStart"/>.
+        /// С выбором можно начать экспедицию в локации - проверки до любых изменений: локация - экспедиция, герой выбран, герой и
+        /// способности - в инвентаре (<see cref="SlotSystem.Inventory"/>), проверки <see cref="ExpeditionSystem.CanStart"/>.
         /// Способности подходят герою по построению: назначение, смена героя и загрузка отбрасывают неподходящие.
         /// </summary>
         public bool CanStartExpedition(LocationModel location, out string reason)
@@ -236,13 +243,14 @@ namespace TheGrowth.Model.Expeditions
 
         /// <summary>
         /// Начать экспедицию по выбору: <see cref="ExpeditionSystem.Start"/> с героем и способностями (раскладка перемещает их из
-        /// инвентаря), затем <c>OnExpeditionStarted</c>. Нарушение (<see cref="CanStartExpedition"/>) —
+        /// инвентаря), затем <c>OnExpeditionStarted</c>. Нарушение (<see cref="CanStartExpedition"/>) -
         /// <see cref="InvalidOperationException"/>, ничего не меняется.
         /// </summary>
         public UniTask StartExpedition(LocationModel location)
         {
             if (!CanStartExpedition(location, out var reason))
-                return UniTask.FromException(new InvalidOperationException($"Can't start an expedition in {location}: {reason}"));
+                return UniTask.FromException(
+                    new InvalidOperationException($"Can't start an expedition in {location}: {reason}"));
 
             return m_Expedition.Start(location, Hero, Abilities);
         }
@@ -307,6 +315,7 @@ namespace TheGrowth.Model.Expeditions
 
 #endregion
 
+
 #region Save
 
         protected override LoadoutSave Write()
@@ -318,7 +327,7 @@ namespace TheGrowth.Model.Expeditions
             return save;
         }
 
-        /// <summary>Позиции пусты; ссылки из сейва — в <see cref="OnSessionReady"/>.</summary>
+        // Позиции пусты; ссылки из сейва - в OnSessionReady
         protected override void Read(LoadoutSave save)
         {
             Reset();
@@ -331,7 +340,7 @@ namespace TheGrowth.Model.Expeditions
             m_Pending = null;
         }
 
-        /// <summary>Ссылки из сейва: сначала герой (по нему проверяются способности), затем рука.</summary>
+        // Ссылки из сейва: сначала герой (по нему проверяются способности), затем рука
         public void OnSessionReady()
         {
             var pending = m_Pending;
@@ -378,7 +387,7 @@ namespace TheGrowth.Model.Expeditions
                 Debug.LogWarning($"{LogSource}: hand[{index}]: {reason}, the position is empty");
         }
 
-        /// <summary>Позиции пусты: герой не выбран, рука — <see cref="HandCapacity"/> пустых позиций.</summary>
+        // Позиции пусты: герой не выбран, рука - HandCapacity пустых позиций
         private void Reset()
         {
             Hero = null;

@@ -15,7 +15,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Identifiers_NumbersAndPunctuation()
         {
-            Assert.AreEqual("Identifier:move Identifier:card_1 Identifier:to Number:12 Number:0.5 Punctuation:, Punctuation:.",
+            Assert.AreEqual(
+                "Identifier:move Identifier:card_1 Identifier:to Number:12 Number:0.5 Punctuation:, Punctuation:.",
                 Describe("move card_1 to 12 0.5 , ."));
         }
 
@@ -44,14 +45,16 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Operators_MaximalMunch()
         {
-            Assert.AreEqual("Punctuation:>= Punctuation:== Punctuation:!= Punctuation:<= Punctuation:> Punctuation:< Punctuation:+",
+            Assert.AreEqual(
+                "Punctuation:>= Punctuation:== Punctuation:!= Punctuation:<= Punctuation:> Punctuation:< Punctuation:+",
                 Describe(">= == != <= > < +"));
         }
 
         [Test]
         public void Brackets_AreSeparateTokens()
         {
-            Assert.AreEqual("Punctuation:[ Punctuation:[ Variable:a Punctuation:+ Number:1 Punctuation:] Punctuation:> Number:3 Punctuation:]",
+            Assert.AreEqual(
+                "Punctuation:[ Punctuation:[ Variable:a Punctuation:+ Number:1 Punctuation:] Punctuation:> Number:3 Punctuation:]",
                 Describe("[[$a + 1] > 3]"));
         }
 

@@ -8,12 +8,12 @@ namespace TheGrowth.Core.Saves
 {
     /// <summary>
     /// Упаковка слота в zip: <c>meta.json</c>, по файлу <c>&lt;key&gt;.json</c> на секцию, <c>thumbnail.png</c>.
-    /// <see cref="ReadMeta"/> читает только центральный каталог архива и запись <c>meta.json</c> (поток с поиском) —
-    /// список слотов не читает и не разбирает секции. Ошибки формата — <see cref="SaveException"/>.
+    /// <see cref="ReadMeta"/> читает только центральный каталог архива и запись <c>meta.json</c> (поток с поиском) -
+    /// список слотов не читает и не разбирает секции. Ошибки формата - <see cref="SaveException"/>.
     /// </summary>
     public static class SaveArchive
     {
-        /// <summary>Версия формата архива; архив новее — ошибка чтения.</summary>
+        // Версия формата архива; архив новее - ошибка чтения
         public const int FormatVersion = 1;
 
         internal const string MetaKey = "meta";
@@ -24,7 +24,7 @@ namespace TheGrowth.Core.Saves
         private const string VersionField = "version";
         private const string DataField = "data";
 
-        /// <summary>Записать архив в поток (поток остаётся открытым). <see cref="SaveMeta.FormatVersion"/> ставится здесь.</summary>
+        // Записать архив в поток (поток остается открытым). SaveMeta.FormatVersion ставится здесь
         public static void Write(SaveGame save, Stream stream)
         {
             if (save == null)
@@ -54,7 +54,7 @@ namespace TheGrowth.Core.Saves
             }
         }
 
-        /// <summary>Только описание слота: центральный каталог и <c>meta.json</c>, без секций и превью.</summary>
+        // Только описание слота: центральный каталог и meta.json, без секций и превью
         public static SaveMeta ReadMeta(Stream stream)
         {
             if (stream == null)
@@ -67,11 +67,14 @@ namespace TheGrowth.Core.Saves
             }
             catch (Exception exception) when (IsFormatError(exception))
             {
-                throw new SaveException(SaveErrorKind.Corrupted, $"Save archive is broken: {exception.Message}", exception);
+                throw new SaveException(
+                    SaveErrorKind.Corrupted,
+                    $"Save archive is broken: {exception.Message}",
+                    exception);
             }
         }
 
-        /// <summary>Только превью (PNG): центральный каталог и запись <c>thumbnail.png</c>; превью нет — null.</summary>
+        // Только превью (PNG): центральный каталог и запись thumbnail.png; превью нет - null
         public static byte[] ReadThumbnail(Stream stream)
         {
             if (stream == null)
@@ -87,11 +90,14 @@ namespace TheGrowth.Core.Saves
             }
             catch (Exception exception) when (IsFormatError(exception))
             {
-                throw new SaveException(SaveErrorKind.Corrupted, $"Save archive is broken: {exception.Message}", exception);
+                throw new SaveException(
+                    SaveErrorKind.Corrupted,
+                    $"Save archive is broken: {exception.Message}",
+                    exception);
             }
         }
 
-        /// <summary>Весь слот с проверкой: описание, все секции (версия и данные-объект), превью. Неизвестные записи пропускаются.</summary>
+        // Весь слот с проверкой: описание, все секции (версия и данные-объект), превью. Неизвестные записи пропускаются
         public static SaveGame Read(Stream stream)
         {
             if (stream == null)
@@ -111,7 +117,8 @@ namespace TheGrowth.Core.Saves
                         if (name == ThumbnailEntry)
                             save.Thumbnail = ReadBytes(entry);
                         else if (name.EndsWith(SectionExtension, StringComparison.Ordinal))
-                            save.AddSection(ReadSection(entry, name.Substring(0, name.Length - SectionExtension.Length)));
+                            save.AddSection(
+                                ReadSection(entry, name.Substring(0, name.Length - SectionExtension.Length)));
                     }
 
                     return save;
@@ -119,7 +126,10 @@ namespace TheGrowth.Core.Saves
             }
             catch (Exception exception) when (IsFormatError(exception))
             {
-                throw new SaveException(SaveErrorKind.Corrupted, $"Save archive is broken: {exception.Message}", exception);
+                throw new SaveException(
+                    SaveErrorKind.Corrupted,
+                    $"Save archive is broken: {exception.Message}",
+                    exception);
             }
         }
 
@@ -135,10 +145,14 @@ namespace TheGrowth.Core.Saves
                 throw new SaveException(SaveErrorKind.Corrupted, $"{MetaEntry} is empty");
 
             if (meta.FormatVersion > FormatVersion)
-                throw new SaveException(SaveErrorKind.NewerVersion, $"Save format version {meta.FormatVersion} is newer than supported {FormatVersion}: the save is from a newer game version");
+                throw new SaveException(
+                    SaveErrorKind.NewerVersion,
+                    $"Save format version {meta.FormatVersion} is newer than supported {FormatVersion}: the save is from a newer game version");
 
             if (meta.FormatVersion < 1)
-                throw new SaveException(SaveErrorKind.Corrupted, $"{MetaEntry} has invalid format version {meta.FormatVersion}");
+                throw new SaveException(
+                    SaveErrorKind.Corrupted,
+                    $"{MetaEntry} has invalid format version {meta.FormatVersion}");
 
             return meta;
         }
@@ -150,10 +164,14 @@ namespace TheGrowth.Core.Saves
                 root = SaveJson.ReadObject(stream);
 
             if (root[VersionField] is not { Type: JTokenType.Integer } version)
-                throw new SaveException(SaveErrorKind.Corrupted, $"Section '{entry.FullName}' has no integer '{VersionField}'");
+                throw new SaveException(
+                    SaveErrorKind.Corrupted,
+                    $"Section '{entry.FullName}' has no integer '{VersionField}'");
 
             if (root[DataField] is not JObject data)
-                throw new SaveException(SaveErrorKind.Corrupted, $"Section '{entry.FullName}' has no object '{DataField}'");
+                throw new SaveException(
+                    SaveErrorKind.Corrupted,
+                    $"Section '{entry.FullName}' has no object '{DataField}'");
 
             return new SaveSection(key, (int)version, data);
         }

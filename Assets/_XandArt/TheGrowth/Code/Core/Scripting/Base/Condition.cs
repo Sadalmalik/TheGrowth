@@ -1,8 +1,6 @@
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Условие. Синхронно.
-    /// </summary>
+    // Условие. Синхронно
     public abstract class Condition
     {
         public abstract bool Check(ScriptContext context);

@@ -5,7 +5,7 @@ namespace TheGrowth.Core.Tags
 {
     /// <summary>
     /// Тег в параметре скрипта: литерал-имя без кавычек (<c>cards tagged Monster</c>), проверяется по реестру тегов при
-    /// разборе (<see cref="IScriptContentValue"/> — через резолвер контента). Равенство — по имени.
+    /// разборе (<see cref="IScriptContentValue"/> - через резолвер контента). Равенство - по имени.
     /// </summary>
     public sealed class Tag : IScriptContentValue, IEquatable<Tag>
     {

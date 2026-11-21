@@ -14,16 +14,22 @@ namespace TheGrowth.Core.Variables
 
         public VariableDeclaration Declaration { get; }
 
-        public string Name => Declaration.Name;
+        public string Name
+            => Declaration.Name;
 
         public object OldValue { get; }
 
         public object NewValue { get; }
 
-        /// <summary>Владелец переменных карты; null у областей игры и профиля.</summary>
+        // Владелец переменных карты; null у областей игры и профиля
         public IVariableOwner Owner { get; }
 
-        public VariableChanged(VariableScope scope, VariableDeclaration declaration, object oldValue, object newValue, IVariableOwner owner)
+        public VariableChanged(
+            VariableScope scope,
+            VariableDeclaration declaration,
+            object oldValue,
+            object newValue,
+            IVariableOwner owner)
         {
             Scope = scope;
             Declaration = declaration;
@@ -42,7 +48,7 @@ namespace TheGrowth.Core.Variables
     /// Значения переменных одной области (игра, профиль или владелец-карта). Хранятся только явно заданные значения:
     /// незаданная переменная читается как значение по умолчанию (владельца по <see cref="Schema"/>, иначе из объявления),
     /// поэтому новое значение по умолчанию действует и на старые сейвы. Тип значения и область объявления проверяются;
-    /// со схемой запись переменной, которой у владельца нет, — ошибка. Изменение — событие <see cref="Changed"/> (для
+    /// со схемой запись переменной, которой у владельца нет, - ошибка. Изменение - событие <see cref="Changed"/> (для
     /// владельца хранилища), затем <see cref="VariableChanged"/> в <see cref="EventBus"/>.
     /// </summary>
     public sealed class VariableStore
@@ -50,10 +56,14 @@ namespace TheGrowth.Core.Variables
         private readonly Dictionary<string, object> m_Values = new Dictionary<string, object>(StringComparer.Ordinal);
         private readonly EventBus m_Events;
 
-        /// <param name="events">Шина для <see cref="VariableChanged"/>; null — только <see cref="Changed"/>.</param>
-        /// <param name="owner">Владелец переменных карты (<see cref="VariableScope.Card"/>); у остальных областей — null.</param>
-        /// <param name="schema">Переменные владельца и их значения по умолчанию; null — доступны все переменные области.</param>
-        public VariableStore(VariableScope scope, EventBus events = null, IVariableOwner owner = null, IVariableSchema schema = null)
+        /// <param name="events">Шина для <see cref="VariableChanged"/>; null - только <see cref="Changed"/>.</param>
+        /// <param name="owner">Владелец переменных карты (<see cref="VariableScope.Card"/>); у остальных областей - null.</param>
+        /// <param name="schema">Переменные владельца и их значения по умолчанию; null - доступны все переменные области.</param>
+        public VariableStore(
+            VariableScope scope,
+            EventBus events = null,
+            IVariableOwner owner = null,
+            IVariableSchema schema = null)
         {
             Scope = scope;
             m_Events = events;
@@ -65,37 +75,40 @@ namespace TheGrowth.Core.Variables
 
         public IVariableOwner Owner { get; }
 
-        /// <summary>Переменные владельца; null — все переменные области.</summary>
+        // Переменные владельца; null - все переменные области
         public IVariableSchema Schema { get; }
 
-        /// <summary>Сколько значений задано явно.</summary>
-        public int Count => m_Values.Count;
+        // Сколько значений задано явно
+        public int Count
+            => m_Values.Count;
 
-        /// <summary>Значение изменилось; вызывается до события в шине.</summary>
+        // Значение изменилось; вызывается до события в шине
         public event Action<VariableChanged> Changed;
 
-        /// <summary>Значение задано явно (а не берётся из объявления).</summary>
+        // Значение задано явно (а не берется из объявления)
         public bool IsSet(VariableDeclaration declaration)
         {
             CheckScope(declaration);
             return m_Values.ContainsKey(declaration.Name);
         }
 
-        /// <summary>Переменная есть у владельца (по <see cref="Schema"/>; без схемы — любая переменная области): её можно записать.</summary>
+        // Переменная есть у владельца (по Schema; без схемы - любая переменная области): ее можно записать
         public bool Contains(VariableDeclaration declaration)
         {
             CheckScope(declaration);
             return Schema == null || Schema.TryGetDefault(declaration, out _);
         }
 
-        /// <summary>Значение или значение по умолчанию: владельца (<see cref="Schema"/>), иначе из объявления.</summary>
+        // Значение или значение по умолчанию: владельца (Schema), иначе из объявления
         public object Get(VariableDeclaration declaration)
         {
             CheckScope(declaration);
             if (m_Values.TryGetValue(declaration.Name, out var value))
                 return value;
 
-            return Schema != null && Schema.TryGetDefault(declaration, out var ownerDefault) ? ownerDefault : declaration.DefaultValue;
+            return Schema != null && Schema.TryGetDefault(declaration, out var ownerDefault)
+                ? ownerDefault
+                : declaration.DefaultValue;
         }
 
         public T Get<T>(VariableDeclaration declaration)
@@ -111,13 +124,14 @@ namespace TheGrowth.Core.Variables
         }
 
         /// <summary>
-        /// Задать значение; тип — точно тип переменной (строка null — пустая). Переменной нет у владельца
-        /// (<see cref="Contains"/>) — <see cref="InvalidOperationException"/>. Событие — если значение изменилось.
+        /// Задать значение; тип - точно тип переменной (строка null - пустая). Переменной нет у владельца
+        /// (<see cref="Contains"/>) - <see cref="InvalidOperationException"/>. Событие - если значение изменилось.
         /// </summary>
         public void Set(VariableDeclaration declaration, object value)
         {
             if (!Contains(declaration))
-                throw new InvalidOperationException($"Variable '{declaration.Name}' is not a variable of {Schema}: add it to the variables of the config");
+                throw new InvalidOperationException(
+                    $"Variable '{declaration.Name}' is not a variable of {Schema}: add it to the variables of the config");
 
             value = Normalize(declaration, value);
 
@@ -131,13 +145,13 @@ namespace TheGrowth.Core.Variables
             m_Events?.Invoke(change);
         }
 
-        /// <summary>Сбросить все значения к значениям по умолчанию, без событий (перед чтением сейва).</summary>
+        // Сбросить все значения к значениям по умолчанию, без событий (перед чтением сейва)
         public void Clear()
         {
             m_Values.Clear();
         }
 
-        /// <summary>Явно заданные значения по имени (порядок — по имени, ordinal): для записи сейва.</summary>
+        // Явно заданные значения по имени (порядок - по имени, ordinal): для записи сейва
         public List<KeyValuePair<string, object>> GetValues()
         {
             var values = new List<KeyValuePair<string, object>>(m_Values);
@@ -145,7 +159,7 @@ namespace TheGrowth.Core.Variables
             return values;
         }
 
-        /// <summary>Значение из сейва: без события. Тип и <see cref="Contains"/> проверены вызывающим.</summary>
+        // Значение из сейва: без события. Тип и Contains проверены вызывающим
         internal void Restore(VariableDeclaration declaration, object value)
         {
             CheckScope(declaration);
@@ -158,7 +172,8 @@ namespace TheGrowth.Core.Variables
                 throw new ArgumentNullException(nameof(declaration));
 
             if (declaration.Scope != Scope)
-                throw new InvalidOperationException($"Variable '{declaration.Name}' is a {declaration.Scope.ToText()} variable, the store is {Scope.ToText()}");
+                throw new InvalidOperationException(
+                    $"Variable '{declaration.Name}' is a {declaration.Scope.ToText()} variable, the store is {Scope.ToText()}");
         }
 
         private static void CheckType(VariableDeclaration declaration, Type type)
@@ -167,7 +182,8 @@ namespace TheGrowth.Core.Variables
                 throw new ArgumentNullException(nameof(declaration));
 
             if (declaration.ValueType != type)
-                throw new InvalidOperationException($"Variable '{declaration.Name}' is {declaration.Type.ToText()}, not {VariableTypes.ToText(type)}");
+                throw new InvalidOperationException(
+                    $"Variable '{declaration.Name}' is {declaration.Type.ToText()}, not {VariableTypes.ToText(type)}");
         }
 
         private static object Normalize(VariableDeclaration declaration, object value)
@@ -176,7 +192,8 @@ namespace TheGrowth.Core.Variables
                 return string.Empty;
 
             if (value == null || value.GetType() != declaration.ValueType)
-                throw new InvalidOperationException($"Variable '{declaration.Name}' is {declaration.Type.ToText()}, the value is {VariableTypes.ToText(value?.GetType())}");
+                throw new InvalidOperationException(
+                    $"Variable '{declaration.Name}' is {declaration.Type.ToText()}, the value is {VariableTypes.ToText(value?.GetType())}");
 
             return value;
         }

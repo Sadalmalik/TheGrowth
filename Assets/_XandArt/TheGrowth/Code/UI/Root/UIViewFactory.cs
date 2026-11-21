@@ -7,7 +7,7 @@ namespace TheGrowth.UI.Root
 {
     /// <summary>
     /// Вьюхи окон по требованию: префаб по типу VM из <see cref="UIViewConfig"/> (точный тип, затем базовые), экземпляры
-    /// — из пула префаба. <see cref="Create"/> ставит вьюху под узел слоя и привязывает к VM, <see cref="Release"/>
+    /// - из пула префаба. <see cref="Create"/> ставит вьюху под узел слоя и привязывает к VM, <see cref="Release"/>
     /// отвязывает и возвращает в пул (выключенной, под <c>poolRoot</c>).
     /// </summary>
     public sealed class UIViewFactory
@@ -49,7 +49,7 @@ namespace TheGrowth.UI.Root
             return FindPool(viewModelType) != null;
         }
 
-        /// <summary>Вьюха окна под <paramref name="parent"/>, привязанная к <paramref name="viewModel"/>. Префаба нет — исключение.</summary>
+        // Вьюха окна под parent, привязанная к viewModel. Префаба нет - исключение
         public IWindowView Create(WindowViewModel viewModel, Transform parent)
         {
             if (viewModel == null)
@@ -88,13 +88,13 @@ namespace TheGrowth.UI.Root
             Destroy(view.gameObject);
         }
 
-        /// <summary>Пул вьюх типа VM (тесты, отладка) или null.</summary>
+        // Пул вьюх типа VM (тесты, отладка) или null
         public ViewPool<ViewBase> GetPool(Type viewModelType)
         {
             return FindPool(viewModelType);
         }
 
-        /// <summary>Уничтожить свободные экземпляры всех пулов.</summary>
+        // Уничтожить свободные экземпляры всех пулов
         public void Clear()
         {
             foreach (var pool in m_Pools.Values)

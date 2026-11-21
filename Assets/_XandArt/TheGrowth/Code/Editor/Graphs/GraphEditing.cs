@@ -23,41 +23,41 @@ namespace TheGrowth.EditorTools.Graphs
 
         public GridShape Shape { get; }
 
-        /// <summary>Позиции клеток: X и Z — из <see cref="Shape"/>, высота — рейкастом (<see cref="GraphEditing.PlaceOnGround"/>).</summary>
+        // Позиции клеток: X и Z - из Shape, высота - рейкастом (GraphEditing.PlaceOnGround)
         public Vector3[] Positions { get; }
 
-        /// <summary>Клетка ближе минимального радиуса к существующему слоту — не ставится.</summary>
+        // Клетка ближе минимального радиуса к существующему слоту - не ставится
         public bool[] Skipped { get; }
 
-        /// <summary>Крайняя клетка: соседей среди ставящихся клеток меньше, чем у внутренней.</summary>
+        // Крайняя клетка: соседей среди ставящихся клеток меньше, чем у внутренней
         public bool[] IsEdge { get; }
 
-        /// <summary>Связи между ставящимися клетками.</summary>
+        // Связи между ставящимися клетками
         public List<(int A, int B)> Links { get; } = new List<(int, int)>();
 
-        /// <summary>Связи автоконнекта: крайняя клетка — существующий слот.</summary>
+        // Связи автоконнекта: крайняя клетка - существующий слот
         public List<(int Cell, GraphSlot Slot)> AutoLinks { get; } = new List<(int, GraphSlot)>();
 
-        /// <summary>Сколько клеток станут слотами.</summary>
+        // Сколько клеток станут слотами
         public int CellCount { get; internal set; }
     }
 
     /// <summary>
     /// Операции правки графа без сцены и без Undo (тестируются в EditMode): слоты, связи, сетки-группы (натягивание, сдвиг,
-    /// поворот), теги и кисть тегов, автоконнект, минимальный радиус. Настройки (радиусы, параметры сетки, кисть) — из
-    /// <see cref="GraphModel.EditorSettings"/>; радиусы — в размерах карты (<see cref="CardDistance"/>, размер —
-    /// <see cref="GraphCardSize.Current"/>). Высоты клеток сеток — рейкастом по геометрии (<see cref="GroundRaycast"/>; не
-    /// передан — геометрии нет). ID слотов, связей и сеток — случайные, <see cref="IdLength"/> символов <c>[a-z0-9]</c> с
+    /// поворот), теги и кисть тегов, автоконнект, минимальный радиус. Настройки (радиусы, параметры сетки, кисть) - из
+    /// <see cref="GraphModel.EditorSettings"/>; радиусы - в размерах карты (<see cref="CardDistance"/>, размер -
+    /// <see cref="GraphCardSize.Current"/>). Высоты клеток сеток - рейкастом по геометрии (<see cref="GroundRaycast"/>; не
+    /// передан - геометрии нет). ID слотов, связей и сеток - случайные, <see cref="IdLength"/> символов <c>[a-z0-9]</c> с
     /// буквы, уникальны в пределах графа. Инструменты Scene View вызывают их через <see cref="GraphActions"/> (Undo).
     /// </summary>
     public static class GraphEditing
     {
         public const int IdLength = 6;
 
-        /// <summary>Совпадение позиций (в размерах карты): ближе этого слот не ставится и при нулевом минимальном радиусе.</summary>
+        // Совпадение позиций (в размерах карты): ближе этого слот не ставится и при нулевом минимальном радиусе
         public const float SamePositionDistance = 1e-3f;
 
-        /// <summary>Допуск сравнения расстояний с радиусами: слот ровно на радиусе не мешает и попадает в автоконнект.</summary>
+        // Допуск сравнения расстояний с радиусами: слот ровно на радиусе не мешает и попадает в автоконнект
         public const float DistanceTolerance = 1e-4f;
 
         private const string IdLetters = "abcdefghijklmnopqrstuvwxyz";
@@ -67,7 +67,7 @@ namespace TheGrowth.EditorTools.Graphs
 
 #region Ids
 
-        /// <summary>Новый ID, не занятый ни слотом, ни связью, ни сеткой графа.</summary>
+        // Новый ID, не занятый ни слотом, ни связью, ни сеткой графа
         public static string NewId(GraphModel graph, Random random = null)
         {
             return NewId(CollectIds(graph), random ?? m_Random);
@@ -106,10 +106,11 @@ namespace TheGrowth.EditorTools.Graphs
 
 #endregion
 
+
 #region Distances
 
         /// <summary>
-        /// Расстояние в размерах карты: смещение по X делится на ширину карты (<paramref name="cardSize"/>.x), по Z — на длину
+        /// Расстояние в размерах карты: смещение по X делится на ширину карты (<paramref name="cardSize"/>.x), по Z - на длину
         /// (<paramref name="cardSize"/>.y), по Y остаётся в локальных единицах графа.
         /// </summary>
         public static float CardDistance(Vector3 a, Vector3 b, Vector2 cardSize)
@@ -120,7 +121,7 @@ namespace TheGrowth.EditorTools.Graphs
             return Mathf.Sqrt(x * x + y * y + z * z);
         }
 
-        /// <summary>Ближе этого (в размерах карты) слот мешает: минимальный радиус с допуском, не меньше совпадения позиций.</summary>
+        // Ближе этого (в размерах карты) слот мешает: минимальный радиус с допуском, не меньше совпадения позиций
         private static float GetBlockingRadius(GraphModel graph)
         {
             return Mathf.Max(graph.EditorSettings.MinRadius - DistanceTolerance, SamePositionDistance);
@@ -138,12 +139,18 @@ namespace TheGrowth.EditorTools.Graphs
             return null;
         }
 
-        private static List<GraphSlot> FindInRadius(GraphModel graph, Vector3 position, float radius, string ignoreSlotId, Vector2 cardSize)
+        private static List<GraphSlot> FindInRadius(
+            GraphModel graph,
+            Vector3 position,
+            float radius,
+            string ignoreSlotId,
+            Vector2 cardSize)
         {
             var found = new List<GraphSlot>();
             foreach (var slot in graph.Slots)
             {
-                if (slot.Id != ignoreSlotId && CardDistance(slot.Position, position, cardSize) <= radius + DistanceTolerance)
+                if (slot.Id != ignoreSlotId
+                    && CardDistance(slot.Position, position, cardSize) <= radius + DistanceTolerance)
                     found.Add(slot);
             }
 
@@ -152,9 +159,10 @@ namespace TheGrowth.EditorTools.Graphs
 
 #endregion
 
+
 #region Slots
 
-        /// <summary>Слот, из-за которого в точке нельзя поставить слот (ближе минимального радиуса в размерах карты), или null.</summary>
+        // Слот, из-за которого в точке нельзя поставить слот (ближе минимального радиуса в размерах карты), или null
         public static GraphSlot FindBlocking(GraphModel graph, Vector3 position, string ignoreSlotId = null)
         {
             return FindBlocking(graph, position, ignoreSlotId, GraphCardSize.Current);
@@ -165,20 +173,26 @@ namespace TheGrowth.EditorTools.Graphs
             return FindBlocking(graph, position, ignoreSlotId) == null;
         }
 
-        /// <summary>Слоты не дальше <paramref name="radius"/> (в размерах карты) от точки, в порядке графа.</summary>
-        public static List<GraphSlot> FindInRadius(GraphModel graph, Vector3 position, float radius, string ignoreSlotId = null)
+        // Слоты не дальше radius (в размерах карты) от точки, в порядке графа
+        public static List<GraphSlot> FindInRadius(
+            GraphModel graph,
+            Vector3 position,
+            float radius,
+            string ignoreSlotId = null)
         {
             return FindInRadius(graph, position, radius, ignoreSlotId, GraphCardSize.Current);
         }
 
-        /// <summary>С кем автоконнект свяжет новый слот в этой точке; автоконнект выключен — пусто.</summary>
+        // С кем автоконнект свяжет новый слот в этой точке; автоконнект выключен - пусто
         public static List<GraphSlot> FindAutoConnect(GraphModel graph, Vector3 position)
         {
             var settings = graph.EditorSettings;
-            return settings.AutoConnect ? FindInRadius(graph, position, settings.AutoConnectRadius) : new List<GraphSlot>();
+            return settings.AutoConnect
+                ? FindInRadius(graph, position, settings.AutoConnectRadius)
+                : new List<GraphSlot>();
         }
 
-        /// <summary>Одиночный слот; ближе минимального радиуса к другому слоту — null. Автоконнект — со всеми слотами в радиусе.</summary>
+        // Одиночный слот; ближе минимального радиуса к другому слоту - null. Автоконнект - со всеми слотами в радиусе
         public static GraphSlot AddSlot(GraphModel graph, Vector3 position)
         {
             if (!CanPlace(graph, position))
@@ -194,7 +208,7 @@ namespace TheGrowth.EditorTools.Graphs
             return slot;
         }
 
-        /// <summary>Удалить слот со всеми его связями; последний слот сетки удаляет и её.</summary>
+        // Удалить слот со всеми его связями; последний слот сетки удаляет и ее
         public static bool RemoveSlot(GraphModel graph, string slotId)
         {
             var slot = graph.FindSlot(slotId);
@@ -209,7 +223,7 @@ namespace TheGrowth.EditorTools.Graphs
             return true;
         }
 
-        /// <summary>Передвинуть слот; ближе минимального радиуса к другому слоту — false, слот остаётся на месте.</summary>
+        // Передвинуть слот; ближе минимального радиуса к другому слоту - false, слот остается на месте
         public static bool MoveSlot(GraphModel graph, string slotId, Vector3 position)
         {
             var slot = graph.FindSlot(slotId);
@@ -221,6 +235,7 @@ namespace TheGrowth.EditorTools.Graphs
         }
 
 #endregion
+
 
 #region Tags
 
@@ -259,8 +274,13 @@ namespace TheGrowth.EditorTools.Graphs
             return found;
         }
 
-        /// <summary>Кисть тегов: добавить тег всем слотам в кисти (<paramref name="add"/>) или убрать у всех; сколько слотов изменилось.</summary>
-        public static int PaintTag(GraphModel graph, Vector3 center, float radius, string tag, bool add)
+        // Кисть тегов: добавить тег всем слотам в кисти (add) или убрать у всех; сколько слотов изменилось
+        public static int PaintTag(
+            GraphModel graph,
+            Vector3 center,
+            float radius,
+            string tag,
+            bool add)
         {
             if (string.IsNullOrEmpty(tag))
                 return 0;
@@ -277,12 +297,16 @@ namespace TheGrowth.EditorTools.Graphs
 
 #endregion
 
+
 #region Links
 
-        /// <summary>Связь между двумя разными существующими слотами; уже связаны — null (связь ненаправленная, без дублей).</summary>
+        // Связь между двумя разными существующими слотами; уже связаны - null (связь ненаправленная, без дублей)
         public static GraphLink AddLink(GraphModel graph, string slotA, string slotB)
         {
-            if (slotA == slotB || graph.FindSlot(slotA) == null || graph.FindSlot(slotB) == null || graph.FindLink(slotA, slotB) != null)
+            if (slotA == slotB
+                || graph.FindSlot(slotA) == null
+                || graph.FindSlot(slotB) == null
+                || graph.FindLink(slotA, slotB) != null)
                 return null;
 
             var link = new GraphLink(NewId(graph), slotA, slotB);
@@ -297,11 +321,12 @@ namespace TheGrowth.EditorTools.Graphs
 
 #endregion
 
+
 #region Grids
 
         /// <summary>
         /// Позиция клетки сетки по рейкасту: луч вниз из (<paramref name="cell"/>.x, <paramref name="startHeight"/> +
-        /// <paramref name="raycastHeight"/>, <paramref name="cell"/>.z); попадание — его высота, нет (или нет геометрии) —
+        /// <paramref name="raycastHeight"/>, <paramref name="cell"/>.z); попадание - его высота, нет (или нет геометрии) -
         /// <paramref name="startHeight"/>.
         /// </summary>
         public static Vector3 PlaceOnGround(Vector3 cell, float startHeight, float raycastHeight, GroundRaycast ground)
@@ -310,12 +335,19 @@ namespace TheGrowth.EditorTools.Graphs
             return new Vector3(cell.x, hit ?? startHeight, cell.z);
         }
 
-        /// <summary>План сетки по настройкам графа от <paramref name="from"/> до <paramref name="to"/> (локальные координаты).</summary>
+        // План сетки по настройкам графа от from до to (локальные координаты)
         public static GridPlan PlanGrid(GraphModel graph, Vector3 from, Vector3 to, GroundRaycast ground = null)
         {
             var settings = graph.EditorSettings;
             var cardSize = GraphCardSize.Current;
-            var shape = GridGenerator.Generate(settings.GridType, settings.GridStep, cardSize, settings.HexOrientation, settings.Diagonals, from, to);
+            var shape = GridGenerator.Generate(
+                settings.GridType,
+                settings.GridStep,
+                cardSize,
+                settings.HexOrientation,
+                settings.Diagonals,
+                from,
+                to);
             var plan = new GridPlan(shape);
             var positions = plan.Positions;
             for (var i = 0; i < positions.Length; i++)
@@ -351,8 +383,8 @@ namespace TheGrowth.EditorTools.Graphs
         }
 
         /// <summary>
-        /// Натянуть сетку по настройкам графа и добавить её группой: высоты клеток — рейкастом, клетки на месте существующих
-        /// слотов пропускаются, автоконнект связывает крайние клетки с существующими слотами. Ни одной клетки — null.
+        /// Натянуть сетку по настройкам графа и добавить её группой: высоты клеток - рейкастом, клетки на месте существующих
+        /// слотов пропускаются, автоконнект связывает крайние клетки с существующими слотами. Ни одной клетки - null.
         /// </summary>
         public static GraphGrid AddGrid(GraphModel graph, Vector3 from, Vector3 to, GroundRaycast ground = null)
         {
@@ -362,7 +394,9 @@ namespace TheGrowth.EditorTools.Graphs
 
             var settings = graph.EditorSettings;
             var used = CollectIds(graph);
-            var grid = new GraphGrid(NewId(used, m_Random), settings.GridType, settings.GridStep, from, to, settings.HexOrientation, settings.Diagonals,
+            var grid = new GraphGrid(NewId(
+                used,
+                m_Random), settings.GridType, settings.GridStep, from, to, settings.HexOrientation, settings.Diagonals,
                 settings.GridRaycastHeight);
             graph.GridList.Add(grid);
 
@@ -389,13 +423,14 @@ namespace TheGrowth.EditorTools.Graphs
 
         /// <summary>
         /// Сдвинуть сетку целиком на <paramref name="delta"/>: текущие позиции её слотов сдвигаются в плоскости XZ (ручные
-        /// сдвиги слотов сохраняются), высоты — рейкастом с высоты начальной точки после сдвига + высота рейкаста сетки.
-        /// Слот сетки оказался бы ближе минимального радиуса к слоту вне сетки — ничего не меняется, false.
+        /// сдвиги слотов сохраняются), высоты - рейкастом с высоты начальной точки после сдвига + высота рейкаста сетки.
+        /// Слот сетки оказался бы ближе минимального радиуса к слоту вне сетки - ничего не меняется, false.
         /// </summary>
         public static bool MoveGrid(GraphModel graph, string gridId, Vector3 delta, GroundRaycast ground = null)
         {
             var grid = graph.FindGrid(gridId);
-            if (grid == null || !TryPlaceGridSlots(graph, grid, grid.From.y + delta.y, position => position + delta, ground))
+            if (grid == null
+                || !TryPlaceGridSlots(graph, grid, grid.From.y + delta.y, position => position + delta, ground))
                 return false;
 
             grid.Move(delta);
@@ -404,8 +439,8 @@ namespace TheGrowth.EditorTools.Graphs
 
         /// <summary>
         /// Повернуть сетку целиком на <paramref name="degrees"/> вокруг её центра (<see cref="GraphGrid.Center"/>) по оси Y
-        /// графа: поворачиваются текущие позиции слотов (сами слоты не поворачиваются — прямоугольники карт остаются по осям
-        /// графа), высоты — рейкастом, как у <see cref="MoveGrid"/>. Нарушение минимального радиуса — ничего не меняется, false.
+        /// графа: поворачиваются текущие позиции слотов (сами слоты не поворачиваются - прямоугольники карт остаются по осям
+        /// графа), высоты - рейкастом, как у <see cref="MoveGrid"/>. Нарушение минимального радиуса - ничего не меняется, false.
         /// </summary>
         public static bool RotateGrid(GraphModel graph, string gridId, float degrees, GroundRaycast ground = null)
         {
@@ -422,7 +457,7 @@ namespace TheGrowth.EditorTools.Graphs
             return true;
         }
 
-        /// <summary>Удалить сетку целиком: её слоты со всеми их связями и саму группу.</summary>
+        // Удалить сетку целиком: ее слоты со всеми их связями и саму группу
         public static bool RemoveGrid(GraphModel graph, string gridId)
         {
             var grid = graph.FindGrid(gridId);
@@ -448,11 +483,16 @@ namespace TheGrowth.EditorTools.Graphs
         }
 
         /// <summary>
-        /// Новые позиции слотов сетки: XZ — <paramref name="transform"/> текущих позиций, высота — рейкастом с
-        /// <paramref name="startHeight"/> + высота рейкаста сетки. Слот ближе минимального радиуса к слоту вне сетки — позиции
+        /// Новые позиции слотов сетки: XZ - <paramref name="transform"/> текущих позиций, высота - рейкастом с
+        /// <paramref name="startHeight"/> + высота рейкаста сетки. Слот ближе минимального радиуса к слоту вне сетки - позиции
         /// не меняются, false.
         /// </summary>
-        private static bool TryPlaceGridSlots(GraphModel graph, GraphGrid grid, float startHeight, Func<Vector3, Vector3> transform, GroundRaycast ground)
+        private static bool TryPlaceGridSlots(
+            GraphModel graph,
+            GraphGrid grid,
+            float startHeight,
+            Func<Vector3, Vector3> transform,
+            GroundRaycast ground)
         {
             var slots = GetGridSlots(graph, grid.Id);
             var positions = new Vector3[slots.Count];

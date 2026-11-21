@@ -7,7 +7,7 @@ namespace TheGrowth.Model.Locations
 {
     /// <summary>
     /// Конфиг локации: сцена, тип, поле (граф слотов) и колода экспедиции. Сцена грузится по имени (additive) и должна быть
-    /// в Build Settings; на её корневом объекте — ровно один <c>LocationRoot</c> (Presentation). Имя сцены должно быть
+    /// в Build Settings; на её корневом объекте - ровно один <c>LocationRoot</c> (Presentation). Имя сцены должно быть
     /// уникальным в проекте. Граф записывает редактор поля из компонента графа на сцене; совпадение проверяет валидатор
     /// контента. Колода раскладывается на поле при старте экспедиции (<see cref="DealSystem"/>).
     /// </summary>
@@ -29,14 +29,18 @@ namespace TheGrowth.Model.Locations
         [Tooltip("Expedition deck: dealt on the field at the start of the expedition.")]
         private DeckModel m_Deck;
 
-        public string SceneName => m_SceneName;
+        public string SceneName
+            => m_SceneName;
 
-        public LocationType Type => m_Type;
+        public LocationType Type
+            => m_Type;
 
-        /// <summary>Поле локации; null — у локации нет поля.</summary>
-        public GraphModel Graph => m_Graph;
+        // Поле локации; null - у локации нет поля
+        public GraphModel Graph
+            => m_Graph;
 
-        /// <summary>Колода экспедиции; null — колоды нет (раскладывается только герой).</summary>
-        public DeckModel Deck => m_Deck;
+        // Колода экспедиции; null - колоды нет (раскладывается только герой)
+        public DeckModel Deck
+            => m_Deck;
     }
 }

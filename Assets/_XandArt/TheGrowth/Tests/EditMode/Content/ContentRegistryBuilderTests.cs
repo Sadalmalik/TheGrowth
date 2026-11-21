@@ -13,7 +13,7 @@ using UnityEngine;
 namespace TheGrowth.Tests.EditMode.Content
 {
     /// <summary>
-    /// Сборка реестра из ассетов на диске. Временная папка — вне папки контента проекта, поэтому
+    /// Сборка реестра из ассетов на диске. Временная папка - вне папки контента проекта, поэтому
     /// автопересборка реестра проекта (<see cref="ContentAssetPostprocessor"/>) её не видит.
     /// </summary>
     public sealed class ContentRegistryBuilderTests
@@ -49,9 +49,15 @@ namespace TheGrowth.Tests.EditMode.Content
 
             var registry = ContentRegistryBuilder.Rebuild(ContentFolder, RegistryPath);
 
-            Assert.AreSame(registry, AssetDatabase.LoadAssetAtPath<ContentRegistry>(RegistryPath), "registry is saved as an asset");
+            Assert.AreSame(
+                registry,
+                AssetDatabase.LoadAssetAtPath<ContentRegistry>(RegistryPath),
+                "registry is saved as an asset");
             Assert.AreEqual("Monster_One", monster.Id, "empty id is filled from the file name");
-            Assert.That(registry.Assets, Is.EqualTo(new ContentAsset[] { monster, hero }), "sorted by id scope, then id (ordinal)");
+            Assert.That(
+                registry.Assets,
+                Is.EqualTo(new ContentAsset[] { monster, hero }),
+                "sorted by id scope, then id (ordinal)");
             Assert.AreSame(hero, registry.Get<TestCardModel>("lucia"));
 
             Assert.That(registry.Scripts.Select(script => script.Id), Is.EqualTo(new[] { "Hub", "Lucia_intro" }));
@@ -106,9 +112,11 @@ namespace TheGrowth.Tests.EditMode.Content
             var errors = ContentValidator.ValidateProject(registry, TempFolder);
 
             Assert.AreEqual(4, errors.Count, string.Join("\n", errors));
-            Assert.That(errors.Where(error => error.Kind == ContentErrorKind.DuplicateId).Select(error => error.Path),
+            Assert.That(
+                errors.Where(error => error.Kind == ContentErrorKind.DuplicateId).Select(error => error.Path),
                 Is.EquivalentTo(new[] { ContentFolder + "/Copy.asset", ContentFolder + "/Monster.asset" }));
-            Assert.That(errors.Where(error => error.Kind == ContentErrorKind.NotInRegistry).Select(error => error.Path),
+            Assert.That(
+                errors.Where(error => error.Kind == ContentErrorKind.NotInRegistry).Select(error => error.Path),
                 Is.EquivalentTo(new[] { OtherFolder + "/Forest.asset", OtherFolder + "/Stray.script" }));
         }
 
@@ -142,8 +150,10 @@ namespace TheGrowth.Tests.EditMode.Content
             var variables = ScriptImportValidator.GetVariableResolver(RegistryPath, out var warning);
             Assert.IsNull(warning);
             Assert.IsInstanceOf<VariableScriptResolver>(variables);
-            Assert.IsEmpty(ScriptImportValidator.Validate("Assets/a.script", "S:\n    add 1 to $coins\n", null, variables));
-            Assert.That(ScriptImportValidator.Validate("Assets/a.script", "S:\n    add 1 to $nope\n", null, variables),
+            Assert.IsEmpty(
+                ScriptImportValidator.Validate("Assets/a.script", "S:\n    add 1 to $coins\n", null, variables));
+            Assert.That(
+                ScriptImportValidator.Validate("Assets/a.script", "S:\n    add 1 to $nope\n", null, variables),
                 Is.EqualTo(new[] { "Assets/a.script(2,14): unknown variable '$nope'" }));
 
             var fallback = ScriptImportValidator.GetVariableResolver(TempFolder + "/Missing.asset", out warning);

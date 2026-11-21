@@ -3,9 +3,7 @@ using System.Collections.Generic;
 
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Именованная секция файла скрипта: хук карты (<c>OnPlaced</c>), метка диалога.
-    /// </summary>
+    // Именованная секция файла скрипта: хук карты (OnPlaced), метка диалога
     public sealed class ScriptSection
     {
         public string Name { get; }

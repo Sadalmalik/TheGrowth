@@ -13,7 +13,7 @@ namespace TheGrowth.EditorTools.Graphs
     /// <summary>
     /// Связь конфига графа со сценой и локацией: конфиг помнит свою сцену (<see cref="GraphModel.SceneName"/>), локация
     /// сцены (<see cref="LocationModel"/> с её именем, как <see cref="PlayModeStart.FindLocation"/>) ссылается на конфиг
-    /// из компонента <see cref="Graph"/>. Запись — при назначении и создании конфига в инспекторе, при включении
+    /// из компонента <see cref="Graph"/>. Запись - при назначении и создании конфига в инспекторе, при включении
     /// инструментов поля и при сохранении сцены; без Undo, ассеты сохраняются сразу. Совпадение проверяет валидатор контента.
     /// </summary>
     [InitializeOnLoad]
@@ -26,14 +26,14 @@ namespace TheGrowth.EditorTools.Graphs
             EditorSceneManager.sceneSaved += HandleSceneSaved;
         }
 
-        /// <summary>Путь конфига графа рядом со сценой: <c>&lt;папка сцены&gt;/&lt;имя сцены&gt;_Graph.asset</c>.</summary>
+        // Путь конфига графа рядом со сценой: &lt;папка сцены&gt;/&lt;имя сцены&gt;_Graph.asset
         public static string GetConfigPath(string scenePath)
         {
             var folder = Path.GetDirectoryName(scenePath)?.Replace('\\', '/');
             return $"{folder}/{Path.GetFileNameWithoutExtension(scenePath)}{ConfigSuffix}.asset";
         }
 
-        /// <summary>Записать конфиг графа сцены в её локацию. Проблема (сцена не сохранена, нет локации, чужой граф) — текст, иначе null.</summary>
+        /// <summary>Записать конфиг графа сцены в её локацию. Проблема (сцена не сохранена, нет локации, чужой граф) - текст, иначе null.</summary>
         public static string Sync(Graph graph)
         {
             if (graph == null || graph.Model == null)
@@ -46,7 +46,7 @@ namespace TheGrowth.EditorTools.Graphs
             return Apply(graph.Model, scene.name, PlayModeStart.FindLocationModel(scene.name));
         }
 
-        /// <summary>Конфиг графа помнит сцену и записан в локацию <paramref name="location"/> (null — у сцены нет локации).</summary>
+        // Конфиг графа помнит сцену и записан в локацию location (null - у сцены нет локации)
         public static string Apply(GraphModel graph, string sceneName, LocationModel location)
         {
             if (!string.IsNullOrEmpty(graph.SceneName) && graph.SceneName != sceneName)
@@ -72,7 +72,7 @@ namespace TheGrowth.EditorTools.Graphs
             return null;
         }
 
-        /// <summary>Перенести граф на сцену <paramref name="sceneName"/> (сцена переименована или скопирована вместе с графом).</summary>
+        // Перенести граф на сцену sceneName (сцена переименована или скопирована вместе с графом)
         public static void Rebind(GraphModel graph, string sceneName)
         {
             graph.SetSceneName(sceneName);

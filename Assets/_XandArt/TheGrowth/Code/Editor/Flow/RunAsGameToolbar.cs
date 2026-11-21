@@ -3,8 +3,8 @@ using UnityEditor.Toolbars;
 namespace TheGrowth.EditorTools.Flow
 {
     /// <summary>
-    /// Переключатель «Run as game» рядом с кнопками Play. Включён — Play через сцену Main (<see cref="PlayModeStart"/>),
-    /// выключен — обычный Play Unity.
+    /// Переключатель "Run as game" рядом с кнопками Play. Включён - Play через сцену Main (<see cref="PlayModeStart"/>),
+    /// выключен - обычный Play Unity.
     /// </summary>
     public static class RunAsGameToolbar
     {

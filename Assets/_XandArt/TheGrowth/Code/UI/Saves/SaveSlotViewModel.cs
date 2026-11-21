@@ -30,23 +30,29 @@ namespace TheGrowth.UI.Saves
 
         public SaveSlotInfo Info { get; }
 
-        public string SlotId => Info.SlotId;
+        public string SlotId
+            => Info.SlotId;
 
         public string Title { get; }
 
         public string Details { get; }
 
-        public bool IsBroken => Info.IsBroken;
+        public bool IsBroken
+            => Info.IsBroken;
 
-        public bool IsAutosave => Info is { IsBroken: false, Meta: { Kind: SaveSlotKind.Auto } };
+        public bool IsAutosave
+            => Info is { IsBroken: false, Meta: { Kind: SaveSlotKind.Auto } };
 
-        /// <summary>Превью или null (нет, ещё читается, не читается).</summary>
-        public ReadOnlyReactiveProperty<Texture2D> Thumbnail => m_Thumbnail;
+        // Превью или null (нет, еще читается, не читается)
+        public ReadOnlyReactiveProperty<Texture2D> Thumbnail
+            => m_Thumbnail;
 
-        public bool CanLoad => m_Owner.Mode == SaveLoadMode.Load && !IsBroken;
+        public bool CanLoad
+            => m_Owner.Mode == SaveLoadMode.Load && !IsBroken;
 
-        /// <summary>Перезаписать можно только ручной слот и только в окне сохранения.</summary>
-        public bool CanOverwrite => m_Owner.Mode == SaveLoadMode.Save && !IsBroken && !IsAutosave;
+        // Перезаписать можно только ручной слот и только в окне сохранения
+        public bool CanOverwrite
+            => m_Owner.Mode == SaveLoadMode.Save && !IsBroken && !IsAutosave;
 
         public void Load()
         {

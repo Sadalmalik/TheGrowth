@@ -36,9 +36,7 @@ namespace TheGrowth.Tests.EditMode.Cards
 {
 #region Trace
 
-    /// <summary>
-    /// Журнал тестовых скриптов карт (система сессии): записи команд <c>trace</c> и запуски, в которых они выполнены.
-    /// </summary>
+    // Журнал тестовых скриптов карт (система сессии): записи команд trace и запуски, в которых они выполнены
     public sealed class CardTrace : SharedObject
     {
         public readonly List<string> Entries = new List<string>();
@@ -73,7 +71,7 @@ namespace TheGrowth.Tests.EditMode.Cards
     }
 
     /// <summary>
-    /// <c>trace [card] текст</c> — «ID конфига: текст», и <c> &lt;- ID</c>, если в контексте есть <c>[covering card]</c>
+    /// <c>trace [card] текст</c> - "ID конфига: текст", и <c> &lt;- ID</c>, если в контексте есть <c>[covering card]</c>
     /// (видно, что реакция не наследует данные вызвавшего скрипта).
     /// </summary>
     [Script("test_trace", "trace [Card] [Text...]")]
@@ -90,7 +88,7 @@ namespace TheGrowth.Tests.EditMode.Cards
         }
     }
 
-    /// <summary><c>trace cards [набор]</c> — «cards: ID,ID» по порядку набора.</summary>
+    // trace cards [набор] - "cards: ID,ID" по порядку набора
     [Script("test_trace_cards", "trace cards [Cards]")]
     public sealed class TraceCardsCommand : InstantCommand
     {
@@ -98,11 +96,13 @@ namespace TheGrowth.Tests.EditMode.Cards
 
         protected override void Run(ScriptContext context)
         {
-            context.Get<CardTrace>().Add(context, "cards: " + string.Join(",", Cards.Evaluate(context).Select(CardTrace.Name)));
+            context.Get<CardTrace>().Add(
+                context,
+                "cards: " + string.Join(",", Cards.Evaluate(context).Select(CardTrace.Name)));
         }
     }
 
-    /// <summary><c>trace slots [набор]</c> — «slots: a1,b2» по порядку набора.</summary>
+    // trace slots [набор] - "slots: a1,b2" по порядку набора
     [Script("test_trace_slots", "trace slots [Slots]")]
     public sealed class TraceSlotsCommand : InstantCommand
     {
@@ -110,11 +110,13 @@ namespace TheGrowth.Tests.EditMode.Cards
 
         protected override void Run(ScriptContext context)
         {
-            context.Get<CardTrace>().Add(context, "slots: " + string.Join(",", Slots.Evaluate(context).Select(CardTrace.Name)));
+            context.Get<CardTrace>().Add(
+                context,
+                "slots: " + string.Join(",", Slots.Evaluate(context).Select(CardTrace.Name)));
         }
     }
 
-    /// <summary><c>trace slot [слот]</c> — «slot: a1», пусто — «slot: none».</summary>
+    // trace slot [слот] - "slot: a1", пусто - "slot: none"
     [Script("test_trace_slot", "trace slot [Slot]")]
     public sealed class TraceSlotCommand : InstantCommand
     {
@@ -126,7 +128,7 @@ namespace TheGrowth.Tests.EditMode.Cards
         }
     }
 
-    /// <summary>Ворота тестовых скриптов (система сессии): <c>wait for gate</c> ждёт <see cref="Open"/>.</summary>
+    // Ворота тестовых скриптов (система сессии): wait for gate ждет Open
     public sealed class CardGate : SharedObject
     {
         private readonly Gate m_Gate = new Gate();
@@ -136,14 +138,14 @@ namespace TheGrowth.Tests.EditMode.Cards
             return m_Gate.Wait(context.Cancellation);
         }
 
-        /// <summary>Завершить текущие ожидания.</summary>
+        // Завершить текущие ожидания
         public void Open()
         {
             m_Gate.Open();
         }
     }
 
-    /// <summary><c>wait for gate</c> — ждёт <see cref="CardGate.Open"/> (действие или скрипт, который ещё идёт).</summary>
+    // wait for gate - ждет CardGate.Open (действие или скрипт, который еще идет)
     [Script("test_wait_gate", "wait for gate")]
     public sealed class WaitGateCommand : Command
     {
@@ -163,10 +165,10 @@ namespace TheGrowth.Tests.EditMode.Cards
     /// (<see cref="Monster"/>, <see cref="Herb"/>, <see cref="Exit"/>) с текстами скриптов из <c>Content/</c>, общие скрипты <c>Content/Scripts/</c>, тестовые
     /// конфиги со скриптами из теста (<see cref="Model"/>, <see cref="HeroModel"/>, <see cref="AbilityModel"/>), настройки
     /// (<see cref="AddSlotsConfig"/>, <see cref="AddFieldConfig"/>) и конфиги контента проекта (<see cref="ContentModel"/>).
-    /// Поле — граф size × size (по умолчанию 3 × 3), построенный здесь (не из ассета):
+    /// Поле - граф size * size (по умолчанию 3 * 3), построенный здесь (не из ассета):
     /// клетки <c>a1..c3</c> (строки a, b, c, ... сверху вниз, столбцы 1..size слева направо, шаг stepX по X и stepZ по −Z), связи
-    /// крестом; <c>a1</c> — <c>PlayerSpawn</c>, последняя клетка (<c>c3</c>) — <c>Exit</c>; отдельная клетка <c>x</c> без связей в
-    /// (10, 0, 10). Seed ГСЧ новой сессии — <see cref="DefaultSeed"/>, если не задан другой.
+    /// крестом; <c>a1</c> - <c>PlayerSpawn</c>, последняя клетка (<c>c3</c>) - <c>Exit</c>; отдельная клетка <c>x</c> без связей в
+    /// (10, 0, 10). Seed ГСЧ новой сессии - <see cref="DefaultSeed"/>, если не задан другой.
     /// </summary>
     public sealed class CardTestKit : IDisposable
     {
@@ -185,16 +187,18 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
         }
 
-        /// <param name="size">Поле size × size (строк не больше 26).</param>
+        /// <param name="size">Поле size * size (строк не больше 26).</param>
         /// <param name="stepX">Шаг клеток по X графа (между столбцами).</param>
-        /// <param name="stepZ">Шаг клеток по Z графа (между строками, строки — вниз по −Z).</param>
+        /// <param name="stepZ">Шаг клеток по Z графа (между строками, строки - вниз по −Z).</param>
         public CardTestKit(int size, float stepX, float stepZ)
         {
             Content = new ContentTestKit();
             Graphs = new GraphTestKit();
 
             Tags = Content.Asset<TagDeclarations>("Tags");
-            Tags.SetTags(new[] { "PlayerSpawn", "Exit", "Hero", "Monster", "Resource", "Obstacle" }.Select(name => new TagDeclaration(name)));
+            Tags.SetTags(
+                new[] { "PlayerSpawn", "Exit", "Hero", "Monster", "Resource", "Obstacle" }.Select(
+                    name => new TagDeclaration(name)));
             Variables = Content.Asset<VariableDeclarations>("Variables");
             Variables.SetVariables(new[]
             {
@@ -227,7 +231,8 @@ namespace TheGrowth.Tests.EditMode.Cards
             for (var row = 0; row < size; row++)
             {
                 for (var column = 0; column < size; column++)
-                    Graph.SlotList.Add(new GraphSlot($"{rows[row]}{column + 1}", new Vector3(column * stepX, 0f, -row * stepZ)));
+                    Graph.SlotList.Add(
+                        new GraphSlot($"{rows[row]}{column + 1}", new Vector3(column * stepX, 0f, -row * stepZ)));
             }
 
             Graph.SlotList.Add(new GraphSlot("x", new Vector3(10f, 0f, 10f)));
@@ -254,12 +259,14 @@ namespace TheGrowth.Tests.EditMode.Cards
         /// Скрипт тестовых карт: каждый хук пишет в журнал своё имя (<c>Alpha: OnPlaced</c>, с <c> &lt;- накрывшая</c> в
         /// <c>OnCovered</c> / <c>OnUnCovered</c>).
         /// </summary>
-        public static readonly string TracerScript = string.Join("\n", CardHooks.All.Select(hook => $"{hook}:\n    trace [active card] {hook}\n"));
+        public static readonly string TracerScript = string.Join(
+            "\n",
+            CardHooks.All.Select(hook => $"{hook}:\n    trace [active card] {hook}\n"));
 
         /// <summary>
-        /// Скрипт тестового героя <see cref="Hero"/> (по графу, без фигур и хода экспедиции): ход — клетки вокруг на 1 связь с
-        /// картами, кроме монстров и препятствий; положили (и при раскладке) — раскрывает карты вокруг на 1 связь и под собой.
-        /// Герои контента — <c>Content/Entities/Heroes</c>.
+        /// Скрипт тестового героя <see cref="Hero"/> (по графу, без фигур и хода экспедиции): ход - клетки вокруг на 1 связь с
+        /// картами, кроме монстров и препятствий; положили (и при раскладке) - раскрывает карты вокруг на 1 связь и под собой.
+        /// Герои контента - <c>Content/Entities/Heroes</c>.
         /// </summary>
         public const string HeroScript =
             "AllowedMoves -> [[slots around [active card] within 1] except [[slots of [[cards tagged Monster] or [cards tagged Obstacle]]] or [free slots]]]\n" +
@@ -272,10 +279,19 @@ namespace TheGrowth.Tests.EditMode.Cards
             "        reveal [iterating card]\n" +
             "    reveal [card under [active card]]\n";
 
-        /// <summary>Язык: команды и узлы Core и Model, расширение языка карт, тестовые команды <c>trace</c>.</summary>
-        public static ScriptRegistry Language => m_Language ??= ScriptRegistry.Build(
+        // Язык: команды и узлы Core и Model, расширение языка карт, тестовые команды trace
+        public static ScriptRegistry Language
+            => m_Language ??= ScriptRegistry.Build(
             ScriptRegistry.CollectTypes(new[] { typeof(Command).Assembly, typeof(CardSystem).Assembly })
-                .Concat(new[] { typeof(TraceCommand), typeof(TraceCardsCommand), typeof(TraceSlotsCommand), typeof(TraceSlotCommand), typeof(WaitGateCommand) }));
+                .Concat(
+                    new[]
+                    {
+                        typeof(TraceCommand),
+                        typeof(TraceCardsCommand),
+                        typeof(TraceSlotsCommand),
+                        typeof(TraceSlotCommand),
+                        typeof(WaitGateCommand),
+                    }));
 
         public ContentTestKit Content { get; }
 
@@ -285,10 +301,10 @@ namespace TheGrowth.Tests.EditMode.Cards
 
         public VariableDeclarations Variables { get; }
 
-        /// <summary>Персонаж карты героя <see cref="Hero"/>.</summary>
+        // Персонаж карты героя Hero
         public CharacterModel HeroCharacter { get; }
 
-        /// <summary>Тестовая карта героя (тег <c>Hero</c>, компонент героя) со скриптом <see cref="HeroScript"/>.</summary>
+        // Тестовая карта героя (тег Hero, компонент героя) со скриптом HeroScript
         public EntityModel Hero { get; }
 
         public EntityModel Monster { get; }
@@ -297,30 +313,31 @@ namespace TheGrowth.Tests.EditMode.Cards
 
         public EntityModel Exit { get; }
 
-        /// <summary>Тестовые карты с <see cref="TracerScript"/>.</summary>
+        // Тестовые карты с TracerScript
         public EntityModel Alpha { get; }
 
         public EntityModel Beta { get; }
 
         public EntityModel Gamma { get; }
 
-        /// <summary>Карта без файла скрипта.</summary>
+        // Карта без файла скрипта
         public EntityModel Plain { get; }
 
-        /// <summary>Препятствие (тег <c>Obstacle</c>) без файла скрипта.</summary>
+        // Препятствие (тег Obstacle) без файла скрипта
         public EntityModel Rock { get; }
 
-        /// <summary>Модификатор (не карта).</summary>
+        // Модификатор (не карта)
         public EntityModel Poison { get; }
 
         public GraphModel Graph { get; }
 
         public LocationModel Location { get; }
 
-        /// <summary>Реестр контента; после первого обращения конфиги и скрипты больше не добавляются.</summary>
-        public ContentRegistry Registry => m_Registry ??= Content.Registry(m_Assets, m_Scripts);
+        // Реестр контента; после первого обращения конфиги и скрипты больше не добавляются
+        public ContentRegistry Registry
+            => m_Registry ??= Content.Registry(m_Assets, m_Scripts);
 
-        /// <summary>Глобальная область: реестр, язык (<see cref="Language"/>), шина событий, объявления переменных.</summary>
+        // Глобальная область: реестр, язык (Language), шина событий, объявления переменных
         public LifetimeScope Global
         {
             get
@@ -339,7 +356,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             }
         }
 
-        /// <summary>Конфиг карты (как из пресета) с тегами и файлом скрипта <paramref name="script"/> (null — без файла).</summary>
+        // Конфиг карты (как из пресета) с тегами и файлом скрипта script (null - без файла)
         public EntityModel Model(string id, string script, params string[] tags)
         {
             if (m_Registry != null)
@@ -357,7 +374,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             return model;
         }
 
-        /// <summary>Файл скрипта в реестре.</summary>
+        // Файл скрипта в реестре
         public void Script(string id, string text)
         {
             if (m_Registry != null)
@@ -366,7 +383,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             m_Scripts.Add(Content.Script(id, text));
         }
 
-        /// <summary>Персонаж в реестре (имя — ID).</summary>
+        // Персонаж в реестре (имя - ID)
         public CharacterModel Character(string id)
         {
             var character = Add(Content.Asset<CharacterModel>(id));
@@ -374,7 +391,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             return character;
         }
 
-        /// <summary>Карта героя персонажа: тег <c>Hero</c>, компонент героя, файл скрипта <paramref name="script"/> (null — без файла).</summary>
+        // Карта героя персонажа: тег Hero, компонент героя, файл скрипта script (null - без файла)
         public EntityModel HeroModel(string id, CharacterModel character, string script = null)
         {
             var model = Model(id, script, HeroCardSettings.Tag);
@@ -382,7 +399,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             return model;
         }
 
-        /// <summary>Карта способности персонажа <paramref name="owner"/> (null — игрока) с зарядами <c>charges</c>.</summary>
+        // Карта способности персонажа owner (null - игрока) с зарядами charges
         public EntityModel AbilityModel(string id, CharacterModel owner, string script = null, int charges = 1)
         {
             var model = Model(id, script);
@@ -391,7 +408,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             return model;
         }
 
-        /// <summary>Ёмкость слотов в реестре.</summary>
+        // Емкость слотов в реестре
         public SlotsConfig AddSlotsConfig(int inventory, int hand)
         {
             var config = Add(Content.Asset<SlotsConfig>("SlotsConfig"));
@@ -399,7 +416,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             return config;
         }
 
-        /// <summary>Настройки поля в реестре: размер карты (x — ширина, y — длина).</summary>
+        // Настройки поля в реестре: размер карты (x - ширина, y - длина)
         public FieldConfig AddFieldConfig(Vector2 cardSize)
         {
             var config = Add(Content.Asset<FieldConfig>("FieldConfig"));
@@ -409,7 +426,7 @@ namespace TheGrowth.Tests.EditMode.Cards
 
         /// <summary>
         /// Конфиг сущности контента проекта (<c>Content/&lt;path&gt;</c>, сам ассет, не копия) и его файл скрипта
-        /// <c>&lt;имя&gt;.script</c> рядом — в реестр набора.
+        /// <c>&lt;имя&gt;.script</c> рядом - в реестр набора.
         /// </summary>
         public EntityModel ContentModel(string path)
         {
@@ -422,7 +439,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             return model;
         }
 
-        /// <summary>Конфиг в реестр набора (до первого обращения к <see cref="Registry"/>).</summary>
+        // Конфиг в реестр набора (до первого обращения к Registry)
         public T Add<T>(T asset) where T : ContentAsset
         {
             if (m_Registry != null)
@@ -432,7 +449,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             return asset;
         }
 
-        /// <summary>Колода в реестре — колода экспедиции локации <see cref="Location"/>.</summary>
+        // Колода в реестре - колода экспедиции локации Location
         public DeckModel Deck(params DeckEntry[] entries)
         {
             if (m_Registry != null)
@@ -449,7 +466,7 @@ namespace TheGrowth.Tests.EditMode.Cards
 
         /// <summary>
         /// Сессия с журналом <see cref="CardTrace"/>, seed ГСЧ <paramref name="seed"/> и (если <paramref name="expeditionSlots"/>)
-        /// слотами экспедиции на поле <see cref="Location"/> — без старта экспедиции (<c>ExpeditionSystem</c>).
+        /// слотами экспедиции на поле <see cref="Location"/> - без старта экспедиции (<c>ExpeditionSystem</c>).
         /// </summary>
         public Session NewSession(ulong seed = DefaultSeed, bool expeditionSlots = true)
         {
@@ -465,13 +482,13 @@ namespace TheGrowth.Tests.EditMode.Cards
             return session;
         }
 
-        /// <summary>Сохранить сессию (через архив, как в слот) и загрузить в новую; старая не уничтожается.</summary>
+        // Сохранить сессию (через архив, как в слот) и загрузить в новую; старая не уничтожается
         public Session Reload(Session session)
         {
             return Load(SaveTestKit.Unpack(SaveTestKit.Pack(session.Capture())));
         }
 
-        /// <summary>Сессия из сейва с журналом <see cref="CardTrace"/> и воротами <see cref="CardGate"/>.</summary>
+        // Сессия из сейва с журналом CardTrace и воротами CardGate
         public Session Load(SaveGame save)
         {
             return Session.Create(Global, save, configure =>
@@ -483,15 +500,21 @@ namespace TheGrowth.Tests.EditMode.Cards
 
         public ScriptParser Parser()
         {
-            return new ScriptParser(Language, new ContentScriptResolver(Registry), new VariableScriptResolver(Global.Get<VariableCatalog>()));
+            return new ScriptParser(
+                Language,
+                new ContentScriptResolver(Registry),
+                new VariableScriptResolver(Global.Get<VariableCatalog>()));
         }
 
         public ScriptPrinter Printer()
         {
-            return new ScriptPrinter(Language, new ContentScriptResolver(Registry), new VariableScriptResolver(Global.Get<VariableCatalog>()));
+            return new ScriptPrinter(
+                Language,
+                new ContentScriptResolver(Registry),
+                new VariableScriptResolver(Global.Get<VariableCatalog>()));
         }
 
-        /// <summary>Текст файла контента проекта (<c>Content/...</c>).</summary>
+        // Текст файла контента проекта (Content/...)
         public static string ReadContent(string path)
         {
             var full = Path.Combine(ContentFolder, path);
@@ -507,7 +530,7 @@ namespace TheGrowth.Tests.EditMode.Cards
         }
     }
 
-    /// <summary>Сессия теста карт: системы, клетки поля, создание карт без хуков, синхронный запуск.</summary>
+    // Сессия теста карт: системы, клетки поля, создание карт без хуков, синхронный запуск
     public sealed class CardSession : IDisposable
     {
         public CardSession(CardTestKit kit, ulong seed = CardTestKit.DefaultSeed) : this(kit, kit.NewSession(seed))
@@ -536,22 +559,27 @@ namespace TheGrowth.Tests.EditMode.Cards
 
         public CardTrace Trace { get; }
 
-        public CardGate Gate => Session.Get<CardGate>();
+        public CardGate Gate
+            => Session.Get<CardGate>();
 
-        public ScriptRunner Runner => Session.Scripts;
+        public ScriptRunner Runner
+            => Session.Scripts;
 
-        public RngSystem Rng => Session.Get<RngSystem>();
+        public RngSystem Rng
+            => Session.Get<RngSystem>();
 
-        public DealSystem Dealer => Session.Get<DealSystem>();
+        public DealSystem Dealer
+            => Session.Get<DealSystem>();
 
-        public ExpeditionSystem Expedition => Session.Get<ExpeditionSystem>();
+        public ExpeditionSystem Expedition
+            => Session.Get<ExpeditionSystem>();
 
         public Slot Cell(string id)
         {
             return Slots.Expedition.Field.GetCell(id) ?? throw new ArgumentException($"no cell '{id}'");
         }
 
-        /// <summary>Карта в клетке поля через систему слотов — без хуков, как раскладка.</summary>
+        // Карта в клетке поля через систему слотов - без хуков, как раскладка
         public Entity Place(EntityModel model, string cell, bool faceUp = true)
         {
             return Place(model, Cell(cell), faceUp);
@@ -564,13 +592,13 @@ namespace TheGrowth.Tests.EditMode.Cards
             return card;
         }
 
-        /// <summary>Карта героя в клетке — как раскладка: без хуков, затем явная ссылка экспедиции (<see cref="SlotSystem.SetHero"/>).</summary>
+        // Карта героя в клетке - как раскладка: без хуков, затем явная ссылка экспедиции (SlotSystem.SetHero)
         public Entity PlaceHero(string cell)
         {
             return PlaceHero(Kit.Hero, cell);
         }
 
-        /// <summary>Карта героя <paramref name="model"/> в клетке — без хуков, затем <see cref="SlotSystem.SetHero"/>.</summary>
+        // Карта героя model в клетке - без хуков, затем SlotSystem.SetHero
         public Entity PlaceHero(EntityModel model, string cell)
         {
             var hero = Place(model, cell);
@@ -588,7 +616,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             return card.Variables.Get<int>(Session.Get<VariableCatalog>().Get("charges"));
         }
 
-        /// <summary>Задача завершилась синхронно (анимаций нет) без исключения.</summary>
+        // Задача завершилась синхронно (анимаций нет) без исключения
         public static void Complete(UniTask task)
         {
             var probe = Probe.Watch(task);
@@ -596,15 +624,18 @@ namespace TheGrowth.Tests.EditMode.Cards
             Assert.IsNull(probe.Exception, probe.Exception?.ToString());
         }
 
-        /// <summary>Разбор секции <c>Start</c> из строк (отступ добавляется) — файл <c>test</c>.</summary>
+        // Разбор секции Start из строк (отступ добавляется) - файл test
         public ScriptFile Parse(params string[] lines)
         {
-            var result = Kit.Parser().Parse("test", ScriptFileKind.Script, "Start:\n" + string.Join("\n", lines.Select(line => "    " + line)) + "\n");
+            var result = Kit.Parser().Parse(
+                "test",
+                ScriptFileKind.Script,
+                "Start:\n" + string.Join("\n", lines.Select(line => "    " + line)) + "\n");
             Assert.IsFalse(result.HasErrors, result.ToString());
             return result.File;
         }
 
-        /// <summary>Запуск секции <c>Start</c> из строк с <c>[active card]</c> (пусто — без активной карты); журнал очищается.</summary>
+        // Запуск секции Start из строк с [active card] (пусто - без активной карты); журнал очищается
         public void Run(Entity active, params string[] lines)
         {
             var file = Parse(lines);
@@ -613,14 +644,14 @@ namespace TheGrowth.Tests.EditMode.Cards
             Complete(Runner.Run(file, "Start", context));
         }
 
-        /// <summary>Журнал после <see cref="Run"/>.</summary>
+        // Журнал после Run
         public string[] RunTrace(Entity active, params string[] lines)
         {
             Run(active, lines);
             return Trace.Entries.ToArray();
         }
 
-        /// <summary>Непустые слоты экспедиции: <c>a1:[Hero,Herb] backpack:[Herb]</c> (снизу вверх); экспедиции нет — <c>no expedition</c>.</summary>
+        // Непустые слоты экспедиции: a1:[Hero,Herb] backpack:[Herb] (снизу вверх); экспедиции нет - no expedition
         public string Describe()
         {
             if (Slots.Expedition == null)
@@ -628,7 +659,8 @@ namespace TheGrowth.Tests.EditMode.Cards
 
             return string.Join(" ", Slots.Expedition.All
                 .Where(slot => !slot.IsEmpty)
-                .Select(slot => $"{slot.Id.Substring(slot.Id.LastIndexOf('/') + 1)}:[{string.Join(",", slot.Entities.Select(entity => entity.Model.Id))}]"));
+                .Select(
+                    slot => $"{slot.Id.Substring(slot.Id.LastIndexOf('/') + 1)}:[{string.Join(",", slot.Entities.Select(entity => entity.Model.Id))}]"));
         }
 
         public void Dispose()

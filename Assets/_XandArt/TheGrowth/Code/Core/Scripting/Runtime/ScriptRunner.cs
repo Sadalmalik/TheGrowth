@@ -9,8 +9,8 @@ namespace TheGrowth.Core.Scripting
 {
     /// <summary>
     /// Исполнитель скриптов (система сессии). Один на все файлы: скрипты карт, общеигровые хуки, диалоги.
-    /// Каждый запуск — зарегистрированный <see cref="ScriptExecution"/>. Управляющие команды исполняются
-    /// по явному стеку кадров: позиция исполнения — данные, её можно сохранить.
+    /// Каждый запуск - зарегистрированный <see cref="ScriptExecution"/>. Управляющие команды исполняются
+    /// по явному стеку кадров: позиция исполнения - данные, её можно сохранить.
     /// Требует <see cref="IScriptLibrary"/> и <see cref="ILifetime"/> (область сессии) в контейнере: отмена области
     /// отменяет все запуски.
     /// </summary>
@@ -29,17 +29,19 @@ namespace TheGrowth.Core.Scripting
         private readonly List<ScriptExecution> m_Executions = new List<ScriptExecution>();
         private int m_LastExecutionId;
 
-        /// <summary>Сколько команд запуск может выполнить без ожидания игрока; 0 — без ограничения.</summary>
+        // Сколько команд запуск может выполнить без ожидания игрока; 0 - без ограничения
         public int StepLimit { get; set; } = DefaultStepLimit;
 
-        /// <summary>Корневой контекст сессии: системы контейнера, без данных и без запуска.</summary>
+        // Корневой контекст сессии: системы контейнера, без данных и без запуска
         public ScriptContext RootContext { get; private set; }
 
-        public IReadOnlyList<ScriptExecution> ActiveExecutions => m_Executions;
+        public IReadOnlyList<ScriptExecution> ActiveExecutions
+            => m_Executions;
 
-        public int ActiveCount => m_Executions.Count;
+        public int ActiveCount
+            => m_Executions.Count;
 
-        /// <summary>Активных запусков нет или все ждут игрока.</summary>
+        // Активных запусков нет или все ждут игрока
         public bool IsIdle
         {
             get
@@ -56,7 +58,7 @@ namespace TheGrowth.Core.Scripting
 
         /// <summary>
         /// Исполнитель стал простаивающим (<see cref="IsIdle"/>): запуск завершился или начал ждать игрока. Вызывается
-        /// синхронно в этот момент, до продолжения кода, ждавшего запуск; ошибка обработчика — в лог. Для точки
+        /// синхронно в этот момент, до продолжения кода, ждавшего запуск; ошибка обработчика - в лог. Для точки
         /// сохранения (<c>GameFlow</c>).
         /// </summary>
         public event Action BecameIdle;
@@ -67,7 +69,7 @@ namespace TheGrowth.Core.Scripting
         }
 
         /// <summary>
-        /// Область отменяет токен до <c>Dispose</c> систем, и запуски к этому моменту уже завершены. Здесь — отмена
+        /// Область отменяет токен до <c>Dispose</c> систем, и запуски к этому моменту уже завершены. Здесь - отмена
         /// оставшихся, если исполнитель уничтожают без отмены области.
         /// </summary>
         public override void Dispose()
@@ -81,10 +83,14 @@ namespace TheGrowth.Core.Scripting
         /// <summary>
         /// Новый запуск секции. Ошибки команд логируются и прерывают запуск; возвращённая задача
         /// завершается без исключения и при ошибке, и при отмене. Запуск отменяется вместе с областью исполнителя
-        /// (<see cref="ILifetime"/>); <paramref name="token"/> — дополнительно, для запуска, принадлежащего более узкой
+        /// (<see cref="ILifetime"/>); <paramref name="token"/> - дополнительно, для запуска, принадлежащего более узкой
         /// области (локация, диалог): исполнитель один на сессию, а скрипт сцены должен остановиться с её выгрузкой.
         /// </summary>
-        public UniTask Run(ScriptFile file, string section, ScriptContext parent = null, CancellationToken token = default)
+        public UniTask Run(
+            ScriptFile file,
+            string section,
+            ScriptContext parent = null,
+            CancellationToken token = default)
         {
             var target = GetSection(file, section);
             var execution = CreateExecution($"{file.Id}.{target.Name}", parent, token);
@@ -94,7 +100,7 @@ namespace TheGrowth.Core.Scripting
 
         /// <summary>
         /// Новый запуск из сохранённой позиции. Команда в позиции (ожидающая) выполняется заново
-        /// с <see cref="ScriptExecution.IsRestoring"/>. Позиция не подходит — <see cref="ScriptPositionException"/>.
+        /// с <see cref="ScriptExecution.IsRestoring"/>. Позиция не подходит - <see cref="ScriptPositionException"/>.
         /// </summary>
         public UniTask Resume(ScriptPosition position, ScriptContext parent = null, CancellationToken token = default)
         {
@@ -107,13 +113,17 @@ namespace TheGrowth.Core.Scripting
         }
 
         /// <summary>
-        /// Новый запуск кода C# (начальная раскладка поля, действия игрока в экспедиции): зарегистрирован, как запуск секции, —
+        /// Новый запуск кода C# (начальная раскладка поля, действия игрока в экспедиции): зарегистрирован, как запуск секции, -
         /// пока он идёт, исполнитель не простаивает (<see cref="IsIdle"/>), точки сохранения нет, и запуски, начатые из него,
         /// не дают <see cref="BecameIdle"/> между собой. <paramref name="body"/> получает контекст запуска (блоки и секции,
-        /// запущенные с ним, — вложенные). В отличие от <see cref="Run"/> исключения <paramref name="body"/>, включая отмену,
+        /// запущенные с ним, - вложенные). В отличие от <see cref="Run"/> исключения <paramref name="body"/>, включая отмену,
         /// пробрасываются вызывающему: это код, а не скрипт. Позиции у запуска нет.
         /// </summary>
-        public async UniTask RunCode(string name, Func<ScriptContext, UniTask> body, ScriptContext parent = null, CancellationToken token = default)
+        public async UniTask RunCode(
+            string name,
+            Func<ScriptContext, UniTask> body,
+            ScriptContext parent = null,
+            CancellationToken token = default)
         {
             if (body == null)
                 throw new ArgumentNullException(nameof(body));
@@ -169,7 +179,7 @@ namespace TheGrowth.Core.Scripting
             }
             catch (ScriptException)
             {
-                // Уже залогировано в месте ошибки.
+                // Уже залогировано в месте ошибки
             }
             catch (OperationCanceledException)
             {
@@ -203,6 +213,7 @@ namespace TheGrowth.Core.Scripting
 
 #endregion
 
+
 #region Nested runs
 
         /// <summary>
@@ -219,7 +230,7 @@ namespace TheGrowth.Core.Scripting
             return Execute(run);
         }
 
-        /// <summary>Вложенный запуск секции (реакция карты): goto / call без файла — в файле секции.</summary>
+        // Вложенный запуск секции (реакция карты): goto / call без файла - в файле секции
         public UniTask RunSection(ScriptFile file, string section, ScriptContext context)
         {
             var target = GetSection(file, section);
@@ -240,6 +251,7 @@ namespace TheGrowth.Core.Scripting
         }
 
 #endregion
+
 
 #region Execution loop
 
@@ -262,7 +274,13 @@ namespace TheGrowth.Core.Scripting
                 var index = frame.Index;
                 var command = frame.Block[index];
                 if (!execution.CountStep(StepLimit))
-                    throw Fail(execution, command, frame, index, $"more than {StepLimit} commands without waiting for player (infinite loop?)", null);
+                    throw Fail(
+                        execution,
+                        command,
+                        frame,
+                        index,
+                        $"more than {StepLimit} commands without waiting for player (infinite loop?)",
+                        null);
 
                 try
                 {
@@ -313,19 +331,25 @@ namespace TheGrowth.Core.Scripting
             }
         }
 
-        private static void ApplyEnter(ScriptRun run, ScriptFrame frame, int ownerIndex, ControlCommand command, IReadOnlyList<Command> block)
+        private static void ApplyEnter(
+            ScriptRun run,
+            ScriptFrame frame,
+            int ownerIndex,
+            ControlCommand command,
+            IReadOnlyList<Command> block)
         {
             if (block is not { Count: > 0 })
                 return;
 
             var blockIndex = IndexOfBlock(command, block);
             if (blockIndex < 0)
-                throw new InvalidOperationException($"Entered block is not declared by the command ({nameof(ControlCommand.BlockCount)} / {nameof(ControlCommand.GetBlock)})");
+                throw new InvalidOperationException(
+                    $"Entered block is not declared by the command ({nameof(ControlCommand.BlockCount)} / {nameof(ControlCommand.GetBlock)})");
 
             run.Frames.Add(ScriptFrame.ForEnteredBlock(frame, block, ownerIndex, blockIndex));
         }
 
-        /// <summary>goto: снять кадры текущей секции до её границы (корень ветки или call) и положить целевую.</summary>
+        // goto: снять кадры текущей секции до ее границы (корень ветки или call) и положить целевую
         private void ApplyJump(ScriptRun run, ScriptFrame frame, SectionRef target)
         {
             Resolve(target, frame.File, out var file, out var section);
@@ -346,7 +370,7 @@ namespace TheGrowth.Core.Scripting
             run.Frames.Add(ScriptFrame.ForSection(ScriptFrameKind.Call, file, section));
         }
 
-        /// <summary>return: снять кадры до ближайшего call включительно; вне call — конец ветки.</summary>
+        // return: снять кадры до ближайшего call включительно; вне call - конец ветки
         private static void ApplyReturn(ScriptRun run)
         {
             var frames = run.Frames;
@@ -372,6 +396,7 @@ namespace TheGrowth.Core.Scripting
 
 #endregion
 
+
 #region Resolving
 
         private void Resolve(SectionRef target, ScriptFile current, out ScriptFile file, out ScriptSection section)
@@ -381,7 +406,8 @@ namespace TheGrowth.Core.Scripting
 
             file = target.File == null || target.File == current?.Id ? current : FindFile(target.File);
             if (file == null)
-                throw new InvalidOperationException($"Section reference '{target}' has no file: the run is not inside a script file");
+                throw new InvalidOperationException(
+                    $"Section reference '{target}' has no file: the run is not inside a script file");
 
             if (!file.TryGetSection(target.Section, out section))
                 throw new InvalidOperationException($"Section '{target.Section}' not found in script file '{file.Id}'");
@@ -408,6 +434,7 @@ namespace TheGrowth.Core.Scripting
 
 #endregion
 
+
 #region Position
 
         private List<ScriptFrame> RestoreFrames(ScriptPosition position)
@@ -426,11 +453,13 @@ namespace TheGrowth.Core.Scripting
                     throw new ScriptPositionException($"Script file '{entry.FileId}' not found");
 
                 if (!file.TryGetSection(entry.Section, out var section))
-                    throw new ScriptPositionException($"Section '{entry.Section}' not found in script file '{file.Id}'");
+                    throw new ScriptPositionException(
+                        $"Section '{entry.Section}' not found in script file '{file.Id}'");
 
                 var path = entry.Path;
                 if (path == null || path.Count % 2 == 0)
-                    throw new ScriptPositionException($"Invalid path in {entry}: expected [command, block, ..., command]");
+                    throw new ScriptPositionException(
+                        $"Invalid path in {entry}: expected [command, block, ..., command]");
 
                 var frame = ScriptFrame.ForSection(s == 0 ? ScriptFrameKind.Root : ScriptFrameKind.Call, file, section);
                 frames.Add(frame);
@@ -439,11 +468,15 @@ namespace TheGrowth.Core.Scripting
                 {
                     var ownerIndex = path[i];
                     var blockIndex = path[i + 1];
-                    if (ownerIndex < 0 || ownerIndex >= frame.Block.Count || frame.Block[ownerIndex] is not ControlCommand owner)
-                        throw new ScriptPositionException($"Invalid path in {entry}: no control command at {ownerIndex}");
+                    if (ownerIndex < 0
+                        || ownerIndex >= frame.Block.Count
+                        || frame.Block[ownerIndex] is not ControlCommand owner)
+                        throw new ScriptPositionException(
+                            $"Invalid path in {entry}: no control command at {ownerIndex}");
 
                     if (blockIndex < 0 || blockIndex >= owner.BlockCount || owner.GetBlock(blockIndex) == null)
-                        throw new ScriptPositionException($"Invalid path in {entry}: command at {ownerIndex} has no block {blockIndex}");
+                        throw new ScriptPositionException(
+                            $"Invalid path in {entry}: command at {ownerIndex} has no block {blockIndex}");
 
                     frame.Index = ownerIndex + 1;
                     frame = ScriptFrame.ForEnteredBlock(frame, owner.GetBlock(blockIndex), ownerIndex, blockIndex);
@@ -452,7 +485,8 @@ namespace TheGrowth.Core.Scripting
 
                 var index = path[path.Count - 1];
                 if (index < 0 || index > frame.Block.Count)
-                    throw new ScriptPositionException($"Invalid path in {entry}: command index {index} is out of range");
+                    throw new ScriptPositionException(
+                        $"Invalid path in {entry}: command index {index} is out of range");
 
                 frame.Index = index;
             }
@@ -462,12 +496,22 @@ namespace TheGrowth.Core.Scripting
 
 #endregion
 
+
 #region Errors
 
-        private static ScriptException Fail(ScriptExecution execution, Command command, ScriptFrame frame, int index, string message, Exception inner)
+        private static ScriptException Fail(
+            ScriptExecution execution,
+            Command command,
+            ScriptFrame frame,
+            int index,
+            string message,
+            Exception inner)
         {
             var location = command?.Location ?? default;
-            var exception = new ScriptException($"Script error in {Describe(command, frame, index)}: {message}", location, inner);
+            var exception = new ScriptException(
+                $"Script error in {Describe(command, frame, index)}: {message}",
+                location,
+                inner);
 
             Debug.LogError(inner == null ? exception.Message : $"{exception.Message}\n{inner}");
             execution.Abort(exception);

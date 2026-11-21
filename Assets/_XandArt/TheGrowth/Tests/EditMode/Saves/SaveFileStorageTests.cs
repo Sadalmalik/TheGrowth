@@ -8,7 +8,7 @@ using TheGrowth.Integrations.SaveFiles;
 
 namespace TheGrowth.Tests.EditMode.Saves
 {
-    /// <summary>Файловое хранилище во временной папке: файлы слотов, атомарная запись, связка с <see cref="SaveService"/>.</summary>
+    // Файловое хранилище во временной папке: файлы слотов, атомарная запись, связка с SaveService
     public sealed class SaveFileStorageTests
     {
         private string m_Folder;
@@ -30,7 +30,8 @@ namespace TheGrowth.Tests.EditMode.Saves
 
         private void Write(string slotId, byte[] bytes)
         {
-            SaveTestKit.Sync(m_Storage.WriteAsync(slotId, stream => stream.Write(bytes, 0, bytes.Length), CancellationToken.None));
+            SaveTestKit.Sync(
+                m_Storage.WriteAsync(slotId, stream => stream.Write(bytes, 0, bytes.Length), CancellationToken.None));
         }
 
         private byte[] Read(string slotId)
@@ -59,7 +60,9 @@ namespace TheGrowth.Tests.EditMode.Saves
             Write("slot_a", new byte[] { 5, 6 });
 
             Assert.IsTrue(File.Exists(Path.Combine(m_Folder, "slot_a" + SaveFileStorage.Extension)));
-            Assert.That(SaveTestKit.Sync(m_Storage.ListAsync(CancellationToken.None)), Is.EquivalentTo(new[] { "slot_a", "slot_b" }));
+            Assert.That(
+                SaveTestKit.Sync(m_Storage.ListAsync(CancellationToken.None)),
+                Is.EquivalentTo(new[] { "slot_a", "slot_b" }));
             Assert.That(Read("slot_a"), Is.EqualTo(new byte[] { 5, 6 }), "overwritten");
 
             SaveTestKit.Sync(m_Storage.DeleteAsync("slot_a", CancellationToken.None));
@@ -81,9 +84,16 @@ namespace TheGrowth.Tests.EditMode.Saves
             }, CancellationToken.None));
 
             Assert.That(Read("slot"), Is.EqualTo(new byte[] { 1, 2, 3 }), "the previous file is intact");
-            Assert.That(Directory.GetFiles(m_Folder), Is.EqualTo(new[] { Path.Combine(m_Folder, "slot" + SaveFileStorage.Extension) }), "no temporary file left");
+            Assert.That(
+                Directory.GetFiles(m_Folder),
+                Is.EqualTo(new[] { Path.Combine(m_Folder, "slot" + SaveFileStorage.Extension) }),
+                "no temporary file left");
 
-            Assert.Throws<IOException>(() => m_Storage.WriteAsync("new_slot", stream => throw new IOException("disk full"), CancellationToken.None));
+            Assert.Throws<IOException>(
+                () => m_Storage.WriteAsync(
+                    "new_slot",
+                    stream => throw new IOException("disk full"),
+                    CancellationToken.None));
             Assert.IsNull(Read("new_slot"), "a failed first write creates no slot");
         }
 
@@ -97,7 +107,8 @@ namespace TheGrowth.Tests.EditMode.Saves
             try
             {
                 var save = new SaveGame(new SaveMeta { Location = "hub" });
-                save.AddSection(SaveSection.FromObject(CounterSystem.Key, CounterSystem.Version, new CounterSave { Value = 3 }));
+                save.AddSection(
+                    SaveSection.FromObject(CounterSystem.Key, CounterSystem.Version, new CounterSave { Value = 3 }));
                 var slot = SaveTestKit.Sync(service.SaveAsync(save, SaveSlotKind.Manual));
 
                 Assert.Throws<IOException>(() => m_Storage.WriteAsync(slot.SlotId, stream =>

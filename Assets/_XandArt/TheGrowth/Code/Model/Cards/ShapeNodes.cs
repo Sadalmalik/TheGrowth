@@ -12,18 +12,18 @@ namespace TheGrowth.Model.Cards
 #region Shapes
 
     /// <summary>
-    /// Узлы фигур (<see cref="Shape"/>): метры, углы и масштаб — числа с дробной частью (<c>1.5</c>), литералом. Неверное
-    /// значение (отрицательный размер, масштаб не больше 0) — ошибка исполнения.
+    /// Узлы фигур (<see cref="Shape"/>): метры, углы и масштаб - числа с дробной частью (<c>1.5</c>), литералом. Неверное
+    /// значение (отрицательный размер, масштаб не больше 0) - ошибка исполнения.
     /// </summary>
     internal static class ShapeNodeUtility
     {
-        /// <summary>Значение параметра; не задан (короткий шаблон) — <paramref name="fallback"/>.</summary>
+        // Значение параметра; не задан (короткий шаблон) - fallback
         public static float Get(Evaluator<float> value, ScriptContext context, float fallback)
         {
             return value?.Evaluate(context) ?? fallback;
         }
 
-        /// <summary>Метры не меньше 0; иначе ошибка исполнения.</summary>
+        // Метры не меньше 0; иначе ошибка исполнения
         public static float Meters(float value, string node, string what)
         {
             if (value < 0f)
@@ -38,7 +38,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Круг радиусом в метрах: <c>circle 2m</c>.</summary>
+    // Круг радиусом в метрах: circle 2m
     [Script("circle", "circle [Radius]m")]
     public sealed class CircleNode : Evaluator<Shape>
     {
@@ -51,8 +51,8 @@ namespace TheGrowth.Model.Cards
     }
 
     /// <summary>
-    /// Квадрат: размер — половина стороны в метрах, поворот в градусах (необязательно), затем масштаб по осям X и Z графа
-    /// (необязательно). Ромб на сетке с неквадратным шагом — <c>square 1.06m rotated 45 scaled 1.5 2</c>.
+    /// Квадрат: размер - половина стороны в метрах, поворот в градусах (необязательно), затем масштаб по осям X и Z графа
+    /// (необязательно). Ромб на сетке с неквадратным шагом - <c>square 1.06m rotated 45 scaled 1.5 2</c>.
     /// </summary>
     [Script("square", "square [Size]m")]
     [Script("square", "square [Size]m rotated [Angle]")]
@@ -72,13 +72,14 @@ namespace TheGrowth.Model.Cards
             var scaleX = ShapeNodeUtility.Get(ScaleX, context, 1f);
             var scaleZ = ShapeNodeUtility.Get(ScaleZ, context, 1f);
             if (scaleX <= 0f || scaleZ <= 0f)
-                throw new InvalidOperationException($"square: the scale is {ShapeNodeUtility.Format(scaleX)} {ShapeNodeUtility.Format(scaleZ)}, it must be above 0");
+                throw new InvalidOperationException(
+                    $"square: the scale is {ShapeNodeUtility.Format(scaleX)} {ShapeNodeUtility.Format(scaleZ)}, it must be above 0");
 
             return new SquareShape(size, angle, scaleX, scaleZ);
         }
     }
 
-    /// <summary>Линия из центра под углом (градусы) на длину в метрах в обе стороны: <c>line 90 4m</c>.</summary>
+    // Линия из центра под углом (градусы) на длину в метрах в обе стороны: line 90 4m
     [Script("line", "line [Angle] [Length]m")]
     public sealed class LineNode : Evaluator<Shape>
     {
@@ -92,7 +93,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Луч из центра под углом (градусы) на длину в метрах — в одну сторону: <c>ray 0 3m</c>.</summary>
+    // Луч из центра под углом (градусы) на длину в метрах - в одну сторону: ray 0 3m
     [Script("ray", "ray [Angle] [Length]m")]
     public sealed class RayNode : Evaluator<Shape>
     {
@@ -106,7 +107,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Точки A или B. Скелет совпадает с <c>or</c> наборов и условий — результат другого типа.</summary>
+    // Точки A или B. Скелет совпадает с or наборов и условий - результат другого типа
     [Script("shapes_or", "[A] or [B]")]
     public sealed class ShapesOr : Evaluator<Shape>
     {
@@ -119,7 +120,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Точки, которые есть и в A, и в B.</summary>
+    // Точки, которые есть и в A, и в B
     [Script("shapes_and", "[A] and [B]")]
     public sealed class ShapesAnd : Evaluator<Shape>
     {
@@ -132,7 +133,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Точки A, которых нет в B (может убрать и центр).</summary>
+    // Точки A, которых нет в B (может убрать и центр)
     [Script("shapes_except", "[A] except [B]")]
     public sealed class ShapesExcept : Evaluator<Shape>
     {
@@ -147,11 +148,12 @@ namespace TheGrowth.Model.Cards
 
 #endregion
 
+
 #region Slot sets
 
     /// <summary>
     /// Клетки поля, центры которых в фигуре с центром в клетке карты (плоскость XZ графа), по порядку графа; клетка карты
-    /// входит в фигуру-примитив. Ширина линий — ширина карты (<see cref="FieldConfig.CardSize"/>). Карта не на клетке поля —
+    /// входит в фигуру-примитив. Ширина линий - ширина карты (<see cref="FieldConfig.CardSize"/>). Карта не на клетке поля -
     /// пусто.
     /// </summary>
     [Script("slots_in_shape", "slots in [Shape] around [Card]")]

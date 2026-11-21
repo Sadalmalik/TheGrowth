@@ -4,8 +4,8 @@ using TheGrowth.Core.Entities;
 namespace TheGrowth.Tests.EditMode.Cards
 {
     /// <summary>
-    /// Эвалуаторы, условия и команды карт на поле 3 × 3 (<see cref="CardTestKit"/>): порядок наборов (слоты графа, затем
-    /// индекс в слоте; операции — порядок левого операнда), близость по графу, пустые значения.
+    /// Эвалуаторы, условия и команды карт на поле 3 * 3 (<see cref="CardTestKit"/>): порядок наборов (слоты графа, затем
+    /// индекс в слоте; операции - порядок левого операнда), близость по графу, пустые значения.
     /// </summary>
     public sealed class CardNodeTests
     {
@@ -31,7 +31,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             return m_Cards.RunTrace(active, lines);
         }
 
-        /// <summary>a2: Monster, Herb (сверху); b2: Hero; c1: Herb; c3: Exit.</summary>
+        // a2: Monster, Herb (сверху); b2: Hero; c1: Herb; c3: Exit
         private Entity Layout()
         {
             m_Cards.Place(m_Kit.Monster, "a2");
@@ -49,7 +49,8 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             var hero = Layout();
 
-            Assert.That(Trace(hero,
+            Assert.That(Trace(
+                hero,
                 "trace cards [cards in [field slots]]",
                 "trace cards [cards tagged Resource]",
                 "trace cards [[cards in [field slots]] except [cards tagged Resource]]",
@@ -73,7 +74,8 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             var hero = Layout();
 
-            Assert.That(Trace(hero,
+            Assert.That(Trace(
+                hero,
                 "trace slots [field slots]",
                 "trace slots [free slots]",
                 "trace slots [slots tagged Exit]",
@@ -104,12 +106,18 @@ namespace TheGrowth.Tests.EditMode.Cards
             var inHand = m_Cards.Place(m_Kit.Alpha, m_Cards.Slots.Expedition.Hand);
             var isolated = m_Cards.Place(m_Kit.Beta, "x");
 
-            Assert.That(Trace(inHand, "trace slots [slots around [active card] within 1]"), Is.EqualTo(new[] { "slots: " }));
-            Assert.That(Trace(isolated, "trace slots [slots around [active card] within 3]", "trace slots [slots around [active card] within 0]"),
+            Assert.That(
+                Trace(inHand, "trace slots [slots around [active card] within 1]"),
+                Is.EqualTo(new[] { "slots: " }));
+            Assert.That(Trace(
+                isolated,
+                "trace slots [slots around [active card] within 3]",
+                "trace slots [slots around [active card] within 0]"),
                 Is.EqualTo(new[] { "slots: ", "slots: " }));
         }
 
 #endregion
+
 
 #region Cards and slots
 
@@ -119,7 +127,8 @@ namespace TheGrowth.Tests.EditMode.Cards
             Layout();
             var herb = m_Cards.Cell("a2").Entities[1];
 
-            Assert.That(Trace(herb,
+            Assert.That(Trace(
+                herb,
                 "trace [active card] active",
                 "trace [card under [active card]] under",
                 "trace [card under [card under [active card]]] under2",
@@ -145,27 +154,38 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             var hero = Layout();
 
-            Assert.That(Trace(hero,
+            Assert.That(Trace(
+                hero,
                 "trace slot [deck]",
                 "trace slot [hand]",
                 "trace slot [discard]",
                 "trace slot [backpack]",
                 "trace slot [inventory]",
                 "trace slot [slot of [covering card]]"), Is.EqualTo(new[]
-            {
-                "slot: deck", "slot: hand", "slot: discard", "slot: backpack", "slot: inventory", "slot: none",
-            }));
+                {
+                    "slot: deck",
+                    "slot: hand",
+                    "slot: discard",
+                    "slot: backpack",
+                    "slot: inventory",
+                    "slot: none",
+                }));
         }
 
         [Test]
         public void Hero_ExplicitReferenceOfExpedition_NotByTag()
         {
             m_Cards.Place(m_Kit.Hero, "a1");
-            Assert.That(Trace(null, "trace [hero] hero"), Is.EqualTo(new[] { "none: hero" }), "a card tagged Hero is not the hero by itself");
+            Assert.That(
+                Trace(null, "trace [hero] hero"),
+                Is.EqualTo(new[] { "none: hero" }),
+                "a card tagged Hero is not the hero by itself");
 
             var hero = m_Cards.Place(m_Kit.Alpha, m_Cards.Slots.Expedition.Deck);
             m_Cards.Slots.SetHero(hero);
-            Assert.That(Trace(null, "trace [hero] hero", "trace slot [slot of [hero]]"), Is.EqualTo(new[] { "Alpha: hero", "slot: deck" }));
+            Assert.That(
+                Trace(null, "trace [hero] hero", "trace slot [slot of [hero]]"),
+                Is.EqualTo(new[] { "Alpha: hero", "slot: deck" }));
         }
 
         [Test]
@@ -174,8 +194,10 @@ namespace TheGrowth.Tests.EditMode.Cards
             m_Cards.PlaceHero("a2");
             var monster = m_Cards.Place(m_Kit.Monster, "c2");
 
-            // Около монстра: b2 (1 шаг до героя), c1 и c3 (по 3).
-            Assert.That(Trace(monster, "trace slot [nearest of [slots around [active card] within 1] to [hero]]"), Is.EqualTo(new[] { "slot: b2" }));
+            // Около монстра: b2 (1 шаг до героя), c1 и c3 (по 3)
+            Assert.That(
+                Trace(monster, "trace slot [nearest of [slots around [active card] within 1] to [hero]]"),
+                Is.EqualTo(new[] { "slot: b2" }));
         }
 
         [Test]
@@ -184,8 +206,10 @@ namespace TheGrowth.Tests.EditMode.Cards
             m_Cards.PlaceHero("a1");
             var monster = m_Cards.Place(m_Kit.Monster, "b3");
 
-            // a3 и b2 — по 2 шага до героя; b2 ближе по позиции (√2 против 2), хотя в наборе a3 раньше.
-            Assert.That(Trace(monster, "trace slot [nearest of [slots around [active card] within 1] to [hero]]"), Is.EqualTo(new[] { "slot: b2" }));
+            // a3 и b2 - по 2 шага до героя; b2 ближе по позиции (√2 против 2), хотя в наборе a3 раньше
+            Assert.That(
+                Trace(monster, "trace slot [nearest of [slots around [active card] within 1] to [hero]]"),
+                Is.EqualTo(new[] { "slot: b2" }));
         }
 
         [Test]
@@ -194,8 +218,9 @@ namespace TheGrowth.Tests.EditMode.Cards
             m_Cards.PlaceHero("a1");
             var monster = m_Cards.Place(m_Kit.Monster, "c3");
 
-            // b3 и c2 — по 3 шага и √5 до героя: первый в наборе.
-            Assert.That(Trace(monster,
+            // b3 и c2 - по 3 шага и √5 до героя: первый в наборе
+            Assert.That(Trace(
+                monster,
                 "trace slot [nearest of [slots around [active card] within 1] to [hero]]",
                 "trace slot [nearest of [[slots around [active card] within 1] except [slots around [hero] within 0]] to [active card]]"),
                 Is.EqualTo(new[] { "slot: b3", "slot: b3" }));
@@ -208,12 +233,19 @@ namespace TheGrowth.Tests.EditMode.Cards
             var isolated = m_Cards.Place(m_Kit.Beta, "x");
             var inHand = m_Cards.Place(m_Kit.Gamma, m_Cards.Slots.Expedition.Hand);
 
-            Assert.That(Trace(alpha, "trace slot [nearest of [field slots] to [active card]]"), Is.EqualTo(new[] { "slot: b2" }));
-            Assert.That(Trace(isolated, "trace slot [nearest of [slots tagged Exit] to [active card]]"), Is.EqualTo(new[] { "slot: none" }));
-            Assert.That(Trace(inHand, "trace slot [nearest of [field slots] to [active card]]"), Is.EqualTo(new[] { "slot: none" }));
+            Assert.That(
+                Trace(alpha, "trace slot [nearest of [field slots] to [active card]]"),
+                Is.EqualTo(new[] { "slot: b2" }));
+            Assert.That(
+                Trace(isolated, "trace slot [nearest of [slots tagged Exit] to [active card]]"),
+                Is.EqualTo(new[] { "slot: none" }));
+            Assert.That(
+                Trace(inHand, "trace slot [nearest of [field slots] to [active card]]"),
+                Is.EqualTo(new[] { "slot: none" }));
         }
 
 #endregion
+
 
 #region Conditions and numbers
 
@@ -222,7 +254,8 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             var hero = Layout();
 
-            Assert.That(Trace(hero,
+            Assert.That(Trace(
+                hero,
                 "if [[active card] has tag Hero]",
                 "    trace [active card] card tag",
                 "if [[slot of [active card]] has tag PlayerSpawn]",
@@ -256,7 +289,8 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             var hero = Layout();
 
-            Assert.That(Trace(hero,
+            Assert.That(Trace(
+                hero,
                 "if [[covering card] has tag Hero]",
                 "    trace [active card] wrong tag",
                 "if [[slot of [covering card]] is empty]",
@@ -280,6 +314,7 @@ namespace TheGrowth.Tests.EditMode.Cards
 
 #endregion
 
+
 #region Commands
 
         [Test]
@@ -287,7 +322,13 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             var alpha = m_Cards.Place(m_Kit.Alpha, "a1");
 
-            Assert.That(Trace(alpha, "hide [active card]", "hide [active card]", "flip [active card]", "reveal [active card]", "flip [active card]"),
+            Assert.That(Trace(
+                alpha,
+                "hide [active card]",
+                "hide [active card]",
+                "flip [active card]",
+                "reveal [active card]",
+                "flip [active card]"),
                 Is.EqualTo(new[] { "Alpha: OnFlipped", "Alpha: OnFlipped", "Alpha: OnFlipped" }));
             Assert.IsFalse(CardSession.IsFaceUp(alpha));
         }
@@ -297,7 +338,10 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             var alpha = m_Cards.Place(m_Kit.Alpha, "a1");
 
-            Assert.That(Trace(alpha, "create Beta in [slot of [active card]]", "destroy [top card of [slot of [active card]]]"), Is.EqualTo(new[]
+            Assert.That(Trace(
+                alpha,
+                "create Beta in [slot of [active card]]",
+                "destroy [top card of [slot of [active card]]]"), Is.EqualTo(new[]
             {
                 "Alpha: OnCovered <- Beta",
                 "Beta: OnPlaced",
@@ -315,14 +359,16 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             Layout();
 
-            Assert.That(Trace(null,
+            Assert.That(Trace(
+                null,
                 "for each card in [cards tagged Resource]",
                 "    trace [iterating card] it",
                 "    for each card in [cards tagged Resource]",
                 "        destroy [iterating card]",
                 "for each card in [cards tagged Monster]",
                 "    trace [iterating card] monster",
-                "    trace [iterating card] again"), Is.EqualTo(new[] { "Herb: it", "Monster: monster", "Monster: again" }));
+                "    trace [iterating card] again"), Is.EqualTo(
+                    new[] { "Herb: it", "Monster: monster", "Monster: again" }));
         }
 
         [Test]
@@ -331,7 +377,8 @@ namespace TheGrowth.Tests.EditMode.Cards
             var hero = Layout();
             var before = m_Cards.Describe();
 
-            Assert.IsEmpty(Trace(hero,
+            Assert.IsEmpty(Trace(
+                hero,
                 "move [covering card] to [hand]",
                 "move [active card] to [slot of [covering card]]",
                 "flip [card under [active card]]",
@@ -350,14 +397,16 @@ namespace TheGrowth.Tests.EditMode.Cards
             var card = m_Cards.Place(m_Kit.Alpha, m_Cards.Slots.Inventory);
             m_Cards.Slots.DestroyExpedition();
 
-            Assert.That(Trace(card,
+            Assert.That(Trace(
+                card,
                 "trace slot [deck]",
                 "trace slot [inventory]",
                 "trace slots [field slots]",
                 "trace cards [cards tagged Hero]",
                 "trace [hero] hero",
                 "move [active card] to [hand]",
-                "create Herb in [backpack]"), Is.EqualTo(new[] { "slot: none", "slot: inventory", "slots: ", "cards: ", "none: hero" }));
+                "create Herb in [backpack]"), Is.EqualTo(
+                    new[] { "slot: none", "slot: inventory", "slots: ", "cards: ", "none: hero" }));
             Assert.AreEqual(1, m_Cards.Slots.Inventory.Count);
         }
 

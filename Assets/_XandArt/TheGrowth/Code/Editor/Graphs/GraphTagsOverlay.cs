@@ -8,8 +8,8 @@ using UnityEngine.UIElements;
 namespace TheGrowth.EditorTools.Graphs
 {
     /// <summary>
-    /// Настройки кисти тегов в Scene View — видны, пока активен инструмент Tags: тег кисти (из реестра тегов; тег, которого
-    /// в реестре нет, показан отдельно — его можно только убирать) и радиус кисти в локальных единицах графа. Хранятся в
+    /// Настройки кисти тегов в Scene View - видны, пока активен инструмент Tags: тег кисти (из реестра тегов; тег, которого
+    /// в реестре нет, показан отдельно - его можно только убирать) и радиус кисти в локальных единицах графа. Хранятся в
     /// конфиге графа, правка отменяется Ctrl+Z.
     /// </summary>
     [Overlay(typeof(SceneView), OverlayId, "Graph Tags", true)]
@@ -19,10 +19,15 @@ namespace TheGrowth.EditorTools.Graphs
 
         public const float MaxBrushRadius = 20f;
 
-        private static readonly GUIContent TagLabel = new GUIContent("Tag", "Tag the brush adds (drag) or removes (Shift+drag)");
-        private static readonly GUIContent RadiusLabel = new GUIContent("Brush radius", "In local units of the graph; a slot is in the brush if its center is within the radius in the XZ plane");
+        private static readonly GUIContent TagLabel = new GUIContent(
+            "Tag",
+            "Tag the brush adds (drag) or removes (Shift+drag)");
+        private static readonly GUIContent RadiusLabel = new GUIContent(
+            "Brush radius",
+            "In local units of the graph; a slot is in the brush if its center is within the radius in the XZ plane");
 
-        public bool visible => GraphToolState.Mode == GraphToolMode.Tags && GetModel() != null;
+        public bool visible
+            => GraphToolState.Mode == GraphToolMode.Tags && GetModel() != null;
 
         public override void OnCreated()
         {
@@ -50,7 +55,7 @@ namespace TheGrowth.EditorTools.Graphs
 
             var current = names.IndexOf(settings.BrushTag ?? string.Empty);
             var options = new List<string>(names);
-            var undeclared = current < 0 && !string.IsNullOrEmpty(settings.BrushTag);
+            bool undeclared = current < 0 && !string.IsNullOrEmpty(settings.BrushTag);
             if (undeclared)
             {
                 current = options.Count;
@@ -62,7 +67,10 @@ namespace TheGrowth.EditorTools.Graphs
             using (new EditorGUILayout.VerticalScope(GUILayout.Width(GraphToolsOverlay.Width)))
             {
                 EditorGUI.BeginChangeCheck();
-                var selected = EditorGUILayout.Popup(TagLabel, current, options.ConvertAll(option => new GUIContent(option)).ToArray());
+                var selected = EditorGUILayout.Popup(
+                    TagLabel,
+                    current,
+                    options.ConvertAll(option => new GUIContent(option)).ToArray());
                 var radius = EditorGUILayout.Slider(RadiusLabel, settings.BrushRadius, 0f, MaxBrushRadius);
                 if (EditorGUI.EndChangeCheck())
                 {
@@ -75,7 +83,9 @@ namespace TheGrowth.EditorTools.Graphs
                 }
 
                 if (names.Count == 0)
-                    EditorGUILayout.HelpBox("No tags: declare them in a Tags config ([Game]/Tags)", MessageType.Warning);
+                    EditorGUILayout.HelpBox(
+                        "No tags: declare them in a Tags config ([Game]/Tags)",
+                        MessageType.Warning);
                 else if (undeclared)
                     EditorGUILayout.HelpBox("The tag is not declared: it can only be removed", MessageType.Warning);
                 else if (current < 0)
@@ -85,7 +95,7 @@ namespace TheGrowth.EditorTools.Graphs
             EditorGUIUtility.labelWidth = labelWidth;
         }
 
-        /// <summary>Объекты Unity сравниваются через <c>==</c>: в редакторе пустая ссылка может быть «фальшивым null».</summary>
+        // Объекты Unity сравниваются через ==: в редакторе пустая ссылка может быть "фальшивым null"
         private static GraphModel GetModel()
         {
             var graph = GraphToolState.SelectedGraph;

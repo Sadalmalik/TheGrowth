@@ -8,7 +8,7 @@ using System.Text;
 namespace TheGrowth.Core.Scripting.Text
 {
     /// <summary>
-    /// Разбор одного файла. Три шага: строки → свойства, секции и дерево строк по отступам → команды по шаблонам.
+    /// Разбор одного файла. Три шага: строки -> свойства, секции и дерево строк по отступам -> команды по шаблонам.
     /// Ошибки собираются по всему файлу; ошибочная строка пропускается вместе с вложенными строками.
     /// </summary>
     internal sealed class ParseSession
@@ -36,7 +36,12 @@ namespace TheGrowth.Core.Scripting.Text
             }
         }
 
-        public ParseSession(ScriptRegistry registry, IScriptContentResolver content, IScriptVariableResolver variables, string fileId, ScriptFileKind kind)
+        public ParseSession(
+            ScriptRegistry registry,
+            IScriptContentResolver content,
+            IScriptVariableResolver variables,
+            string fileId,
+            ScriptFileKind kind)
         {
             m_Registry = registry;
             m_Content = content;
@@ -68,7 +73,7 @@ namespace TheGrowth.Core.Scripting.Text
             var properties = new Dictionary<string, int>();
             var levels = new List<Level>();
             OutlineSection current = null;
-            var orphanReported = false;
+            bool orphanReported = false;
 
             var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
             for (var i = 0; i < lines.Length; i++)
@@ -151,7 +156,7 @@ namespace TheGrowth.Core.Scripting.Text
             return section;
         }
 
-        /// <summary>Строка с нулевым отступом — не свойство и не заголовок секции (<see cref="ScriptSyntax.TryGetSectionName"/>): ошибка с причиной.</summary>
+        /// <summary>Строка с нулевым отступом - не свойство и не заголовок секции (<see cref="ScriptSyntax.TryGetSectionName"/>): ошибка с причиной.</summary>
         private void ReportInvalidHeader(string content, int line)
         {
             if (content.StartsWith(ScriptSyntax.CommentPrefix, StringComparison.Ordinal))
@@ -163,7 +168,10 @@ namespace TheGrowth.Core.Scripting.Text
             var colon = content.IndexOf(':');
             if (colon < 0)
             {
-                Error(line, 1, "text at zero indentation: commands must be indented inside a section, a section header is 'Name:'");
+                Error(
+                    line,
+                    1,
+                    "text at zero indentation: commands must be indented inside a section, a section header is 'Name:'");
                 return;
             }
 
@@ -180,20 +188,25 @@ namespace TheGrowth.Core.Scripting.Text
         }
 
         /// <summary>
-        /// Свойство <c>Имя -> [выражение]</c>: только в <c>.script</c>, имя из объявлений языка, не повторяется, значение —
-        /// одно выражение типа свойства. Ошибки — с номером строки.
+        /// Свойство <c>Имя -> [выражение]</c>: только в <c>.script</c>, имя из объявлений языка, не повторяется, значение -
+        /// одно выражение типа свойства. Ошибки - с номером строки.
         /// </summary>
         private void ReadProperty(string name, string content, int line, Dictionary<string, int> lines)
         {
             if (m_Kind != ScriptFileKind.Script)
             {
-                Error(line, 1, $"property '{name}': properties are allowed only in script files ({ScriptSyntax.ScriptExtension})");
+                Error(
+                    line,
+                    1,
+                    $"property '{name}': properties are allowed only in script files ({ScriptSyntax.ScriptExtension})");
                 return;
             }
 
             if (!m_Registry.TryGetProperty(name, out var declaration))
             {
-                var known = m_Registry.Properties.Count > 0 ? ": expected " + string.Join(", ", m_Registry.Properties.Select(p => p.Name)) : string.Empty;
+                var known = m_Registry.Properties.Count > 0
+                    ? ": expected " + string.Join(", ", m_Registry.Properties.Select(p => p.Name))
+                    : string.Empty;
                 Error(line, 1, $"unknown property '{name}'{known}");
                 return;
             }
@@ -204,7 +217,8 @@ namespace TheGrowth.Core.Scripting.Text
             else
                 lines.Add(name, line);
 
-            var node = new OutlineNode { Line = line, Indent = 0, Content = content, Tokens = Tokenizer.Tokenize(content) };
+            var node = new OutlineNode { Line = line, Indent = 0, Content = content, Tokens = Tokenizer.Tokenize(
+                content) };
             var tokens = node.Tokens;
             if (tokens.Count == 2)
             {
@@ -223,8 +237,10 @@ namespace TheGrowth.Core.Scripting.Text
                 return;
             }
 
-            // Заглушка резолвера переменных (импорт без реестра) даёт null: синтаксис проверен, свойства нет.
-            if (ReadValue(declaration.Value, node, 2, tokens.Count, out var value) && value is IEvaluator evaluator && !isDuplicate)
+            // Заглушка резолвера переменных (импорт без реестра) дает null: синтаксис проверен, свойства нет
+            if (ReadValue(declaration.Value, node, 2, tokens.Count, out var value)
+                && value is IEvaluator evaluator
+                && !isDuplicate)
                 m_Properties.Add(new ScriptProperty(name, evaluator, new ScriptLocation(m_FileId, line)));
         }
 
@@ -249,7 +265,7 @@ namespace TheGrowth.Core.Scripting.Text
             return node;
         }
 
-        /// <summary>Строка — в блок по отступу: глубже — вложена в предыдущую, мельче — закрывает блоки.</summary>
+        // Строка - в блок по отступу: глубже - вложена в предыдущую, мельче - закрывает блоки
         private void Place(OutlineSection section, List<Level> levels, OutlineNode node)
         {
             if (levels.Count == 0)
@@ -282,7 +298,10 @@ namespace TheGrowth.Core.Scripting.Text
             }
             else if (popped == null)
             {
-                Error(node.Line, node.Indent + 1, $"indentation is less than of the first line of the section ({top.Indent} spaces)");
+                Error(
+                    node.Line,
+                    node.Indent + 1,
+                    $"indentation is less than of the first line of the section ({top.Indent} spaces)");
                 top.Nodes.Add(node);
             }
             else
@@ -294,6 +313,7 @@ namespace TheGrowth.Core.Scripting.Text
         }
 
 #endregion
+
 
 #region Commands
 
@@ -438,13 +458,19 @@ namespace TheGrowth.Core.Scripting.Text
             }
 
             var names = byLiteral.Count > 0 ? byLiteral : byParam;
-            ReportMismatch(node, tokens, furthest, tokens.Count, expected, $"'{string.Join("' / '", names.Select(t => t.Name).Distinct())}'");
+            ReportMismatch(
+                node,
+                tokens,
+                furthest,
+                tokens.Count,
+                expected,
+                $"'{string.Join("' / '", names.Select(t => t.Name).Distinct())}'");
             return null;
         }
 
         /// <summary>
         /// Команда не разобрана: вложенные строки проверяются ради их ошибок, а следующие строки-продолжения
-        /// команд с тем же первым словом (<c>else</c> после неразобранного <c>if</c>) пропускаются — без каскада ошибок.
+        /// команд с тем же первым словом (<c>else</c> после неразобранного <c>if</c>) пропускаются - без каскада ошибок.
         /// </summary>
         private void SkipFailedCommand(List<OutlineNode> nodes, ref int index, OutlineNode node)
         {
@@ -492,10 +518,20 @@ namespace TheGrowth.Core.Scripting.Text
             }
 
             if (!ReportLexicalErrors(node, node.Tokens, 0, node.Tokens.Count))
-                ReportMismatch(node, node.Tokens, matcher.Furthest, node.Tokens.Count, matcher.Expected, $"'{template.Name}'");
+                ReportMismatch(
+                    node,
+                    node.Tokens,
+                    matcher.Furthest,
+                    node.Tokens.Count,
+                    matcher.Expected,
+                    $"'{template.Name}'");
         }
 
-        private void ReportMissingLine(ScriptTemplate template, TemplateLine line, OutlineNode current, OutlineNode next)
+        private void ReportMissingLine(
+            ScriptTemplate template,
+            TemplateLine line,
+            OutlineNode current,
+            OutlineNode next)
         {
             if (next != null)
                 Error(next, 0, $"expected '{line}' (continuation of '{template.Name}' at line {current.Line})");
@@ -529,9 +565,10 @@ namespace TheGrowth.Core.Scripting.Text
 
 #endregion
 
+
 #region Values
 
-        /// <summary>Параметры строки; параметры с типом от другого параметра (<see cref="ScriptParam.TypeSource"/>) — после остальных.</summary>
+        // Параметры строки; параметры с типом от другого параметра (ScriptParam.TypeSource) - после остальных
         private void Assign(object target, LineMatch match, OutlineNode node)
         {
             var parameters = match.Line.Params;
@@ -553,28 +590,37 @@ namespace TheGrowth.Core.Scripting.Text
             }
         }
 
-        private void AssignParam(object target, ScriptParam param, ParamSpan span, OutlineNode node, ScriptValueType type)
+        private void AssignParam(
+            object target,
+            ScriptParam param,
+            ParamSpan span,
+            OutlineNode node,
+            ScriptValueType type)
         {
             if (param.IsRest)
             {
-                var text = span.Start < span.End ? node.Content.Substring(node.Tokens[span.Start].Start).Trim() : string.Empty;
+                var text = span.Start < span.End
+                    ? node.Content.Substring(node.Tokens[span.Start].Start).Trim()
+                    : string.Empty;
                 param.Field.SetValue(target, text);
                 return;
             }
 
             if (!param.IsList)
             {
-                if (ReadValue(type, node, span.Start, span.End, out var value) && CheckFilters(param, value, node, span.Start))
+                if (ReadValue(type, node, span.Start, span.End, out var value)
+                    && CheckFilters(param, value, node, span.Start))
                     param.Field.SetValue(target, value);
 
                 return;
             }
 
             var list = (IList)Activator.CreateInstance(param.FieldType);
-            var valid = true;
+            bool valid = true;
             foreach (var item in SplitList(node.Tokens, span))
             {
-                if (ReadValue(type, node, item.Start, item.End, out var value) && CheckFilters(param, value, node, item.Start))
+                if (ReadValue(type, node, item.Start, item.End, out var value)
+                    && CheckFilters(param, value, node, item.Start))
                     list.Add(value);
                 else
                     valid = false;
@@ -584,10 +630,10 @@ namespace TheGrowth.Core.Scripting.Text
                 param.Field.SetValue(target, list);
         }
 
-        /// <summary>Ограничения параметра (<see cref="ScriptParam.Filters"/>) для разобранного значения; нарушение — ошибка разбора.</summary>
+        // Ограничения параметра (ScriptParam.Filters) для разобранного значения; нарушение - ошибка разбора
         private bool CheckFilters(ScriptParam param, object value, OutlineNode node, int start)
         {
-            var valid = true;
+            bool valid = true;
             foreach (var filter in param.Filters)
             {
                 var error = filter.Check(value);
@@ -603,9 +649,14 @@ namespace TheGrowth.Core.Scripting.Text
 
         /// <summary>
         /// Тип значения параметра по источнику: тип переменной, результат значения или эвалуатора. Источник не разобран или
-        /// тип неизвестен (заглушка резолвера) — значение разбирается со своим типом, чтобы показать ошибки в нём самом.
+        /// тип неизвестен (заглушка резолвера) - значение разбирается со своим типом, чтобы показать ошибки в нём самом.
         /// </summary>
-        private bool TryGetSourceType(ScriptParam param, object target, OutlineNode node, ParamSpan span, out ScriptValueType type)
+        private bool TryGetSourceType(
+            ScriptParam param,
+            object target,
+            OutlineNode node,
+            ParamSpan span,
+            out ScriptValueType type)
         {
             type = param.Value;
             var resultType = param.TypeSource.Field.GetValue(target) switch
@@ -621,7 +672,10 @@ namespace TheGrowth.Core.Scripting.Text
             if (param.Value.Typed.TryGetValue(resultType, out type))
                 return true;
 
-            Error(node, node.Tokens[span.Start].Start, $"values of type {resultType.Name} are not supported here (from [{param.TypeSource.Name}])");
+            Error(
+                node,
+                node.Tokens[span.Start].Start,
+                $"values of type {resultType.Name} are not supported here (from [{param.TypeSource.Name}])");
             return false;
         }
 
@@ -652,7 +706,12 @@ namespace TheGrowth.Core.Scripting.Text
             return items;
         }
 
-        private bool ReadValue(ScriptValueType type, OutlineNode node, int start, int end, out object value)
+        private bool ReadValue(
+            ScriptValueType type,
+            OutlineNode node,
+            int start,
+            int end,
+            out object value)
         {
             value = null;
             var token = node.Tokens[start];
@@ -684,8 +743,13 @@ namespace TheGrowth.Core.Scripting.Text
             return true;
         }
 
-        /// <summary>Литерал значения без заданного типа: тип — по виду литерала (число, строка, <c>true</c> / <c>false</c>).</summary>
-        private bool ReadUntypedLiteral(ScriptValueType type, OutlineNode node, int start, int end, out object value)
+        // Литерал значения без заданного типа: тип - по виду литерала (число, строка, true / false)
+        private bool ReadUntypedLiteral(
+            ScriptValueType type,
+            OutlineNode node,
+            int start,
+            int end,
+            out object value)
         {
             value = null;
             var token = node.Tokens[start];
@@ -700,12 +764,20 @@ namespace TheGrowth.Core.Scripting.Text
             if (resultType != null && type.Typed.TryGetValue(resultType, out var typed))
                 return ReadValue(typed, node, start, end, out value);
 
-            Error(node, token.Start, $"'{node.Content.Substring(token.Start, node.Tokens[end - 1].End - token.Start)}' is not a valid value: expected {type.Describe()}");
+            Error(
+                node,
+                token.Start,
+                $"'{node.Content.Substring(token.Start, node.Tokens[end - 1].End - token.Start)}' is not a valid value: expected {type.Describe()}");
             return false;
         }
 
-        /// <summary>Переменная для записи: <c>$имя</c> или <c>[узел].имя</c>.</summary>
-        private bool ReadVariable(ScriptValueType type, OutlineNode node, int start, int end, out object value)
+        // Переменная для записи: $имя или [узел].имя
+        private bool ReadVariable(
+            ScriptValueType type,
+            OutlineNode node,
+            int start,
+            int end,
+            out object value)
         {
             var token = node.Tokens[start];
             if (token.Kind == TokenKind.Variable)
@@ -719,15 +791,20 @@ namespace TheGrowth.Core.Scripting.Text
             return false;
         }
 
-        /// <summary>[start, end) — <c>[...].имя</c>: скобка закрывается за два токена до конца.</summary>
+        // [start, end) - [...].имя: скобка закрывается за два токена до конца
         private static bool IsOwnedVariable(List<Token> tokens, int start, int end)
         {
             var close = LineMatcher.FindClose(tokens, start, end);
             return close == end - 3 && LineMatcher.TryGetOwnedEnd(tokens, close, end, out _);
         }
 
-        /// <summary><c>[узел].имя</c>: узел владельца разбирается как эвалуатор типа владельца из резолвера.</summary>
-        private bool ResolveOwnedVariable(ScriptValueType type, OutlineNode node, int start, int end, out object value)
+        // [узел].имя: узел владельца разбирается как эвалуатор типа владельца из резолвера
+        private bool ResolveOwnedVariable(
+            ScriptValueType type,
+            OutlineNode node,
+            int start,
+            int end,
+            out object value)
         {
             value = null;
             var name = node.Tokens[end - 1];
@@ -739,7 +816,10 @@ namespace TheGrowth.Core.Scripting.Text
 
             if (m_Variables.OwnerType == null)
             {
-                Error(node, node.Tokens[start].Start, $"variable '[...].{name.Text}': variables of owners are not supported");
+                Error(
+                    node,
+                    node.Tokens[start].Start,
+                    $"variable '[...].{name.Text}': variables of owners are not supported");
                 return false;
             }
 
@@ -747,7 +827,12 @@ namespace TheGrowth.Core.Scripting.Text
             return owner != null && ResolveVariable(type, node, name, owner, out value);
         }
 
-        private bool ReadLiteral(ScriptValueType type, OutlineNode node, int start, int end, out object value)
+        private bool ReadLiteral(
+            ScriptValueType type,
+            OutlineNode node,
+            int start,
+            int end,
+            out object value)
         {
             value = null;
             var token = node.Tokens[start];
@@ -774,7 +859,7 @@ namespace TheGrowth.Core.Scripting.Text
                         value = doubleValue;
 
                     break;
-                // Вид токена проверяет сопоставление, кроме значения с типом от другого параметра — проверка здесь.
+                // Вид токена проверяет сопоставление, кроме значения с типом от другого параметра - проверка здесь
                 case ScriptValueKind.Boolean:
                     if (end - start == 1 && token.Kind == TokenKind.Identifier && token.Text is "true" or "false")
                         value = token.Text == "true";
@@ -813,7 +898,7 @@ namespace TheGrowth.Core.Scripting.Text
                 if (sequence.Count != end - start)
                     continue;
 
-                var same = true;
+                bool same = true;
                 for (var i = 0; i < sequence.Count && same; i++)
                     same = tokens[start + i].SameAs(sequence[i]);
 
@@ -841,8 +926,13 @@ namespace TheGrowth.Core.Scripting.Text
         }
 
         /// <param name="name">Токен имени: <c>$имя</c> (<see cref="TokenKind.Variable"/>) или имя после <c>[узел].</c>.</param>
-        /// <param name="owner">Узел владельца; null — <c>$имя</c>.</param>
-        private bool ResolveVariable(ScriptValueType type, OutlineNode node, Token name, object owner, out object value)
+        /// <param name="owner">Узел владельца; null - <c>$имя</c>.</param>
+        private bool ResolveVariable(
+            ScriptValueType type,
+            OutlineNode node,
+            Token name,
+            object owner,
+            out object value)
         {
             value = null;
             var text = owner == null ? "$" + name.Text : "[...]." + name.Text;
@@ -859,7 +949,7 @@ namespace TheGrowth.Core.Scripting.Text
             return false;
         }
 
-        /// <summary>Содержимое скобок [start, end) — вложенный кондишен или эвалуатор.</summary>
+        // Содержимое скобок [start, end) - вложенный кондишен или эвалуатор
         private object ParseNode(ScriptValueType type, OutlineNode node, int open, int end)
         {
             var tokens = node.Tokens;
@@ -931,7 +1021,10 @@ namespace TheGrowth.Core.Scripting.Text
             }
             catch (Exception exception)
             {
-                Error(node, position, $"cannot create '{template.Name}' ({template.Type.Name}): {exception.InnerException?.Message ?? exception.Message}");
+                Error(
+                    node,
+                    position,
+                    $"cannot create '{template.Name}' ({template.Type.Name}): {exception.InnerException?.Message ?? exception.Message}");
                 return null;
             }
         }
@@ -948,6 +1041,7 @@ namespace TheGrowth.Core.Scripting.Text
 
 #endregion
 
+
 #region Errors
 
         private void Error(int line, int column, string message)
@@ -955,7 +1049,7 @@ namespace TheGrowth.Core.Scripting.Text
             m_Errors.Add(new ScriptError(new ScriptLocation(m_FileId, line), column, message));
         }
 
-        /// <summary>Ошибка в строке; <paramref name="position"/> — индекс символа в коде строки.</summary>
+        // Ошибка в строке; position - индекс символа в коде строки
         private void Error(OutlineNode node, int position, string message)
         {
             Error(node.Line, node.Indent + position + 1, message);
@@ -998,7 +1092,13 @@ namespace TheGrowth.Core.Scripting.Text
             return true;
         }
 
-        private void ReportMismatch(OutlineNode node, List<Token> tokens, int furthest, int end, IReadOnlyList<string> expected, string subject)
+        private void ReportMismatch(
+            OutlineNode node,
+            List<Token> tokens,
+            int furthest,
+            int end,
+            IReadOnlyList<string> expected,
+            string subject)
         {
             var builder = new StringBuilder();
             builder.Append("cannot parse ").Append(subject).Append(": ");

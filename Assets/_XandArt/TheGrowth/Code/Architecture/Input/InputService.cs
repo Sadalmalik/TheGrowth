@@ -7,19 +7,21 @@ namespace TheGrowth.Architecture.Input
     /// <summary>
     /// Блокировка игрового ввода (глобальная область): счётчик владельцев. Блокирует <c>GameFlow</c> на время
     /// переходов, проверяют обработчики ввода сцены (перетаскивание карт, камера). UI этот флаг не читает: на время
-    /// перехода UI закрыт экраном загрузки. Понятий игры здесь нет, поэтому сервис в Architecture — ниже и Game
+    /// перехода UI закрыт экраном загрузки. Понятий игры здесь нет, поэтому сервис в Architecture - ниже и Game
     /// (кто блокирует), и Presentation (кто читает).
     /// </summary>
     public sealed class InputService : SharedObject
     {
         private readonly List<object> m_Blockers = new List<object>();
 
-        public bool IsBlocked => m_Blockers.Count > 0;
+        public bool IsBlocked
+            => m_Blockers.Count > 0;
 
-        /// <summary>Текущие владельцы блокировки (для отладки); один владелец может блокировать несколько раз.</summary>
-        public IReadOnlyList<object> Blockers => m_Blockers;
+        // Текущие владельцы блокировки (для отладки); один владелец может блокировать несколько раз
+        public IReadOnlyList<object> Blockers
+            => m_Blockers;
 
-        /// <summary>Заблокировать ввод до <see cref="IDisposable.Dispose"/> результата (повторный вызов — без эффекта).</summary>
+        // Заблокировать ввод до IDisposable.Dispose результата (повторный вызов - без эффекта)
         public IDisposable Block(object owner)
         {
             if (owner == null)

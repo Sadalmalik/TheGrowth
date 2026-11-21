@@ -9,9 +9,9 @@ using Newtonsoft.Json.Serialization;
 namespace TheGrowth.Core.Saves
 {
     /// <summary>
-    /// JSON сейва: Newtonsoft без <see cref="TypeNameHandling"/> (имена .NET-типов в сейв не попадают), имена полей —
-    /// camelCase (ключи словарей не меняются), enum — строкой, даты — ISO 8601 в UTC; списки и объекты DTO при чтении
-    /// заменяются, а не дополняются значениями по умолчанию. Текст — UTF-8 без BOM.
+    /// JSON сейва: Newtonsoft без <see cref="TypeNameHandling"/> (имена .NET-типов в сейв не попадают), имена полей -
+    /// camelCase (ключи словарей не меняются), enum - строкой, даты - ISO 8601 в UTC; списки и объекты DTO при чтении
+    /// заменяются, а не дополняются значениями по умолчанию. Текст - UTF-8 без BOM.
     /// </summary>
     internal static class SaveJson
     {
@@ -19,13 +19,17 @@ namespace TheGrowth.Core.Saves
 
         private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
 
-        // Не меняется после инициализации: настройки только читаются при создании сериализатора.
+        // Не меняется после инициализации: настройки только читаются при создании сериализатора
         private static readonly JsonSerializerSettings Settings = new JsonSerializerSettings
         {
             TypeNameHandling = TypeNameHandling.None,
             ContractResolver = new DefaultContractResolver
             {
-                NamingStrategy = new CamelCaseNamingStrategy { ProcessDictionaryKeys = false, OverrideSpecifiedNames = false },
+                NamingStrategy = new CamelCaseNamingStrategy
+                {
+                    ProcessDictionaryKeys = false,
+                    OverrideSpecifiedNames = false,
+                },
             },
             Converters = { new StringEnumConverter(new CamelCaseNamingStrategy()) },
             DateTimeZoneHandling = DateTimeZoneHandling.Utc,

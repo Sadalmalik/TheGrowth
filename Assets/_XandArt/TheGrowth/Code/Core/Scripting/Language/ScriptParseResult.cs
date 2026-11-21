@@ -12,10 +12,11 @@ namespace TheGrowth.Core.Scripting
 
         public ScriptFileKind Kind { get; }
 
-        /// <summary>Все ошибки файла в порядке строк.</summary>
+        // Все ошибки файла в порядке строк
         public IReadOnlyList<ScriptError> Errors { get; }
 
-        public bool HasErrors => Errors.Count > 0;
+        public bool HasErrors
+            => Errors.Count > 0;
 
         public ScriptParseResult(ScriptFile file, ScriptFileKind kind, IReadOnlyList<ScriptError> errors)
         {

@@ -9,12 +9,12 @@ namespace TheGrowth.Game.Saves
 {
     /// <summary>
     /// Таймер автосейва (глобальная область). Время копится только в состояниях Hub и Expedition вне паузы
-    /// (<see cref="GameFlow.IsPaused"/>). По истечении <see cref="Interval"/> — один запрос автосейва
+    /// (<see cref="GameFlow.IsPaused"/>). По истечении <see cref="Interval"/> - один запрос автосейва
     /// (<see cref="SaveGameRequest.Autosave"/>), который ждёт точки сохранения; пока он не исполнен, новых нет. Любое успешное
     /// сохранение (<see cref="GameFlow.Saved"/>, ручное тоже) обнуляет время; запрос таймера, завершившийся без записи (ошибка,
-    /// сессия закончилась раньше точки сохранения), — тоже: следующая попытка — через интервал. Новая сессия (новая игра,
-    /// загрузка — <see cref="GameFlow.SessionCreated"/>) тоже обнуляет время. Интервал 0 — таймер выключен.
-    /// Время — по часам из конструктора (в тестах — подменные); <see cref="Tick"/> вызывает <c>GameStarter</c> каждый кадр.
+    /// сессия закончилась раньше точки сохранения), - тоже: следующая попытка - через интервал. Новая сессия (новая игра,
+    /// загрузка - <see cref="GameFlow.SessionCreated"/>) тоже обнуляет время. Интервал 0 - таймер выключен.
+    /// Время - по часам из конструктора (в тестах - подменные); <see cref="Tick"/> вызывает <c>GameStarter</c> каждый кадр.
     /// </summary>
     public sealed class AutosaveTimer : SharedObject
     {
@@ -26,7 +26,7 @@ namespace TheGrowth.Game.Saves
         private readonly Func<double> m_Clock;
         private double m_LastTime;
 
-        /// <param name="interval">Интервал, секунды (<see cref="GameConfig.AutosaveInterval"/>); 0 и меньше — таймер выключен.</param>
+        /// <param name="interval">Интервал, секунды (<see cref="GameConfig.AutosaveInterval"/>); 0 и меньше - таймер выключен.</param>
         /// <param name="clock">Время в секундах; по умолчанию <c>Time.realtimeSinceStartupAsDouble</c>.</param>
         public AutosaveTimer(double interval, Func<double> clock = null)
         {
@@ -36,14 +36,15 @@ namespace TheGrowth.Game.Saves
 
         public double Interval { get; }
 
-        /// <summary>Накопленное время с последнего сохранения, секунды.</summary>
+        // Накопленное время с последнего сохранения, секунды
         public double Elapsed { get; private set; }
 
-        /// <summary>Запрос автосейва таймера отправлен и ещё не исполнен.</summary>
+        // Запрос автосейва таймера отправлен и еще не исполнен
         public bool IsPending { get; private set; }
 
-        /// <summary>Время сейчас копится: состояние Hub или Expedition, не пауза.</summary>
-        public bool IsCounting => (m_Flow.State is FlowState.Hub or FlowState.Expedition) && !m_Flow.IsPaused;
+        // Время сейчас копится: состояние Hub или Expedition, не пауза
+        public bool IsCounting
+            => (m_Flow.State is FlowState.Hub or FlowState.Expedition) && !m_Flow.IsPaused;
 
         public override void Init()
         {
@@ -52,7 +53,7 @@ namespace TheGrowth.Game.Saves
             m_Flow.SessionCreated += Reset;
         }
 
-        /// <summary>Недособранная глобальная область (ошибка инжекта) тоже уничтожается: <c>GameFlow</c> может не быть.</summary>
+        // Недособранная глобальная область (ошибка инжекта) тоже уничтожается: GameFlow может не быть
         public override void Dispose()
         {
             if (m_Flow == null)
@@ -62,7 +63,7 @@ namespace TheGrowth.Game.Saves
             m_Flow.SessionCreated -= Reset;
         }
 
-        /// <summary>Прошедшее с прошлого вызова время — в накопленное (если считает), по истечении интервала — запрос автосейва.</summary>
+        // Прошедшее с прошлого вызова время - в накопленное (если считает), по истечении интервала - запрос автосейва
         public void Tick()
         {
             var now = m_Clock();

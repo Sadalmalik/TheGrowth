@@ -6,7 +6,7 @@ using TheGrowth.Architecture.IOC;
 
 namespace TheGrowth.Tests.EditMode.IOC
 {
-    /// <summary>Пишет в журнал своё уничтожение и состояние токена области в этот момент.</summary>
+    // Пишет в журнал свое уничтожение и состояние токена области в этот момент
     public sealed class LifetimeProbe : SharedObject
     {
         public string Name;
@@ -21,7 +21,7 @@ namespace TheGrowth.Tests.EditMode.IOC
         }
     }
 
-    /// <summary>Система с токеном своей области через <see cref="ILifetime"/>.</summary>
+    // Система с токеном своей области через ILifetime
     public sealed class LifetimeConsumer : SharedObject
     {
 #pragma warning disable CS0649 // заполняется контейнером через [Inject]
@@ -29,7 +29,8 @@ namespace TheGrowth.Tests.EditMode.IOC
         private ILifetime m_Lifetime;
 #pragma warning restore CS0649
 
-        public CancellationToken Token => m_Lifetime.Token;
+        public CancellationToken Token
+            => m_Lifetime.Token;
     }
 
     public sealed class LifetimeScopeTests
@@ -96,7 +97,9 @@ namespace TheGrowth.Tests.EditMode.IOC
             Assert.IsTrue(first.IsDisposed);
             Assert.IsTrue(second.IsDisposed);
             Assert.IsEmpty(root.Children);
-            Assert.That(journal, Is.EqualTo(new[] { "second:dispose:cancelled", "first:dispose:cancelled", "root:dispose:cancelled" }));
+            Assert.That(
+                journal,
+                Is.EqualTo(new[] { "second:dispose:cancelled", "first:dispose:cancelled", "root:dispose:cancelled" }));
         }
 
         [Test]

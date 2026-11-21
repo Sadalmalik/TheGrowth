@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace TheGrowth.Core.Rng
 {
     /// <summary>
-    /// Генератор xoshiro128** 1.1 (Blackman, Vigna): состояние — четыре <c>uint</c>, только целочисленная арифметика без
+    /// Генератор xoshiro128** 1.1 (Blackman, Vigna): состояние - четыре <c>uint</c>, только целочисленная арифметика без
     /// переполнения-исключений, поэтому последовательность одинакова на всех платформах. Seed (64 бита) разворачивается в
     /// состояние двумя шагами SplitMix64. Нулевое состояние недопустимо (генератор выдаёт одни нули).
     /// </summary>
@@ -37,7 +37,7 @@ namespace TheGrowth.Core.Rng
             m_S3 = s3;
         }
 
-        /// <summary>Генератор из сохранённого состояния (<see cref="GetState"/>); длина не 4 или все нули — false.</summary>
+        // Генератор из сохраненного состояния (GetState); длина не 4 или все нули - false
         public static bool TryRestore(IReadOnlyList<uint> state, out Xoshiro128 generator)
         {
             generator = null;
@@ -48,7 +48,7 @@ namespace TheGrowth.Core.Rng
             return true;
         }
 
-        /// <summary>Состояние для сейва: продолжение с него даёт ту же последовательность.</summary>
+        // Состояние для сейва: продолжение с него дает ту же последовательность
         public uint[] GetState()
         {
             return new[] { m_S0, m_S1, m_S2, m_S3 };
@@ -69,7 +69,7 @@ namespace TheGrowth.Core.Rng
 
         /// <summary>
         /// Равномерное целое от <paramref name="min"/> до <paramref name="max"/> включительно: отбрасывание значений ниже
-        /// 2³² mod n (без смещения). <paramref name="min"/> больше <paramref name="max"/> — <see cref="ArgumentException"/>.
+        /// 2³² mod n (без смещения). <paramref name="min"/> больше <paramref name="max"/> - <see cref="ArgumentException"/>.
         /// </summary>
         public int Range(int min, int max)
         {

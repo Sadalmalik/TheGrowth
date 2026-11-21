@@ -17,7 +17,7 @@ namespace TheGrowth.Tests.EditMode.Graphs
 {
     /// <summary>
     /// Графы полей в памяти с уничтожением в <see cref="Dispose"/>; проверки целостности и степеней слотов. Пока набор жив,
-    /// размер карты редактора поля — 1 × 1 (расстояния в размерах карты равны обычным), <see cref="CardSize"/> меняет его.
+    /// размер карты редактора поля - 1 * 1 (расстояния в размерах карты равны обычным), <see cref="CardSize"/> меняет его.
     /// </summary>
     public sealed class GraphTestKit : IDisposable
     {
@@ -29,13 +29,13 @@ namespace TheGrowth.Tests.EditMode.Graphs
             CardSize(Vector2.one);
         }
 
-        /// <summary>Размер карты редактора поля до <see cref="Dispose"/>.</summary>
+        // Размер карты редактора поля до Dispose
         public void CardSize(Vector2 size)
         {
             m_Overrides.Add(GraphCardSize.Override(size));
         }
 
-        /// <summary>Объект сцены с графом (позиции слотов — в его локальных координатах), уничтожается в <see cref="Dispose"/>.</summary>
+        // Объект сцены с графом (позиции слотов - в его локальных координатах), уничтожается в Dispose
         public Graph SceneGraph(GraphModel model, Vector3 position = default)
         {
             var gameObject = Track(new GameObject("Graph"));
@@ -47,14 +47,14 @@ namespace TheGrowth.Tests.EditMode.Graphs
             return graph;
         }
 
-        /// <summary>Объект сцены для уничтожения в <see cref="Dispose"/>.</summary>
+        // Объект сцены для уничтожения в Dispose
         public T Track<T>(T item) where T : Object
         {
             m_Objects.Add(item);
             return item;
         }
 
-        /// <summary>Пустой граф: минимальный радиус 0, автоконнект выключен, квадратная сетка с шагом 1.</summary>
+        // Пустой граф: минимальный радиус 0, автоконнект выключен, квадратная сетка с шагом 1
         public GraphModel Graph(string sceneName = null, string name = "TestGraph")
         {
             var graph = ScriptableObject.CreateInstance<GraphModel>();

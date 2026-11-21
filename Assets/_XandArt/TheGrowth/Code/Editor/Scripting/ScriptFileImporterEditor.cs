@@ -9,11 +9,11 @@ namespace TheGrowth.EditorTools.Scripting
 {
     /// <summary>
     /// Инспектор скрипта (<c>.script</c>, <c>.dialog</c>; E04, первый шаг): текст файла в поле правки, ошибки разбора с номерами
-    /// строк, «Apply» пишет каноническую печать (<see cref="ScriptEditing"/>) — текст файла после правки равен тексту, который
-    /// рисует принтер. Файл не в каноническом виде — пометка и «Normalize». Запись запрещена (<see cref="CanApply"/>), пока есть
+    /// строк, "Apply" пишет каноническую печать (<see cref="ScriptEditing"/>) - текст файла после правки равен тексту, который
+    /// рисует принтер. Файл не в каноническом виде - пометка и "Normalize". Запись запрещена (<see cref="CanApply"/>), пока есть
     /// ошибки разбора; в Play (разобранные файлы закешированы на сессию), при реестре команд с ошибками и при заглушках вместо
-    /// реестра контента поле только для чтения. Применить / отменить и вопрос о неприменённой правке при уходе с файла —
-    /// механизм <see cref="AssetImporterEditor"/>. Undo нет: правка пишет файл на диск (дальше — VCS).
+    /// реестра контента поле только для чтения. Применить / отменить и вопрос о неприменённой правке при уходе с файла -
+    /// механизм <see cref="AssetImporterEditor"/>. Undo нет: правка пишет файл на диск (дальше - VCS).
     /// </summary>
     [CustomEditor(typeof(ScriptFileImporter))]
     public sealed class ScriptFileImporterEditor : ScriptedImporterEditor
@@ -28,15 +28,19 @@ namespace TheGrowth.EditorTools.Scripting
         private ScriptFileKind m_Kind;
         private Vector2 m_Scroll;
 
-        public override bool showImportedObject => false;
+        public override bool showImportedObject
+            => false;
 
-        protected override bool needsApplyRevert => true;
+        protected override bool needsApplyRevert
+            => true;
 
-        private string AssetPath => ((AssetImporter)target).assetPath;
+        private string AssetPath
+            => ((AssetImporter)target).assetPath;
 
-        private bool IsAsset => !string.IsNullOrEmpty(AssetPath) && File.Exists(AssetPath);
+        private bool IsAsset
+            => !string.IsNullOrEmpty(AssetPath) && File.Exists(AssetPath);
 
-        /// <summary>Моноширинный стиль; шрифт ОС не сохраняется в сцене и пересоздаётся, если редактор его выгрузил.</summary>
+        // Моноширинный стиль; шрифт ОС не сохраняется в сцене и пересоздается, если редактор его выгрузил
         private static GUIStyle TextStyle
         {
             get
@@ -74,7 +78,9 @@ namespace TheGrowth.EditorTools.Scripting
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    EditorGUILayout.HelpBox("The text is not in the canonical form the inspector writes.", MessageType.Info);
+                    EditorGUILayout.HelpBox(
+                        "The text is not in the canonical form the inspector writes.",
+                        MessageType.Info);
                     if (GUILayout.Button("Normalize", GUILayout.Width(80f), GUILayout.ExpandHeight(true)))
                         ReplaceText(m_Result.Text);
                 }
@@ -106,7 +112,10 @@ namespace TheGrowth.EditorTools.Scripting
 
             var builder = new StringBuilder();
             foreach (var error in m_Result.Errors)
-                builder.AppendLine(error.Column > 0 ? $"line {error.Line}, column {error.Column}: {error.Message}" : $"line {error.Line}: {error.Message}");
+                builder.AppendLine(
+                    error.Column > 0
+                        ? $"line {error.Line}, column {error.Column}: {error.Message}"
+                        : $"line {error.Line}: {error.Message}");
 
             EditorGUILayout.HelpBox(builder.ToString().TrimEnd(), MessageType.Error);
         }
@@ -128,8 +137,8 @@ namespace TheGrowth.EditorTools.Scripting
         }
 
         /// <summary>
-        /// Каноническая печать — в файл (UTF-8 без BOM, LF); переимпорт делает <see cref="AssetImporterEditor"/>. Язык
-        /// пересобирается перед записью (могли добавиться переменные и теги); файл изменили снаружи после загрузки — запись
+        /// Каноническая печать - в файл (UTF-8 без BOM, LF); переимпорт делает <see cref="AssetImporterEditor"/>. Язык
+        /// пересобирается перед записью (могли добавиться переменные и теги); файл изменили снаружи после загрузки - запись
         /// отменяется, текст перечитывается.
         /// </summary>
         protected override void Apply()
@@ -158,7 +167,7 @@ namespace TheGrowth.EditorTools.Scripting
             base.Apply();
         }
 
-        /// <summary>Почему поле только для чтения; null — правка разрешена (ошибки разбора правку не запрещают).</summary>
+        // Почему поле только для чтения; null - правка разрешена (ошибки разбора правку не запрещают)
         private string GetReadOnlyReason()
         {
             if (m_Editing == null)
@@ -177,7 +186,7 @@ namespace TheGrowth.EditorTools.Scripting
             ReplaceText(m_FileText);
         }
 
-        /// <summary>Текст из кода (Normalize, Apply, Reload): поле с фокусом держит свою копию текста — фокус снимается.</summary>
+        // Текст из кода (Normalize, Apply, Reload): поле с фокусом держит свою копию текста - фокус снимается
         private void ReplaceText(string text)
         {
             GUIUtility.keyboardControl = 0;

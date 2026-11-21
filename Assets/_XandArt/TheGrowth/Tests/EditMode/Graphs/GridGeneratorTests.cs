@@ -35,7 +35,7 @@ namespace TheGrowth.Tests.EditMode.Graphs
             return index;
         }
 
-        /// <summary>Соседи — ровно пары клеток на расстоянии шага (для 4 соседей и гекса); пары без повторов.</summary>
+        // Соседи - ровно пары клеток на расстоянии шага (для 4 соседей и гекса); пары без повторов
         private static void AssertNeighboursAtStep(GridShape shape, float step)
         {
             var expected = new HashSet<(int, int)>();
@@ -57,7 +57,14 @@ namespace TheGrowth.Tests.EditMode.Graphs
         [Test]
         public void Square_CrossNeighbours()
         {
-            var shape = GridGenerator.Generate(GridType.Square, 1f, Vector2.one, HexOrientation.VertexUp, false, Vector3.zero, new Vector3(2f, 0f, 2f));
+            var shape = GridGenerator.Generate(
+                GridType.Square,
+                1f,
+                Vector2.one,
+                HexOrientation.VertexUp,
+                false,
+                Vector3.zero,
+                new Vector3(2f, 0f, 2f));
 
             Assert.AreEqual(9, shape.Cells.Count);
             Assert.AreEqual(12, shape.Neighbors.Count);
@@ -73,7 +80,14 @@ namespace TheGrowth.Tests.EditMode.Graphs
         [Test]
         public void Square_Diagonals_EightNeighbours()
         {
-            var shape = GridGenerator.Generate(GridType.Square, 1f, Vector2.one, HexOrientation.VertexUp, true, Vector3.zero, new Vector3(2f, 0f, 2f));
+            var shape = GridGenerator.Generate(
+                GridType.Square,
+                1f,
+                Vector2.one,
+                HexOrientation.VertexUp,
+                true,
+                Vector3.zero,
+                new Vector3(2f, 0f, 2f));
 
             Assert.AreEqual(9, shape.Cells.Count);
             Assert.AreEqual(20, shape.Neighbors.Count);
@@ -83,37 +97,67 @@ namespace TheGrowth.Tests.EditMode.Graphs
             foreach (var (a, b) in shape.Neighbors)
             {
                 var distance = Vector3.Distance(shape.Cells[a], shape.Cells[b]);
-                Assert.IsTrue(Mathf.Abs(distance - 1f) < Tolerance || Mathf.Abs(distance - Mathf.Sqrt(2f)) < Tolerance, $"distance {distance}");
+                Assert.IsTrue(
+                    Mathf.Abs(distance - 1f) < Tolerance || Mathf.Abs(distance - Mathf.Sqrt(2f)) < Tolerance,
+                    $"distance {distance}");
             }
         }
 
         [Test]
         public void Hex_VertexUp_SixNeighbours_RowsAlongX()
         {
-            var shape = GridGenerator.Generate(GridType.Hex, 1f, Vector2.one, HexOrientation.VertexUp, false, Vector3.zero, new Vector3(4f, 0f, 3f * HexLine));
+            var shape = GridGenerator.Generate(
+                GridType.Hex,
+                1f,
+                Vector2.one,
+                HexOrientation.VertexUp,
+                false,
+                Vector3.zero,
+                new Vector3(4f, 0f, 3f * HexLine));
 
-            // Ряды по 5 и 4 клетки (нечётные сдвинуты на полшага), 4 ряда.
+            // Ряды по 5 и 4 клетки (нечетные сдвинуты на полшага), 4 ряда
             Assert.AreEqual(18, shape.Cells.Count);
             Assert.AreEqual(6, shape.MaxNeighbors);
             AssertNeighboursAtStep(shape, 1f);
             Assert.AreEqual(6, Degrees(shape).Max());
-            Assert.AreEqual(6, Degrees(shape)[IndexOf(shape, new Vector3(1.5f, 0f, HexLine))], "interior cell of an odd row");
+            Assert.AreEqual(
+                6,
+                Degrees(shape)[IndexOf(shape, new Vector3(1.5f, 0f, HexLine))],
+                "interior cell of an odd row");
 
-            Assert.IsTrue(shape.Neighbors.Any(pair => Mathf.Abs(shape.Cells[pair.A].z - shape.Cells[pair.B].z) < Tolerance), "neighbours in a row along X");
-            Assert.IsFalse(shape.Neighbors.Any(pair => Mathf.Abs(shape.Cells[pair.A].x - shape.Cells[pair.B].x) < Tolerance), "no neighbours straight along Z");
+            Assert.IsTrue(
+                shape.Neighbors.Any(pair => Mathf.Abs(shape.Cells[pair.A].z - shape.Cells[pair.B].z) < Tolerance),
+                "neighbours in a row along X");
+            Assert.IsFalse(
+                shape.Neighbors.Any(pair => Mathf.Abs(shape.Cells[pair.A].x - shape.Cells[pair.B].x) < Tolerance),
+                "no neighbours straight along Z");
         }
 
         [Test]
         public void Hex_EdgeUp_SixNeighbours_ColumnsAlongZ()
         {
-            var shape = GridGenerator.Generate(GridType.Hex, 1f, Vector2.one, HexOrientation.EdgeUp, false, Vector3.zero, new Vector3(3f * HexLine, 0f, 4f));
+            var shape = GridGenerator.Generate(
+                GridType.Hex,
+                1f,
+                Vector2.one,
+                HexOrientation.EdgeUp,
+                false,
+                Vector3.zero,
+                new Vector3(3f * HexLine, 0f, 4f));
 
             Assert.AreEqual(18, shape.Cells.Count);
             AssertNeighboursAtStep(shape, 1f);
-            Assert.AreEqual(6, Degrees(shape)[IndexOf(shape, new Vector3(HexLine, 0f, 1.5f))], "interior cell of an odd column");
+            Assert.AreEqual(
+                6,
+                Degrees(shape)[IndexOf(shape, new Vector3(HexLine, 0f, 1.5f))],
+                "interior cell of an odd column");
 
-            Assert.IsTrue(shape.Neighbors.Any(pair => Mathf.Abs(shape.Cells[pair.A].x - shape.Cells[pair.B].x) < Tolerance), "neighbours in a column along Z");
-            Assert.IsFalse(shape.Neighbors.Any(pair => Mathf.Abs(shape.Cells[pair.A].z - shape.Cells[pair.B].z) < Tolerance), "no neighbours straight along X");
+            Assert.IsTrue(
+                shape.Neighbors.Any(pair => Mathf.Abs(shape.Cells[pair.A].x - shape.Cells[pair.B].x) < Tolerance),
+                "neighbours in a column along Z");
+            Assert.IsFalse(
+                shape.Neighbors.Any(pair => Mathf.Abs(shape.Cells[pair.A].z - shape.Cells[pair.B].z) < Tolerance),
+                "no neighbours straight along X");
         }
 
         [TestCase(GridType.Square, HexOrientation.VertexUp, 1f, 1f)]
@@ -124,11 +168,22 @@ namespace TheGrowth.Tests.EditMode.Graphs
         [TestCase(GridType.Hex, HexOrientation.VertexUp, 1f, -1f)]
         [TestCase(GridType.Hex, HexOrientation.EdgeUp, -1f, -1f)]
         [TestCase(GridType.Hex, HexOrientation.EdgeUp, 1f, 1f)]
-        public void Stretch_AnyDirection_StartsAtFrom_StaysInsideRectangle(GridType type, HexOrientation orientation, float sx, float sz)
+        public void Stretch_AnyDirection_StartsAtFrom_StaysInsideRectangle(
+            GridType type,
+            HexOrientation orientation,
+            float sx,
+            float sz)
         {
             var from = new Vector3(10f, 2f, -5f);
             var to = from + new Vector3(sx * 3.2f, 7f, sz * 2.1f);
-            var reference = GridGenerator.Generate(type, 1f, Vector2.one, orientation, false, Vector3.zero, new Vector3(3.2f, 0f, 2.1f));
+            var reference = GridGenerator.Generate(
+                type,
+                1f,
+                Vector2.one,
+                orientation,
+                false,
+                Vector3.zero,
+                new Vector3(3.2f, 0f, 2.1f));
 
             var shape = GridGenerator.Generate(type, 1f, Vector2.one, orientation, false, from, to);
 
@@ -152,7 +207,7 @@ namespace TheGrowth.Tests.EditMode.Graphs
 
         private static readonly Vector2 Card = new Vector2(1.5f, 2f);
 
-        /// <summary>Смещение в размерах карты: X делится на ширину, Z — на длину.</summary>
+        // Смещение в размерах карты: X делится на ширину, Z - на длину
         private static float CardDistance(Vector3 a, Vector3 b)
         {
             return GraphEditing.CardDistance(a, b, Card);
@@ -164,7 +219,14 @@ namespace TheGrowth.Tests.EditMode.Graphs
             const float step = 1.1f;
             var to = new Vector3(3f * step * Card.x, 0f, 2f * step * Card.y);
 
-            var shape = GridGenerator.Generate(GridType.Square, step, Card, HexOrientation.VertexUp, false, Vector3.zero, to);
+            var shape = GridGenerator.Generate(
+                GridType.Square,
+                step,
+                Card,
+                HexOrientation.VertexUp,
+                false,
+                Vector3.zero,
+                to);
 
             Assert.AreEqual(12, shape.Cells.Count, "4 columns x 3 rows");
             Assert.AreEqual(17, shape.Neighbors.Count);
@@ -174,7 +236,11 @@ namespace TheGrowth.Tests.EditMode.Graphs
             foreach (var (a, b) in shape.Neighbors)
             {
                 var offset = shape.Cells[b] - shape.Cells[a];
-                Assert.AreEqual(step, CardDistance(shape.Cells[a], shape.Cells[b]), Tolerance, "neighbours are a step apart in card sizes");
+                Assert.AreEqual(
+                    step,
+                    CardDistance(shape.Cells[a], shape.Cells[b]),
+                    Tolerance,
+                    "neighbours are a step apart in card sizes");
                 Assert.IsTrue(Mathf.Abs(offset.x) < Tolerance || Mathf.Abs(offset.z) < Tolerance, "cross neighbours");
             }
 
@@ -186,7 +252,14 @@ namespace TheGrowth.Tests.EditMode.Graphs
         [Test]
         public void Square_StepOne_CardsEdgeToEdge()
         {
-            var shape = GridGenerator.Generate(GridType.Square, 1f, Card, HexOrientation.VertexUp, true, Vector3.zero, new Vector3(3f, 0f, 4f));
+            var shape = GridGenerator.Generate(
+                GridType.Square,
+                1f,
+                Card,
+                HexOrientation.VertexUp,
+                true,
+                Vector3.zero,
+                new Vector3(3f, 0f, 4f));
 
             Assert.AreEqual(9, shape.Cells.Count);
             Assert.AreEqual(20, shape.Neighbors.Count, "diagonals too");
@@ -198,24 +271,49 @@ namespace TheGrowth.Tests.EditMode.Graphs
         [TestCase(HexOrientation.EdgeUp)]
         public void Hex_UnequalCard_LatticeInCardSizes_ScaledAlongAxes(HexOrientation orientation)
         {
-            var unit = orientation == HexOrientation.VertexUp ? new Vector3(4f, 0f, 3f * HexLine) : new Vector3(3f * HexLine, 0f, 4f);
-            var reference = GridGenerator.Generate(GridType.Hex, 1f, Vector2.one, orientation, false, Vector3.zero, unit);
+            var unit = orientation == HexOrientation.VertexUp
+                ? new Vector3(4f, 0f, 3f * HexLine)
+                : new Vector3(3f * HexLine, 0f, 4f);
+            var reference = GridGenerator.Generate(
+                GridType.Hex,
+                1f,
+                Vector2.one,
+                orientation,
+                false,
+                Vector3.zero,
+                unit);
 
-            var shape = GridGenerator.Generate(GridType.Hex, 1f, Card, orientation, false, Vector3.zero, Vector3.Scale(unit, new Vector3(Card.x, 1f, Card.y)));
+            var shape = GridGenerator.Generate(
+                GridType.Hex,
+                1f,
+                Card,
+                orientation,
+                false,
+                Vector3.zero,
+                Vector3.Scale(unit, new Vector3(Card.x, 1f, Card.y)));
 
             Assert.AreEqual(18, shape.Cells.Count);
             Assert.That(shape.Neighbors, Is.EqualTo(reference.Neighbors), "the same lattice");
             for (var i = 0; i < shape.Cells.Count; i++)
             {
                 var expected = Vector3.Scale(reference.Cells[i], new Vector3(Card.x, 1f, Card.y));
-                Assert.Less(Vector3.Distance(expected, shape.Cells[i]), Tolerance, "the unit lattice scaled by the card sides");
+                Assert.Less(
+                    Vector3.Distance(expected, shape.Cells[i]),
+                    Tolerance,
+                    "the unit lattice scaled by the card sides");
             }
 
             foreach (var (a, b) in shape.Neighbors)
-                Assert.AreEqual(1f, CardDistance(shape.Cells[a], shape.Cells[b]), Tolerance, "all 6 neighbours are a step apart in card sizes");
+                Assert.AreEqual(
+                    1f,
+                    CardDistance(shape.Cells[a], shape.Cells[b]),
+                    Tolerance,
+                    "all 6 neighbours are a step apart in card sizes");
 
             Assert.AreEqual(6, Degrees(shape).Max());
-            var odd = orientation == HexOrientation.VertexUp ? new Vector3(1.5f * Card.x, 0f, HexLine * Card.y) : new Vector3(HexLine * Card.x, 0f, 1.5f * Card.y);
+            var odd = orientation == HexOrientation.VertexUp
+                ? new Vector3(1.5f * Card.x, 0f, HexLine * Card.y)
+                : new Vector3(HexLine * Card.x, 0f, 1.5f * Card.y);
             Assert.AreEqual(6, Degrees(shape)[IndexOf(shape, odd)], "interior cell of an odd line");
         }
 
@@ -224,18 +322,36 @@ namespace TheGrowth.Tests.EditMode.Graphs
         [Test]
         public void Degenerate_SinglePoint_ZeroStep_TooLarge()
         {
-            var single = GridGenerator.Generate(GridType.Square, 1f, Vector2.one, HexOrientation.VertexUp, false, Vector3.one, Vector3.one);
+            var single = GridGenerator.Generate(
+                GridType.Square,
+                1f,
+                Vector2.one,
+                HexOrientation.VertexUp,
+                false,
+                Vector3.one,
+                Vector3.one);
             Assert.AreEqual(1, single.Cells.Count);
             Assert.IsEmpty(single.Neighbors);
 
-            Assert.IsEmpty(GridGenerator.Generate(GridType.Square, 0f, Vector2.one, HexOrientation.VertexUp, false, Vector3.zero, Vector3.one).Cells);
-            Assert.IsEmpty(GridGenerator.Generate(GridType.Hex, -1f, Vector2.one, HexOrientation.VertexUp, false, Vector3.zero, Vector3.one).Cells);
+            Assert.IsEmpty(
+                GridGenerator.Generate(GridType.Square, 0f, Vector2.one, HexOrientation.VertexUp, false, Vector3.zero, Vector3.one).Cells);
+            Assert.IsEmpty(
+                GridGenerator.Generate(GridType.Hex, -1f, Vector2.one, HexOrientation.VertexUp, false, Vector3.zero, Vector3.one).Cells);
 
-            var large = GridGenerator.Generate(GridType.Square, 0.01f, Vector2.one, HexOrientation.VertexUp, false, Vector3.zero, new Vector3(100f, 0f, 100f));
+            var large = GridGenerator.Generate(
+                GridType.Square,
+                0.01f,
+                Vector2.one,
+                HexOrientation.VertexUp,
+                false,
+                Vector3.zero,
+                new Vector3(100f, 0f, 100f));
             Assert.IsTrue(large.IsTooLarge);
             Assert.IsEmpty(large.Cells);
 
-            Assert.IsEmpty(GridGenerator.Generate(GridType.Square, 1f, new Vector2(0f, 1f), HexOrientation.VertexUp, false, Vector3.zero, Vector3.one).Cells, "zero card side");
+            Assert.IsEmpty(
+                GridGenerator.Generate(GridType.Square, 1f, new Vector2(0f, 1f), HexOrientation.VertexUp, false, Vector3.zero, Vector3.one).Cells,
+                "zero card side");
         }
     }
 }

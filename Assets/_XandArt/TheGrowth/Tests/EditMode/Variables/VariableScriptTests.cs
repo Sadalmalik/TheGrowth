@@ -10,7 +10,7 @@ namespace TheGrowth.Tests.EditMode.Variables
 {
     /// <summary>
     /// Переменные в языке: <c>$имя</c> и <c>[узел].имя</c> в узлах разных типов, ошибки разбора (не объявлена, прежнее
-    /// имя, область, тип), команды <c>set</c> / <c>add</c>, сравнения, логика, арифметика; печать → разбор → печать.
+    /// имя, область, тип), команды <c>set</c> / <c>add</c>, сравнения, логика, арифметика; печать -> разбор -> печать.
     /// </summary>
     public sealed class VariableScriptTests
     {
@@ -57,12 +57,13 @@ namespace TheGrowth.Tests.EditMode.Variables
             return (T)branch.Condition;
         }
 
-        /// <summary>Единственная ошибка строки 2 (первая строка секции), содержащая фрагмент.</summary>
+        // Единственная ошибка строки 2 (первая строка секции), содержащая фрагмент
         private void AssertLineError(string line, string fragment)
         {
             var result = Parse("S:\n    " + line + "\n");
             Assert.IsTrue(result.HasErrors, $"Expected errors in '{line}'");
-            Assert.IsTrue(result.Errors.Any(error => error.Line == 2 && error.Message.Contains(fragment)),
+            Assert.IsTrue(
+                result.Errors.Any(error => error.Line == 2 && error.Message.Contains(fragment)),
                 $"No error containing '{fragment}' in '{line}':\n{result}");
             Assert.AreEqual(1, result.Errors.Count, result.ToString());
         }
@@ -85,6 +86,7 @@ namespace TheGrowth.Tests.EditMode.Variables
         }
 
 #endregion
+
 
 #region Reading
 
@@ -166,6 +168,7 @@ namespace TheGrowth.Tests.EditMode.Variables
 
 #endregion
 
+
 #region Writing
 
         [Test]
@@ -227,6 +230,7 @@ namespace TheGrowth.Tests.EditMode.Variables
 
 #endregion
 
+
 #region Round trip
 
         [TestCase("set $coins to 5")]
@@ -257,7 +261,8 @@ namespace TheGrowth.Tests.EditMode.Variables
         [TestCase("if [[$coins > 3] == $met_lucia]")]
         public void RoundTrip_NewCommandsAndNodes(string line)
         {
-            AssertRoundTrip(line.StartsWith("if ") ? Lines("S:", "    " + line, "        log \"ok\"") : Lines("S:", "    " + line));
+            AssertRoundTrip(
+                line.StartsWith("if ") ? Lines("S:", "    " + line, "        log \"ok\"") : Lines("S:", "    " + line));
         }
 
         [Test]
@@ -280,9 +285,24 @@ namespace TheGrowth.Tests.EditMode.Variables
             var commands = new Command[]
             {
                 new SetVariable { Variable = new VariableReference<int>(coins), Value = new Constant<int>(3) },
-                new AddToVariable { Amount = new Minus { A = new VariableValue<int>(m_Catalog.Get("gold")), B = new Constant<int>(1) }, Variable = new VariableReference<int>(coins) },
-                new Branch { Condition = new Or { A = new VariableCondition(m_Catalog.Get("met_lucia")), B = new Not { Condition = new VariableCondition(m_Catalog.Get("ending_seen")) } } },
-                new SetVariable { Variable = VariableReference.Create(m_Catalog.Get("charges"), new ActiveOwnerEvaluator()), Value = new Constant<int>(1) },
+                new AddToVariable
+                {
+                    Amount = new Minus { A = new VariableValue<int>(m_Catalog.Get("gold")), B = new Constant<int>(1) },
+                    Variable = new VariableReference<int>(coins),
+                },
+                new Branch
+                {
+                    Condition = new Or
+                    {
+                        A = new VariableCondition(m_Catalog.Get("met_lucia")),
+                        B = new Not { Condition = new VariableCondition(m_Catalog.Get("ending_seen")) },
+                    },
+                },
+                new SetVariable
+                {
+                    Variable = VariableReference.Create(m_Catalog.Get("charges"), new ActiveOwnerEvaluator()),
+                    Value = new Constant<int>(1),
+                },
             };
 
             Assert.AreEqual(Lines(
@@ -293,6 +313,7 @@ namespace TheGrowth.Tests.EditMode.Variables
         }
 
 #endregion
+
 
 #region Importer
 
@@ -312,10 +333,15 @@ namespace TheGrowth.Tests.EditMode.Variables
         [Test]
         public void Importer_VariablesByDeclarations_ErrorsWithPathAndColumn()
         {
-            var messages = ScriptImportValidator.Validate("Assets/a.script", Lines("S:", "    add 1 to $money", "    set $coins to 1"),
+            var messages = ScriptImportValidator.Validate("Assets/a.script", Lines(
+                "S:",
+                "    add 1 to $money",
+                "    set $coins to 1"),
                 null, new VariableScriptResolver(m_Catalog));
 
-            Assert.That(messages, Is.EqualTo(new[] { "Assets/a.script(2,14): variable '$money' is renamed to '$gold'" }));
+            Assert.That(
+                messages,
+                Is.EqualTo(new[] { "Assets/a.script(2,14): variable '$money' is renamed to '$gold'" }));
         }
 
 #endregion

@@ -8,7 +8,7 @@ using TheGrowth.Core.Saves;
 
 namespace TheGrowth.Tests.EditMode.Saves
 {
-    /// <summary>Упаковка слота в zip: формат записей, чтение только meta, ошибки формата.</summary>
+    // Упаковка слота в zip: формат записей, чтение только meta, ошибки формата
     public sealed class SaveArchiveTests
     {
         private static SaveGame CreateSave()
@@ -22,7 +22,11 @@ namespace TheGrowth.Tests.EditMode.Saves
                 Location = "hub",
                 Kind = SaveSlotKind.Auto,
             });
-            save.AddSection(SaveSection.FromObject(CounterSystem.Key, CounterSystem.Version, new CounterSave { Value = 7, Tags = { "a", "b" } }));
+            save.AddSection(
+                SaveSection.FromObject(
+                    CounterSystem.Key,
+                    CounterSystem.Version,
+                    new CounterSave { Value = 7, Tags = { "a", "b" } }));
             save.AddSection(new SaveSection("raw", 2, JObject.Parse("{ \"nested\": { \"Key_1\": 1 } }")));
             save.Thumbnail = new byte[] { 137, 80, 78, 71, 1, 2, 3 };
             return save;
@@ -49,8 +53,13 @@ namespace TheGrowth.Tests.EditMode.Saves
             Assert.AreEqual(CounterSystem.Version, counter.Version);
             var counterSave = counter.Get<CounterSave>(CounterSystem.Version);
             Assert.AreEqual(7, counterSave.Value);
-            Assert.That(counterSave.Tags, Is.EqualTo(new[] { "a", "b" }), "lists are replaced, not appended to defaults");
-            Assert.IsTrue(JToken.DeepEquals(JObject.Parse("{ \"nested\": { \"Key_1\": 1 } }"), read.GetSection("raw").Data), "dictionary keys keep their case");
+            Assert.That(
+                counterSave.Tags,
+                Is.EqualTo(new[] { "a", "b" }),
+                "lists are replaced, not appended to defaults");
+            Assert.IsTrue(
+                JToken.DeepEquals(JObject.Parse("{ \"nested\": { \"Key_1\": 1 } }"), read.GetSection("raw").Data),
+                "dictionary keys keep their case");
             Assert.That(read.Thumbnail, Is.EqualTo(new byte[] { 137, 80, 78, 71, 1, 2, 3 }));
         }
 
@@ -60,7 +69,9 @@ namespace TheGrowth.Tests.EditMode.Saves
             var bytes = SaveTestKit.Pack(CreateSave());
 
             using (var archive = new ZipArchive(new MemoryStream(bytes, false), ZipArchiveMode.Read))
-                Assert.That(archive.Entries.Select(entry => entry.FullName), Is.EquivalentTo(new[] { "meta.json", "counter.json", "raw.json", "thumbnail.png" }));
+                Assert.That(
+                    archive.Entries.Select(entry => entry.FullName),
+                    Is.EquivalentTo(new[] { "meta.json", "counter.json", "raw.json", "thumbnail.png" }));
 
             var meta = SaveTestKit.ReadEntry(bytes, "meta.json");
             StringAssert.Contains("\"savedAtUtc\": \"2026-10-19T12:30:15Z\"", meta);
@@ -107,7 +118,10 @@ namespace TheGrowth.Tests.EditMode.Saves
         [Test]
         public void ReadOldArchive_MetaAndSectionsAsWrittenByOldVersion()
         {
-            var bytes = SaveTestKit.Zip(("meta.json", SaveTestKit.MetaV1), ("counter.json", SaveTestKit.CounterV1), ("unknown.bin", "skipped"));
+            var bytes = SaveTestKit.Zip(
+                ("meta.json", SaveTestKit.MetaV1),
+                ("counter.json", SaveTestKit.CounterV1),
+                ("unknown.bin", "skipped"));
 
             var save = SaveTestKit.Unpack(bytes);
 
@@ -122,10 +136,20 @@ namespace TheGrowth.Tests.EditMode.Saves
         public void Read_Broken_ThrowsSaveException()
         {
             Assert.Throws<SaveException>(() => SaveTestKit.Unpack(new byte[] { 1, 2, 3, 4, 5 }), "not a zip");
-            Assert.Throws<SaveException>(() => SaveTestKit.Unpack(SaveTestKit.Zip(("counter.json", SaveTestKit.CounterV1))), "no meta");
-            Assert.Throws<SaveException>(() => SaveTestKit.Unpack(SaveTestKit.Zip(("meta.json", "{ broken"))), "broken meta");
-            Assert.Throws<SaveException>(() => SaveTestKit.Unpack(SaveTestKit.Zip(("meta.json", SaveTestKit.MetaV1), ("counter.json", "{ \"data\": {} }"))), "no section version");
-            Assert.Throws<SaveException>(() => SaveTestKit.Unpack(SaveTestKit.Zip(("meta.json", SaveTestKit.MetaV1), ("Bad Key.json", SaveTestKit.CounterV1))), "invalid section key");
+            Assert.Throws<SaveException>(
+                () => SaveTestKit.Unpack(SaveTestKit.Zip(("counter.json", SaveTestKit.CounterV1))),
+                "no meta");
+            Assert.Throws<SaveException>(
+                () => SaveTestKit.Unpack(SaveTestKit.Zip(("meta.json", "{ broken"))),
+                "broken meta");
+            Assert.Throws<SaveException>(
+                () => SaveTestKit.Unpack(
+                    SaveTestKit.Zip(("meta.json", SaveTestKit.MetaV1), ("counter.json", "{ \"data\": {} }"))),
+                "no section version");
+            Assert.Throws<SaveException>(
+                () => SaveTestKit.Unpack(
+                    SaveTestKit.Zip(("meta.json", SaveTestKit.MetaV1), ("Bad Key.json", SaveTestKit.CounterV1))),
+                "invalid section key");
 
             var bytes = SaveTestKit.Pack(CreateSave());
             Array.Resize(ref bytes, bytes.Length / 2);
@@ -137,7 +161,8 @@ namespace TheGrowth.Tests.EditMode.Saves
         {
             var meta = SaveTestKit.MetaV1.Replace("\"formatVersion\": 1", "\"formatVersion\": 99");
 
-            var exception = Assert.Throws<SaveException>(() => SaveTestKit.Unpack(SaveTestKit.Zip(("meta.json", meta))));
+            var exception = Assert.Throws<SaveException>(
+                () => SaveTestKit.Unpack(SaveTestKit.Zip(("meta.json", meta))));
             StringAssert.Contains("newer game version", exception.Message);
         }
 

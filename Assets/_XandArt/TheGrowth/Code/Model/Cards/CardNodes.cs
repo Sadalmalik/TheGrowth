@@ -9,7 +9,7 @@ namespace TheGrowth.Model.Cards
 {
 #region Cards
 
-    /// <summary>Карта, чей хук выполняется или чьё свойство вычисляется; вне хука — пусто.</summary>
+    // Карта, чей хук выполняется или чье свойство вычисляется; вне хука - пусто
     [Script("active_card", "active card")]
     public sealed class ActiveCardEvaluator : Evaluator<Entity>
     {
@@ -19,7 +19,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>В <c>OnCovered</c> — карта, которая легла сверху; в <c>OnUnCovered</c> — карта, которая ушла; иначе пусто.</summary>
+    // В OnCovered - карта, которая легла сверху; в OnUnCovered - карта, которая ушла; иначе пусто
     [Script("covering_card", "covering card")]
     public sealed class CoveringCardEvaluator : Evaluator<Entity>
     {
@@ -29,7 +29,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Текущая карта цикла <c>for each card in [...]</c>; вне цикла — пусто.</summary>
+    // Текущая карта цикла for each card in [...]; вне цикла - пусто
     [Script("iterating_card", "iterating card")]
     public sealed class IteratingCardEvaluator : Evaluator<Entity>
     {
@@ -40,8 +40,8 @@ namespace TheGrowth.Model.Cards
     }
 
     /// <summary>
-    /// Карта героя экспедиции — явная ссылка в состоянии экспедиции (<see cref="SlotSystem.SetHero"/>, ставит раскладка),
-    /// без перебора поля; героя или экспедиции нет — пусто.
+    /// Карта героя экспедиции - явная ссылка в состоянии экспедиции (<see cref="SlotSystem.SetHero"/>, ставит раскладка),
+    /// без перебора поля; героя или экспедиции нет - пусто.
     /// </summary>
     [Script("hero", "hero")]
     public sealed class HeroEvaluator : Evaluator<Entity>
@@ -52,7 +52,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Сущность непосредственно под картой в её слоте; карта внизу, не в слоте или пусто — пусто.</summary>
+    // Сущность непосредственно под картой в ее слоте; карта внизу, не в слоте или пусто - пусто
     [Script("card_under", "card under [Card]")]
     public sealed class CardUnderEvaluator : Evaluator<Entity>
     {
@@ -67,7 +67,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Верхняя карта слота; слот пуст, сверху не карта (объект механики) или слота нет — пусто.</summary>
+    // Верхняя карта слота; слот пуст, сверху не карта (объект механики) или слота нет - пусто
     [Script("top_card", "top card of [Slot]")]
     public sealed class TopCardEvaluator : Evaluator<Entity>
     {
@@ -84,7 +84,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Случайная карта набора (ГСЧ сессии, <see cref="RngSystem"/>); пустой набор — пусто, ГСЧ не используется.</summary>
+    // Случайная карта набора (ГСЧ сессии, RngSystem); пустой набор - пусто, ГСЧ не используется
     [Script("random_card", "random card of [Cards]")]
     public sealed class RandomCardEvaluator : Evaluator<Entity>
     {
@@ -99,9 +99,10 @@ namespace TheGrowth.Model.Cards
 
 #endregion
 
+
 #region Card sets
 
-    /// <summary>Карты слотов набора: по порядку слотов, в слоте — снизу вверх.</summary>
+    // Карты слотов набора: по порядку слотов, в слоте - снизу вверх
     [Script("cards_in", "cards in [Slots]")]
     public sealed class CardsInEvaluator : Evaluator<CardSet>
     {
@@ -113,7 +114,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Карты с тегом на поле экспедиции: по порядку клеток графа, в клетке — снизу вверх; нет экспедиции — пусто.</summary>
+    // Карты с тегом на поле экспедиции: по порядку клеток графа, в клетке - снизу вверх; нет экспедиции - пусто
     [Script("cards_tagged", "cards tagged [Tag]")]
     public sealed class CardsTaggedEvaluator : Evaluator<CardSet>
     {
@@ -136,7 +137,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Карты A, которых нет в B; порядок A.</summary>
+    // Карты A, которых нет в B; порядок A
     [Script("cards_except", "[A] except [B]")]
     public sealed class CardsExcept : Evaluator<CardSet>
     {
@@ -149,7 +150,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Карты A, затем карты B, которых нет в A.</summary>
+    // Карты A, затем карты B, которых нет в A
     [Script("cards_or", "[A] or [B]")]
     public sealed class CardsOr : Evaluator<CardSet>
     {
@@ -162,7 +163,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Карты A, которые есть и в B; порядок A.</summary>
+    // Карты A, которые есть и в B; порядок A
     [Script("cards_and", "[A] and [B]")]
     public sealed class CardsAnd : Evaluator<CardSet>
     {
@@ -175,7 +176,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Число карт в наборе.</summary>
+    // Число карт в наборе
     [Script("count_cards", "count of [Cards]")]
     public sealed class CountCards : Evaluator<int>
     {

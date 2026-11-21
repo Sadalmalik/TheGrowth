@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 namespace TheGrowth.Tests.EditMode.Rng
 {
     /// <summary>
-    /// ГСЧ сессии: эталонные последовательности xoshiro128** и SplitMix64 (посчитаны независимой реализацией — одинаковы на
+    /// ГСЧ сессии: эталонные последовательности xoshiro128** и SplitMix64 (посчитаны независимой реализацией - одинаковы на
     /// всех платформах), границы <see cref="Xoshiro128.Range"/>, seed новой игры, сейв и загрузка состояния, неверная секция,
     /// <see cref="RngSystem.Chance"/>.
     /// </summary>
@@ -80,7 +80,9 @@ namespace TheGrowth.Tests.EditMode.Rng
 
             Assert.That(generator.GetState(), Is.EqualTo(new uint[] { 803958421, 3184996902, 2993090819, 686809907 }));
             var values = Enumerable.Range(0, 6).Select(_ => generator.NextUInt()).ToArray();
-            Assert.That(values, Is.EqualTo(new uint[] { 1776835114, 4165204688, 17111135, 2317295270, 2792088233, 2554630222 }));
+            Assert.That(
+                values,
+                Is.EqualTo(new uint[] { 1776835114, 4165204688, 17111135, 2317295270, 2792088233, 2554630222 }));
         }
 
         [Test]
@@ -116,6 +118,7 @@ namespace TheGrowth.Tests.EditMode.Rng
 
 #endregion
 
+
 #region Session system
 
         [Test]
@@ -143,7 +146,10 @@ namespace TheGrowth.Tests.EditMode.Rng
             var bytes = SaveTestKit.Pack(session.Capture());
             var loaded = Open(SaveTestKit.Unpack(bytes), 999).Get<RngSystem>();
 
-            Assert.That(Take(loaded, 10), Is.EqualTo(Take(rng, 10)), "the seed of a new game does not change the loaded state");
+            Assert.That(
+                Take(loaded, 10),
+                Is.EqualTo(Take(rng, 10)),
+                "the seed of a new game does not change the loaded state");
             var json = SaveTestKit.ReadEntry(bytes, RngSystem.Key + ".json");
             StringAssert.Contains("\"state\"", json);
         }

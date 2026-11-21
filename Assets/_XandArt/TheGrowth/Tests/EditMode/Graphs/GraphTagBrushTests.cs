@@ -50,12 +50,18 @@ namespace TheGrowth.Tests.EditMode.Graphs
             GraphEditing.AddTag(m_Graph, b.Id, "PlayerSpawn");
 
             Assert.AreEqual(2, GraphEditing.PaintTag(m_Graph, new Vector3(0.5f, 0f, 0f), 1f, "Exit", true));
-            Assert.AreEqual(0, GraphEditing.PaintTag(m_Graph, new Vector3(0.5f, 0f, 0f), 1f, "Exit", true), "no duplicates");
+            Assert.AreEqual(
+                0,
+                GraphEditing.PaintTag(m_Graph, new Vector3(0.5f, 0f, 0f), 1f, "Exit", true),
+                "no duplicates");
             Assert.That(a.Tags, Is.EqualTo(new[] { "Exit" }));
             Assert.That(b.Tags, Is.EqualTo(new[] { "PlayerSpawn", "Exit" }));
             Assert.IsEmpty(outside.Tags);
 
-            Assert.AreEqual(1, GraphEditing.PaintTag(m_Graph, new Vector3(1f, 0f, 0f), 0.5f, "Exit", false), "the eraser");
+            Assert.AreEqual(
+                1,
+                GraphEditing.PaintTag(m_Graph, new Vector3(1f, 0f, 0f), 0.5f, "Exit", false),
+                "the eraser");
             Assert.That(b.Tags, Is.EqualTo(new[] { "PlayerSpawn" }), "other tags are kept");
             Assert.That(a.Tags, Is.EqualTo(new[] { "Exit" }), "outside the eraser");
 

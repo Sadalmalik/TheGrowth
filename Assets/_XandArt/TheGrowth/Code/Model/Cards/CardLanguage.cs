@@ -5,8 +5,8 @@ using TheGrowth.Model.Slots;
 namespace TheGrowth.Model.Cards
 {
     /// <summary>
-    /// Расширение языка скриптов карт: карта и слот — типы значений (<c>[A] == [B]</c>, <c>exists</c>, <c>has tag</c>),
-    /// одиночная карта и слот там, где ждут набор, — набор из одного, свойства файла карты (<see cref="CardProperties"/>).
+    /// Расширение языка скриптов карт: карта и слот - типы значений (<c>[A] == [B]</c>, <c>exists</c>, <c>has tag</c>),
+    /// одиночная карта и слот там, где ждут набор, - набор из одного, свойства файла карты (<see cref="CardProperties"/>).
     /// </summary>
     public sealed class CardLanguage : ScriptExtension
     {

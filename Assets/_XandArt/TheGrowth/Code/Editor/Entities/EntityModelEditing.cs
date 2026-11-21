@@ -11,15 +11,15 @@ namespace TheGrowth.EditorTools.Entities
 {
     /// <summary>
     /// Правка конфигов сущностей без инспектора (её же вызывают инспектор, пресеты и сборка реестра; тестируется): пресет
-    /// вида, смена вида, обязательные компоненты вида (<see cref="RequiredComponents"/>) — дописывание недостающих и запрет
+    /// вида, смена вида, обязательные компоненты вида (<see cref="RequiredComponents"/>) - дописывание недостающих и запрет
     /// удаления, добавление компонента по типу (один на ключ), порядок; типы компонентов для меню и их проверка. Undo и
-    /// запись ассета — у вызывающего.
+    /// запись ассета - у вызывающего.
     /// </summary>
     public static class EntityModelEditing
     {
 #region Kinds
 
-        /// <summary>Новый конфиг вида с обязательными компонентами (пресет меню создания).</summary>
+        // Новый конфиг вида с обязательными компонентами (пресет меню создания)
         public static EntityModel CreatePreset(EntityKind kind)
         {
             var model = ScriptableObject.CreateInstance<EntityModel>();
@@ -28,7 +28,7 @@ namespace TheGrowth.EditorTools.Entities
             return model;
         }
 
-        /// <summary>Сменить вид: недостающие обязательные компоненты нового вида дописываются, остальные компоненты остаются.</summary>
+        // Сменить вид: недостающие обязательные компоненты нового вида дописываются, остальные компоненты остаются
         public static List<Type> SetKind(EntityModel model, EntityKind kind)
         {
             if (model == null)
@@ -39,8 +39,8 @@ namespace TheGrowth.EditorTools.Entities
         }
 
         /// <summary>
-        /// Недостающие обязательные компоненты вида — в начало списка в порядке описания; возвращает добавленные типы.
-        /// Конфиг с компонентами пропавших типов не меняется (Unity может потерять их данные) — пустой список.
+        /// Недостающие обязательные компоненты вида - в начало списка в порядке описания; возвращает добавленные типы.
+        /// Конфиг с компонентами пропавших типов не меняется (Unity может потерять их данные) - пустой список.
         /// </summary>
         public static List<Type> AddMissingComponents(EntityModel model)
         {
@@ -57,17 +57,19 @@ namespace TheGrowth.EditorTools.Entities
             return missing;
         }
 
-        /// <summary>В конфиге есть компоненты, тип которых пропал (переименован без <c>[MovedFrom]</c>, удалён).</summary>
+        // В конфиге есть компоненты, тип которых пропал (переименован без [MovedFrom], удален)
         public static bool HasMissingTypes(EntityModel model)
         {
-            return EditorUtility.IsPersistent(model) && SerializationUtility.HasManagedReferencesWithMissingTypes(model);
+            return EditorUtility.IsPersistent(model)
+                && SerializationUtility.HasManagedReferencesWithMissingTypes(model);
         }
 
 #endregion
 
+
 #region Components
 
-        /// <summary>Компонент обязателен для вида конфига.</summary>
+        // Компонент обязателен для вида конфига
         public static bool IsRequired(EntityModel model, int index)
         {
             var settings = index >= 0 && index < model.Components.Count ? model.Components[index] : null;
@@ -93,7 +95,7 @@ namespace TheGrowth.EditorTools.Entities
             return false;
         }
 
-        /// <summary>Удалить компонент; обязательный не удаляется — false.</summary>
+        // Удалить компонент; обязательный не удаляется - false
         public static bool Remove(EntityModel model, int index)
         {
             if (!CanRemove(model, index, out _))
@@ -119,7 +121,7 @@ namespace TheGrowth.EditorTools.Entities
             return false;
         }
 
-        /// <summary>Добавить компонент типа <paramref name="type"/> в конец; нельзя (<see cref="CanAdd"/>) — исключение.</summary>
+        // Добавить компонент типа type в конец; нельзя (CanAdd) - исключение
         public static ComponentSettings Add(EntityModel model, Type type)
         {
             if (!CanAdd(model, type, out var reason))
@@ -130,7 +132,7 @@ namespace TheGrowth.EditorTools.Entities
             return settings;
         }
 
-        /// <summary>Переставить компонент; индексы вне списка — false.</summary>
+        // Переставить компонент; индексы вне списка - false
         public static bool Move(EntityModel model, int from, int to)
         {
             var list = model.ComponentList;
@@ -143,7 +145,7 @@ namespace TheGrowth.EditorTools.Entities
             return true;
         }
 
-        /// <summary>Имя типа для инспектора: без «Settings», с пробелами.</summary>
+        // Имя типа для инспектора: без "Settings", с пробелами
         public static string GetDisplayName(Type type)
         {
             var name = type.Name;
@@ -155,9 +157,10 @@ namespace TheGrowth.EditorTools.Entities
 
 #endregion
 
+
 #region Types
 
-        /// <summary>Конкретные наследники <see cref="ComponentSettings"/> из сборок игры (без тестовых), по имени.</summary>
+        // Конкретные наследники ComponentSettings из сборок игры (без тестовых), по имени
         public static List<Type> FindComponentTypes()
         {
             return TypeCache.GetTypesDerivedFrom<ComponentSettings>()
@@ -166,7 +169,7 @@ namespace TheGrowth.EditorTools.Entities
                 .ToList();
         }
 
-        /// <summary>Тип можно добавить в конфиг: конкретный, <c>[Serializable]</c>, с конструктором без параметров и ключом.</summary>
+        // Тип можно добавить в конфиг: конкретный, [Serializable], с конструктором без параметров и ключом
         public static bool IsUsableType(Type type, out string reason)
         {
             reason = null;
@@ -191,7 +194,7 @@ namespace TheGrowth.EditorTools.Entities
             return reason == null;
         }
 
-        /// <summary>Ошибки типов компонентов: тип нельзя использовать (<see cref="IsUsableType"/>), один ключ у двух типов.</summary>
+        // Ошибки типов компонентов: тип нельзя использовать (IsUsableType), один ключ у двух типов
         public static List<string> CheckComponentTypes(IEnumerable<Type> types)
         {
             var errors = new List<string>();

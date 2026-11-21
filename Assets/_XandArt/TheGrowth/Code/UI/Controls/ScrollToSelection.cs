@@ -6,7 +6,7 @@ namespace TheGrowth.UI.Controls
 {
     /// <summary>
     /// Навигация геймпадом по прокручиваемому списку: выбранный элемент внутри содержимого прокручивается в видимую
-    /// область (вертикально). Мышь прокручивает как обычно: подстройка — только при смене выбора.
+    /// область (вертикально). Мышь прокручивает как обычно: подстройка - только при смене выбора.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(ScrollRect))]
@@ -32,7 +32,9 @@ namespace TheGrowth.UI.Controls
 
             m_LastSelected = selected;
             var content = m_ScrollRect.content;
-            var viewport = m_ScrollRect.viewport != null ? m_ScrollRect.viewport : (RectTransform)m_ScrollRect.transform;
+            var viewport = m_ScrollRect.viewport != null
+                ? m_ScrollRect.viewport
+                : (RectTransform)m_ScrollRect.transform;
             if (selected == null || content == null || !selected.transform.IsChildOf(content))
                 return;
 
@@ -41,7 +43,7 @@ namespace TheGrowth.UI.Controls
             if (hidden <= 0f)
                 return;
 
-            // Границы выбранного элемента в координатах окна прокрутки.
+            // Границы выбранного элемента в координатах окна прокрутки
             var corners = new Vector3[4];
             target.GetWorldCorners(corners);
             var bottom = viewport.InverseTransformPoint(corners[0]).y;
@@ -56,7 +58,8 @@ namespace TheGrowth.UI.Controls
             if (Mathf.Approximately(shift, 0f))
                 return;
 
-            m_ScrollRect.verticalNormalizedPosition = Mathf.Clamp01(m_ScrollRect.verticalNormalizedPosition + shift / hidden);
+            m_ScrollRect.verticalNormalizedPosition = Mathf.Clamp01(
+                m_ScrollRect.verticalNormalizedPosition + shift / hidden);
         }
     }
 }

@@ -6,10 +6,10 @@ namespace TheGrowth.Model.Cards
     /// </summary>
     public static class CardProperties
     {
-        /// <summary>Набор слотов, куда игрок может переместить карту.</summary>
+        // Набор слотов, куда игрок может переместить карту
         public const string AllowedMoves = "AllowedMoves";
 
-        /// <summary>Набор слотов начальной раскладки: карта занимает случайный свободный из них (раскладка, шаг 5 E03).</summary>
+        // Набор слотов начальной раскладки: карта занимает случайный свободный из них (раскладка, шаг 5 E03)
         public const string SpawnSlot = "SpawnSlot";
     }
 }

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace TheGrowth.Core.Tags
 {
-    /// <summary>Ошибка объявления тега: конфиг, имя тега (может быть пустым), сообщение.</summary>
+    // Ошибка объявления тега: конфиг, имя тега (может быть пустым), сообщение
     public readonly struct TagError
     {
         public TagDeclarations Source { get; }
@@ -30,9 +30,9 @@ namespace TheGrowth.Core.Tags
     }
 
     /// <summary>
-    /// Все объявления тегов: поиск по имени. Строится из конфигов <see cref="TagDeclarations"/> и проверяет их: имя —
+    /// Все объявления тегов: поиск по имени. Строится из конфигов <see cref="TagDeclarations"/> и проверяет их: имя -
     /// CamelCase (<see cref="IsValidName"/>), имена уникальны по всем конфигам. Объявление с неверным именем в поиск не попадает, при дубле
-    /// остаётся первое в порядке реестра; ошибки — <see cref="Errors"/>, в лог — при добавлении в контейнер
+    /// остаётся первое в порядке реестра; ошибки - <see cref="Errors"/>, в лог - при добавлении в контейнер
     /// (<see cref="Init"/>).
     /// </summary>
     public sealed class TagCatalog : SharedObject
@@ -60,7 +60,7 @@ namespace TheGrowth.Core.Tags
             }
         }
 
-        /// <summary>Объявления из реестра контента.</summary>
+        // Объявления из реестра контента
         public static TagCatalog FromContent(IContentRegistry content)
         {
             if (content == null)
@@ -69,10 +69,12 @@ namespace TheGrowth.Core.Tags
             return new TagCatalog(content.GetAll<TagDeclarations>());
         }
 
-        /// <summary>Объявления без ошибок, в порядке конфигов.</summary>
-        public IReadOnlyList<TagDeclaration> Tags => m_Tags;
+        // Объявления без ошибок, в порядке конфигов
+        public IReadOnlyList<TagDeclaration> Tags
+            => m_Tags;
 
-        public IReadOnlyList<TagError> Errors => m_Errors;
+        public IReadOnlyList<TagError> Errors
+            => m_Errors;
 
         public override void Init()
         {
@@ -81,9 +83,9 @@ namespace TheGrowth.Core.Tags
         }
 
         /// <summary>
-        /// Имя тега — CamelCase (решено 2026-11-04): с заглавной буквы, только буквы и цифры (<c>PlayerSpawn</c>,
-        /// <c>Exit</c>). Смысл тега зависит от того, на чём он стоит: <c>Exit</c> на слоте — сюда можно положить карту
-        /// выхода, на карте — это карта выхода.
+        /// Имя тега - CamelCase (решено 2026-11-04): с заглавной буквы, только буквы и цифры (<c>PlayerSpawn</c>,
+        /// <c>Exit</c>). Смысл тега зависит от того, на чём он стоит: <c>Exit</c> на слоте - сюда можно положить карту
+        /// выхода, на карте - это карта выхода.
         /// </summary>
         public static bool IsValidName(string name)
         {

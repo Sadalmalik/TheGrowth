@@ -51,9 +51,11 @@ namespace TheGrowth.Tests.EditMode.Cards
             m_Kit.Dispose();
         }
 
-        private CardSystem Cards => m_Cards.Cards;
+        private CardSystem Cards
+            => m_Cards.Cards;
 
-        private string[] Trace => m_Cards.Trace.Entries.ToArray();
+        private string[] Trace
+            => m_Cards.Trace.Entries.ToArray();
 
         private string[] Do(Func<UniTask> action)
         {
@@ -95,7 +97,9 @@ namespace TheGrowth.Tests.EditMode.Cards
             var alpha = m_Cards.Place(m_Kit.Alpha, "a1");
             m_Cards.Place(m_Kit.Gamma, "a2");
 
-            Assert.That(Do(() => Cards.Move(alpha, m_Cards.Cell("a2"), null, 0)), Is.EqualTo(new[] { "Alpha: OnPlaced" }));
+            Assert.That(
+                Do(() => Cards.Move(alpha, m_Cards.Cell("a2"), null, 0)),
+                Is.EqualTo(new[] { "Alpha: OnPlaced" }));
             Assert.AreEqual("a2:[Alpha,Gamma]", m_Cards.Describe());
         }
 
@@ -106,7 +110,9 @@ namespace TheGrowth.Tests.EditMode.Cards
             var alpha = m_Cards.Place(m_Kit.Alpha, "a1");
             m_Cards.Place(m_Kit.Gamma, m_Cards.Slots.Expedition.Backpack);
 
-            Assert.That(Do(() => Cards.Move(alpha, m_Cards.Slots.Expedition.Backpack)), Is.EqualTo(new[] { "Beta: OnUnCovered <- Alpha" }));
+            Assert.That(
+                Do(() => Cards.Move(alpha, m_Cards.Slots.Expedition.Backpack)),
+                Is.EqualTo(new[] { "Beta: OnUnCovered <- Alpha" }));
         }
 
         [Test]
@@ -117,7 +123,9 @@ namespace TheGrowth.Tests.EditMode.Cards
             var alpha = m_Cards.Place(m_Kit.Alpha, backpack);
             m_Cards.Place(m_Kit.Gamma, "a2");
 
-            Assert.That(Do(() => Cards.Move(alpha, m_Cards.Cell("a2"))), Is.EqualTo(new[] { "Gamma: OnCovered <- Alpha", "Alpha: OnPlaced" }));
+            Assert.That(
+                Do(() => Cards.Move(alpha, m_Cards.Cell("a2"))),
+                Is.EqualTo(new[] { "Gamma: OnCovered <- Alpha", "Alpha: OnPlaced" }));
         }
 
         [Test]
@@ -169,7 +177,14 @@ namespace TheGrowth.Tests.EditMode.Cards
 
             Assert.IsTrue(expedition.Field.Cells.All(cell => cell.Rules.InvokePlaceEvent));
             Assert.IsFalse(expedition.Field.Links.Any(link => link.Rules.InvokePlaceEvent));
-            Assert.IsFalse(new[] { m_Cards.Slots.Inventory, expedition.Deck, expedition.Hand, expedition.Discard, expedition.Backpack }
+            Assert.IsFalse(new[]
+            {
+                m_Cards.Slots.Inventory,
+                expedition.Deck,
+                expedition.Hand,
+                expedition.Discard,
+                expedition.Backpack,
+            }
                 .Any(slot => slot.Rules.InvokePlaceEvent));
         }
 
@@ -178,7 +193,9 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             m_Cards.Place(m_Kit.Gamma, "a2");
 
-            Assert.That(Do(() => Cards.Create(m_Kit.Alpha, m_Cards.Cell("a2"))), Is.EqualTo(new[] { "Gamma: OnCovered <- Alpha", "Alpha: OnPlaced" }));
+            Assert.That(
+                Do(() => Cards.Create(m_Kit.Alpha, m_Cards.Cell("a2"))),
+                Is.EqualTo(new[] { "Gamma: OnCovered <- Alpha", "Alpha: OnPlaced" }));
             Assert.IsEmpty(Do(() => Cards.Create(m_Kit.Beta, m_Cards.Slots.Expedition.Hand)));
             Assert.AreEqual("hand:[Beta] a2:[Gamma,Alpha]", m_Cards.Describe());
         }
@@ -208,6 +225,7 @@ namespace TheGrowth.Tests.EditMode.Cards
 
 #endregion
 
+
 #region Other hooks
 
         [Test]
@@ -228,7 +246,9 @@ namespace TheGrowth.Tests.EditMode.Cards
             var alpha = m_Cards.Place(m_Kit.Alpha, "a1");
 
             Assert.That(Do(() => Cards.InvokeHook(alpha, CardHooks.OnStep)), Is.EqualTo(new[] { "Alpha: OnStep" }));
-            Assert.That(Do(() => Cards.InvokeHook(alpha, CardHooks.OnPlacedFirstTime)), Is.EqualTo(new[] { "Alpha: OnPlacedFirstTime" }));
+            Assert.That(
+                Do(() => Cards.InvokeHook(alpha, CardHooks.OnPlacedFirstTime)),
+                Is.EqualTo(new[] { "Alpha: OnPlacedFirstTime" }));
         }
 
         [Test]
@@ -240,7 +260,10 @@ namespace TheGrowth.Tests.EditMode.Cards
             Assert.IsEmpty(Do(() => Cards.InvokeHook(plain, CardHooks.OnPlaced)));
             Assert.IsEmpty(Do(() => Cards.InvokeHook(silent, CardHooks.OnStep)));
             Assert.IsEmpty(Do(() => Cards.Move(plain, m_Cards.Cell("a3"))));
-            Assert.That(Do(() => Cards.Move(silent, m_Cards.Cell("a3"))), Is.EqualTo(new[] { "Silent: OnPlaced" }), "Plain has no OnCovered");
+            Assert.That(
+                Do(() => Cards.Move(silent, m_Cards.Cell("a3"))),
+                Is.EqualTo(new[] { "Silent: OnPlaced" }),
+                "Plain has no OnCovered");
             Assert.AreEqual(0, m_Cards.Runner.ActiveCount);
         }
 
@@ -264,6 +287,7 @@ namespace TheGrowth.Tests.EditMode.Cards
         }
 
 #endregion
+
 
 #region Runs and nesting
 
@@ -289,7 +313,8 @@ namespace TheGrowth.Tests.EditMode.Cards
             var alpha = m_Cards.Place(m_Kit.Alpha, "a1");
             m_Cards.Place(m_Kit.Gamma, "c3");
 
-            var trace = m_Cards.RunTrace(alpha,
+            var trace = m_Cards.RunTrace(
+                alpha,
                 "trace [active card] before",
                 "move [active card] to [nearest of [slots tagged Exit] to [active card]]",
                 "trace [active card] after");
@@ -302,7 +327,10 @@ namespace TheGrowth.Tests.EditMode.Cards
                 "Alpha: OnPlaced",
                 "Alpha: after",
             }));
-            Assert.AreEqual(1, m_Cards.Trace.Executions.Distinct().Count(), "reactions are nested runs of the same execution");
+            Assert.AreEqual(
+                1,
+                m_Cards.Trace.Executions.Distinct().Count(),
+                "reactions are nested runs of the same execution");
         }
 
         [Test]
@@ -312,7 +340,9 @@ namespace TheGrowth.Tests.EditMode.Cards
             m_Cards.Place(m_Kit.Beta, m_Cards.Slots.Expedition.Deck);
             var alpha = m_Cards.Place(m_Kit.Alpha, "a1");
 
-            var trace = m_Cards.RunTrace(alpha, "move [active card] to [nearest of [slots tagged Exit] to [active card]]");
+            var trace = m_Cards.RunTrace(
+                alpha,
+                "move [active card] to [nearest of [slots tagged Exit] to [active card]]");
 
             Assert.That(trace, Is.EqualTo(new[]
             {
@@ -331,7 +361,9 @@ namespace TheGrowth.Tests.EditMode.Cards
             m_Cards.Runner.StepLimit = 30;
             var looper = m_Cards.Place(m_Looper, "a1");
 
-            LogAssert.Expect(LogType.Error, new Regex("more than 30 commands without waiting for player \\(infinite loop\\?\\)"));
+            LogAssert.Expect(
+                LogType.Error,
+                new Regex("more than 30 commands without waiting for player \\(infinite loop\\?\\)"));
             Do(() => Cards.Move(looper, m_Cards.Cell("a2")));
 
             Assert.IsTrue(m_Cards.Runner.IsIdle, "the run is aborted, the game goes on");
@@ -343,13 +375,16 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             var looper = m_Cards.Place(m_Looper, "a1");
 
-            LogAssert.Expect(LogType.Error, new Regex($"Looper:2.*card reactions are nested deeper than {CardSystem.MaxReactionDepth}"));
+            LogAssert.Expect(
+                LogType.Error,
+                new Regex($"Looper:2.*card reactions are nested deeper than {CardSystem.MaxReactionDepth}"));
             Do(() => Cards.Move(looper, m_Cards.Cell("a2")));
 
             Assert.IsTrue(m_Cards.Runner.IsIdle);
         }
 
 #endregion
+
 
 #region Properties
 
@@ -361,7 +396,10 @@ namespace TheGrowth.Tests.EditMode.Cards
             m_Cards.Place(m_Kit.Alpha, "b3");
 
             Assert.IsTrue(Cards.TryEvaluate<SlotSet>(hero, CardProperties.AllowedMoves, out var moves));
-            Assert.That(moves.Select(slot => CardTrace.Name(slot)), Is.EqualTo(new[] { "a2", "b3" }), "cells around the active card with cards");
+            Assert.That(
+                moves.Select(slot => CardTrace.Name(slot)),
+                Is.EqualTo(new[] { "a2", "b3" }),
+                "cells around the active card with cards");
         }
 
         [Test]
@@ -373,7 +411,8 @@ namespace TheGrowth.Tests.EditMode.Cards
             Assert.IsFalse(Cards.TryEvaluate<SlotSet>(hero, CardProperties.SpawnSlot, out var spawn));
             Assert.IsNull(spawn);
             Assert.IsFalse(Cards.TryEvaluate<SlotSet>(plain, CardProperties.AllowedMoves, out _), "no script file");
-            Assert.Throws<InvalidOperationException>(() => Cards.TryEvaluate<int>(hero, CardProperties.AllowedMoves, out _));
+            Assert.Throws<InvalidOperationException>(
+                () => Cards.TryEvaluate<int>(hero, CardProperties.AllowedMoves, out _));
         }
 
 #endregion

@@ -6,7 +6,7 @@ using TheGrowth.Integrations.SaveFiles;
 namespace TheGrowth.Tests.PlayMode
 {
     /// <summary>
-    /// Временные папки данных игрока для PlayMode-теста — сохранения (<see cref="Folder"/>) и профиль
+    /// Временные папки данных игрока для PlayMode-теста - сохранения (<see cref="Folder"/>) и профиль
     /// (<see cref="ProfileFolder"/>): свои на каждый тест, во временной папке системы. До загрузки Main подставляются вместо
     /// папок игрока (<see cref="EditorStartHook.SavesFolder"/>, <see cref="EditorStartHook.ProfileFolder"/>), после теста
     /// удаляются. Папки игрока (<see cref="SaveFileStorage.DefaultFolder"/>, <see cref="ProfileFileStorage.DefaultFolder"/>)
@@ -18,10 +18,10 @@ namespace TheGrowth.Tests.PlayMode
 
         private string m_Root;
 
-        /// <summary>Папка сохранений текущего теста; null вне теста.</summary>
+        // Папка сохранений текущего теста; null вне теста
         public string Folder { get; private set; }
 
-        /// <summary>Папка профиля текущего теста; null вне теста.</summary>
+        // Папка профиля текущего теста; null вне теста
         public string ProfileFolder { get; private set; }
 
         public void Create()

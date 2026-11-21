@@ -8,8 +8,8 @@ namespace TheGrowth.Model.Locations
 {
     /// <summary>
     /// Текущая локация сессии и последний хаб (секция <c>locations</c>). Текущую локацию сообщает <c>GameFlow</c> при входе
-    /// (<see cref="Enter"/>); вход в хаб запоминает его как <see cref="LastHub"/> — в него возвращается выход из экспедиции.
-    /// Сцены система не знает. Локации из сейва нет в контенте (удалена или ID изменён после обновления игры) —
+    /// (<see cref="Enter"/>); вход в хаб запоминает его как <see cref="LastHub"/> - в него возвращается выход из экспедиции.
+    /// Сцены система не знает. Локации из сейва нет в контенте (удалена или ID изменён после обновления игры) -
     /// предупреждение и null: <c>GameFlow</c> после загрузки входит в стартовую локацию, остальное состояние сейва
     /// сохраняется.
     /// </summary>
@@ -22,18 +22,19 @@ namespace TheGrowth.Model.Locations
         private IContentRegistry m_Content;
 #pragma warning restore CS0649
 
-        public override string SaveKey => Key;
+        public override string SaveKey
+            => Key;
 
-        /// <summary>Локация, в которую вошла сессия; null — ещё не входила или локации из сейва нет в контенте.</summary>
+        // Локация, в которую вошла сессия; null - еще не входила или локации из сейва нет в контенте
         public LocationModel Current { get; private set; }
 
         /// <summary>
         /// Последний хаб, в который входила сессия (<see cref="LocationType.Hub"/>): хаб, из которого стартовала экспедиция;
-        /// null — сессия ещё не входила в хаб или его нет в контенте.
+        /// null - сессия ещё не входила в хаб или его нет в контенте.
         /// </summary>
         public LocationModel LastHub { get; private set; }
 
-        /// <summary>Вход в локацию; хаб становится <see cref="LastHub"/>.</summary>
+        // Вход в локацию; хаб становится LastHub
         public void Enter(LocationModel location)
         {
             if (location == null)

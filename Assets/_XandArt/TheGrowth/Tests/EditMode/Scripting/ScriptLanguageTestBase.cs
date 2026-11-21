@@ -4,14 +4,13 @@ using TheGrowth.Core.Scripting;
 
 namespace TheGrowth.Tests.EditMode.Scripting
 {
-    /// <summary>
-    /// Реестр (встроенные команды + тестовые узлы), резолверы, разбор и печать.
-    /// </summary>
+    // Реестр (встроенные команды + тестовые узлы), резолверы, разбор и печать
     public abstract class ScriptLanguageTestBase
     {
         private static ScriptRegistry m_Registry;
 
-        protected static ScriptRegistry Registry => m_Registry ??= ScriptRegistry.Build(ScriptLanguageTypes.All());
+        protected static ScriptRegistry Registry
+            => m_Registry ??= ScriptRegistry.Build(ScriptLanguageTypes.All());
 
         protected TestContentResolver Content { get; private set; }
 
@@ -39,12 +38,15 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Content.Dispose();
         }
 
-        protected ScriptParseResult Parse(string text, ScriptFileKind kind = ScriptFileKind.Script, string fileId = "test")
+        protected ScriptParseResult Parse(
+            string text,
+            ScriptFileKind kind = ScriptFileKind.Script,
+            string fileId = "test")
         {
             return Parser.Parse(fileId, kind, text);
         }
 
-        /// <summary>Разбор без ошибок.</summary>
+        // Разбор без ошибок
         protected ScriptFile ParseOk(string text, ScriptFileKind kind = ScriptFileKind.Script, string fileId = "test")
         {
             var result = Parse(text, kind, fileId);
@@ -52,7 +54,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
             return result.File;
         }
 
-        /// <summary>Единственная команда единственной секции.</summary>
+        // Единственная команда единственной секции
         protected T ParseSingle<T>(string line, ScriptFileKind kind = ScriptFileKind.Script) where T : Command
         {
             var file = ParseOk("S:\n    " + line + "\n", kind);
@@ -67,7 +69,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
             return result.Errors.ToArray();
         }
 
-        /// <summary>Текст канонический: разбор → печать даёт тот же текст, повторно — тоже.</summary>
+        // Текст канонический: разбор -> печать дает тот же текст, повторно - тоже
         protected void AssertRoundTrip(string text, ScriptFileKind kind = ScriptFileKind.Script)
         {
             var printed = Printer.Print(ParseOk(text, kind));

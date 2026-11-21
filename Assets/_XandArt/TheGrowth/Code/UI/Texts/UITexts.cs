@@ -49,7 +49,8 @@ namespace TheGrowth.UI.Texts
 
 #endregion
 
-        private static readonly Dictionary<string, string> m_Texts = new Dictionary<string, string>(StringComparer.Ordinal)
+        private static readonly Dictionary<string, string> m_Texts = new Dictionary<string, string>(
+            StringComparer.Ordinal)
         {
             [GameTitle] = "Thraumatrope",
             [MenuContinue] = "Продолжить",
@@ -85,15 +86,16 @@ namespace TheGrowth.UI.Texts
             [Loading] = "Загрузка…",
         };
 
-        public static IEnumerable<string> Keys => m_Texts.Keys;
+        public static IEnumerable<string> Keys
+            => m_Texts.Keys;
 
-        /// <summary>Текст по ключу; нет ключа — сам ключ (видно в игре, что текста нет).</summary>
+        // Текст по ключу; нет ключа - сам ключ (видно в игре, что текста нет)
         public static string Get(string key)
         {
             return key != null && m_Texts.TryGetValue(key, out var text) ? text : key;
         }
 
-        /// <summary>Причина неудачной загрузки для игрока.</summary>
+        // Причина неудачной загрузки для игрока
         public static string LoadFailed(SaveErrorKind kind)
         {
             return kind switch
@@ -106,20 +108,25 @@ namespace TheGrowth.UI.Texts
             };
         }
 
-        /// <summary>Дата записи слота, местное время.</summary>
+        // Дата записи слота, местное время
         public static string SlotDate(DateTime savedAtUtc)
         {
             return savedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Время в игре: часы:минуты:секунды.</summary>
+        // Время в игре: часы:минуты:секунды
         public static string PlayTime(double seconds)
         {
             var time = TimeSpan.FromSeconds(Math.Max(0d, seconds));
-            return string.Format(CultureInfo.InvariantCulture, "{0}:{1:00}:{2:00}", (int)time.TotalHours, time.Minutes, time.Seconds);
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                "{0}:{1:00}:{2:00}",
+                (int)time.TotalHours,
+                time.Minutes,
+                time.Seconds);
         }
 
-        /// <summary>Строка описания слота: вид · локация · шаг сюжета · время в игре (пустые части пропускаются).</summary>
+        // Строка описания слота: вид · локация · шаг сюжета · время в игре (пустые части пропускаются)
         public static string SlotDetails(SaveMeta meta)
         {
             var parts = new List<string> { Get(meta.Kind == SaveSlotKind.Auto ? SlotAuto : SlotManual) };

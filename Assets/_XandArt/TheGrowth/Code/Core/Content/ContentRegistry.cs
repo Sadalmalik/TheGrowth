@@ -10,7 +10,7 @@ namespace TheGrowth.Core.Content
     /// (<c>[TheGrowth]/Content/Rebuild Registry</c>, автоматически при импорте и перед билдом), в игре только
     /// читается. Списки отсортированы по области ID и ID. Индексы строятся лениво на каждый запрошенный тип;
     /// при дубле ID в пределах типа находится первый (дубли ловит валидатор).
-    /// В контейнер добавляется как есть: жизненного цикла у ассета нет, <see cref="IShared"/> — пустой.
+    /// В контейнер добавляется как есть: жизненного цикла у ассета нет, <see cref="IShared"/> - пустой.
     /// </summary>
     public sealed class ContentRegistry : ScriptableObject, IContentRegistry, IShared
     {
@@ -29,9 +29,11 @@ namespace TheGrowth.Core.Content
         [NonSerialized]
         private Dictionary<string, ScriptFileEntry> m_ScriptsById;
 
-        public IReadOnlyList<ContentAsset> Assets => m_Assets;
+        public IReadOnlyList<ContentAsset> Assets
+            => m_Assets;
 
-        public IReadOnlyList<ScriptFileEntry> Scripts => m_Scripts;
+        public IReadOnlyList<ScriptFileEntry> Scripts
+            => m_Scripts;
 
 #region Lookup
 
@@ -111,7 +113,10 @@ namespace TheGrowth.Core.Content
             index = new Dictionary<string, ContentAsset>(StringComparer.Ordinal);
             foreach (var asset in m_Assets)
             {
-                if (asset == null || !type.IsInstanceOfType(asset) || string.IsNullOrEmpty(asset.Id) || index.ContainsKey(asset.Id))
+                if (asset == null
+                    || !type.IsInstanceOfType(asset)
+                    || string.IsNullOrEmpty(asset.Id)
+                    || index.ContainsKey(asset.Id))
                     continue;
 
                 index.Add(asset.Id, asset);
@@ -123,9 +128,10 @@ namespace TheGrowth.Core.Content
 
 #endregion
 
+
 #region Editing
 
-        /// <summary>Только редактор (сборка реестра) и тесты.</summary>
+        // Только редактор (сборка реестра) и тесты
         internal void SetContent(IEnumerable<ContentAsset> assets, IEnumerable<ScriptFileEntry> scripts)
         {
             m_Assets = new List<ContentAsset>(assets ?? Array.Empty<ContentAsset>());
@@ -153,7 +159,7 @@ namespace TheGrowth.Core.Content
             return true;
         }
 
-        /// <summary>Сбросить индексы: состав или ID конфигов изменились.</summary>
+        // Сбросить индексы: состав или ID конфигов изменились
         internal void Invalidate()
         {
             m_ById = null;
@@ -172,6 +178,7 @@ namespace TheGrowth.Core.Content
         }
 
 #endregion
+
 
 #region IShared
 

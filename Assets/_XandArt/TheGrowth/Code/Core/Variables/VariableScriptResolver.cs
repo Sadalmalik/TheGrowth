@@ -4,10 +4,10 @@ using TheGrowth.Core.Scripting;
 namespace TheGrowth.Core.Variables
 {
     /// <summary>
-    /// Переменные в скриптах по объявлениям (<see cref="VariableCatalog"/>). <c>$имя</c> — переменная игры, профиля или экспедиции,
-    /// <c>[узел].имя</c> — переменная карты у владельца (<see cref="IVariableOwner"/>). Ошибки разбора: переменная не
+    /// Переменные в скриптах по объявлениям (<see cref="VariableCatalog"/>). <c>$имя</c> - переменная игры, профиля или экспедиции,
+    /// <c>[узел].имя</c> - переменная карты у владельца (<see cref="IVariableOwner"/>). Ошибки разбора: переменная не
     /// объявлена, прежнее имя (с подсказкой нового), не та область для записи, тип не подходит параметру. Узлы:
-    /// чтение — <see cref="VariableValue{T}"/> (<see cref="VariableCondition"/> для bool в условии), запись —
+    /// чтение - <see cref="VariableValue{T}"/> (<see cref="VariableCondition"/> для bool в условии), запись -
     /// <see cref="VariableReference{T}"/>.
     /// </summary>
     public sealed class VariableScriptResolver : IScriptVariableResolver
@@ -19,9 +19,15 @@ namespace TheGrowth.Core.Variables
             m_Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         }
 
-        public Type OwnerType => typeof(IVariableOwner);
+        public Type OwnerType
+            => typeof(IVariableOwner);
 
-        public bool TryResolve(string name, object owner, Type type, out object value, out string error)
+        public bool TryResolve(
+            string name,
+            object owner,
+            Type type,
+            out object value,
+            out string error)
         {
             value = null;
             var display = Display(name, owner);
@@ -103,7 +109,7 @@ namespace TheGrowth.Core.Variables
             };
         }
 
-        /// <summary>Что ожидает параметр: <c>condition</c>, <c>int</c>, <c>int variable</c>, <c>value</c>.</summary>
+        // Что ожидает параметр: condition, int, int variable, value
         private static string Describe(Type type)
         {
             if (typeof(Condition).IsAssignableFrom(type))

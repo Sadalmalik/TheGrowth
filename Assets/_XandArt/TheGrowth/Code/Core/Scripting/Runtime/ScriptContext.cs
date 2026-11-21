@@ -7,7 +7,7 @@ namespace TheGrowth.Core.Scripting
 {
     /// <summary>
     /// Контекст исполнения скрипта: цепочка родителей с типизированными данными, системы сессии,
-    /// исполнитель, текущий запуск и его токен отмены. Корневой контекст — <see cref="ScriptRunner.RootContext"/>.
+    /// исполнитель, текущий запуск и его токен отмены. Корневой контекст - <see cref="ScriptRunner.RootContext"/>.
     /// </summary>
     public sealed class ScriptContext
     {
@@ -18,15 +18,17 @@ namespace TheGrowth.Core.Scripting
 
         public ScriptRunner Runner { get; }
 
-        /// <summary>Запуск, к которому относится контекст; null — вне запуска (корневой контекст).</summary>
+        // Запуск, к которому относится контекст; null - вне запуска (корневой контекст)
         public ScriptExecution Execution { get; }
 
-        public CancellationToken Cancellation => Execution?.Cancellation ?? CancellationToken.None;
+        public CancellationToken Cancellation
+            => Execution?.Cancellation ?? CancellationToken.None;
 
-        /// <summary>Файл команды, которая сейчас выполняется в ветке этого контекста.</summary>
-        public ScriptFile CurrentFile => Run?.CurrentFile;
+        // Файл команды, которая сейчас выполняется в ветке этого контекста
+        public ScriptFile CurrentFile
+            => Run?.CurrentFile;
 
-        /// <summary>Ветка исполнения (стек кадров), в которой выполняются команды с этим контекстом.</summary>
+        // Ветка исполнения (стек кадров), в которой выполняются команды с этим контекстом
         internal ScriptRun Run { get; }
 
         internal ScriptContext(Container container, ScriptRunner runner)
@@ -62,7 +64,7 @@ namespace TheGrowth.Core.Scripting
 
 #region Data
 
-        /// <summary>Дочерний контекст с данными; данные дочернего перекрывают данные родителей того же типа.</summary>
+        // Дочерний контекст с данными; данные дочернего перекрывают данные родителей того же типа
         public ScriptContext With(params IContextData[] data)
         {
             return new ScriptContext(this, Execution, Run, data);
@@ -70,7 +72,7 @@ namespace TheGrowth.Core.Scripting
 
         /// <summary>
         /// Дочерний контекст того же запуска и ветки без данных родителей: видны только <paramref name="data"/> (реакция карты
-        /// не видит данных вызвавшего скрипта — его активной, накрывшей, перебираемой карты). Системы и исполнитель — те же.
+        /// не видит данных вызвавшего скрипта - его активной, накрывшей, перебираемой карты). Системы и исполнитель - те же.
         /// </summary>
         public ScriptContext WithOnly(params IContextData[] data)
         {
@@ -99,9 +101,10 @@ namespace TheGrowth.Core.Scripting
 
 #endregion
 
+
 #region Services
 
-        /// <summary>Система сессии (или объект родительского контейнера).</summary>
+        // Система сессии (или объект родительского контейнера)
         public T Get<T>() where T : ISharedInterface
         {
             if (m_Container == null)

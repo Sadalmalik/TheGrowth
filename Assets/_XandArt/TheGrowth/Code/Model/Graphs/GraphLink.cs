@@ -6,7 +6,7 @@ namespace TheGrowth.Model.Graphs
 {
     /// <summary>
     /// Связь поля: стабильный ID, два слота и объект механики, который раскладка ставит на связь при старте экспедиции
-    /// (стена; пусто — связь свободна). Связь ненаправленная: порядок слотов не важен.
+    /// (стена; пусто - связь свободна). Связь ненаправленная: порядок слотов не важен.
     /// </summary>
     [Serializable]
     public sealed class GraphLink
@@ -25,7 +25,7 @@ namespace TheGrowth.Model.Graphs
         [Tooltip("Mechanic object placed on the link at the start of the expedition (a wall with the Obstacle tag blocks the link).")]
         private EntityModel m_Mechanic;
 
-        /// <summary>Для сериализации Unity.</summary>
+        // Для сериализации Unity
         public GraphLink()
         {
         }
@@ -37,13 +37,16 @@ namespace TheGrowth.Model.Graphs
             m_SlotB = slotB;
         }
 
-        public string Id => m_Id;
+        public string Id
+            => m_Id;
 
-        public string SlotA => m_SlotA;
+        public string SlotA
+            => m_SlotA;
 
-        public string SlotB => m_SlotB;
+        public string SlotB
+            => m_SlotB;
 
-        /// <summary>Конфиг объекта механики на связи при старте экспедиции; null — нет.</summary>
+        // Конфиг объекта механики на связи при старте экспедиции; null - нет
         public EntityModel Mechanic
         {
             get => m_Mechanic;
@@ -55,13 +58,13 @@ namespace TheGrowth.Model.Graphs
             return slot != null && (m_SlotA == slot || m_SlotB == slot);
         }
 
-        /// <summary>Связь между этими слотами в любом порядке.</summary>
+        // Связь между этими слотами в любом порядке
         public bool Connects(string a, string b)
         {
             return (m_SlotA == a && m_SlotB == b) || (m_SlotA == b && m_SlotB == a);
         }
 
-        /// <summary>Второй слот связи; <paramref name="slot"/> не из этой связи — null.</summary>
+        // Второй слот связи; slot не из этой связи - null
         public string GetOther(string slot)
         {
             if (m_SlotA == slot)

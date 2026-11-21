@@ -9,18 +9,18 @@ namespace TheGrowth.EditorTools.Graphs
 {
     /// <summary>
     /// Вертикальный рейкаст по геометрии: луч вниз (−Y графа) из точки <paramref name="origin"/> в локальных координатах
-    /// графа. Попадание — локальная высота точки попадания, нет — null. В сцене — <see cref="SceneGround.Raycast"/>, в
-    /// тестах операций правки — подмена.
+    /// графа. Попадание - локальная высота точки попадания, нет - null. В сцене - <see cref="SceneGround.Raycast"/>, в
+    /// тестах операций правки - подмена.
     /// </summary>
     public delegate float? GroundRaycast(Vector3 origin);
 
     /// <summary>
-    /// Вертикальный рейкаст по геометрии сцены для клеток сеток — та же геометрия, что у <see cref="HandleUtility.PlaceObject"/>
+    /// Вертикальный рейкаст по геометрии сцены для клеток сеток - та же геометрия, что у <see cref="HandleUtility.PlaceObject"/>
     /// (одиночный слот): видимые и доступные для выбора рендеры мешей (<see cref="MeshRenderer"/> с <see cref="MeshFilter"/>,
     /// коллайдеры не нужны) и террейны (<see cref="Terrain.SampleHeight"/>, только при вертикальной оси Y графа). Меш
     /// пересекается внутренним <c>HandleUtility.IntersectRayMesh</c> (нативный, через рефлексию; наличие проверяется при
-    /// загрузке), без него — перебором треугольников (только читаемые меши). Рендеры собираются при создании; результаты
-    /// кешируются по точке начала луча — превью натягивания сетки пересчитывается каждый кадр.
+    /// загрузке), без него - перебором треугольников (только читаемые меши). Рендеры собираются при создании; результаты
+    /// кешируются по точке начала луча - превью натягивания сетки пересчитывается каждый кадр.
     /// </summary>
     public sealed class SceneGround
     {
@@ -39,7 +39,7 @@ namespace TheGrowth.EditorTools.Graphs
         {
         }
 
-        /// <param name="useNative">false — только перебор треугольников (тесты запасного пути).</param>
+        /// <param name="useNative">false - только перебор треугольников (тесты запасного пути).</param>
         internal SceneGround(Graph graph, bool useNative)
         {
             m_Graph = graph;
@@ -47,14 +47,17 @@ namespace TheGrowth.EditorTools.Graphs
             Collect();
         }
 
-        /// <summary>Внутренний <c>HandleUtility.IntersectRayMesh</c> найден в этой версии Unity.</summary>
-        public static bool HasNativeIntersect => m_NativeIntersect != null;
+        // Внутренний HandleUtility.IntersectRayMesh найден в этой версии Unity
+        public static bool HasNativeIntersect
+            => m_NativeIntersect != null;
 
-        public Graph Graph => m_Graph;
+        public Graph Graph
+            => m_Graph;
 
-        public bool UsesNative => m_UsesNative;
+        public bool UsesNative
+            => m_UsesNative;
 
-        /// <summary>См. <see cref="GroundRaycast"/>.</summary>
+        // См. GroundRaycast
         public float? Raycast(Vector3 origin)
         {
             if (m_Cache.TryGetValue(origin, out var cached))
@@ -74,7 +77,10 @@ namespace TheGrowth.EditorTools.Graphs
             var bestPoint = Vector3.zero;
             foreach (var (renderer, mesh) in m_Meshes)
             {
-                if (renderer == null || mesh == null || !renderer.bounds.IntersectRay(ray, out var enter) || enter > best)
+                if (renderer == null
+                    || mesh == null
+                    || !renderer.bounds.IntersectRay(ray, out var enter)
+                    || enter > best)
                     continue;
 
                 if (!Intersect(ray, mesh, renderer.transform.localToWorldMatrix, out var point))
@@ -88,7 +94,7 @@ namespace TheGrowth.EditorTools.Graphs
                 bestPoint = point;
             }
 
-            // Высота террейна — по мировой вертикали: луч графа должен смотреть вниз.
+            // Высота террейна - по мировой вертикали: луч графа должен смотреть вниз
             if (Vector3.Dot(ray.direction, Vector3.down) > 0.999f)
             {
                 foreach (var terrain in m_Terrains)
@@ -114,7 +120,10 @@ namespace TheGrowth.EditorTools.Graphs
         {
             foreach (var renderer in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
-                if (!renderer.enabled || !IsPickable(renderer.gameObject) || !renderer.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null)
+                if (!renderer.enabled
+                    || !IsPickable(renderer.gameObject)
+                    || !renderer.TryGetComponent<MeshFilter>(out var filter)
+                    || filter.sharedMesh == null)
                     continue;
 
                 m_Meshes.Add((renderer, filter.sharedMesh));
@@ -127,11 +136,13 @@ namespace TheGrowth.EditorTools.Graphs
             }
         }
 
-        /// <summary>Как у пикинга Scene View: объект не скрыт и выбор не отключён; служебные скрытые объекты — мимо.</summary>
+        // Как у пикинга Scene View: объект не скрыт и выбор не отключен; служебные скрытые объекты - мимо
         private static bool IsPickable(GameObject gameObject)
         {
             var visibility = SceneVisibilityManager.instance;
-            return (gameObject.hideFlags & HideFlags.HideInHierarchy) == 0 && !visibility.IsHidden(gameObject) && !visibility.IsPickingDisabled(gameObject);
+            return (gameObject.hideFlags & HideFlags.HideInHierarchy) == 0
+                && !visibility.IsHidden(gameObject)
+                && !visibility.IsPickingDisabled(gameObject);
         }
 
         private static bool TrySampleTerrain(Terrain terrain, Vector3 start, out Vector3 point)
@@ -142,7 +153,10 @@ namespace TheGrowth.EditorTools.Graphs
 
             var position = terrain.GetPosition();
             var size = terrain.terrainData.size;
-            if (start.x < position.x || start.z < position.z || start.x > position.x + size.x || start.z > position.z + size.z)
+            if (start.x < position.x
+                || start.z < position.z
+                || start.x > position.x + size.x
+                || start.z > position.z + size.z)
                 return false;
 
             point = new Vector3(start.x, position.y + terrain.SampleHeight(start), start.z);
@@ -161,7 +175,7 @@ namespace TheGrowth.EditorTools.Graphs
             return IntersectTriangles(ray, mesh, matrix, out point);
         }
 
-        /// <summary>Запасной путь: ближайший треугольник меша (обе стороны) — Мёллер — Трумбор в пространстве меша.</summary>
+        // Запасной путь: ближайший треугольник меша (обе стороны) - Меллер - Трумбор в пространстве меша
         private bool IntersectTriangles(Ray ray, Mesh mesh, Matrix4x4 matrix, out Vector3 point)
         {
             point = default;
@@ -182,7 +196,8 @@ namespace TheGrowth.EditorTools.Graphs
             var vertices = data.Vertices;
             for (var i = 0; i + 2 < triangles.Length; i += 3)
             {
-                if (IntersectTriangle(origin, direction, vertices[triangles[i]], vertices[triangles[i + 1]], vertices[triangles[i + 2]], out var t) && t < best)
+                if (IntersectTriangle(origin, direction, vertices[triangles[i]], vertices[triangles[i + 1]], vertices[triangles[i + 2]], out var t)
+                    && t < best)
                     best = t;
             }
 
@@ -193,7 +208,13 @@ namespace TheGrowth.EditorTools.Graphs
             return true;
         }
 
-        private static bool IntersectTriangle(Vector3 origin, Vector3 direction, Vector3 a, Vector3 b, Vector3 c, out float t)
+        private static bool IntersectTriangle(
+            Vector3 origin,
+            Vector3 direction,
+            Vector3 a,
+            Vector3 b,
+            Vector3 c,
+            out float t)
         {
             const float epsilon = 1e-7f;
             t = 0f;
@@ -219,11 +240,15 @@ namespace TheGrowth.EditorTools.Graphs
             return t >= 0f;
         }
 
-        /// <summary>Внутренний <c>HandleUtility.IntersectRayMesh(Ray, Mesh, Matrix4x4, out RaycastHit)</c> или null.</summary>
+        // Внутренний HandleUtility.IntersectRayMesh(Ray, Mesh, Matrix4x4, out RaycastHit) или null
         private static IntersectRayMeshFunc FindNativeIntersect()
         {
-            var method = typeof(HandleUtility).GetMethod("IntersectRayMesh", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null,
-                new[] { typeof(Ray), typeof(Mesh), typeof(Matrix4x4), typeof(RaycastHit).MakeByRefType() }, null);
+            var method = typeof(HandleUtility).GetMethod(
+                "IntersectRayMesh",
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
+                null,
+                new[] { typeof(Ray), typeof(Mesh), typeof(Matrix4x4), typeof(RaycastHit).MakeByRefType() },
+                null);
             if (method == null || method.ReturnType != typeof(bool))
                 return null;
 

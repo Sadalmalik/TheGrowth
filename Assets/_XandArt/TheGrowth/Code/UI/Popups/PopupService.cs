@@ -7,8 +7,8 @@ using TheGrowth.UI.Root;
 namespace TheGrowth.UI.Popups
 {
     /// <summary>
-    /// Очередь всплывающих окон (глобальная область): одно окно в слое <see cref="UILayer.Popup"/>, следующее — после
-    /// закрытия текущего. Через неё показываются подтверждения и ошибки для игрока (Game — сверху вниз).
+    /// Очередь всплывающих окон (глобальная область): одно окно в слое <see cref="UILayer.Popup"/>, следующее - после
+    /// закрытия текущего. Через неё показываются подтверждения и ошибки для игрока (Game - сверху вниз).
     /// </summary>
     public sealed class PopupService : SharedObject
     {
@@ -20,12 +20,14 @@ namespace TheGrowth.UI.Popups
         private readonly Queue<PopupViewModel> m_Queue = new Queue<PopupViewModel>();
         private bool m_IsDisposed;
 
-        /// <summary>Ждут показа (без текущего).</summary>
-        public int QueueCount => m_Queue.Count;
+        // Ждут показа (без текущего)
+        public int QueueCount
+            => m_Queue.Count;
 
-        public PopupViewModel Current => m_Root.Popup.Value;
+        public PopupViewModel Current
+            => m_Root.Popup.Value;
 
-        /// <summary>Поставить окно в очередь; слой свободен — показать сразу.</summary>
+        // Поставить окно в очередь; слой свободен - показать сразу
         public PopupViewModel Show(PopupViewModel popup)
         {
             if (m_IsDisposed)
@@ -41,13 +43,13 @@ namespace TheGrowth.UI.Popups
             return popup;
         }
 
-        /// <summary>Сообщение с кнопкой OK; задача завершается, когда окно закрыто.</summary>
+        // Сообщение с кнопкой OK; задача завершается, когда окно закрыто
         public UniTask ShowMessageAsync(string message)
         {
             return Show(PopupViewModel.CreateMessage(message)).Result.AsUniTask();
         }
 
-        /// <summary>Подтверждение: true — «Да».</summary>
+        // Подтверждение: true - "Да"
         public async UniTask<bool> ConfirmAsync(string message)
         {
             return await Show(PopupViewModel.CreateConfirm(message)).Result == 0;
@@ -63,7 +65,7 @@ namespace TheGrowth.UI.Popups
         }
 
         /// <summary>
-        /// Следующее окно — из обработчика закрытия текущего: свойство слоя к этому моменту уже обнулено (обработчик
+        /// Следующее окно - из обработчика закрытия текущего: свойство слоя к этому моменту уже обнулено (обработчик
         /// свойства подписан раньше), подписчики слоя не получают значения вложенно.
         /// </summary>
         private void ShowNext()

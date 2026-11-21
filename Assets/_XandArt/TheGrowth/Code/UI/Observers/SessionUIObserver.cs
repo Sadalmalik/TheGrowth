@@ -12,7 +12,7 @@ using TheGrowth.UI.Root;
 namespace TheGrowth.UI.Observers
 {
     /// <summary>
-    /// Наблюдатель области сессии: пауза по запросу (<see cref="UIManager.PauseRequested"/>) в хабе и экспедиции; позже —
+    /// Наблюдатель области сессии: пауза по запросу (<see cref="UIManager.PauseRequested"/>) в хабе и экспедиции; позже -
     /// HUD. Регистрируется в контейнере сессии (Game, <c>configure</c> в <c>Session.Create</c>) и уничтожается вместе с
     /// сессией, закрывая свои окна (пауза закрывает и открытое из неё окно слотов). Выход из локации (переход)
     /// закрывает паузу. Пока окно паузы открыто, игра на паузе (<see cref="IUIFlow.IsPaused"/>).
@@ -41,7 +41,8 @@ namespace TheGrowth.UI.Observers
 
         public bool IsDisposed { get; private set; }
 
-        public PauseViewModel Pause => m_Pause is { IsDisposed: false } ? m_Pause : null;
+        public PauseViewModel Pause
+            => m_Pause is { IsDisposed: false } ? m_Pause : null;
 
         public override void Init()
         {
@@ -64,7 +65,7 @@ namespace TheGrowth.UI.Observers
             ClosePause();
         }
 
-        /// <summary>Открыть паузу, если игра в локации и пауза не открыта.</summary>
+        // Открыть паузу, если игра в локации и пауза не открыта
         public void OpenPause()
         {
             if (IsDisposed || !m_Flow.State.CurrentValue.IsInLocation() || m_Root.Pause.Value != null)

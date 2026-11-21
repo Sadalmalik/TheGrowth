@@ -22,18 +22,18 @@ namespace TheGrowth.EditorTools.Decks
     /// <summary>
     /// Проверки колод и раскладки локаций для валидатора контента:
     /// <list type="bullet">
-    /// <item>строки колоды — конфиг есть, количество не меньше 1 (вид конфига — <c>ModelKindChecks</c>);</item>
-    /// <item>локация с колодой — у неё есть поле, в графе есть клетка <see cref="DealSystem.PlayerSpawnTag"/>; локация экспедиции с
-    /// полем без колоды — предупреждение;</item>
-    /// <item><c>SpawnSlot</c> карт колоды — первый шаг раскладки на пустом поле в сессии без сцены: каждая карта строк без
-    /// «не раскладывать» по порядку строк вычисляет набор и занимает первую свободную клетку из него (клетка героя — первая
-    /// <c>PlayerSpawn</c> — занята); карты без свободной клетки — предупреждение. Случайный выбор раскладки здесь заменён
+    /// <item>строки колоды - конфиг есть, количество не меньше 1 (вид конфига - <c>ModelKindChecks</c>);</item>
+    /// <item>локация с колодой - у неё есть поле, в графе есть клетка <see cref="DealSystem.PlayerSpawnTag"/>; локация экспедиции с
+    /// полем без колоды - предупреждение;</item>
+    /// <item><c>SpawnSlot</c> карт колоды - первый шаг раскладки на пустом поле в сессии без сцены: каждая карта строк без
+    /// "не раскладывать" по порядку строк вычисляет набор и занимает первую свободную клетку из него (клетка героя - первая
+    /// <c>PlayerSpawn</c> - занята); карты без свободной клетки - предупреждение. Случайный выбор раскладки здесь заменён
     /// первым слотом: для наборов по тегам число разложенных карт от выбора не зависит.</item>
     /// </list>
     /// </summary>
     public static class DeckChecks
     {
-        /// <summary>Строки колоды: конфиг есть, количество не меньше 1.</summary>
+        // Строки колоды: конфиг есть, количество не меньше 1
         public static List<string> CheckDeck(DeckModel deck)
         {
             if (deck == null)
@@ -52,7 +52,7 @@ namespace TheGrowth.EditorTools.Decks
             return errors;
         }
 
-        /// <summary>Локация с колодой: есть поле и в нём клетка для героя.</summary>
+        // Локация с колодой: есть поле и в нем клетка для героя
         public static List<string> CheckField(LocationModel location)
         {
             if (location == null)
@@ -69,13 +69,14 @@ namespace TheGrowth.EditorTools.Decks
             }
 
             if (!location.Graph.Slots.Any(slot => slot != null && slot.HasTag(DealSystem.PlayerSpawnTag)))
-                errors.Add($"field graph '{location.Graph.name}' has no slot tagged {DealSystem.PlayerSpawnTag}: the hero can't be dealt");
+                errors.Add(
+                    $"field graph '{location.Graph.name}' has no slot tagged {DealSystem.PlayerSpawnTag}: the hero can't be dealt");
 
             return errors;
         }
 
         /// <summary>
-        /// Предупреждения: локация экспедиции (<see cref="LocationType.Expedition"/>) с полем без колоды — при старте экспедиции
+        /// Предупреждения: локация экспедиции (<see cref="LocationType.Expedition"/>) с полем без колоды - при старте экспедиции
         /// раскладывается только герой.
         /// </summary>
         public static List<string> CheckDeckWarnings(LocationModel location)
@@ -85,7 +86,8 @@ namespace TheGrowth.EditorTools.Decks
 
             var warnings = new List<string>();
             if (location.Type == LocationType.Expedition && location.Graph != null && location.Deck == null)
-                warnings.Add("the expedition location has a field but no deck: only the hero is dealt at the start of the expedition");
+                warnings.Add(
+                    "the expedition location has a field but no deck: only the hero is dealt at the start of the expedition");
 
             return warnings;
         }
@@ -95,9 +97,11 @@ namespace TheGrowth.EditorTools.Decks
         /// ошибок: сессия без сцены строится из него, и ошибки объявлений иначе попали бы в лог повторно. Файл скрипта с
         /// ошибками разбора пропускается (их показывает импорт).
         /// </summary>
-        /// <param name="language">Язык скриптов игры; null — проверки нет.</param>
-        public static List<(LocationModel Location, string Message)> CheckSpawnSlots(IReadOnlyList<ContentAsset> assets,
-            IReadOnlyList<ScriptFileEntry> scripts, ScriptRegistry language)
+        /// <param name="language">Язык скриптов игры; null - проверки нет.</param>
+        public static List<(LocationModel Location, string Message)> CheckSpawnSlots(
+            IReadOnlyList<ContentAsset> assets,
+            IReadOnlyList<ScriptFileEntry> scripts,
+            ScriptRegistry language)
         {
             var warnings = new List<(LocationModel, string)>();
             var locations = assets.OfType<LocationModel>().Where(location => location.Deck != null && location.Graph != null).ToList();
@@ -116,7 +120,10 @@ namespace TheGrowth.EditorTools.Decks
                 global.Container.Add(new EventBus());
                 global.Container.Add(catalog);
                 global.Container.Init();
-                var parser = new ScriptParser(language, new ContentScriptResolver(registry), new VariableScriptResolver(catalog));
+                var parser = new ScriptParser(
+                    language,
+                    new ContentScriptResolver(registry),
+                    new VariableScriptResolver(catalog));
                 var files = new Dictionary<string, ScriptFile>(StringComparer.Ordinal);
                 foreach (var location in locations)
                 {
@@ -126,7 +133,8 @@ namespace TheGrowth.EditorTools.Decks
             }
             catch (Exception exception)
             {
-                warnings.Add((locations[0], $"{CardProperties.SpawnSlot} of the deck cards is not checked: {exception.Message}"));
+                warnings.Add(
+                    (locations[0], $"{CardProperties.SpawnSlot} of the deck cards is not checked: {exception.Message}"));
             }
             finally
             {
@@ -137,7 +145,11 @@ namespace TheGrowth.EditorTools.Decks
             return warnings;
         }
 
-        private static List<string> CheckSpawnSlots(LocationModel location, LifetimeScope global, IContentRegistry registry, ScriptParser parser,
+        private static List<string> CheckSpawnSlots(
+            LocationModel location,
+            LifetimeScope global,
+            IContentRegistry registry,
+            ScriptParser parser,
             Dictionary<string, ScriptFile> files)
         {
             var warnings = new List<string>();
@@ -167,7 +179,8 @@ namespace TheGrowth.EditorTools.Decks
                         }
                         catch (Exception exception)
                         {
-                            warnings.Add($"{CardProperties.SpawnSlot} of '{entry.Model.Id}' fails on the empty field: {exception.Message}");
+                            warnings.Add(
+                                $"{CardProperties.SpawnSlot} of '{entry.Model.Id}' fails on the empty field: {exception.Message}");
                             left = -1;
                             break;
                         }
@@ -180,9 +193,11 @@ namespace TheGrowth.EditorTools.Decks
                     }
 
                     if (left == entry.Count)
-                        warnings.Add($"{CardProperties.SpawnSlot} of '{entry.Model.Id}' has no free field slot on the empty field of deck '{location.Deck.Id}': its {entry.Count} card(s) stay in the deck");
+                        warnings.Add(
+                            $"{CardProperties.SpawnSlot} of '{entry.Model.Id}' has no free field slot on the empty field of deck '{location.Deck.Id}': its {entry.Count} card(s) stay in the deck");
                     else if (left > 0)
-                        warnings.Add($"{CardProperties.SpawnSlot} of '{entry.Model.Id}' has free field slots for {entry.Count - left} of {entry.Count} card(s) of deck '{location.Deck.Id}': {left} stay in the deck");
+                        warnings.Add(
+                            $"{CardProperties.SpawnSlot} of '{entry.Model.Id}' has free field slots for {entry.Count - left} of {entry.Count} card(s) of deck '{location.Deck.Id}': {left} stay in the deck");
                 }
             }
             finally
@@ -193,8 +208,12 @@ namespace TheGrowth.EditorTools.Decks
             return warnings;
         }
 
-        /// <summary>Выражение <c>SpawnSlot</c> из файла скрипта конфига; файла нет, он с ошибками или свойства нет — false.</summary>
-        private static bool TryGetSpawnSlot(EntityModel model, IContentRegistry registry, ScriptParser parser, Dictionary<string, ScriptFile> files,
+        // Выражение SpawnSlot из файла скрипта конфига; файла нет, он с ошибками или свойства нет - false
+        private static bool TryGetSpawnSlot(
+            EntityModel model,
+            IContentRegistry registry,
+            ScriptParser parser,
+            Dictionary<string, ScriptFile> files,
             out Evaluator<SlotSet> spawn)
         {
             spawn = null;

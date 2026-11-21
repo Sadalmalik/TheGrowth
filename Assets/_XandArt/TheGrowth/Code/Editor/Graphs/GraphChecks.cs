@@ -8,13 +8,13 @@ namespace TheGrowth.EditorTools.Graphs
     /// <summary>
     /// Целостность данных графа (для валидатора контента): пустые и повторяющиеся ID (общие для слотов, связей и сеток),
     /// связи с пропавшими слотами, петли и дубли связей, слоты пропавших сеток, пустые сетки, повторяющиеся и
-    /// необъявленные теги слотов. Вид конфигов в полях с <c>[ModelKind]</c> (объект механики связи) —
-    /// <c>ModelKindChecks</c>. Редактор поля этих ошибок не создаёт — они появляются при правке ассета руками или
+    /// необъявленные теги слотов. Вид конфигов в полях с <c>[ModelKind]</c> (объект механики связи) -
+    /// <c>ModelKindChecks</c>. Редактор поля этих ошибок не создаёт - они появляются при правке ассета руками или
     /// слиянии веток.
     /// </summary>
     public static class GraphChecks
     {
-        /// <summary>Сообщения об ошибках; <paramref name="tags"/> null — теги не сверяются с реестром.</summary>
+        // Сообщения об ошибках; tags null - теги не сверяются с реестром
         public static List<string> Check(GraphModel graph, TagCatalog tags = null)
         {
             if (graph == null)
@@ -72,7 +72,9 @@ namespace TheGrowth.EditorTools.Graphs
                     continue;
                 }
 
-                var pair = string.CompareOrdinal(link.SlotA, link.SlotB) < 0 ? (link.SlotA, link.SlotB) : (link.SlotB, link.SlotA);
+                var pair = string.CompareOrdinal(link.SlotA, link.SlotB) < 0
+                    ? (link.SlotA, link.SlotB)
+                    : (link.SlotB, link.SlotA);
                 if (!pairs.Add(pair))
                     errors.Add($"{link}: slots are already linked");
             }

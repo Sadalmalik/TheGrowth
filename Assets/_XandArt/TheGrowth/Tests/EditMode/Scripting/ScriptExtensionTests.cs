@@ -12,7 +12,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         public int Value;
     }
 
-    /// <summary>int в мешок, тип значения мешка, свойство <c>Bag</c>.</summary>
+    // int в мешок, тип значения мешка, свойство Bag
     public sealed class TestBagLanguage : ScriptExtension
     {
         public override void Declare(ScriptDeclarations declarations)
@@ -55,7 +55,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
     }
 
-    /// <summary>Скелет как у <see cref="BagEvaluator"/>, результат int: при преобразовании int → мешок — конфликт.</summary>
+    // Скелет как у BagEvaluator, результат int: при преобразовании int -> мешок - конфликт
     [Script("test_int_bag", "bag of [Value]")]
     public sealed class IntBagEvaluator : Evaluator<int>
     {
@@ -69,7 +69,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
 #endregion
 
-    /// <summary>Расширения языка (<see cref="ScriptExtension"/>): свойства, преобразования, проверки реестра.</summary>
+    // Расширения языка (ScriptExtension): свойства, преобразования, проверки реестра
     public sealed class ScriptExtensionTests
     {
         private static ScriptRegistry Build(params Type[] types)
@@ -109,10 +109,13 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Conversion_SameSkeletonAsTargetType_RegistryError()
         {
-            var exception = Assert.Throws<ScriptRegistryException>(() => Build(typeof(TestBagLanguage), typeof(BagEvaluator), typeof(IntBagEvaluator)));
+            var exception = Assert.Throws<ScriptRegistryException>(
+                () => Build(typeof(TestBagLanguage), typeof(BagEvaluator), typeof(IntBagEvaluator)));
             StringAssert.Contains("same skeleton 'bag of []'", exception.Message);
 
-            Assert.DoesNotThrow(() => Build(typeof(BagEvaluator), typeof(IntBagEvaluator)), "without the conversion the result types differ");
+            Assert.DoesNotThrow(
+                () => Build(typeof(BagEvaluator), typeof(IntBagEvaluator)),
+                "without the conversion the result types differ");
         }
 
         [Test]

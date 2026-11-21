@@ -13,11 +13,11 @@ namespace TheGrowth.Model.Entities
     /// <summary>
     /// Реестр экземпляров сущностей (система сессии, секция <c>entities</c>): создание из конфига, уничтожение, поиск по
     /// <see cref="Entity.InstanceId"/> (счётчик сессии с 1, сохраняется), модификаторы на владельце. Карта и объект механики
-    /// создаются сразу в слоте (<see cref="Slots.SlotSystem.Create"/>), модификатор — на владельце (<see cref="AddModifier"/>):
-    /// сущность всегда ровно в одном месте. Уничтожение сущности уничтожает её модификаторы. События — C# (<see cref="Created"/>,
+    /// создаются сразу в слоте (<see cref="Slots.SlotSystem.Create"/>), модификатор - на владельце (<see cref="AddModifier"/>):
+    /// сущность всегда ровно в одном месте. Уничтожение сущности уничтожает её модификаторы. События - C# (<see cref="Created"/>,
     /// <see cref="Destroyed"/>) и <see cref="EventBus"/>; чтение сейва событий не даёт. Ошибки конфига (переменные,
-    /// компоненты, обязательные компоненты вида) — в лог один раз на конфиг. Сейв: верхний уровень — карты и объекты
-    /// механики, модификаторы — внутри владельца; конфига из сейва нет в контенте или вид не подходит месту — предупреждение,
+    /// компоненты, обязательные компоненты вида) - в лог один раз на конфиг. Сейв: верхний уровень - карты и объекты
+    /// механики, модификаторы - внутри владельца; конфига из сейва нет в контенте или вид не подходит месту - предупреждение,
     /// сущность (с модификаторами) не восстанавливается.
     /// Требует в контейнере <see cref="IContentRegistry"/>, <see cref="VariableCatalog"/> и <see cref="EventBus"/>.
     /// </summary>
@@ -25,7 +25,7 @@ namespace TheGrowth.Model.Entities
     {
         public const string Key = "entities";
 
-        /// <summary>Раньше секции слотов: слоты ссылаются на сущности.</summary>
+        // Раньше секции слотов: слоты ссылаются на сущности
         public const int Order = 10;
 
         private const string LogSource = "[Saves] Section '" + Key + "'";
@@ -47,24 +47,29 @@ namespace TheGrowth.Model.Entities
         private readonly Dictionary<EntityModel, EntityVariableSchema> m_Schemas = new Dictionary<EntityModel, EntityVariableSchema>();
         private int m_NextId = 1;
 
-        public override string SaveKey => Key;
+        public override string SaveKey
+            => Key;
 
-        public override int LoadOrder => Order;
+        public override int LoadOrder
+            => Order;
 
-        /// <summary>Сколько сущностей живо (с модификаторами).</summary>
-        public int Count => m_Entities.Count;
+        // Сколько сущностей живо (с модификаторами)
+        public int Count
+            => m_Entities.Count;
 
-        /// <summary>Живые сущности (с модификаторами), без порядка.</summary>
-        public IEnumerable<Entity> Entities => m_Entities.Values;
+        // Живые сущности (с модификаторами), без порядка
+        public IEnumerable<Entity> Entities
+            => m_Entities.Values;
 
-        /// <summary>ID следующей созданной сущности.</summary>
-        public int NextInstanceId => m_NextId;
+        // ID следующей созданной сущности
+        public int NextInstanceId
+            => m_NextId;
 
         public event Action<EntityCreated> Created;
 
         public event Action<EntityDestroyed> Destroyed;
 
-        /// <summary>Сущность уничтожается: до удаления из реестра и события. Система слотов убирает её из слота.</summary>
+        // Сущность уничтожается: до удаления из реестра и события. Система слотов убирает ее из слота
         internal event Action<Entity> Detaching;
 
 #region Lookup
@@ -94,16 +99,19 @@ namespace TheGrowth.Model.Entities
 
         public IReadOnlyList<Entity> GetModifiers(Entity entity)
         {
-            return entity != null && m_Modifiers.TryGetValue(entity, out var modifiers) ? modifiers : (IReadOnlyList<Entity>)Array.Empty<Entity>();
+            return entity != null && m_Modifiers.TryGetValue(entity, out var modifiers)
+                ? modifiers
+                : (IReadOnlyList<Entity>)Array.Empty<Entity>();
         }
 
 #endregion
+
 
 #region Lifecycle
 
         /// <summary>
         /// Модификатор из конфига <paramref name="model"/> (вид <see cref="EntityKind.Modifier"/>) на живую карту или объект механики
-        /// на место <paramref name="index"/> (-1 — в конец). Нарушение — исключение, ничего не меняется.
+        /// на место <paramref name="index"/> (-1 - в конец). Нарушение - исключение, ничего не меняется.
         /// </summary>
         public Entity AddModifier(Entity owner, EntityModel model, int index = -1)
         {
@@ -111,10 +119,12 @@ namespace TheGrowth.Model.Entities
                 throw new ArgumentNullException(nameof(model));
 
             if (!Contains(owner))
-                throw new InvalidOperationException($"Can't add a modifier to {owner?.ToString() ?? "null"}: it is destroyed or not from this registry");
+                throw new InvalidOperationException(
+                    $"Can't add a modifier to {owner?.ToString() ?? "null"}: it is destroyed or not from this registry");
 
             if (owner.Kind == EntityKind.Modifier)
-                throw new InvalidOperationException($"Can't add a modifier to {owner}: modifiers are only on cards and mechanics");
+                throw new InvalidOperationException(
+                    $"Can't add a modifier to {owner}: modifiers are only on cards and mechanics");
 
             if (model.Kind != EntityKind.Modifier)
                 throw new InvalidOperationException($"{model} is a {model.Kind.ToText()}, not a modifier");
@@ -136,7 +146,8 @@ namespace TheGrowth.Model.Entities
         public void Destroy(Entity entity)
         {
             if (!Contains(entity))
-                throw new InvalidOperationException($"Can't destroy {entity?.ToString() ?? "null"}: it is destroyed or not from this registry");
+                throw new InvalidOperationException(
+                    $"Can't destroy {entity?.ToString() ?? "null"}: it is destroyed or not from this registry");
 
             if (m_Modifiers.TryGetValue(entity, out var modifiers))
             {
@@ -157,7 +168,7 @@ namespace TheGrowth.Model.Entities
             m_Events.Invoke(destroyed);
         }
 
-        /// <summary>Новая сущность с ID из счётчика, без места и событий: место даёт вызывающий, затем <see cref="NotifyCreated"/>.</summary>
+        // Новая сущность с ID из счетчика, без места и событий: место дает вызывающий, затем NotifyCreated
         internal Entity Instantiate(EntityModel model)
         {
             var entity = Register(m_NextId, model);
@@ -165,7 +176,7 @@ namespace TheGrowth.Model.Entities
             return entity;
         }
 
-        /// <summary>Сущность на месте: события создания.</summary>
+        // Сущность на месте: события создания
         internal void NotifyCreated(Entity entity)
         {
             var created = new EntityCreated(entity);
@@ -200,7 +211,7 @@ namespace TheGrowth.Model.Entities
                 m_Modifiers.Remove(owner);
         }
 
-        /// <summary>Переменные конфига; ошибки конфига — в лог при первом экземпляре.</summary>
+        // Переменные конфига; ошибки конфига - в лог при первом экземпляре
         private EntityVariableSchema GetSchema(EntityModel model)
         {
             if (m_Schemas.TryGetValue(model, out var schema))
@@ -212,7 +223,8 @@ namespace TheGrowth.Model.Entities
             var errors = new List<string>(schema.Errors);
             errors.AddRange(ComponentChecks.Check(model));
             foreach (var type in RequiredComponents.GetMissing(model))
-                errors.Add($"required component {type.Name} of a {model.Kind.ToText()} is missing (rebuild the content registry to add it)");
+                errors.Add(
+                    $"required component {type.Name} of a {model.Kind.ToText()} is missing (rebuild the content registry to add it)");
 
             foreach (var error in errors)
                 Debug.LogError($"[Entities] {model}: {error}", model);
@@ -221,6 +233,7 @@ namespace TheGrowth.Model.Entities
         }
 
 #endregion
+
 
 #region Save
 

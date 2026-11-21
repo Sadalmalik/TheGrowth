@@ -4,8 +4,8 @@ using UnityEngine;
 namespace TheGrowth.Model.Graphs
 {
     /// <summary>
-    /// Конфиг поля локации — граф слотов: слоты, ненаправленные связи, сетки-группы. Лежит рядом со сценой локации; на
-    /// сцене на него ссылается компонент графа (Presentation, рисует гизмо), в модели — <c>LocationModel.Graph</c>
+    /// Конфиг поля локации - граф слотов: слоты, ненаправленные связи, сетки-группы. Лежит рядом со сценой локации; на
+    /// сцене на него ссылается компонент графа (Presentation, рисует гизмо), в модели - <c>LocationModel.Graph</c>
     /// (поле строится без сцены). Структура во время игры не меняется. ID слотов, связей и сеток уникальны в пределах
     /// графа (общее пространство); граф меняет только редактор поля.
     /// </summary>
@@ -28,23 +28,31 @@ namespace TheGrowth.Model.Graphs
         [SerializeField]
         private GraphEditorSettings m_EditorSettings = new GraphEditorSettings();
 
-        /// <summary>Сцена графа: по ней валидатор сверяет граф с локацией, не открывая сцен.</summary>
-        public string SceneName => m_SceneName;
+        // Сцена графа: по ней валидатор сверяет граф с локацией, не открывая сцен
+        public string SceneName
+            => m_SceneName;
 
-        public IReadOnlyList<GraphSlot> Slots => SlotList;
+        public IReadOnlyList<GraphSlot> Slots
+            => SlotList;
 
-        public IReadOnlyList<GraphLink> Links => LinkList;
+        public IReadOnlyList<GraphLink> Links
+            => LinkList;
 
-        public IReadOnlyList<GraphGrid> Grids => GridList;
+        public IReadOnlyList<GraphGrid> Grids
+            => GridList;
 
-        /// <summary>Настройки инструментов редактора; на игру не влияют.</summary>
-        public GraphEditorSettings EditorSettings => m_EditorSettings ??= new GraphEditorSettings();
+        // Настройки инструментов редактора; на игру не влияют
+        public GraphEditorSettings EditorSettings
+            => m_EditorSettings ??= new GraphEditorSettings();
 
-        internal List<GraphSlot> SlotList => m_Slots ??= new List<GraphSlot>();
+        internal List<GraphSlot> SlotList
+            => m_Slots ??= new List<GraphSlot>();
 
-        internal List<GraphLink> LinkList => m_Links ??= new List<GraphLink>();
+        internal List<GraphLink> LinkList
+            => m_Links ??= new List<GraphLink>();
 
-        internal List<GraphGrid> GridList => m_Grids ??= new List<GraphGrid>();
+        internal List<GraphGrid> GridList
+            => m_Grids ??= new List<GraphGrid>();
 
 #region Lookup
 
@@ -58,7 +66,7 @@ namespace TheGrowth.Model.Graphs
             return id == null ? null : LinkList.Find(link => link.Id == id);
         }
 
-        /// <summary>Связь между слотами в любом порядке.</summary>
+        // Связь между слотами в любом порядке
         public GraphLink FindLink(string slotA, string slotB)
         {
             return LinkList.Find(link => link.Connects(slotA, slotB));
@@ -69,7 +77,7 @@ namespace TheGrowth.Model.Graphs
             return id == null ? null : GridList.Find(grid => grid.Id == id);
         }
 
-        /// <summary>ID занят слотом, связью или сеткой.</summary>
+        // ID занят слотом, связью или сеткой
         public bool ContainsId(string id)
         {
             return FindSlot(id) != null || FindLink(id) != null || FindGrid(id) != null;
@@ -77,7 +85,7 @@ namespace TheGrowth.Model.Graphs
 
 #endregion
 
-        /// <summary>Только редактор поля.</summary>
+        // Только редактор поля
         internal void SetSceneName(string sceneName)
         {
             m_SceneName = sceneName;

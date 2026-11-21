@@ -6,11 +6,11 @@ using TheGrowth.Core.Variables;
 namespace TheGrowth.Core.Entities
 {
     /// <summary>
-    /// Экземпляр сущности в игре — карта, модификатор или объект механики (<see cref="EntityModel.Kind"/>). Одна сущность с
+    /// Экземпляр сущности в игре - карта, модификатор или объект механики (<see cref="EntityModel.Kind"/>). Одна сущность с
     /// компонентами, без иерархии: идентичность (<see cref="InstanceId"/> из счётчика сессии), конфиг, теги конфига,
-    /// переменные области «карта» (<see cref="IVariableOwner"/>, набор — по конфигу), поведения компонентов. Создаёт и
-    /// уничтожает реестр сессии (<see cref="IEntityRegistry"/>); место — данные систем: слот карты и объекта механики —
-    /// система слотов, владелец модификатора — реестр (<see cref="Owner"/>, <see cref="Modifiers"/> читаются из него). Вьюх и
+    /// переменные области "карта" (<see cref="IVariableOwner"/>, набор - по конфигу), поведения компонентов. Создаёт и
+    /// уничтожает реестр сессии (<see cref="IEntityRegistry"/>); место - данные систем: слот карты и объекта механики -
+    /// система слотов, владелец модификатора - реестр (<see cref="Owner"/>, <see cref="Modifiers"/> читаются из него). Вьюх и
     /// позиций в мире у сущности нет. Компонент без ключа или с повторяющимся ключом не создаётся (ошибка конфига,
     /// показывает валидатор).
     /// </summary>
@@ -20,8 +20,13 @@ namespace TheGrowth.Core.Entities
         private readonly List<ComponentBehaviour> m_Components = new List<ComponentBehaviour>();
 
         /// <param name="variables">Переменные конфига (обычно <see cref="EntityVariableSchema"/>).</param>
-        /// <param name="events">Шина для <see cref="VariableChanged"/>; null — только событие хранилища.</param>
-        public Entity(IEntityRegistry registry, int instanceId, EntityModel model, IVariableSchema variables, EventBus events = null)
+        /// <param name="events">Шина для <see cref="VariableChanged"/>; null - только событие хранилища.</param>
+        public Entity(
+            IEntityRegistry registry,
+            int instanceId,
+            EntityModel model,
+            IVariableSchema variables,
+            EventBus events = null)
         {
             if (instanceId <= 0)
                 throw new ArgumentOutOfRangeException(nameof(instanceId), instanceId, "Instance ids start from 1");
@@ -32,7 +37,11 @@ namespace TheGrowth.Core.Entities
             m_Registry = registry ?? throw new ArgumentNullException(nameof(registry));
             InstanceId = instanceId;
             Model = model;
-            Variables = new VariableStore(VariableScope.Card, events, this, variables ?? throw new ArgumentNullException(nameof(variables)));
+            Variables = new VariableStore(
+                VariableScope.Card,
+                events,
+                this,
+                variables ?? throw new ArgumentNullException(nameof(variables)));
             CreateComponents();
         }
 
@@ -40,24 +49,30 @@ namespace TheGrowth.Core.Entities
 
         public EntityModel Model { get; }
 
-        public EntityKind Kind => Model.Kind;
+        public EntityKind Kind
+            => Model.Kind;
 
-        /// <summary>Теги конфига.</summary>
-        public IReadOnlyList<string> Tags => Model.Tags;
+        // Теги конфига
+        public IReadOnlyList<string> Tags
+            => Model.Tags;
 
         public VariableStore Variables { get; }
 
-        /// <summary>Поведения компонентов в порядке конфига.</summary>
-        public IReadOnlyList<ComponentBehaviour> Components => m_Components;
+        // Поведения компонентов в порядке конфига
+        public IReadOnlyList<ComponentBehaviour> Components
+            => m_Components;
 
-        /// <summary>Сущность уничтожена (или создана не реестром).</summary>
-        public bool IsDestroyed => !m_Registry.Contains(this);
+        // Сущность уничтожена (или создана не реестром)
+        public bool IsDestroyed
+            => !m_Registry.Contains(this);
 
-        /// <summary>Владелец модификатора; у карты и объекта механики — null.</summary>
-        public Entity Owner => m_Registry.GetOwner(this);
+        // Владелец модификатора; у карты и объекта механики - null
+        public Entity Owner
+            => m_Registry.GetOwner(this);
 
-        /// <summary>Модификаторы сущности по порядку.</summary>
-        public IReadOnlyList<Entity> Modifiers => m_Registry.GetModifiers(this);
+        // Модификаторы сущности по порядку
+        public IReadOnlyList<Entity> Modifiers
+            => m_Registry.GetModifiers(this);
 
         public bool HasTag(string tag)
         {
@@ -66,7 +81,7 @@ namespace TheGrowth.Core.Entities
 
 #region Components
 
-        /// <summary>Первый компонент типа <typeparamref name="T"/>; нет — null.</summary>
+        // Первый компонент типа T; нет - null
         public T Get<T>() where T : class
         {
             foreach (var component in m_Components)
@@ -84,13 +99,13 @@ namespace TheGrowth.Core.Entities
             return component != null;
         }
 
-        /// <summary>Компонент типа <typeparamref name="T"/>; нет — <see cref="InvalidOperationException"/>.</summary>
+        // Компонент типа T; нет - InvalidOperationException
         public T GetRequired<T>() where T : class
         {
             return Get<T>() ?? throw new InvalidOperationException($"{this} has no component {typeof(T).Name}");
         }
 
-        /// <summary>Компонент с ключом <paramref name="key"/>; нет — null.</summary>
+        // Компонент с ключом key; нет - null
         public ComponentBehaviour Find(string key)
         {
             foreach (var component in m_Components)

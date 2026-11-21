@@ -7,7 +7,7 @@ using TheGrowth.UI.Texts;
 
 namespace TheGrowth.UI.Popups
 {
-    /// <summary>Кнопка всплывающего окна — данные для вьюхи кнопки (не VM).</summary>
+    // Кнопка всплывающего окна - данные для вьюхи кнопки (не VM)
     public sealed class PopupButton
     {
         private readonly PopupViewModel m_Owner;
@@ -23,7 +23,8 @@ namespace TheGrowth.UI.Popups
 
         public string Label { get; }
 
-        public bool IsCancel => m_Owner.CancelIndex == Index;
+        public bool IsCancel
+            => m_Owner.CancelIndex == Index;
 
         public void Click()
         {
@@ -33,7 +34,7 @@ namespace TheGrowth.UI.Popups
 
     /// <summary>
     /// Всплывающее окно: сообщение и кнопки (OK; Да/Нет). Выбор кнопки закрывает окно и завершает <see cref="Result"/>
-    /// её номером; отмена (Esc, B) и закрытие без выбора — номер кнопки отмены. Показывает очередь
+    /// её номером; отмена (Esc, B) и закрытие без выбора - номер кнопки отмены. Показывает очередь
     /// <see cref="PopupService"/>, поверх всех окон, кроме экрана загрузки.
     /// </summary>
     public sealed class PopupViewModel : WindowViewModel
@@ -48,7 +49,10 @@ namespace TheGrowth.UI.Popups
                 throw new ArgumentException("A popup needs at least one button", nameof(buttons));
 
             if (cancelIndex < 0 || cancelIndex >= buttons.Count)
-                throw new ArgumentOutOfRangeException(nameof(cancelIndex), cancelIndex, "Cancel button is out of range");
+                throw new ArgumentOutOfRangeException(
+                    nameof(cancelIndex),
+                    cancelIndex,
+                    "Cancel button is out of range");
 
             Message = message ?? string.Empty;
             CancelIndex = cancelIndex;
@@ -58,23 +62,28 @@ namespace TheGrowth.UI.Popups
 
         public string Message { get; }
 
-        public IReadOnlyObservableList<PopupButton> Buttons => m_Buttons;
+        public IReadOnlyObservableList<PopupButton> Buttons
+            => m_Buttons;
 
         public int CancelIndex { get; }
 
-        /// <summary>Номер выбранной кнопки; при закрытии без выбора — <see cref="CancelIndex"/>.</summary>
-        public UniTask<int> Result => m_Result.Task;
+        // Номер выбранной кнопки; при закрытии без выбора - CancelIndex
+        public UniTask<int> Result
+            => m_Result.Task;
 
-        /// <summary>Сообщение с кнопкой OK.</summary>
+        // Сообщение с кнопкой OK
         public static PopupViewModel CreateMessage(string message)
         {
             return new PopupViewModel(message, new[] { UITexts.Get(UITexts.PopupOk) }, 0);
         }
 
-        /// <summary>Подтверждение: «Да» (0) и «Нет» (1, отмена).</summary>
+        // Подтверждение: "Да" (0) и "Нет" (1, отмена)
         public static PopupViewModel CreateConfirm(string message)
         {
-            return new PopupViewModel(message, new[] { UITexts.Get(UITexts.PopupYes), UITexts.Get(UITexts.PopupNo) }, 1);
+            return new PopupViewModel(
+                message,
+                new[] { UITexts.Get(UITexts.PopupYes), UITexts.Get(UITexts.PopupNo) },
+                1);
         }
 
         public void Choose(int index)

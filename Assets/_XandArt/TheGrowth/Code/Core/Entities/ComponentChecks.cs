@@ -31,7 +31,8 @@ namespace TheGrowth.Core.Entities
                 if (key == null)
                     errors.Add($"component {type.Name} has no [ComponentKey] attribute");
                 else if (!ComponentKeyAttribute.IsValidKey(key))
-                    errors.Add($"component {type.Name} has invalid key '{key}': expected lowercase latin letters, digits and '_'");
+                    errors.Add(
+                        $"component {type.Name} has invalid key '{key}': expected lowercase latin letters, digits and '_'");
                 else if (!keys.Add(key))
                     errors.Add($"component '{key}' is added twice");
             }

@@ -6,14 +6,14 @@ namespace TheGrowth.Model.Heroes
 {
     /// <summary>
     /// Настройки карты героя: компонент конфига карты со ссылкой на персонажа (обязательна). Тег <see cref="Tag"/> ставится
-    /// вместе с компонентом: скрипты отличают героя по тегу, C#-код (подходит ли способность) — по компоненту. Несоответствие
-    /// тега и компонента — предупреждение валидатора контента.
+    /// вместе с компонентом: скрипты отличают героя по тегу, C#-код (подходит ли способность) - по компоненту. Несоответствие
+    /// тега и компонента - предупреждение валидатора контента.
     /// </summary>
     [Serializable]
     [ComponentKey("hero_card")]
     public sealed class HeroCardSettings : ComponentSettings<HeroCard>
     {
-        /// <summary>Тег карт героев (<c>[card] has tag Hero</c>).</summary>
+        // Тег карт героев ([card] has tag Hero)
         public const string Tag = "Hero";
 
         [SerializeField]
@@ -24,18 +24,20 @@ namespace TheGrowth.Model.Heroes
         {
         }
 
-        /// <summary>Только тесты.</summary>
+        // Только тесты
         internal HeroCardSettings(CharacterModel character)
         {
             m_Character = character;
         }
 
-        public CharacterModel Character => m_Character;
+        public CharacterModel Character
+            => m_Character;
     }
 
-    /// <summary>Карта героя в игре: персонаж конфига. Состояния нет.</summary>
+    // Карта героя в игре: персонаж конфига. Состояния нет
     public sealed class HeroCard : ComponentBehaviour<HeroCardSettings>
     {
-        public CharacterModel Character => Settings.Character;
+        public CharacterModel Character
+            => Settings.Character;
     }
 }

@@ -20,8 +20,8 @@ namespace TheGrowth.EditorTools.Flow
     /// Создание сцены Main (точка входа, корень UI на MVVM, EventSystem с Input System), тестовой экспедиции
     /// (<c>TestLocation</c>) и тестового хаба (<c>TestHub</c>, стартовая локация) с конфигами (<see cref="LocationModel"/>,
     /// <see cref="GameConfig"/>), сборка реестра контента. Существующие сцены и ассеты не перезаписываются (префабы UI и
-    /// таблица вьюх создаются, если таблицы нет). Сцены добавляются в Build Settings: Main — первой (стартовая сцена сборки),
-    /// остальные — в конец. Запуск: меню или batchmode <c>-executeMethod TheGrowth.EditorTools.Flow.FlowSceneSetup.CreateAll</c>.
+    /// таблица вьюх создаются, если таблицы нет). Сцены добавляются в Build Settings: Main - первой (стартовая сцена сборки),
+    /// остальные - в конец. Запуск: меню или batchmode <c>-executeMethod TheGrowth.EditorTools.Flow.FlowSceneSetup.CreateAll</c>.
     /// UI существующей сцены Main пересоздаётся <see cref="RebuildMainUI"/>.
     /// </summary>
     public static class FlowSceneSetup
@@ -69,7 +69,7 @@ namespace TheGrowth.EditorTools.Flow
             UIPrefabBuilder.BuildPrefabs();
             var scene = EditorSceneManager.OpenScene(PlayModeStart.MainScenePath, OpenSceneMode.Single);
 
-            // OpenScene(Single) выгружает неиспользуемые ассеты: таблица берётся после открытия сцены.
+            // OpenScene(Single) выгружает неиспользуемые ассеты: таблица берется после открытия сцены
             var config = AssetDatabase.LoadAssetAtPath<UIViewConfig>(UIPrefabBuilder.ConfigPath);
             GameStarter starter = null;
             foreach (var root in scene.GetRootGameObjects())
@@ -108,10 +108,14 @@ namespace TheGrowth.EditorTools.Flow
                 return location;
             }
 
-            return CreateLocationModel(TestLocationPath, TestLocationId, TestLocationScenePath, LocationType.Expedition);
+            return CreateLocationModel(
+                TestLocationPath,
+                TestLocationId,
+                TestLocationScenePath,
+                LocationType.Expedition);
         }
 
-        /// <summary>Минимальный хаб: сцена с корнем локации, без поля; стартовая локация новой игры.</summary>
+        // Минимальный хаб: сцена с корнем локации, без поля; стартовая локация новой игры
         private static LocationModel CreateTestHubModel()
         {
             var location = AssetDatabase.LoadAssetAtPath<LocationModel>(TestHubPath);
@@ -163,6 +167,7 @@ namespace TheGrowth.EditorTools.Flow
 
 #endregion
 
+
 #region Scenes
 
         private static void CreateTestLocationScene()
@@ -206,7 +211,7 @@ namespace TheGrowth.EditorTools.Flow
             EndScene(scene, TestLocationScenePath);
         }
 
-        /// <summary>Сцена хаба: корень с <see cref="LocationRoot"/>, камера, свет, земля.</summary>
+        // Сцена хаба: корень с LocationRoot, камера, свет, земля
         private static void CreateTestHubScene()
         {
             if (!BeginScene(TestHubScenePath, out var scene))
@@ -238,7 +243,7 @@ namespace TheGrowth.EditorTools.Flow
             if (!BeginScene(PlayModeStart.MainScenePath, out var scene))
                 return;
 
-            // NewScene(Single) выгружает неиспользуемые ассеты: ссылки берутся после создания сцены.
+            // NewScene(Single) выгружает неиспользуемые ассеты: ссылки берутся после создания сцены
             var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(GameConfigPath);
 
@@ -268,7 +273,7 @@ namespace TheGrowth.EditorTools.Flow
             EndScene(scene, PlayModeStart.MainScenePath);
         }
 
-        /// <summary>EventSystem и корень UI — корневыми объектами сцены.</summary>
+        // EventSystem и корень UI - корневыми объектами сцены
         private static UIRootView CreateUI(Scene scene, UIViewConfig views)
         {
             var eventSystem = UIPrefabBuilder.CreateEventSystem();
@@ -301,7 +306,7 @@ namespace TheGrowth.EditorTools.Flow
         private static void AddToBuildSettings(params string[] paths)
         {
             var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            var changed = false;
+            bool changed = false;
             foreach (var path in paths)
             {
                 if (scenes.Exists(scene => scene.path == path))
@@ -321,6 +326,7 @@ namespace TheGrowth.EditorTools.Flow
         }
 
 #endregion
+
 
 #region Helpers
 

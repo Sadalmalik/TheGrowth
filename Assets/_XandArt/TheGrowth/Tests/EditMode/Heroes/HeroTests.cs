@@ -13,7 +13,7 @@ using UnityEditor;
 namespace TheGrowth.Tests.EditMode.Heroes
 {
     /// <summary>
-    /// Персонаж, компоненты карты героя и способности (поведения, «способность подходит герою»), проверки валидатора
+    /// Персонаж, компоненты карты героя и способности (поведения, "способность подходит герою"), проверки валидатора
     /// (<see cref="HeroChecks"/>: ошибки и предупреждения), примеры контента проекта (персонажи, карты героев, способности с
     /// владельцами и зарядами из прототипа).
     /// </summary>
@@ -35,7 +35,11 @@ namespace TheGrowth.Tests.EditMode.Heroes
 
         private List<ContentError> Validate(params ContentAsset[] assets)
         {
-            return ContentValidator.Validate(new ContentAsset[] { m_Kit.Tags, m_Kit.Variables }.Concat(assets).ToList(), null)
+            return ContentValidator.Validate(new ContentAsset[]
+            {
+                m_Kit.Tags,
+                m_Kit.Variables,
+            }.Concat(assets).ToList(), null)
                 .Where(error => error.Kind == ContentErrorKind.InvalidHero)
                 .ToList();
         }
@@ -83,11 +87,14 @@ namespace TheGrowth.Tests.EditMode.Heroes
 
             Assert.IsNull(playerAbility.Owner);
             Assert.IsTrue(playerAbility.IsPlayerAbility);
-            Assert.IsTrue(playerAbility.Fits(luciaHero) && playerAbility.Fits(stefanHero) && playerAbility.Fits(plainCard));
-            Assert.IsTrue(new AbilityCardSettings(lucia).Fits(lucia) && !new AbilityCardSettings(lucia).Fits(null) && new AbilityCardSettings().Fits(null));
+            Assert.IsTrue(
+                playerAbility.Fits(luciaHero) && playerAbility.Fits(stefanHero) && playerAbility.Fits(plainCard));
+            Assert.IsTrue(
+                new AbilityCardSettings(lucia).Fits(lucia) && !new AbilityCardSettings(lucia).Fits(null) && new AbilityCardSettings().Fits(null));
         }
 
 #endregion
+
 
 #region Validator
 
@@ -156,10 +163,12 @@ namespace TheGrowth.Tests.EditMode.Heroes
         [Test]
         public void Validator_AbilityWithoutOwner_IsPlayerAbility_NoProblems()
         {
-            Assert.IsEmpty(Validate(m_Kit.AbilityModel("Talisman", null), m_Kit.AbilityModel("Vision", m_Kit.Character("Lucia"))));
+            Assert.IsEmpty(
+                Validate(m_Kit.AbilityModel("Talisman", null), m_Kit.AbilityModel("Vision", m_Kit.Character("Lucia"))));
         }
 
 #endregion
+
 
 #region Project content
 
@@ -179,10 +188,14 @@ namespace TheGrowth.Tests.EditMode.Heroes
                 Assert.AreEqual(id, hero.ScriptId);
             }
 
-            // Владельцы и начальные заряды — из ассетов прототипа (Resources/Cards/Abilities).
+            // Владельцы и начальные заряды - из ассетов прототипа (Resources/Cards/Abilities)
             var abilities = new (string Id, string Owner, string Charges)[]
             {
-                ("Vision", "Lucia", "4"), ("Revolver", "Stefan", "2"), ("Teleport", null, "2"), ("Confuse", "Lucia", "3"), ("Talisman", null, "1"),
+                ("Vision", "Lucia", "4"),
+                ("Revolver", "Stefan", "2"),
+                ("Teleport", null, "2"),
+                ("Confuse", "Lucia", "3"),
+                ("Talisman", null, "1"),
             };
 
             foreach (var (id, owner, charges) in abilities)
@@ -190,7 +203,9 @@ namespace TheGrowth.Tests.EditMode.Heroes
                 var ability = registry.Get<EntityModel>(id);
                 var settings = ability.Components.OfType<AbilityCardSettings>().Single();
                 Assert.AreEqual(owner, settings.Owner != null ? settings.Owner.Id : null, id);
-                Assert.IsTrue(ability.Variables.Any(variable => variable.Name == "charges" && variable.Value == charges), id);
+                Assert.IsTrue(
+                    ability.Variables.Any(variable => variable.Name == "charges" && variable.Value == charges),
+                    id);
                 Assert.AreEqual(id, ability.ScriptId);
             }
         }
@@ -200,7 +215,17 @@ namespace TheGrowth.Tests.EditMode.Heroes
         {
             var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
 
-            foreach (var id in new[] { "Lucia", "Alfredo", "Stefan", "Vision", "Revolver", "Teleport", "Confuse", "Talisman" })
+            foreach (var id in new[]
+            {
+                "Lucia",
+                "Alfredo",
+                "Stefan",
+                "Vision",
+                "Revolver",
+                "Teleport",
+                "Confuse",
+                "Talisman",
+            })
                 Assert.IsEmpty(HeroChecks.Check(registry.Get<EntityModel>(id)), id);
         }
 

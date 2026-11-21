@@ -2,9 +2,7 @@ using Cysharp.Threading.Tasks;
 
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Вызов секции с возвратом: после конца секции или <c>return</c> — следующая команда.
-    /// </summary>
+    // Вызов секции с возвратом: после конца секции или return - следующая команда
     [Script("call", "call [Target]")]
     public sealed class Call : ControlCommand
     {

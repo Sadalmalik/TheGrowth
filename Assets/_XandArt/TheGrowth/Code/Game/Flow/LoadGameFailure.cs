@@ -3,7 +3,7 @@ using TheGrowth.Core.Saves;
 
 namespace TheGrowth.Game.Flow
 {
-    /// <summary>Неудачная загрузка слота (<see cref="GameFlow.LoadFailed"/>).</summary>
+    // Неудачная загрузка слота (GameFlow.LoadFailed)
     public sealed class LoadGameFailure
     {
         public LoadGameFailure(string slotId, Exception exception, bool returnedToMenu)
@@ -17,10 +17,11 @@ namespace TheGrowth.Game.Flow
 
         public Exception Exception { get; }
 
-        /// <summary>Причина для игрока: вид <see cref="SaveException"/> или <see cref="SaveErrorKind.Unknown"/>.</summary>
-        public SaveErrorKind Kind => SaveException.KindOf(Exception);
+        // Причина для игрока: вид SaveException или SaveErrorKind.Unknown
+        public SaveErrorKind Kind
+            => SaveException.KindOf(Exception);
 
-        /// <summary>Ошибка после уничтожения старой сессии: игра вернулась в главное меню. Иначе состояние не менялось.</summary>
+        // Ошибка после уничтожения старой сессии: игра вернулась в главное меню. Иначе состояние не менялось
         public bool ReturnedToMenu { get; }
 
         public override string ToString()

@@ -2,7 +2,7 @@ using TheGrowth.Core.Content;
 
 namespace TheGrowth.Tests.EditMode.Content
 {
-    /// <summary>Тестовый тип контента: корень области ID карт.</summary>
+    // Тестовый тип контента: корень области ID карт
     public class TestCardModel : ContentAsset
     {
     }

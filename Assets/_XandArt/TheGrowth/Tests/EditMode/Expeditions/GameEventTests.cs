@@ -14,9 +14,9 @@ namespace TheGrowth.Tests.EditMode.Expeditions
 {
     /// <summary>
     /// Игровые события экспедиции в <c>Game.script</c> (<see cref="GameEventSystem"/>) без сцены: <c>OnExpeditionStarted</c> после
-    /// раскладки, <c>OnTurnSkipped</c> внутри пропуска хода до хода монстров (счётчик ходов — скриптом), <c>OnExpeditionEnded</c>
-    /// после итогов с <c>expedition won</c>; события — в той же активности исполнителя, что действие (исполнитель становится
-    /// простаивающим один раз, в конце). Поле 3 × 3 с шагом 1,5 × 2, герой — Lucia контента (25 ходов).
+    /// раскладки, <c>OnTurnSkipped</c> внутри пропуска хода до хода монстров (счётчик ходов - скриптом), <c>OnExpeditionEnded</c>
+    /// после итогов с <c>expedition won</c>; события - в той же активности исполнителя, что действие (исполнитель становится
+    /// простаивающим один раз, в конце). Поле 3 * 3 с шагом 1,5 * 2, герой - Lucia контента (25 ходов).
     /// </summary>
     public sealed class GameEventTests
     {
@@ -56,11 +56,13 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             m_Kit.Dispose();
         }
 
-        private ExpeditionSystem Expedition => m_Cards.Expedition;
+        private ExpeditionSystem Expedition
+            => m_Cards.Expedition;
 
-        private List<string> Trace => m_Cards.Trace.Entries;
+        private List<string> Trace
+            => m_Cards.Trace.Entries;
 
-        /// <summary>Файл событий <c>Game</c> и колода локации, затем сессия; простои исполнителя — в <see cref="m_Idle"/> (с журналом на тот момент).</summary>
+        // Файл событий Game и колода локации, затем сессия; простои исполнителя - в m_Idle (с журналом на тот момент)
         private void Open(string gameScript, params DeckEntry[] entries)
         {
             m_Kit.Script(GameEvents.ScriptId, gameScript);
@@ -76,7 +78,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             return hero;
         }
 
-        /// <summary>Действие завершилось синхронно (анимаций нет) и принято.</summary>
+        // Действие завершилось синхронно (анимаций нет) и принято
         private static void Accepted(UniTask<bool> task)
         {
             var awaiter = task.GetAwaiter();
@@ -93,14 +95,20 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         [Test]
         public void Started_AfterDeal_OneActivity()
         {
-            // Герой без скрипта: раскрытие вокруг (OnFlipped карт) не попадает в журнал.
+            // Герой без скрипта: раскрытие вокруг (OnFlipped карт) не попадает в журнал
             var plain = m_Kit.HeroModel("Plain", m_Kit.HeroCharacter);
             Open(TraceScript, new DeckEntry(m_Kit.Alpha));
 
             Start(plain);
 
-            Assert.That(Trace, Is.EqualTo(new[] { "Alpha: OnPlacedFirstTime", "slot: a1", "Plain: started" }), "after OnPlacedFirstTime, the hero is on the field");
-            Assert.That(m_Idle, Is.EqualTo(new[] { "Alpha: OnPlacedFirstTime | slot: a1 | Plain: started" }), "no idle moment between the deal and the event");
+            Assert.That(
+                Trace,
+                Is.EqualTo(new[] { "Alpha: OnPlacedFirstTime", "slot: a1", "Plain: started" }),
+                "after OnPlacedFirstTime, the hero is on the field");
+            Assert.That(
+                m_Idle,
+                Is.EqualTo(new[] { "Alpha: OnPlacedFirstTime | slot: a1 | Plain: started" }),
+                "no idle moment between the deal and the event");
         }
 
         [Test]
@@ -145,7 +153,10 @@ namespace TheGrowth.Tests.EditMode.Expeditions
 
             Accepted(Expedition.Play(hero, m_Cards.Cell("a2")));
 
-            Assert.That(Trace, Is.EqualTo(new[] { "ended: Victory", "none: won" }), "after the results: the hero is back in the inventory");
+            Assert.That(
+                Trace,
+                Is.EqualTo(new[] { "ended: Victory", "none: won" }),
+                "after the results: the hero is back in the inventory");
             Assert.That(m_Idle, Is.EqualTo(new[] { "ended: Victory | none: won" }), "one activity");
             Assert.AreSame(m_Cards.Slots.Inventory, m_Cards.Slots.GetSlot(hero));
         }
@@ -173,7 +184,9 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             ClearJournals();
             var file = m_Cards.Parse("if [expedition won]", "    trace [hero] yes", "else", "    trace [hero] no");
 
-            LogAssert.Expect(LogType.Warning, new Regex("expedition won: used outside OnExpeditionEnded, false is used"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("expedition won: used outside OnExpeditionEnded, false is used"));
             CardSession.Complete(m_Cards.Runner.Run(file, "Start"));
 
             Assert.That(Trace, Is.EqualTo(new[] { "Lucia: no" }));

@@ -110,7 +110,10 @@ namespace TheGrowth.Tests.EditMode.Graphs
             m_Graph.EditorSettings.AutoConnect = true;
             m_Graph.EditorSettings.AutoConnectRadius = 1.5f;
 
-            Assert.That(GraphEditing.FindAutoConnect(m_Graph, Vector3.zero), Is.EquivalentTo(new[] { near, edge }), "preview");
+            Assert.That(
+                GraphEditing.FindAutoConnect(m_Graph, Vector3.zero),
+                Is.EquivalentTo(new[] { near, edge }),
+                "preview");
             var slot = GraphEditing.AddSlot(m_Graph, Vector3.zero);
 
             Assert.IsTrue(GraphTestKit.AreLinked(m_Graph, slot, near));
@@ -121,6 +124,7 @@ namespace TheGrowth.Tests.EditMode.Graphs
         }
 
 #endregion
+
 
 #region Min radius
 
@@ -153,13 +157,16 @@ namespace TheGrowth.Tests.EditMode.Graphs
             var a = GraphEditing.AddSlot(m_Graph, Vector3.zero);
             GraphEditing.AddSlot(m_Graph, new Vector3(3f, 0f, 0f));
 
-            Assert.IsTrue(GraphEditing.MoveSlot(m_Graph, a.Id, new Vector3(0.5f, 0f, 0f)), "closer than the radius to its own old position");
+            Assert.IsTrue(
+                GraphEditing.MoveSlot(m_Graph, a.Id, new Vector3(0.5f, 0f, 0f)),
+                "closer than the radius to its own old position");
             Assert.IsFalse(GraphEditing.MoveSlot(m_Graph, a.Id, new Vector3(2.5f, 0f, 0f)));
             Assert.AreEqual(new Vector3(0.5f, 0f, 0f), a.Position, "a rejected move keeps the position");
             Assert.IsFalse(GraphEditing.MoveSlot(m_Graph, "missing", Vector3.zero));
         }
 
 #endregion
+
 
 #region Card size
 
@@ -171,7 +178,10 @@ namespace TheGrowth.Tests.EditMode.Graphs
             Assert.AreEqual(1f, GraphEditing.CardDistance(Vector3.zero, new Vector3(1.5f, 0f, 0f), Card), 1e-5f);
             Assert.AreEqual(1f, GraphEditing.CardDistance(Vector3.zero, new Vector3(0f, 0f, -2f), Card), 1e-5f);
             Assert.AreEqual(1f, GraphEditing.CardDistance(Vector3.zero, new Vector3(0f, 1f, 0f), Card), 1e-5f);
-            Assert.AreEqual(Mathf.Sqrt(2f), GraphEditing.CardDistance(new Vector3(1f, 0f, 1f), new Vector3(2.5f, 0f, 3f), Card), 1e-5f);
+            Assert.AreEqual(
+                Mathf.Sqrt(2f),
+                GraphEditing.CardDistance(new Vector3(1f, 0f, 1f), new Vector3(2.5f, 0f, 3f), Card),
+                1e-5f);
         }
 
         [Test]
@@ -201,7 +211,9 @@ namespace TheGrowth.Tests.EditMode.Graphs
 
             var slot = GraphEditing.AddSlot(m_Graph, Vector3.zero);
 
-            Assert.That(m_Graph.Links.Select(link => link.GetOther(slot.Id)), Is.EquivalentTo(new[] { right.Id, back.Id }));
+            Assert.That(
+                m_Graph.Links.Select(link => link.GetOther(slot.Id)),
+                Is.EquivalentTo(new[] { right.Id, back.Id }));
             Assert.IsFalse(GraphTestKit.AreLinked(m_Graph, slot, diagonal));
             Assert.IsFalse(GraphTestKit.AreLinked(m_Graph, slot, far));
         }
@@ -216,15 +228,22 @@ namespace TheGrowth.Tests.EditMode.Graphs
             settings.AutoConnectRadius = 1.3f;
             settings.GridStep = 1.1f;
             var first = GraphEditing.AddGrid(m_Graph, Vector3.zero, new Vector3(1.65f, 0f, 2.2f));
-            Assert.AreEqual(4, GraphEditing.GetGridSlots(m_Graph, first.Id).Count, "2 x 2 cells: 1.65 = 1.1 x 1.5 along X, 2.2 = 1.1 x 2 along Z");
+            Assert.AreEqual(
+                4,
+                GraphEditing.GetGridSlots(m_Graph, first.Id).Count,
+                "2 x 2 cells: 1.65 = 1.1 x 1.5 along X, 2.2 = 1.1 x 2 along Z");
 
-            // Вторая сетка вплотную справа: крайние клетки связываются только с соседями крестом (диагональ — 1.1·√2 > 1.3).
+            // Вторая сетка вплотную справа: крайние клетки связываются только с соседями крестом (диагональ - 1.1·√2 > 1.3)
             var second = GraphEditing.AddGrid(m_Graph, new Vector3(3.3f, 0f, 0f), new Vector3(4.95f, 0f, 2.2f));
 
             var slots = GraphEditing.GetGridSlots(m_Graph, second.Id);
             Assert.AreEqual(4, slots.Count);
             Assert.AreEqual(4 + 4 + 2, m_Graph.Links.Count, "two rings and two autoconnect links");
-            Assert.IsTrue(GraphTestKit.AreLinked(m_Graph, GraphTestKit.SlotAt(m_Graph, new Vector3(1.65f, 0f, 0f)), GraphTestKit.SlotAt(m_Graph, new Vector3(3.3f, 0f, 0f))));
+            Assert.IsTrue(
+                GraphTestKit.AreLinked(
+                    m_Graph,
+                    GraphTestKit.SlotAt(m_Graph, new Vector3(1.65f, 0f, 0f)),
+                    GraphTestKit.SlotAt(m_Graph, new Vector3(3.3f, 0f, 0f))));
             GraphTestKit.AssertIntact(m_Graph);
         }
 
@@ -234,11 +253,18 @@ namespace TheGrowth.Tests.EditMode.Graphs
             var settings = new GraphEditorSettings();
 
             Assert.Greater(settings.GridStep, 1f, "small gaps between cards");
-            Assert.That(settings.AutoConnectRadius, Is.InRange(settings.GridStep, settings.GridStep * Mathf.Sqrt(2f) - 0.01f), "cross neighbours, not diagonals");
-            Assert.That(settings.MinRadius, Is.InRange(1f, settings.GridStep), "cards do not overlap along the axes; grid slots stay movable");
+            Assert.That(
+                settings.AutoConnectRadius,
+                Is.InRange(settings.GridStep, settings.GridStep * Mathf.Sqrt(2f) - 0.01f),
+                "cross neighbours, not diagonals");
+            Assert.That(
+                settings.MinRadius,
+                Is.InRange(1f, settings.GridStep),
+                "cards do not overlap along the axes; grid slots stay movable");
         }
 
 #endregion
+
 
 #region Grids
 
@@ -297,7 +323,9 @@ namespace TheGrowth.Tests.EditMode.Graphs
             var grid = GraphEditing.AddGrid(m_Graph, Vector3.zero, new Vector3(2f, 0f, 0f));
 
             Assert.AreEqual(3, GraphEditing.GetGridSlots(m_Graph, grid.Id).Count, "the step is chosen explicitly");
-            Assert.IsNull(GraphEditing.AddGrid(m_Graph, new Vector3(0f, 0f, 1f), new Vector3(2f, 0f, 1f)), "every cell is too close");
+            Assert.IsNull(
+                GraphEditing.AddGrid(m_Graph, new Vector3(0f, 0f, 1f), new Vector3(2f, 0f, 1f)),
+                "every cell is too close");
             Assert.AreEqual(1, m_Graph.Grids.Count);
         }
 
@@ -319,7 +347,8 @@ namespace TheGrowth.Tests.EditMode.Graphs
             Assert.AreEqual(1, plan.AutoLinks.Count);
             Assert.AreEqual(0, GraphTestKit.Degree(m_Graph, aboveCenter.Id), "the center cell is not an edge cell");
             Assert.AreEqual(1, GraphTestKit.Degree(m_Graph, besideEdge.Id));
-            Assert.IsTrue(GraphTestKit.AreLinked(m_Graph, besideEdge, GraphTestKit.SlotAt(m_Graph, new Vector3(2f, 0f, 1f))));
+            Assert.IsTrue(
+                GraphTestKit.AreLinked(m_Graph, besideEdge, GraphTestKit.SlotAt(m_Graph, new Vector3(2f, 0f, 1f))));
             Assert.AreEqual(0, GraphTestKit.Degree(m_Graph, far.Id));
             Assert.AreEqual(12 + 1, m_Graph.Links.Count);
             GraphTestKit.AssertIntact(m_Graph);
@@ -336,7 +365,7 @@ namespace TheGrowth.Tests.EditMode.Graphs
 
             GraphEditing.AddGrid(m_Graph, Vector3.zero, new Vector3(2f, 0f, 2f));
 
-            // Центральная клетка пропущена, клетки вокруг дыры стали крайними; в радиусе 1 — четыре соседа крестом.
+            // Центральная клетка пропущена, клетки вокруг дыры стали крайними; в радиусе 1 - четыре соседа крестом
             Assert.AreEqual(4, GraphTestKit.Degree(m_Graph, inHole.Id));
             Assert.AreEqual(8 + 4, m_Graph.Links.Count);
             GraphTestKit.AssertIntact(m_Graph);
@@ -379,6 +408,7 @@ namespace TheGrowth.Tests.EditMode.Graphs
 
 #endregion
 
+
 #region Tags and ids
 
         [Test]
@@ -414,7 +444,9 @@ namespace TheGrowth.Tests.EditMode.Graphs
 
             Assert.Greater(ids.Count, 500);
             Assert.AreEqual(ids.Count, ids.Distinct().Count());
-            Assert.IsTrue(ids.All(id => Regex.IsMatch(id, $"^[a-z][a-z0-9]{{{GraphEditing.IdLength - 1}}}$")), "6 characters [a-z0-9], starting with a letter");
+            Assert.IsTrue(
+                ids.All(id => Regex.IsMatch(id, $"^[a-z][a-z0-9]{{{GraphEditing.IdLength - 1}}}$")),
+                "6 characters [a-z0-9], starting with a letter");
             GraphTestKit.AssertIntact(m_Graph);
         }
 
@@ -428,7 +460,10 @@ namespace TheGrowth.Tests.EditMode.Graphs
             var grid = GraphEditing.NewId(m_Graph, new Random(7));
 
             Assert.AreNotEqual(first, link, "the same random sequence skips the slot id");
-            Assert.AreEqual(3, new HashSet<string>(new[] { first, link, grid }, StringComparer.Ordinal).Count, "link ids are taken into account too");
+            Assert.AreEqual(
+                3,
+                new HashSet<string>(new[] { first, link, grid }, StringComparer.Ordinal).Count,
+                "link ids are taken into account too");
         }
 
 #endregion

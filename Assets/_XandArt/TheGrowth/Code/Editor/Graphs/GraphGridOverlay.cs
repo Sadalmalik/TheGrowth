@@ -7,8 +7,8 @@ using UnityEngine.UIElements;
 namespace TheGrowth.EditorTools.Graphs
 {
     /// <summary>
-    /// Настройки сетки в Scene View — видны, пока активен инструмент Grid: тип, шаг (в размерах карты: по X — шаг × ширина
-    /// карты, по Z — шаг × длина), высота рейкаста клеток, у квадратной — диагонали, у гекса — ориентация. Хранятся в
+    /// Настройки сетки в Scene View - видны, пока активен инструмент Grid: тип, шаг (в размерах карты: по X - шаг * ширина
+    /// карты, по Z - шаг * длина), высота рейкаста клеток, у квадратной - диагонали, у гекса - ориентация. Хранятся в
     /// конфиге графа, правка отменяется Ctrl+Z.
     /// </summary>
     [Overlay(typeof(SceneView), OverlayId, "Graph Grid", true)]
@@ -16,16 +16,23 @@ namespace TheGrowth.EditorTools.Graphs
     {
         public const string OverlayId = "TheGrowth/Graph Grid";
 
-        private static readonly GUIContent StepLabel = new GUIContent("Step",
+        private static readonly GUIContent StepLabel = new GUIContent(
+            "Step",
             "In card sizes: along X — step × card width, along Z — step × card length. 1 — cards edge to edge");
 
-        private static readonly GUIContent RaycastHeightLabel = new GUIContent("Raycast height",
+        private static readonly GUIContent RaycastHeightLabel = new GUIContent(
+            "Raycast height",
             "Each cell casts a ray down from the start point height plus this offset (local units); no hit — the start point height");
 
-        private static readonly GUIContent DiagonalsLabel = new GUIContent("Diagonals", "Link diagonal neighbours too (8 neighbours)");
-        private static readonly GUIContent OrientationLabel = new GUIContent("Orientation", "Vertex or edge up (up is the local Z axis of the graph)");
+        private static readonly GUIContent DiagonalsLabel = new GUIContent(
+            "Diagonals",
+            "Link diagonal neighbours too (8 neighbours)");
+        private static readonly GUIContent OrientationLabel = new GUIContent(
+            "Orientation",
+            "Vertex or edge up (up is the local Z axis of the graph)");
 
-        public bool visible => GraphToolState.Mode == GraphToolMode.Grid && GetModel() != null;
+        public bool visible
+            => GraphToolState.Mode == GraphToolMode.Grid && GetModel() != null;
 
         public override void OnCreated()
         {
@@ -85,7 +92,7 @@ namespace TheGrowth.EditorTools.Graphs
             EditorGUIUtility.labelWidth = labelWidth;
         }
 
-        /// <summary>Объекты Unity сравниваются через <c>==</c>: в редакторе пустая ссылка может быть «фальшивым null».</summary>
+        // Объекты Unity сравниваются через ==: в редакторе пустая ссылка может быть "фальшивым null"
         private static GraphModel GetModel()
         {
             var graph = GraphToolState.SelectedGraph;

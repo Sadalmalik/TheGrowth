@@ -18,7 +18,7 @@ namespace TheGrowth.Tests.EditMode.Slots
 {
     /// <summary>
     /// Система слотов без сцены: инвентарь, создание в слоте, атомарное перемещение (правила, ёмкость, индекс, события,
-    /// переворот), инвариант «сущность ровно в одном слоте» (серия перемещений, загрузка), поле из графа (ID, смежность),
+    /// переворот), инвариант "сущность ровно в одном слоте" (серия перемещений, загрузка), поле из графа (ID, смежность),
     /// слоты экспедиции (создание, уничтожение, восстановление при загрузке), сейв и ошибки сейва.
     /// </summary>
     public sealed class SlotSystemTests
@@ -65,7 +65,7 @@ namespace TheGrowth.Tests.EditMode.Slots
             return entity.GetRequired<CardBrain>().IsFaceUp;
         }
 
-        /// <summary>События перемещения: C# системы и шина, до <see cref="IDisposable.Dispose"/>.</summary>
+        // События перемещения: C# системы и шина, до IDisposable.Dispose
         private IDisposable Record(List<EntityMoved> local, List<EntityMoved> bus)
         {
             var events = m_Kit.Global.Get<EventBus>();
@@ -159,6 +159,7 @@ namespace TheGrowth.Tests.EditMode.Slots
 
 #endregion
 
+
 #region Move
 
         [Test]
@@ -179,7 +180,8 @@ namespace TheGrowth.Tests.EditMode.Slots
             }
 
             Assert.IsFalse(IsFaceUp(monster), "a field cell keeps the facing");
-            Assert.That(local.Select(moved => $"{moved.From.Id}[{moved.FromIndex}]>{moved.To.Id}[{moved.ToIndex}]"), Is.EqualTo(new[]
+            Assert.That(local.Select(
+                moved => $"{moved.From.Id}[{moved.FromIndex}]>{moved.To.Id}[{moved.ToIndex}]"), Is.EqualTo(new[]
             {
                 "exp/deck[0]>exp/hand[0]",
                 "exp/hand[0]>exp/deck[0]",
@@ -212,7 +214,8 @@ namespace TheGrowth.Tests.EditMode.Slots
             }
 
             Assert.That(m_Slots.Inventory.Entities, Is.EqualTo(new[] { exit, monster, hero, herb }));
-            Assert.That(local.Select(moved => (moved.From.Id, moved.FromIndex, moved.To.Id, moved.ToIndex)), Is.EqualTo(new[]
+            Assert.That(local.Select(
+                moved => (moved.From.Id, moved.FromIndex, moved.To.Id, moved.ToIndex)), Is.EqualTo(new[]
             {
                 (SlotIds.Inventory, 2, SlotIds.Inventory, 0),
                 (SlotIds.Backpack, 0, SlotIds.Inventory, 1),
@@ -236,19 +239,29 @@ namespace TheGrowth.Tests.EditMode.Slots
 
             using (Record(local, new List<EntityMoved>()))
             {
-                Assert.Throws<InvalidOperationException>(() => m_Slots.Move(hero, expedition.Field.GetLink("k1")), "kind");
-                Assert.Throws<InvalidOperationException>(() => m_Slots.Move(wall, expedition.Field.GetLink("k2")), "capacity");
+                Assert.Throws<InvalidOperationException>(
+                    () => m_Slots.Move(hero, expedition.Field.GetLink("k1")),
+                    "kind");
+                Assert.Throws<InvalidOperationException>(
+                    () => m_Slots.Move(wall, expedition.Field.GetLink("k2")),
+                    "capacity");
                 Assert.Throws<InvalidOperationException>(() => m_Slots.Move(wall, m_Slots.Inventory), "kind");
-                Assert.Throws<InvalidOperationException>(() => m_Slots.Move(poison, m_Slots.Inventory), "modifiers are not in slots");
+                Assert.Throws<InvalidOperationException>(
+                    () => m_Slots.Move(poison, m_Slots.Inventory),
+                    "modifiers are not in slots");
                 Assert.Throws<ArgumentOutOfRangeException>(() => m_Slots.Move(hero, expedition.Hand, 1), "index");
-                Assert.Throws<ArgumentOutOfRangeException>(() => m_Slots.Move(hero, m_Slots.Inventory, 2), "index after taking out");
+                Assert.Throws<ArgumentOutOfRangeException>(
+                    () => m_Slots.Move(hero, m_Slots.Inventory, 2),
+                    "index after taking out");
                 m_Entities.Destroy(herb);
                 Assert.Throws<InvalidOperationException>(() => m_Slots.Move(herb, expedition.Hand), "destroyed");
             }
 
             Assert.IsEmpty(local);
             Assert.AreEqual(before.Replace($",Herb#{herb.InstanceId}", string.Empty), EntityTestKit.Describe(m_Slots));
-            Assert.IsTrue(m_Slots.CanMove(wall, expedition.Field.GetLink("k1"), out _), "the same slot: the place is free after taking out");
+            Assert.IsTrue(
+                m_Slots.CanMove(wall, expedition.Field.GetLink("k1"), out _),
+                "the same slot: the place is free after taking out");
             m_Slots.Move(wall, expedition.Field.GetLink("k1"), 0);
             EntityTestKit.AssertPlacement(m_Session);
         }
@@ -257,7 +270,16 @@ namespace TheGrowth.Tests.EditMode.Slots
         public void Invariant_SeriesOfMoves_AndAfterLoad()
         {
             var expedition = m_Slots.CreateExpedition(m_Kit.Location);
-            var cards = new[] { m_Kit.Hero, m_Kit.Monster, m_Kit.Herb, m_Kit.Exit, m_Kit.Counter, m_Kit.Monster, m_Kit.Herb };
+            var cards = new[]
+            {
+                m_Kit.Hero,
+                m_Kit.Monster,
+                m_Kit.Herb,
+                m_Kit.Exit,
+                m_Kit.Counter,
+                m_Kit.Monster,
+                m_Kit.Herb,
+            };
             foreach (var model in cards)
                 Create(model);
 
@@ -273,7 +295,8 @@ namespace TheGrowth.Tests.EditMode.Slots
                 var entity = entities[random.Next(entities.Count)];
                 var slot = m_Slots.Slots[random.Next(m_Slots.Slots.Count)];
                 var index = random.Next(-1, slot.Count + 1);
-                if (m_Slots.CanMove(entity, slot, out _) && index <= (m_Slots.GetSlot(entity) == slot ? slot.Count - 1 : slot.Count))
+                if (m_Slots.CanMove(entity, slot, out _)
+                    && index <= (m_Slots.GetSlot(entity) == slot ? slot.Count - 1 : slot.Count))
                 {
                     m_Slots.Move(entity, slot, index);
                     moved++;
@@ -301,6 +324,7 @@ namespace TheGrowth.Tests.EditMode.Slots
 
 #endregion
 
+
 #region Field and expedition
 
         [Test]
@@ -310,7 +334,9 @@ namespace TheGrowth.Tests.EditMode.Slots
             var field = expedition.Field;
 
             Assert.AreSame(m_Kit.Graph, field.Graph);
-            Assert.That(field.Cells.Select(slot => slot.Id), Is.EqualTo(new[] { "exp/field/s1", "exp/field/s2", "exp/field/s3", "exp/field/s4" }));
+            Assert.That(
+                field.Cells.Select(slot => slot.Id),
+                Is.EqualTo(new[] { "exp/field/s1", "exp/field/s2", "exp/field/s3", "exp/field/s4" }));
             Assert.That(field.Links.Select(slot => slot.Id), Is.EqualTo(new[] { "exp/link/k1", "exp/link/k2" }));
             var (s1, s2, s3, s4) = (field.GetCell("s1"), field.GetCell("s2"), field.GetCell("s3"), field.GetCell("s4"));
             Assert.That(field.GetNeighbours(s1), Is.EqualTo(new[] { s2 }));
@@ -335,7 +361,8 @@ namespace TheGrowth.Tests.EditMode.Slots
 
             Assert.AreSame(expedition, m_Slots.Expedition);
             Assert.AreSame(m_Kit.Location, expedition.Location);
-            Assert.That(new[] { expedition.Deck, expedition.Hand, expedition.Discard, expedition.Backpack }.Select(slot => slot.Id),
+            Assert.That(new[] { expedition.Deck, expedition.Hand, expedition.Discard, expedition.Backpack }.Select(
+                slot => slot.Id),
                 Is.EqualTo(new[] { "exp/deck", "exp/hand", "exp/discard", "exp/backpack" }));
             Assert.AreEqual(1 + 4 + 4 + 2, m_Slots.Slots.Count, "inventory, service slots, cells, links");
             Assert.That(expedition.All.Select(slot => slot.Id), Is.All.StartsWith(SlotIds.ExpeditionPrefix));
@@ -370,7 +397,9 @@ namespace TheGrowth.Tests.EditMode.Slots
             Assert.IsFalse(hero.IsDestroyed);
             Assert.AreEqual(1, m_Entities.Count);
             Assert.IsFalse(m_Slots.Contains(deck));
-            Assert.Throws<InvalidOperationException>(() => m_Slots.Move(hero, deck), "a slot of the destroyed expedition");
+            Assert.Throws<InvalidOperationException>(
+                () => m_Slots.Move(hero, deck),
+                "a slot of the destroyed expedition");
             Assert.Throws<InvalidOperationException>(() => m_Slots.DestroyExpedition());
             EntityTestKit.AssertPlacement(m_Session);
 
@@ -379,6 +408,7 @@ namespace TheGrowth.Tests.EditMode.Slots
         }
 
 #endregion
+
 
 #region Save
 
@@ -398,7 +428,8 @@ namespace TheGrowth.Tests.EditMode.Slots
 
             var section = m_Session.Capture().GetSection(SlotSystem.Key);
             Assert.AreEqual("Field", (string)section.Data["expedition"]);
-            Assert.That(section.Data["slots"].Select(slot => (string)slot["id"]), Is.EqualTo(new[] { "exp/deck", "exp/field/s3", "exp/field/s4", "exp/link/k2" }),
+            Assert.That(section.Data["slots"].Select(slot => (string)slot["id"]), Is.EqualTo(
+                new[] { "exp/deck", "exp/field/s3", "exp/field/s4", "exp/link/k2" }),
                 "only non-empty slots");
 
             Reload();
@@ -407,8 +438,12 @@ namespace TheGrowth.Tests.EditMode.Slots
             Assert.AreSame(m_Kit.Location, m_Slots.Expedition.Location);
             Assert.AreEqual(layout, EntityTestKit.Describe(m_Slots));
             var field = m_Slots.Expedition.Field;
-            Assert.That(field.GetNeighbours(field.GetCell("s2")), Is.EqualTo(new[] { field.GetCell("s1"), field.GetCell("s3") }));
-            Assert.AreEqual(new[] { exit.InstanceId, herb.InstanceId }, field.GetCell("s3").Entities.Select(entity => entity.InstanceId).ToArray());
+            Assert.That(
+                field.GetNeighbours(field.GetCell("s2")),
+                Is.EqualTo(new[] { field.GetCell("s1"), field.GetCell("s3") }));
+            Assert.AreEqual(
+                new[] { exit.InstanceId, herb.InstanceId },
+                field.GetCell("s3").Entities.Select(entity => entity.InstanceId).ToArray());
             var loadedMonster = m_Slots.Expedition.Deck.Entities.Single();
             Assert.IsFalse(IsFaceUp(loadedMonster));
             Assert.AreEqual(1, loadedMonster.Variables.Get(m_Kit.Declaration("charges")));
@@ -421,7 +456,11 @@ namespace TheGrowth.Tests.EditMode.Slots
         {
             var save = Save("Field", ("hub/inventory", new[] { 1, 2 }), ("exp/deck", new[] { 1 }));
 
-            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape("card 1 'Hero' is in two slots (hub/inventory, exp/deck), it stays in hub/inventory")));
+            LogAssert.Expect(
+                LogType.Error,
+                new Regex(
+                    Regex.Escape(
+                        "card 1 'Hero' is in two slots (hub/inventory, exp/deck), it stays in hub/inventory")));
             Open(m_Kit.Load(save));
 
             Assert.That(m_Slots.Inventory.Entities.Select(entity => entity.InstanceId), Is.EqualTo(new[] { 1, 2 }));
@@ -434,7 +473,9 @@ namespace TheGrowth.Tests.EditMode.Slots
         {
             var save = Save(null, ("hub/inventory", new[] { 1 }), ("hub/removed", new[] { 2 }));
 
-            LogAssert.Expect(LogType.Warning, new Regex("slot 'hub/removed' does not exist any more, its 1 entities have no slot"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("slot 'hub/removed' does not exist any more, its 1 entities have no slot"));
             LogAssert.Expect(LogType.Warning, new Regex(Regex.Escape("card 2 'Monster' is in no slot, it is removed")));
             Open(m_Kit.Load(save));
 
@@ -566,13 +607,13 @@ namespace TheGrowth.Tests.EditMode.Slots
 
 #endregion
 
-        /// <summary>Сейв: герой (1) и монстр (2) с модификатором (3), секция слотов из пар «слот — ID», без героя экспедиции.</summary>
+        // Сейв: герой (1) и монстр (2) с модификатором (3), секция слотов из пар "слот - ID", без героя экспедиции
         private static SaveGame Save(string expedition, params (string Slot, int[] Ids)[] slots)
         {
             return Save(expedition, null, slots);
         }
 
-        /// <summary>Как <see cref="Save(string, (string, int[])[])"/>, с <c>InstanceId</c> героя экспедиции.</summary>
+        // Как Save(string,, с InstanceId героя экспедиции
         private static SaveGame Save(string expedition, int? hero, params (string Slot, int[] Ids)[] slots)
         {
             var save = new SaveGame();
@@ -582,7 +623,12 @@ namespace TheGrowth.Tests.EditMode.Slots
                 Entities =
                 {
                     new EntitySave { Id = 1, Model = "Hero" },
-                    new EntitySave { Id = 2, Model = "Monster", Modifiers = new List<EntitySave> { new EntitySave { Id = 3, Model = "Poison" } } },
+                    new EntitySave
+                    {
+                        Id = 2,
+                        Model = "Monster",
+                        Modifiers = new List<EntitySave> { new EntitySave { Id = 3, Model = "Poison" } },
+                    },
                 },
             }));
 

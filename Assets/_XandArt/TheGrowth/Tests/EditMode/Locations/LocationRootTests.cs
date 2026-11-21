@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 
 namespace TheGrowth.Tests.EditMode.Locations
 {
-    /// <summary>Корень сцены локации на объектах в памяти: поиск, инжект, порядок инициализации и уничтожения.</summary>
+    // Корень сцены локации на объектах в памяти: поиск, инжект, порядок инициализации и уничтожения
     public sealed class LocationRootTests
     {
         private ContentTestKit m_Kit;
@@ -44,13 +44,7 @@ namespace TheGrowth.Tests.EditMode.Locations
             m_Kit.Dispose();
         }
 
-        /// <summary>
-        /// root (поведение «root»)
-        /// ├── a
-        /// ├── b (неактивный)
-        /// │   └── c
-        /// └── d
-        /// </summary>
+        // root (поведение "root") ├── a ├── b (неактивный) │ └── c └── d
         private LocationRoot CreateHierarchy(out LocationTestBehaviour[] behaviours)
         {
             var root = m_Objects.Object("root");
@@ -107,7 +101,11 @@ namespace TheGrowth.Tests.EditMode.Locations
 
             Assert.That(m_Journal, Is.EqualTo(new[]
             {
-                "d:dispose:cancelled", "c:dispose:cancelled", "b:dispose:cancelled", "a:dispose:cancelled", "root:dispose:cancelled",
+                "d:dispose:cancelled",
+                "c:dispose:cancelled",
+                "b:dispose:cancelled",
+                "a:dispose:cancelled",
+                "root:dispose:cancelled",
             }));
             Assert.IsNull(root.Scope);
             Assert.IsEmpty(root.Behaviours);
@@ -139,8 +137,12 @@ namespace TheGrowth.Tests.EditMode.Locations
 
             Assert.That(m_Journal, Is.EqualTo(new[]
             {
-                "root:init", "a:init", "b:init",
-                "b:dispose:cancelled", "a:dispose:cancelled", "root:dispose:cancelled",
+                "root:init",
+                "a:init",
+                "b:init",
+                "b:dispose:cancelled",
+                "a:dispose:cancelled",
+                "root:dispose:cancelled",
             }));
             Assert.IsEmpty(m_Session.Children);
             Assert.IsNull(root.Scope);
@@ -157,7 +159,16 @@ namespace TheGrowth.Tests.EditMode.Locations
             LogAssert.Expect(LogType.Exception, new Regex("b: dispose failed"));
             scope.Dispose();
 
-            Assert.That(m_Journal, Is.EqualTo(new[] { "d:dispose:cancelled", "c:dispose:cancelled", "a:dispose:cancelled", "root:dispose:cancelled" }));
+            Assert.That(
+                m_Journal,
+                Is.EqualTo(
+                    new[]
+                    {
+                        "d:dispose:cancelled",
+                        "c:dispose:cancelled",
+                        "a:dispose:cancelled",
+                        "root:dispose:cancelled",
+                    }));
             Assert.IsTrue(scope.IsDisposed);
         }
 
@@ -170,7 +181,9 @@ namespace TheGrowth.Tests.EditMode.Locations
             Assert.Throws<InvalidOperationException>(() => root.Initialize(scope), "already bound");
 
             var otherRoot = m_Objects.Object("other").AddComponent<LocationRoot>();
-            Assert.Throws<InvalidOperationException>(() => otherRoot.Initialize(scope), "container already initialized");
+            Assert.Throws<InvalidOperationException>(
+                () => otherRoot.Initialize(scope),
+                "container already initialized");
             scope.Dispose();
         }
 
@@ -183,7 +196,9 @@ namespace TheGrowth.Tests.EditMode.Locations
             var first = m_Objects.Object("first").AddComponent<LocationRoot>();
             var second = m_Objects.Object("second").AddComponent<LocationRoot>();
 
-            Assert.IsFalse(LocationRoot.TryFind(new[] { plain, nestedParent }, out _, out var error), "nested root is not a scene root");
+            Assert.IsFalse(
+                LocationRoot.TryFind(new[] { plain, nestedParent }, out _, out var error),
+                "nested root is not a scene root");
             StringAssert.Contains("no LocationRoot", error);
 
             Assert.IsTrue(LocationRoot.TryFind(new[] { plain, first.gameObject, nestedParent }, out var found, out _));
@@ -192,7 +207,8 @@ namespace TheGrowth.Tests.EditMode.Locations
             Assert.IsFalse(LocationRoot.TryFind(new[] { first.gameObject, second.gameObject }, out _, out error));
             StringAssert.Contains("more than one", error);
 
-            var exception = Assert.Throws<InvalidOperationException>(() => LocationRoot.Find(new[] { plain }, "SomeScene"));
+            var exception = Assert.Throws<InvalidOperationException>(
+                () => LocationRoot.Find(new[] { plain }, "SomeScene"));
             StringAssert.Contains("Scene 'SomeScene': no LocationRoot", exception.Message);
         }
     }

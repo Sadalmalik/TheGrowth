@@ -25,15 +25,15 @@ namespace TheGrowth.EditorTools.Content
     /// <summary>
     /// Проверки контента: ID конфигов (пустой, не идентификатор, дубль в области ID), ID файлов скриптов,
     /// объявления переменных (<see cref="VariableCatalog"/>) и тегов (<see cref="TagCatalog"/>), графы полей локаций
-    /// (граф помнит сцену локации, один граф — одна локация, данные графа — <see cref="GraphChecks"/>), пропавшие ссылки,
+    /// (граф помнит сцену локации, один граф - одна локация, данные графа - <see cref="GraphChecks"/>), пропавшие ссылки,
     /// конфиги и файлы скриптов проекта вне реестра, графы сцен локаций, на которые локация не ссылается, настройки поля
-    /// (<see cref="FieldConfig"/> — ровно один в реестре проекта), ёмкость слотов (<see cref="SlotsConfig"/> — так же), конфиги
+    /// (<see cref="FieldConfig"/> - ровно один в реестре проекта), ёмкость слотов (<see cref="SlotsConfig"/> - так же), конфиги
     /// сущностей (<see cref="EntityModelChecks"/>), карты героев и способностей (<see cref="HeroChecks"/>, с предупреждениями),
     /// вид конфигов сущностей в полях с <see cref="ModelKindAttribute"/> (<see cref="ModelKindChecks"/>), типы компонентов
-    /// сущностей (только в проекте), файлы скриптов сущностей (свойства — только в файлах сущностей), секции файла игровых
+    /// сущностей (только в проекте), файлы скриптов сущностей (свойства - только в файлах сущностей), секции файла игровых
     /// событий <c>Game.script</c> (только события <see cref="GameEvents"/>), колоды и раскладка
-    /// локаций (<see cref="DeckChecks"/>: строки колоды, клетка <c>PlayerSpawn</c>; предупреждения <c>SpawnSlot</c> — только
-    /// для контента без ошибок). Сцены не открываются. Ошибки и предупреждения (<see cref="ContentError.IsWarning"/>) —
+    /// локаций (<see cref="DeckChecks"/>: строки колоды, клетка <c>PlayerSpawn</c>; предупреждения <c>SpawnSlot</c> - только
+    /// для контента без ошибок). Сцены не открываются. Ошибки и предупреждения (<see cref="ContentError.IsWarning"/>) -
     /// списком (для тестов и pre-build), <see cref="Log"/> выводит их в консоль с выделением ассета.
     /// </summary>
     public static class ContentValidator
@@ -43,11 +43,14 @@ namespace TheGrowth.EditorTools.Content
         private const string NotInRegistryHint = "content must be under " + ContentRegistryBuilder.ContentRoot + "; run [TheGrowth]/Content/Rebuild Registry";
 
         /// <summary>
-        /// Проверка списков реестра без обращения к проекту. <paramref name="isComplete"/> — списки содержат весь контент
+        /// Проверка списков реестра без обращения к проекту. <paramref name="isComplete"/> - списки содержат весь контент
         /// проекта (реестр проекта): обязательные конфиги (<see cref="FieldConfig"/>) должны быть; без него проверяются только
         /// лишние (тестовые реестры содержат часть контента).
         /// </summary>
-        public static List<ContentError> Validate(IReadOnlyList<ContentAsset> assets, IReadOnlyList<ScriptFileEntry> scripts, bool isComplete = false)
+        public static List<ContentError> Validate(
+            IReadOnlyList<ContentAsset> assets,
+            IReadOnlyList<ScriptFileEntry> scripts,
+            bool isComplete = false)
         {
             var errors = new List<ContentError>();
             assets ??= Array.Empty<ContentAsset>();
@@ -58,8 +61,18 @@ namespace TheGrowth.EditorTools.Content
             var tags = new TagCatalog(assets.OfType<TagDeclarations>());
             ValidateTags(tags, errors);
             ValidateGraphs(assets, tags, errors);
-            ValidateSingle<FieldConfig>(assets, isComplete, ContentErrorKind.InvalidFieldConfig, "[Game]/Field Config", errors);
-            ValidateSingle<SlotsConfig>(assets, isComplete, ContentErrorKind.InvalidSlotsConfig, "[Game]/Slots Config", errors);
+            ValidateSingle<FieldConfig>(
+                assets,
+                isComplete,
+                ContentErrorKind.InvalidFieldConfig,
+                "[Game]/Field Config",
+                errors);
+            ValidateSingle<SlotsConfig>(
+                assets,
+                isComplete,
+                ContentErrorKind.InvalidSlotsConfig,
+                "[Game]/Slots Config",
+                errors);
             ValidateEntities(assets, tags, variables, errors);
             ValidateHeroes(assets, errors);
             ValidateEntityScripts(assets, scripts ?? Array.Empty<ScriptFileEntry>(), errors);
@@ -82,22 +95,32 @@ namespace TheGrowth.EditorTools.Content
             if (registry == null)
                 throw new ArgumentNullException(nameof(registry));
 
-            var isProjectRegistry = AssetDatabase.GetAssetPath(registry) == ContentRegistryBuilder.RegistryPath;
+            bool isProjectRegistry = AssetDatabase.GetAssetPath(registry) == ContentRegistryBuilder.RegistryPath;
             var errors = Validate(registry.Assets, registry.Scripts, isProjectRegistry);
 
             var known = new HashSet<Object>(registry.Assets.Where(asset => asset != null));
             foreach (var asset in ContentRegistryBuilder.FindContentAssets(searchFolder))
             {
                 if (!known.Contains(asset))
-                    errors.Add(Error(ContentErrorKind.NotInRegistry, asset, $"{Describe(asset)} is not in content registry '{GetPath(registry)}' ({NotInRegistryHint})"));
+                    errors.Add(
+                        Error(
+                            ContentErrorKind.NotInRegistry,
+                            asset,
+                            $"{Describe(asset)} is not in content registry '{GetPath(registry)}' ({NotInRegistryHint})"));
             }
 
-            var knownScripts = new HashSet<Object>(registry.Scripts.Where(entry => entry.Text != null).Select(entry => (Object)entry.Text));
+            var knownScripts = new HashSet<Object>(
+                registry.Scripts.Where(entry => entry.Text != null).Select(entry => (Object)entry.Text));
             foreach (var path in ContentRegistryBuilder.FindScriptPaths(searchFolder))
             {
                 var text = AssetDatabase.LoadMainAssetAtPath(path);
                 if (text == null || !knownScripts.Contains(text))
-                    errors.Add(new ContentError(ContentErrorKind.NotInRegistry, path, $"script file is not in content registry '{GetPath(registry)}' ({NotInRegistryHint})", text));
+                    errors.Add(
+                        new ContentError(
+                            ContentErrorKind.NotInRegistry,
+                            path,
+                            $"script file is not in content registry '{GetPath(registry)}' ({NotInRegistryHint})",
+                            text));
             }
 
             ValidateUnusedGraphs(registry, searchFolder, errors);
@@ -118,7 +141,7 @@ namespace TheGrowth.EditorTools.Content
             }
         }
 
-        /// <summary>Число ошибок без предупреждений.</summary>
+        // Число ошибок без предупреждений
         public static int CountErrors(IReadOnlyList<ContentError> errors)
         {
             return errors.Count(error => !error.IsWarning);
@@ -134,7 +157,12 @@ namespace TheGrowth.EditorTools.Content
                 var asset = assets[i];
                 if (asset == null)
                 {
-                    errors.Add(new ContentError(ContentErrorKind.MissingAsset, $"<registry entry {i}>", "content asset is missing (deleted or not imported)", null));
+                    errors.Add(
+                        new ContentError(
+                            ContentErrorKind.MissingAsset,
+                            $"<registry entry {i}>",
+                            "content asset is missing (deleted or not imported)",
+                            null));
                     continue;
                 }
 
@@ -146,7 +174,9 @@ namespace TheGrowth.EditorTools.Content
 
                 if (!ContentAsset.IsValidId(asset.Id))
                 {
-                    errors.Add(Error(ContentErrorKind.InvalidId, asset,
+                    errors.Add(Error(
+                        ContentErrorKind.InvalidId,
+                        asset,
                         $"{asset.GetType().Name} id '{asset.Id}' is not an identifier (letters, digits, '_', not starting with a digit)"));
                     continue;
                 }
@@ -167,7 +197,11 @@ namespace TheGrowth.EditorTools.Content
                 foreach (var asset in group)
                 {
                     var others = string.Join(", ", group.Where(other => other != asset).Select(GetPath));
-                    errors.Add(Error(ContentErrorKind.DuplicateId, asset, $"duplicate {pair.Key.Item1.Name} id '{asset.Id}' (also: {others})"));
+                    errors.Add(
+                        Error(
+                            ContentErrorKind.DuplicateId,
+                            asset,
+                            $"duplicate {pair.Key.Item1.Name} id '{asset.Id}' (also: {others})"));
                 }
             }
         }
@@ -179,13 +213,20 @@ namespace TheGrowth.EditorTools.Content
             {
                 if (entry.Text == null)
                 {
-                    errors.Add(new ContentError(ContentErrorKind.MissingScriptText, $"<script {entry}>", "script file text asset is missing", null));
+                    errors.Add(
+                        new ContentError(
+                            ContentErrorKind.MissingScriptText,
+                            $"<script {entry}>",
+                            "script file text asset is missing",
+                            null));
                     continue;
                 }
 
                 if (!ScriptSyntax.IsIdentifier(entry.Id))
                 {
-                    errors.Add(Error(ContentErrorKind.InvalidScriptId, entry.Text,
+                    errors.Add(Error(
+                        ContentErrorKind.InvalidScriptId,
+                        entry.Text,
                         $"script file id '{entry.Id}' is not an identifier (letters, digits, '_', not starting with a digit): scripts can't reference it"));
                     continue;
                 }
@@ -203,8 +244,14 @@ namespace TheGrowth.EditorTools.Content
 
                 foreach (var entry in group)
                 {
-                    var others = string.Join(", ", group.Where(other => other.Text != entry.Text).Select(other => GetPath(other.Text)));
-                    errors.Add(Error(ContentErrorKind.DuplicateScriptId, entry.Text, $"duplicate script file id '{entry.Id}' (also: {others})"));
+                    var others = string.Join(
+                        ", ",
+                        group.Where(other => other.Text != entry.Text).Select(other => GetPath(other.Text)));
+                    errors.Add(
+                        Error(
+                            ContentErrorKind.DuplicateScriptId,
+                            entry.Text,
+                            $"duplicate script file id '{entry.Id}' (also: {others})"));
                 }
             }
         }
@@ -213,7 +260,9 @@ namespace TheGrowth.EditorTools.Content
         {
             foreach (var error in catalog.Errors)
             {
-                var message = string.IsNullOrEmpty(error.Variable) ? error.Message : $"variable '{error.Variable}': {error.Message}";
+                var message = string.IsNullOrEmpty(error.Variable)
+                    ? error.Message
+                    : $"variable '{error.Variable}': {error.Message}";
                 errors.Add(Error(ContentErrorKind.InvalidVariable, error.Source, message));
             }
         }
@@ -227,8 +276,11 @@ namespace TheGrowth.EditorTools.Content
             }
         }
 
-        /// <summary>Граф локации: помнит её сцену, не принадлежит другой локации, данные целы, теги слотов объявлены.</summary>
-        private static void ValidateGraphs(IReadOnlyList<ContentAsset> assets, TagCatalog tags, List<ContentError> errors)
+        // Граф локации: помнит ее сцену, не принадлежит другой локации, данные целы, теги слотов объявлены
+        private static void ValidateGraphs(
+            IReadOnlyList<ContentAsset> assets,
+            TagCatalog tags,
+            List<ContentError> errors)
         {
             var owners = new Dictionary<GraphModel, LocationModel>();
             foreach (var location in assets.OfType<LocationModel>())
@@ -239,14 +291,20 @@ namespace TheGrowth.EditorTools.Content
 
                 if (owners.TryGetValue(graph, out var owner))
                 {
-                    errors.Add(Error(ContentErrorKind.InvalidGraph, location, $"graph '{GetPath(graph)}' is also the graph of {Describe(owner)}"));
+                    errors.Add(
+                        Error(
+                            ContentErrorKind.InvalidGraph,
+                            location,
+                            $"graph '{GetPath(graph)}' is also the graph of {Describe(owner)}"));
                     continue;
                 }
 
                 owners.Add(graph, location);
                 if (graph.SceneName != location.SceneName)
                 {
-                    errors.Add(Error(ContentErrorKind.InvalidGraph, location,
+                    errors.Add(Error(
+                        ContentErrorKind.InvalidGraph,
+                        location,
                         $"graph '{GetPath(graph)}' belongs to scene '{graph.SceneName}', the location scene is '{location.SceneName}' (open the location scene and save it)"));
                 }
 
@@ -259,17 +317,25 @@ namespace TheGrowth.EditorTools.Content
         }
 
         /// <summary>
-        /// Конфиг, который должен быть один на проект (настройки поля, ёмкость слотов): несколько — ошибка у каждого; ни одного в
-        /// полном реестре — ошибка.
+        /// Конфиг, который должен быть один на проект (настройки поля, ёмкость слотов): несколько - ошибка у каждого; ни одного в
+        /// полном реестре - ошибка.
         /// </summary>
-        private static void ValidateSingle<T>(IReadOnlyList<ContentAsset> assets, bool isComplete, ContentErrorKind kind, string menu, List<ContentError> errors)
+        private static void ValidateSingle<T>(
+            IReadOnlyList<ContentAsset> assets,
+            bool isComplete,
+            ContentErrorKind kind,
+            string menu,
+            List<ContentError> errors)
             where T : ContentAsset
         {
             var configs = assets.OfType<T>().ToList();
             if (configs.Count == 0 && isComplete)
             {
-                errors.Add(new ContentError(kind, ContentRegistryBuilder.RegistryPath,
-                    $"no {typeof(T).Name} in the project: create one ({menu}) under {ContentRegistryBuilder.ContentRoot}/Content", null));
+                errors.Add(new ContentError(
+                    kind,
+                    ContentRegistryBuilder.RegistryPath,
+                    $"no {typeof(T).Name} in the project: create one ({menu}) under {ContentRegistryBuilder.ContentRoot}/Content",
+                    null));
                 return;
             }
 
@@ -279,12 +345,20 @@ namespace TheGrowth.EditorTools.Content
             foreach (var config in configs)
             {
                 var others = string.Join(", ", configs.Where(other => other != config).Select(GetPath));
-                errors.Add(Error(kind, config, $"more than one {typeof(T).Name} in the project, one is allowed (also: {others})"));
+                errors.Add(
+                    Error(
+                        kind,
+                        config,
+                        $"more than one {typeof(T).Name} in the project, one is allowed (also: {others})"));
             }
         }
 
-        /// <summary>Конфиги сущностей: вид, компоненты, обязательные компоненты вида, теги, переменные.</summary>
-        private static void ValidateEntities(IReadOnlyList<ContentAsset> assets, TagCatalog tags, VariableCatalog variables, List<ContentError> errors)
+        // Конфиги сущностей: вид, компоненты, обязательные компоненты вида, теги, переменные
+        private static void ValidateEntities(
+            IReadOnlyList<ContentAsset> assets,
+            TagCatalog tags,
+            VariableCatalog variables,
+            List<ContentError> errors)
         {
             foreach (var model in assets.OfType<EntityModel>())
             {
@@ -293,21 +367,25 @@ namespace TheGrowth.EditorTools.Content
             }
         }
 
-        /// <summary>Карты героев и способностей: ошибки и предупреждения <see cref="HeroChecks"/>.</summary>
+        // Карты героев и способностей: ошибки и предупреждения HeroChecks
         private static void ValidateHeroes(IReadOnlyList<ContentAsset> assets, List<ContentError> errors)
         {
             foreach (var model in assets.OfType<EntityModel>())
             {
                 foreach (var (message, isWarning) in HeroChecks.Check(model))
-                    errors.Add(new ContentError(ContentErrorKind.InvalidHero, GetPath(model), message, model, isWarning));
+                    errors.Add(
+                        new ContentError(ContentErrorKind.InvalidHero, GetPath(model), message, model, isWarning));
             }
         }
 
         /// <summary>
-        /// Файлы скриптов сущностей: файл конфига есть в реестре; свойства (<c>Имя -> [...]</c>) — только в файлах, привязанных
+        /// Файлы скриптов сущностей: файл конфига есть в реестре; свойства (<c>Имя -> [...]</c>) - только в файлах, привязанных
         /// к сущностям (<see cref="EntityModel.ScriptId"/>).
         /// </summary>
-        private static void ValidateEntityScripts(IReadOnlyList<ContentAsset> assets, IReadOnlyList<ScriptFileEntry> scripts, List<ContentError> errors)
+        private static void ValidateEntityScripts(
+            IReadOnlyList<ContentAsset> assets,
+            IReadOnlyList<ScriptFileEntry> scripts,
+            List<ContentError> errors)
         {
             var bound = new HashSet<string>(StringComparer.Ordinal);
             var known = new HashSet<string>(scripts.Select(entry => entry.Id), StringComparer.Ordinal);
@@ -318,7 +396,11 @@ namespace TheGrowth.EditorTools.Content
 
                 bound.Add(model.ScriptId);
                 if (!known.Contains(model.ScriptId))
-                    errors.Add(Error(ContentErrorKind.InvalidScript, model, $"script file '{model.ScriptId}' of the entity is not in the registry (run [TheGrowth]/Content/Rebuild Registry)"));
+                    errors.Add(
+                        Error(
+                            ContentErrorKind.InvalidScript,
+                            model,
+                            $"script file '{model.ScriptId}' of the entity is not in the registry (run [TheGrowth]/Content/Rebuild Registry)"));
             }
 
             foreach (var entry in scripts)
@@ -328,13 +410,15 @@ namespace TheGrowth.EditorTools.Content
 
                 foreach (var (name, line) in FindProperties(entry.Text.text))
                 {
-                    errors.Add(Error(ContentErrorKind.InvalidScript, entry.Text,
+                    errors.Add(Error(
+                        ContentErrorKind.InvalidScript,
+                        entry.Text,
                         $"line {line}: property '{name}' is allowed only in a script file of an entity ('<entity asset name>.script' next to the asset)"));
                 }
             }
         }
 
-        /// <summary>Секции файла игровых событий (<see cref="GameEvents.ScriptId"/>) — только известные события <see cref="GameEvents"/>.</summary>
+        // Секции файла игровых событий (GameEvents.ScriptId) - только известные события GameEvents
         private static void ValidateGameScript(IReadOnlyList<ScriptFileEntry> scripts, List<ContentError> errors)
         {
             foreach (var entry in scripts)
@@ -347,13 +431,15 @@ namespace TheGrowth.EditorTools.Content
                     if (GameEvents.IsKnown(name))
                         continue;
 
-                    errors.Add(Error(ContentErrorKind.InvalidScript, entry.Text,
+                    errors.Add(Error(
+                        ContentErrorKind.InvalidScript,
+                        entry.Text,
                         $"line {line}: unknown game event section '{name}' (game events: {string.Join(", ", GameEvents.All)})"));
                 }
             }
         }
 
-        /// <summary>Заголовки секций файла: нулевой отступ, <c>Имя:</c> (<see cref="ScriptSyntax.TryGetSectionName"/>).</summary>
+        // Заголовки секций файла: нулевой отступ, Имя: (ScriptSyntax.TryGetSectionName)
         private static IEnumerable<(string Name, int Line)> FindSections(string text)
         {
             var lines = (text ?? string.Empty).Replace("\r\n", "\n").Split('\n');
@@ -364,7 +450,7 @@ namespace TheGrowth.EditorTools.Content
             }
         }
 
-        /// <summary>Строки-свойства файла: нулевой отступ, <c>Имя -></c> (<see cref="ScriptSyntax.TryGetPropertyName"/>).</summary>
+        // Строки-свойства файла: нулевой отступ, Имя -> (ScriptSyntax.TryGetPropertyName)
         private static IEnumerable<(string Name, int Line)> FindProperties(string text)
         {
             var lines = (text ?? string.Empty).Replace("\r\n", "\n").Split('\n');
@@ -375,7 +461,7 @@ namespace TheGrowth.EditorTools.Content
             }
         }
 
-        /// <summary>Ссылки на конфиги сущностей в полях с <see cref="ModelKindAttribute"/>: вид конфига подходит полю.</summary>
+        // Ссылки на конфиги сущностей в полях с ModelKindAttribute: вид конфига подходит полю
         private static void ValidateModelKinds(IReadOnlyList<ContentAsset> assets, List<ContentError> errors)
         {
             foreach (var asset in assets)
@@ -389,7 +475,7 @@ namespace TheGrowth.EditorTools.Content
         }
 
         /// <summary>
-        /// Строки колод; локации с колодой: поле есть, в графе есть клетка героя; предупреждение — локация экспедиции с полем без
+        /// Строки колод; локации с колодой: поле есть, в графе есть клетка героя; предупреждение - локация экспедиции с полем без
         /// колоды.
         /// </summary>
         private static void ValidateDecks(IReadOnlyList<ContentAsset> assets, List<ContentError> errors)
@@ -406,23 +492,31 @@ namespace TheGrowth.EditorTools.Content
                     errors.Add(Error(ContentErrorKind.InvalidDeal, location, message));
 
                 foreach (var message in DeckChecks.CheckDeckWarnings(location))
-                    errors.Add(new ContentError(ContentErrorKind.InvalidDeal, GetPath(location), message, location, true));
+                    errors.Add(
+                        new ContentError(ContentErrorKind.InvalidDeal, GetPath(location), message, location, true));
             }
         }
 
-        /// <summary>Наборы <c>SpawnSlot</c> карт колод на пустом поле локации (предупреждения).</summary>
-        private static void ValidateSpawnSlots(IReadOnlyList<ContentAsset> assets, IReadOnlyList<ScriptFileEntry> scripts, List<ContentError> errors)
+        // Наборы SpawnSlot карт колод на пустом поле локации (предупреждения)
+        private static void ValidateSpawnSlots(
+            IReadOnlyList<ContentAsset> assets,
+            IReadOnlyList<ScriptFileEntry> scripts,
+            List<ContentError> errors)
         {
             var language = ScriptImportValidator.GetRegistry(out _);
             foreach (var (location, message) in DeckChecks.CheckSpawnSlots(assets, scripts, language))
                 errors.Add(new ContentError(ContentErrorKind.InvalidDeal, GetPath(location), message, location, true));
         }
 
-        /// <summary>Граф сцены локации есть в проекте, а локация ссылается на другой граф или ни на какой.</summary>
-        private static void ValidateUnusedGraphs(ContentRegistry registry, string searchFolder, List<ContentError> errors)
+        // Граф сцены локации есть в проекте, а локация ссылается на другой граф или ни на какой
+        private static void ValidateUnusedGraphs(
+            ContentRegistry registry,
+            string searchFolder,
+            List<ContentError> errors)
         {
             var locations = registry.Assets.OfType<LocationModel>().ToList();
-            var used = new HashSet<GraphModel>(locations.Where(location => location.Graph != null).Select(location => location.Graph));
+            var used = new HashSet<GraphModel>(
+                locations.Where(location => location.Graph != null).Select(location => location.Graph));
             foreach (var guid in AssetDatabase.FindAssets("t:" + nameof(GraphModel), new[] { searchFolder }))
             {
                 var graph = AssetDatabase.LoadAssetAtPath<GraphModel>(AssetDatabase.GUIDToAssetPath(guid));
@@ -432,13 +526,16 @@ namespace TheGrowth.EditorTools.Content
                 var location = locations.Find(item => item.SceneName == graph.SceneName);
                 if (location != null)
                 {
-                    errors.Add(Error(ContentErrorKind.InvalidGraph, graph,
+                    errors.Add(Error(
+                        ContentErrorKind.InvalidGraph,
+                        graph,
                         $"graph of scene '{graph.SceneName}' is not referenced by {Describe(location)} (open the location scene and save it)"));
                 }
             }
         }
 
 #endregion
+
 
 #region Helpers
 
@@ -452,7 +549,7 @@ namespace TheGrowth.EditorTools.Content
             return string.IsNullOrEmpty(asset.Id) ? asset.GetType().Name : $"{asset.GetType().Name} '{asset.Id}'";
         }
 
-        /// <summary>Путь ассета; объект в памяти — <c>&lt;memory:имя&gt;</c>.</summary>
+        // Путь ассета; объект в памяти - &lt;memory:имя&gt;
         public static string GetPath(Object asset)
         {
             if (asset == null)

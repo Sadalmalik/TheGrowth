@@ -2,7 +2,7 @@ using System;
 
 namespace TheGrowth.Core.Variables
 {
-    /// <summary>Тип значения переменной.</summary>
+    // Тип значения переменной
     public enum VariableType
     {
         Bool,
@@ -10,28 +10,28 @@ namespace TheGrowth.Core.Variables
         String,
     }
 
-    /// <summary>Где живёт значение переменной.</summary>
+    // Где живет значение переменной
     public enum VariableScope
     {
-        /// <summary>Игра: система сессии, секция <c>variables</c> слота. В скриптах — <c>$имя</c>.</summary>
+        // Игра: система сессии, секция variables слота. В скриптах - $имя
         Game,
 
-        /// <summary>Карта: у владельца (<see cref="IVariableOwner"/>), сохраняется вместе с ним. В скриптах — <c>[узел].имя</c>.</summary>
+        // Карта: у владельца (IVariableOwner), сохраняется вместе с ним. В скриптах - [узел].имя
         Card,
 
-        /// <summary>Профиль игрока: вне слотов, общий для всех сохранений (открытые концовки, галерея). В скриптах — <c>$имя</c>.</summary>
+        // Профиль игрока: вне слотов, общий для всех сохранений (открытые концовки, галерея). В скриптах - $имя
         Profile,
 
         /// <summary>
-        /// Экспедиция: пока идёт экспедиция (<see cref="IExpeditionVariables"/>), сохраняется вместе с ней; при старте — значения по
-        /// умолчанию, в конце удаляются. В скриптах — <c>$имя</c>.
+        /// Экспедиция: пока идёт экспедиция (<see cref="IExpeditionVariables"/>), сохраняется вместе с ней; при старте - значения по
+        /// умолчанию, в конце удаляются. В скриптах - <c>$имя</c>.
         /// </summary>
         Expedition,
     }
 
     public static class VariableTypes
     {
-        /// <summary>Тип значения в коде: <c>bool</c>, <c>int</c>, <c>string</c>.</summary>
+        // Тип значения в коде: bool, int, string
         public static Type ToClrType(this VariableType type)
         {
             return type switch
@@ -43,7 +43,7 @@ namespace TheGrowth.Core.Variables
             };
         }
 
-        /// <summary>Имя типа в сообщениях: <c>bool</c>, <c>int</c>, <c>string</c>.</summary>
+        // Имя типа в сообщениях: bool, int, string
         public static string ToText(this VariableType type)
         {
             return type switch
@@ -55,7 +55,7 @@ namespace TheGrowth.Core.Variables
             };
         }
 
-        /// <summary>Имя типа значения в сообщениях; не тип переменной — имя типа .NET.</summary>
+        // Имя типа значения в сообщениях; не тип переменной - имя типа .NET
         public static string ToText(Type type)
         {
             if (type == typeof(bool))
@@ -67,7 +67,7 @@ namespace TheGrowth.Core.Variables
             return type == typeof(string) ? "string" : type?.Name ?? "null";
         }
 
-        /// <summary>Значение по умолчанию типа: <c>false</c>, <c>0</c>, <c>""</c>.</summary>
+        // Значение по умолчанию типа: false, 0, ""
         public static object GetZeroValue(this VariableType type)
         {
             return type switch

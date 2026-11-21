@@ -14,9 +14,10 @@ namespace TheGrowth.Core.Tags
         [SerializeField]
         private List<TagDeclaration> m_Tags = new List<TagDeclaration>();
 
-        public IReadOnlyList<TagDeclaration> Tags => m_Tags;
+        public IReadOnlyList<TagDeclaration> Tags
+            => m_Tags;
 
-        /// <summary>Только редактор (создание примера) и тесты.</summary>
+        // Только редактор (создание примера) и тесты
         internal void SetTags(IEnumerable<TagDeclaration> tags)
         {
             m_Tags = new List<TagDeclaration>(tags);

@@ -3,9 +3,7 @@ using System.Collections.Generic;
 
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Ошибки шаблонов <see cref="ScriptAttribute"/>: собраны все сразу, реестр не создан.
-    /// </summary>
+    // Ошибки шаблонов ScriptAttribute: собраны все сразу, реестр не создан
     public sealed class ScriptRegistryException : Exception
     {
         public IReadOnlyList<string> Errors { get; }

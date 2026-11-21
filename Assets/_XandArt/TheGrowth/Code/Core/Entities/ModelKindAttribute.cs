@@ -21,14 +21,15 @@ namespace TheGrowth.Core.Entities
             m_Kinds = new[] { kind }.Concat(other ?? Array.Empty<EntityKind>()).Distinct().ToArray();
         }
 
-        public IReadOnlyList<EntityKind> Kinds => m_Kinds;
+        public IReadOnlyList<EntityKind> Kinds
+            => m_Kinds;
 
         public bool Accepts(EntityKind kind)
         {
             return Array.IndexOf(m_Kinds, kind) >= 0;
         }
 
-        /// <summary>null — конфиг подходит (или ссылка пустая); иначе текст ошибки.</summary>
+        // null - конфиг подходит (или ссылка пустая); иначе текст ошибки
         public string Check(EntityModel model)
         {
             if (model == null || Accepts(model.Kind))
@@ -37,7 +38,7 @@ namespace TheGrowth.Core.Entities
             return $"'{model.Id}' is a {model.Kind.ToText()}, expected {Describe()}";
         }
 
-        /// <summary>Ожидаемые виды: <c>card</c>, <c>card or mechanic</c>.</summary>
+        // Ожидаемые виды: card, card or mechanic
         public string Describe()
         {
             return string.Join(" or ", m_Kinds.Select(kind => kind.ToText()));

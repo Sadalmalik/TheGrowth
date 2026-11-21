@@ -6,7 +6,7 @@ using TheGrowth.EditorTools.Content;
 namespace TheGrowth.EditorTools.Scripting
 {
     /// <summary>
-    /// Правка скрипта в инспекторе (<see cref="ScriptFileImporterEditor"/>) без IMGUI: разбор текста и каноническая печать — текст,
+    /// Правка скрипта в инспекторе (<see cref="ScriptFileImporterEditor"/>) без IMGUI: разбор текста и каноническая печать - текст,
     /// который инспектор рисует и пишет в файл. Запись запрещена (<see cref="WriteBlocker"/>), если ID конфигов и переменные
     /// разбираются заглушками: печать через заглушку стёрла бы их (<c>[]</c>).
     /// </summary>
@@ -22,12 +22,12 @@ namespace TheGrowth.EditorTools.Scripting
             WriteBlocker = writeBlocker;
         }
 
-        /// <summary>Почему файл нельзя записать; null — можно.</summary>
+        // Почему файл нельзя записать; null - можно
         public string WriteBlocker { get; }
 
         /// <summary>
-        /// Правка по реестру контента проекта (<see cref="ContentRegistryBuilder.RegistryPath"/>). Реестр команд с ошибками — null и
-        /// <paramref name="error"/>. Реестра контента нет или в нём пропавшие ссылки — разбор заглушками, запись запрещена.
+        /// Правка по реестру контента проекта (<see cref="ContentRegistryBuilder.RegistryPath"/>). Реестр команд с ошибками - null и
+        /// <paramref name="error"/>. Реестра контента нет или в нём пропавшие ссылки - разбор заглушками, запись запрещена.
         /// </summary>
         public static ScriptEditing ForProject(out string error)
         {
@@ -35,13 +35,20 @@ namespace TheGrowth.EditorTools.Scripting
             if (registry == null)
                 return null;
 
-            var content = ScriptImportValidator.GetContentResolver(ContentRegistryBuilder.RegistryPath, out var warning);
-            var variables = ScriptImportValidator.GetVariableResolver(ContentRegistryBuilder.RegistryPath, out var variablesWarning);
-            return new ScriptEditing(new ScriptParser(registry, content, variables), new ScriptPrinter(registry, content, variables),
+            var content = ScriptImportValidator.GetContentResolver(
+                ContentRegistryBuilder.RegistryPath,
+                out var warning);
+            var variables = ScriptImportValidator.GetVariableResolver(
+                ContentRegistryBuilder.RegistryPath,
+                out var variablesWarning);
+            return new ScriptEditing(new ScriptParser(
+                registry,
+                content,
+                variables), new ScriptPrinter(registry, content, variables),
                 warning ?? variablesWarning);
         }
 
-        /// <summary>Разбор <paramref name="text"/>; без ошибок — каноническая печать.</summary>
+        // Разбор text; без ошибок - каноническая печать
         public ScriptCanonicalText Process(string fileId, ScriptFileKind kind, string text)
         {
             var result = m_Parser.Parse(fileId, kind, text ?? string.Empty);
@@ -51,7 +58,7 @@ namespace TheGrowth.EditorTools.Scripting
         }
     }
 
-    /// <summary>Результат правки: каноническая печать (null — есть ошибки) и ошибки разбора с номерами строк.</summary>
+    // Результат правки: каноническая печать (null - есть ошибки) и ошибки разбора с номерами строк
     public sealed class ScriptCanonicalText
     {
         public ScriptCanonicalText(string text, IReadOnlyList<ScriptError> errors)
@@ -64,6 +71,7 @@ namespace TheGrowth.EditorTools.Scripting
 
         public IReadOnlyList<ScriptError> Errors { get; }
 
-        public bool IsValid => Errors.Count == 0;
+        public bool IsValid
+            => Errors.Count == 0;
     }
 }

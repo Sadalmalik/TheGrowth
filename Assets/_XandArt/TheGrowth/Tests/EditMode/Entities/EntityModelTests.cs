@@ -48,7 +48,9 @@ namespace TheGrowth.Tests.EditMode.Entities
 
         private List<ContentError> Validate(params ContentAsset[] assets)
         {
-            return ContentValidator.Validate(new ContentAsset[] { m_Kit.Tags, m_Kit.Variables }.Concat(assets).ToList(), null);
+            return ContentValidator.Validate(
+                new ContentAsset[] { m_Kit.Tags, m_Kit.Variables }.Concat(assets).ToList(),
+                null);
         }
 
         private static List<string> Messages(IEnumerable<ContentError> errors, ContentErrorKind kind)
@@ -66,7 +68,9 @@ namespace TheGrowth.Tests.EditMode.Entities
             var mechanic = Preset(EntityKind.Mechanic);
 
             Assert.AreEqual(EntityKind.Card, card.Kind);
-            Assert.That(card.Components.Select(settings => settings.GetType()), Is.EqualTo(new[] { typeof(CardBrainSettings) }));
+            Assert.That(
+                card.Components.Select(settings => settings.GetType()),
+                Is.EqualTo(new[] { typeof(CardBrainSettings) }));
             Assert.AreEqual("card_brain", card.Components[0].Key);
             Assert.AreEqual(EntityKind.Modifier, modifier.Kind);
             Assert.IsEmpty(modifier.Components);
@@ -86,7 +90,9 @@ namespace TheGrowth.Tests.EditMode.Entities
             Assert.IsFalse(EntityModelEditing.Remove(card, 0));
             Assert.IsTrue(EntityModelEditing.CanRemove(card, 1, out _));
             Assert.IsTrue(EntityModelEditing.Remove(card, 1));
-            Assert.That(card.Components.Select(settings => settings.GetType()), Is.EqualTo(new[] { typeof(CardBrainSettings) }));
+            Assert.That(
+                card.Components.Select(settings => settings.GetType()),
+                Is.EqualTo(new[] { typeof(CardBrainSettings) }));
         }
 
         [Test]
@@ -101,7 +107,9 @@ namespace TheGrowth.Tests.EditMode.Entities
 
             Assert.That(EntityModelEditing.AddMissingComponents(card), Is.EqualTo(new[] { typeof(CardBrainSettings) }));
             Assert.IsEmpty(EntityModelEditing.AddMissingComponents(card), "nothing is missing any more");
-            Assert.That(card.Components.Select(settings => settings.GetType()), Is.EqualTo(new[] { typeof(CardBrainSettings), typeof(MarkerSettings) }));
+            Assert.That(
+                card.Components.Select(settings => settings.GetType()),
+                Is.EqualTo(new[] { typeof(CardBrainSettings), typeof(MarkerSettings) }));
             Assert.IsEmpty(Messages(Validate(card), ContentErrorKind.InvalidEntity));
         }
 
@@ -109,7 +117,9 @@ namespace TheGrowth.Tests.EditMode.Entities
         public void SetKind_AddsRequiredOfNewKind_KeepsOthers()
         {
             var model = Preset(EntityKind.Modifier);
-            Assert.That(EntityModelEditing.SetKind(model, EntityKind.Card), Is.EqualTo(new[] { typeof(CardBrainSettings) }));
+            Assert.That(
+                EntityModelEditing.SetKind(model, EntityKind.Card),
+                Is.EqualTo(new[] { typeof(CardBrainSettings) }));
             Assert.IsFalse(EntityModelEditing.CanRemove(model, 0, out _));
 
             Assert.IsEmpty(EntityModelEditing.SetKind(model, EntityKind.Mechanic));
@@ -125,17 +135,22 @@ namespace TheGrowth.Tests.EditMode.Entities
 
             Assert.IsFalse(EntityModelEditing.CanAdd(card, typeof(CounterSettings), out var reason));
             StringAssert.Contains("'test_counter' is already added", reason);
-            Assert.IsFalse(EntityModelEditing.CanAdd(card, typeof(DuplicateCounterSettings), out _), "same key, other type");
+            Assert.IsFalse(
+                EntityModelEditing.CanAdd(card, typeof(DuplicateCounterSettings), out _),
+                "same key, other type");
             Assert.IsFalse(EntityModelEditing.CanAdd(card, typeof(KeylessSettings), out reason));
             StringAssert.Contains("no [ComponentKey]", reason);
             Assert.Throws<InvalidOperationException>(() => EntityModelEditing.Add(card, typeof(CounterSettings)));
 
             Assert.IsTrue(EntityModelEditing.Move(card, 1, 0));
-            Assert.That(card.Components.Select(settings => settings.GetType()), Is.EqualTo(new[] { typeof(CounterSettings), typeof(CardBrainSettings) }));
+            Assert.That(
+                card.Components.Select(settings => settings.GetType()),
+                Is.EqualTo(new[] { typeof(CounterSettings), typeof(CardBrainSettings) }));
             Assert.IsFalse(EntityModelEditing.Move(card, 0, 5));
         }
 
 #endregion
+
 
 #region Validator
 
@@ -191,7 +206,9 @@ namespace TheGrowth.Tests.EditMode.Entities
             var linking = m_Kit.Model("Linking", EntityKind.Card);
             ((LinkSettings)EntityModelEditing.Add(linking, typeof(LinkSettings))).Modifier = m_Kit.Monster;
 
-            var errors = Messages(Validate(m_Kit.Hero, m_Kit.Monster, m_Kit.Poison, m_Kit.Wall, links, linking), ContentErrorKind.WrongModelKind);
+            var errors = Messages(
+                Validate(m_Kit.Hero, m_Kit.Monster, m_Kit.Poison, m_Kit.Wall, links, linking),
+                ContentErrorKind.WrongModelKind);
 
             Assert.That(errors, Is.EquivalentTo(new[]
             {
@@ -201,13 +218,22 @@ namespace TheGrowth.Tests.EditMode.Entities
             }));
 
             links.Placed = m_Kit.Poison;
-            Assert.That(Messages(Validate(links), ContentErrorKind.WrongModelKind), Has.Exactly(1).EqualTo("m_Placed: 'Poison' is a modifier, expected card or mechanic"));
+            Assert.That(
+                Messages(Validate(links), ContentErrorKind.WrongModelKind),
+                Has.Exactly(1).EqualTo("m_Placed: 'Poison' is a modifier, expected card or mechanic"));
         }
 
         [Test]
         public void ComponentTypes_KeysAndDuplicates()
         {
-            var errors = EntityModelEditing.CheckComponentTypes(new[] { typeof(CounterSettings), typeof(MarkerSettings), typeof(KeylessSettings), typeof(DuplicateCounterSettings) });
+            var errors = EntityModelEditing.CheckComponentTypes(
+                new[]
+                {
+                    typeof(CounterSettings),
+                    typeof(MarkerSettings),
+                    typeof(KeylessSettings),
+                    typeof(DuplicateCounterSettings),
+                });
 
             Assert.That(errors, Has.Count.EqualTo(2));
             Assert.That(errors, Has.Exactly(1).Contains("KeylessSettings has no [ComponentKey]"));
@@ -239,16 +265,21 @@ namespace TheGrowth.Tests.EditMode.Entities
         [Test]
         public void ProjectSamples_AreValid()
         {
-            var registry = UnityEditor.AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
+            var registry = UnityEditor.AssetDatabase.LoadAssetAtPath<ContentRegistry>(
+                ContentRegistryBuilder.RegistryPath);
             var models = registry.GetAll<EntityModel>();
             var tags = TagCatalog.FromContent(registry);
             var variables = VariableCatalog.FromContent(registry);
 
-            Assert.That(models.Select(model => model.Id), Is.SupersetOf(new[] { "Lucia", "Monster", "Herb", "Exit", "Poison", "Wall" }));
+            Assert.That(
+                models.Select(model => model.Id),
+                Is.SupersetOf(new[] { "Lucia", "Monster", "Herb", "Exit", "Poison", "Wall" }));
             foreach (var model in models)
                 Assert.IsEmpty(EntityModelChecks.Check(model, tags, variables), model.ToString());
 
-            Assert.IsTrue(registry.Get<EntityModel>("Monster").Variables.Any(variable => variable.Name == "charges" && variable.Value == "3"));
+            Assert.IsTrue(
+                registry.Get<EntityModel>("Monster").Variables.Any(
+                    variable => variable.Name == "charges" && variable.Value == "3"));
         }
 
 #endregion

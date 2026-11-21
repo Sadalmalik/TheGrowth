@@ -5,8 +5,8 @@ using UnityEngine;
 namespace TheGrowth.Model.Graphs
 {
     /// <summary>
-    /// Слот поля: стабильный ID, позиция — точка в локальных координатах компонента графа на сцене, теги из реестра
-    /// тегов. Слот сетки помнит её ID (<see cref="GridId"/>); одиночный слот — пустой ID.
+    /// Слот поля: стабильный ID, позиция - точка в локальных координатах компонента графа на сцене, теги из реестра
+    /// тегов. Слот сетки помнит её ID (<see cref="GridId"/>); одиночный слот - пустой ID.
     /// </summary>
     [Serializable]
     public sealed class GraphSlot
@@ -23,7 +23,7 @@ namespace TheGrowth.Model.Graphs
         [SerializeField]
         private string m_Grid;
 
-        /// <summary>Для сериализации Unity.</summary>
+        // Для сериализации Unity
         public GraphSlot()
         {
         }
@@ -35,7 +35,8 @@ namespace TheGrowth.Model.Graphs
             m_Grid = gridId;
         }
 
-        public string Id => m_Id;
+        public string Id
+            => m_Id;
 
         public Vector3 Position
         {
@@ -43,15 +44,19 @@ namespace TheGrowth.Model.Graphs
             internal set => m_Position = value;
         }
 
-        public IReadOnlyList<string> Tags => TagList;
+        public IReadOnlyList<string> Tags
+            => TagList;
 
-        /// <summary>ID сетки-группы; пусто — одиночный слот.</summary>
-        public string GridId => m_Grid;
+        // ID сетки-группы; пусто - одиночный слот
+        public string GridId
+            => m_Grid;
 
-        public bool IsInGrid => !string.IsNullOrEmpty(m_Grid);
+        public bool IsInGrid
+            => !string.IsNullOrEmpty(m_Grid);
 
-        /// <summary>Только редактор поля.</summary>
-        internal List<string> TagList => m_Tags ??= new List<string>();
+        // Только редактор поля
+        internal List<string> TagList
+            => m_Tags ??= new List<string>();
 
         public bool HasTag(string tag)
         {

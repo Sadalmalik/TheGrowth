@@ -1,6 +1,6 @@
 namespace TheGrowth.Core.Saves
 {
-    /// <summary>Строка списка слотов: ID и описание (<c>meta.json</c>). Описание не читается — слот повреждён.</summary>
+    // Строка списка слотов: ID и описание (meta.json). Описание не читается - слот поврежден
     public sealed class SaveSlotInfo
     {
         public SaveSlotInfo(string slotId, SaveMeta meta, string error = null)
@@ -12,16 +12,19 @@ namespace TheGrowth.Core.Saves
 
         public string SlotId { get; }
 
-        /// <summary>Описание слота; null — слот повреждён (<see cref="Error"/>).</summary>
+        // Описание слота; null - слот поврежден (Error)
         public SaveMeta Meta { get; }
 
         public string Error { get; }
 
-        public bool IsBroken => Meta == null;
+        public bool IsBroken
+            => Meta == null;
 
         public override string ToString()
         {
-            return IsBroken ? $"{SlotId} (broken: {Error})" : $"{SlotId} ({Meta.Kind}, {Meta.SavedAtUtc:u}, {Meta.Location})";
+            return IsBroken
+                ? $"{SlotId} (broken: {Error})"
+                : $"{SlotId} ({Meta.Kind}, {Meta.SavedAtUtc:u}, {Meta.Location})";
         }
     }
 }

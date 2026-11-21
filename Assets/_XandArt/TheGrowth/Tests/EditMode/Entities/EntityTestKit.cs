@@ -28,7 +28,7 @@ namespace TheGrowth.Tests.EditMode.Entities
 {
 #region Test components
 
-    /// <summary>Тестовый компонент с состоянием в сейве: счётчик с начальным значением из настроек.</summary>
+    // Тестовый компонент с состоянием в сейве: счетчик с начальным значением из настроек
     [Serializable]
     [ComponentKey("test_counter")]
     public sealed class CounterSettings : ComponentSettings<CounterBehaviour>
@@ -61,7 +61,7 @@ namespace TheGrowth.Tests.EditMode.Entities
         public int Value;
     }
 
-    /// <summary>Компонент без состояния.</summary>
+    // Компонент без состояния
     [Serializable]
     [ComponentKey("test_marker")]
     public sealed class MarkerSettings : ComponentSettings<MarkerBehaviour>
@@ -72,7 +72,7 @@ namespace TheGrowth.Tests.EditMode.Entities
     {
     }
 
-    /// <summary>Компонент со ссылкой на модификатор: для проверки <see cref="ModelKindAttribute"/> внутри <c>[SerializeReference]</c>.</summary>
+    // Компонент со ссылкой на модификатор: для проверки ModelKindAttribute внутри [SerializeReference]
     [Serializable]
     [ComponentKey("test_link")]
     public sealed class LinkSettings : ComponentSettings<LinkBehaviour>
@@ -85,7 +85,7 @@ namespace TheGrowth.Tests.EditMode.Entities
     {
     }
 
-    /// <summary>Ошибка кода: без ключа.</summary>
+    // Ошибка кода: без ключа
     [Serializable]
     public sealed class KeylessSettings : ComponentSettings<KeylessBehaviour>
     {
@@ -95,7 +95,7 @@ namespace TheGrowth.Tests.EditMode.Entities
     {
     }
 
-    /// <summary>Ошибка кода: ключ другого типа.</summary>
+    // Ошибка кода: ключ другого типа
     [Serializable]
     [ComponentKey("test_counter")]
     public sealed class DuplicateCounterSettings : ComponentSettings<DuplicateCounterBehaviour>
@@ -108,9 +108,10 @@ namespace TheGrowth.Tests.EditMode.Entities
 
 #endregion
 
+
 #region Script nodes
 
-    /// <summary>Данные контекста: активная сущность.</summary>
+    // Данные контекста: активная сущность
     public sealed class ActiveEntity : IContextData
     {
         public ActiveEntity(Entity entity)
@@ -121,7 +122,7 @@ namespace TheGrowth.Tests.EditMode.Entities
         public Entity Entity { get; }
     }
 
-    /// <summary>Владелец переменных карты в скрипте: <c>[active entity].charges</c>.</summary>
+    // Владелец переменных карты в скрипте: [active entity].charges
     [Script("test_active_entity", "active entity")]
     public sealed class ActiveEntityEvaluator : Evaluator<Entity>
     {
@@ -131,7 +132,7 @@ namespace TheGrowth.Tests.EditMode.Entities
         }
     }
 
-    /// <summary>Параметр-конфиг только вида «модификатор».</summary>
+    // Параметр-конфиг только вида "модификатор"
     [Script("test_modify_with", "modify with [Model]")]
     public sealed class ModifierWithCommand : InstantCommand
     {
@@ -143,7 +144,7 @@ namespace TheGrowth.Tests.EditMode.Entities
         }
     }
 
-    /// <summary>Список конфигов видов «карта» и «объект механики».</summary>
+    // Список конфигов видов "карта" и "объект механики"
     [Script("test_place", "place [Models]")]
     public sealed class PlaceCommand : InstantCommand
     {
@@ -175,7 +176,14 @@ namespace TheGrowth.Tests.EditMode.Entities
             Graphs = new GraphTestKit();
 
             Tags = Content.Asset<TagDeclarations>("Tags");
-            Tags.SetTags(new[] { new TagDeclaration("Hero"), new TagDeclaration("Monster"), new TagDeclaration("Resource"), new TagDeclaration("Exit") });
+            Tags.SetTags(
+                new[]
+                {
+                    new TagDeclaration("Hero"),
+                    new TagDeclaration("Monster"),
+                    new TagDeclaration("Resource"),
+                    new TagDeclaration("Exit"),
+                });
             Variables = VariableTestKit.Declarations(Content, "Variables", VariableTestKit.Standard()
                 .Append(new VariableDeclaration("mood", VariableScope.Card, VariableType.String, "calm")).ToArray());
 
@@ -203,12 +211,28 @@ namespace TheGrowth.Tests.EditMode.Entities
             Location = GraphTestKit.Location(Content, "Field", "Field", Graph);
             NoField = LocationTestKit.Location(Content, "NoField", "NoField", LocationType.Expedition);
 
-            Registry = Content.Registry(new ContentAsset[] { Tags, Variables, Hero, Monster, Herb, Exit, Counter, Poison, Burn, Wall, Location, NoField });
+            Registry = Content.Registry(
+                new ContentAsset[]
+                {
+                    Tags,
+                    Variables,
+                    Hero,
+                    Monster,
+                    Herb,
+                    Exit,
+                    Counter,
+                    Poison,
+                    Burn,
+                    Wall,
+                    Location,
+                    NoField,
+                });
             Global = Content.Global(Registry);
         }
 
-        /// <summary>Язык тестов: встроенные узлы, владелец-сущность, команды с <see cref="ModelKindAttribute"/>.</summary>
-        public static ScriptRegistry Language => m_Language ??= ScriptRegistry.Build(ScriptLanguageTypes.All().Concat(new[]
+        // Язык тестов: встроенные узлы, владелец-сущность, команды с ModelKindAttribute
+        public static ScriptRegistry Language
+            => m_Language ??= ScriptRegistry.Build(ScriptLanguageTypes.All().Concat(new[]
         {
             typeof(ActiveEntityEvaluator),
             typeof(ModifierWithCommand),
@@ -249,14 +273,15 @@ namespace TheGrowth.Tests.EditMode.Entities
 
         public LifetimeScope Global { get; }
 
-        public VariableCatalog Catalog => Global.Get<VariableCatalog>();
+        public VariableCatalog Catalog
+            => Global.Get<VariableCatalog>();
 
         public VariableDeclaration Declaration(string name)
         {
             return Catalog.Get(name);
         }
 
-        /// <summary>Конфиг сущности как из пресета вида (обязательные компоненты), с тегами.</summary>
+        // Конфиг сущности как из пресета вида (обязательные компоненты), с тегами
         public EntityModel Model(string id, EntityKind kind, params string[] tags)
         {
             var model = Content.Asset<EntityModel>(id);
@@ -270,7 +295,7 @@ namespace TheGrowth.Tests.EditMode.Entities
             return Session.Create(Global, new SaveGame());
         }
 
-        /// <summary>Сессия из снимка через архив (как загрузка слота).</summary>
+        // Сессия из снимка через архив (как загрузка слота)
         public Session Reload(Session session)
         {
             var save = session.Capture();
@@ -288,8 +313,8 @@ namespace TheGrowth.Tests.EditMode.Entities
         }
 
         /// <summary>
-        /// Инвариант места: каждая живая карта и объект механики — ровно в одном слоте, и система знает этот слот; в слотах
-        /// только живые не-модификаторы; модификатор — у живого владельца, в его списке, не в слоте.
+        /// Инвариант места: каждая живая карта и объект механики - ровно в одном слоте, и система знает этот слот; в слотах
+        /// только живые не-модификаторы; модификатор - у живого владельца, в его списке, не в слоте.
         /// </summary>
         public static void AssertPlacement(Session session)
         {
@@ -314,15 +339,21 @@ namespace TheGrowth.Tests.EditMode.Entities
                     Assert.IsNull(slots.GetSlot(entity), $"{entity} is a modifier in a slot");
                     Assert.IsNotNull(entity.Owner, $"{entity} has no owner");
                     Assert.IsTrue(entities.Contains(entity.Owner), $"owner of {entity} is destroyed");
-                    Assert.That(entity.Owner.Modifiers, Has.Exactly(1).SameAs(entity), $"{entity} must be once in the modifiers of its owner");
+                    Assert.That(
+                        entity.Owner.Modifiers,
+                        Has.Exactly(1).SameAs(entity),
+                        $"{entity} must be once in the modifiers of its owner");
                     continue;
                 }
 
-                Assert.AreEqual(1, counts.TryGetValue(entity, out var placed) ? placed : 0, $"{entity} must be in exactly one slot");
+                Assert.AreEqual(
+                    1,
+                    counts.TryGetValue(entity, out var placed) ? placed : 0,
+                    $"{entity} must be in exactly one slot");
             }
         }
 
-        /// <summary>Раскладка: <c>слот:[ID модели#InstanceId, ...]</c> по всем непустым слотам — для сравнения до и после.</summary>
+        // Раскладка: слот:[ID модели#InstanceId, ...] по всем непустым слотам - для сравнения до и после
         public static string Describe(SlotSystem slots)
         {
             var builder = new StringBuilder();
@@ -332,7 +363,8 @@ namespace TheGrowth.Tests.EditMode.Entities
                     continue;
 
                 builder.Append(slot.Id).Append(":[");
-                builder.Append(string.Join(",", slot.Entities.Select(entity => $"{entity.Model.Id}#{entity.InstanceId}")));
+                builder.Append(
+                    string.Join(",", slot.Entities.Select(entity => $"{entity.Model.Id}#{entity.InstanceId}")));
                 builder.Append("] ");
             }
 

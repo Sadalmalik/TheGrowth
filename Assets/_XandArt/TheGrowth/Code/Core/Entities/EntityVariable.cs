@@ -4,8 +4,8 @@ using UnityEngine;
 namespace TheGrowth.Core.Entities
 {
     /// <summary>
-    /// Переменная сущности в конфиге: имя объявленной переменной области «карта» и значение по умолчанию этого конфига
-    /// текстом — как в объявлении (<c>true</c> / <c>false</c>, целое, строка как есть). Пусто — значение по умолчанию из
+    /// Переменная сущности в конфиге: имя объявленной переменной области "карта" и значение по умолчанию этого конфига
+    /// текстом - как в объявлении (<c>true</c> / <c>false</c>, целое, строка как есть). Пусто - значение по умолчанию из
     /// объявления.
     /// </summary>
     [Serializable]
@@ -16,10 +16,10 @@ namespace TheGrowth.Core.Entities
         private string m_Name;
 
         [SerializeField]
-        [Tooltip("Default value of the config: true / false, integer, text as is. Empty — the default value of the declaration.")]
+        [Tooltip("Default value of the config: true / false, integer, text as is. Empty - the default value of the declaration.")]
         private string m_Value;
 
-        /// <summary>Для сериализации Unity.</summary>
+        // Для сериализации Unity
         public EntityVariable()
         {
         }
@@ -30,10 +30,12 @@ namespace TheGrowth.Core.Entities
             m_Value = value;
         }
 
-        public string Name => m_Name;
+        public string Name
+            => m_Name;
 
-        /// <summary>Значение по умолчанию текстом; пусто — из объявления.</summary>
-        public string Value => m_Value;
+        // Значение по умолчанию текстом; пусто - из объявления
+        public string Value
+            => m_Value;
 
         public override string ToString()
         {

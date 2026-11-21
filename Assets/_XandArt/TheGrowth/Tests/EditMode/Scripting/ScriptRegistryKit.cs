@@ -5,7 +5,7 @@ using TheGrowth.Core.Scripting;
 namespace TheGrowth.Tests.EditMode.Scripting
 {
     // Заведомо неверные шаблоны для тестов реестра. Каждый тест строит реестр только из нужных типов;
-    // сборка тестов в общий реестр (импортёр, игра) не попадает — ScriptRegistry.IsScriptAssembly.
+    // сборка тестов в общий реестр (импортер, игра) не попадает - ScriptRegistry.IsScriptAssembly.
 
 #region Names and skeletons
 
@@ -37,7 +37,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         public override UniTask Execute(ScriptContext context) => default;
     }
 
-    /// <summary>Эвалуатор bool со скелетом кондишена <see cref="SameSkeletonCondition"/>: кондишен подставляется вместо bool — конфликт.</summary>
+    // Эвалуатор bool со скелетом кондишена SameSkeletonCondition: кондишен подставляется вместо bool - конфликт
     [Script("same4", "same [A]")]
     public sealed class SameSkeletonBoolEvaluator : Evaluator<bool>
     {
@@ -46,7 +46,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         public override bool Evaluate(ScriptContext context) => false;
     }
 
-    /// <summary>Тот же скелет, но другой вид результата (кондишен) — допустимо.</summary>
+    // Тот же скелет, но другой вид результата (кондишен) - допустимо
     [Script("same3", "same [A]")]
     public sealed class SameSkeletonCondition : Condition
     {
@@ -63,6 +63,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
     }
 
 #endregion
+
 
 #region Fields
 
@@ -147,6 +148,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
 #endregion
 
+
 #region Template syntax and classes
 
     [Script("unclosed", "unclosed [A")]
@@ -195,6 +197,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
     }
 
 #endregion
+
 
 #region Continuations and ambiguity
 

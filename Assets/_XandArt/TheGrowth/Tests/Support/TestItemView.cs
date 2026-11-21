@@ -2,7 +2,7 @@ using TheGrowth.Architecture.MVVM;
 
 namespace TheGrowth.Tests.Support
 {
-    /// <summary>Вьюха данных (не VM) для списка виджетов.</summary>
+    // Вьюха данных (не VM) для списка виджетов
     public sealed class TestItemView : View<TestItem>
     {
         public int BindCount { get; private set; }

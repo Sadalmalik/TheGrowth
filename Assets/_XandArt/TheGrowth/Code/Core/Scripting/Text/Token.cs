@@ -2,28 +2,26 @@ namespace TheGrowth.Core.Scripting.Text
 {
     public enum TokenKind
     {
-        /// <summary>Слово: ключевое слово шаблона, ID конфига, имя секции, значение enum, <c>true</c> / <c>false</c>.</summary>
+        // Слово: ключевое слово шаблона, ID конфига, имя секции, значение enum, true / false
         Identifier,
 
-        /// <summary>Число без знака: <c>12</c>, <c>0.5</c>. Минус — отдельный токен <c>-</c>.</summary>
+        // Число без знака: 12, 0.5. Минус - отдельный токен -
         Number,
 
-        /// <summary>Строка в кавычках; <see cref="Token.Text"/> — значение после разбора экранирования.</summary>
+        // Строка в кавычках; Token.Text - значение после разбора экранирования
         String,
 
-        /// <summary><c>$имя</c>; <see cref="Token.Text"/> — имя без <c>$</c>.</summary>
+        // $имя; Token.Text - имя без $
         Variable,
 
-        /// <summary>Знак или составной оператор (<c>&gt;=</c>, <c>==</c>, ...).</summary>
+        // Знак или составной оператор (&gt;=, ==, ...)
         Punctuation,
 
-        /// <summary>Ошибка лексики; <see cref="Token.Text"/> — сообщение. Ошибкой разбора становится, только если токен не попал в текст до конца строки.</summary>
+        /// <summary>Ошибка лексики; <see cref="Token.Text"/> - сообщение. Ошибкой разбора становится, только если токен не попал в текст до конца строки.</summary>
         Error,
     }
 
-    /// <summary>
-    /// Токен строки. Позиции — индексы в разбираемой строке.
-    /// </summary>
+    // Токен строки. Позиции - индексы в разбираемой строке
     public readonly struct Token
     {
         public TokenKind Kind { get; }
@@ -34,7 +32,8 @@ namespace TheGrowth.Core.Scripting.Text
 
         public int Length { get; }
 
-        public int End => Start + Length;
+        public int End
+            => Start + Length;
 
         public Token(TokenKind kind, string text, int start, int length)
         {

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace TheGrowth.UI.Texts
 {
-    /// <summary>Статическая надпись префаба по ключу <see cref="UITexts"/>: текст ставится при создании объекта.</summary>
+    // Статическая надпись префаба по ключу UITexts: текст ставится при создании объекта
     [DisallowMultipleComponent]
     [RequireComponent(typeof(TMP_Text))]
     public sealed class UIStaticText : MonoBehaviour
@@ -11,9 +11,10 @@ namespace TheGrowth.UI.Texts
         [SerializeField]
         private string m_Key;
 
-        public string Key => m_Key;
+        public string Key
+            => m_Key;
 
-        /// <summary>Задать ключ и сразу текст (сборка префабов в редакторе).</summary>
+        // Задать ключ и сразу текст (сборка префабов в редакторе)
         public void SetKey(string key)
         {
             m_Key = key;

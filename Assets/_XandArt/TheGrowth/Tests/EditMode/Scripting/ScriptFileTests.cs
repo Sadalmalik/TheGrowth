@@ -52,7 +52,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void ScriptFile_DuplicateSection_Throws()
         {
-            Assert.Throws<ArgumentException>(() => new ScriptFile("test", new[] { new ScriptSection("A", null), new ScriptSection("A", null) }));
+            Assert.Throws<ArgumentException>(
+                () => new ScriptFile("test", new[] { new ScriptSection("A", null), new ScriptSection("A", null) }));
         }
 
         [Test]

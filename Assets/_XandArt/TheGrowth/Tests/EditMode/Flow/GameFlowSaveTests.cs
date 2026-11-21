@@ -22,7 +22,7 @@ using UnityEngine.TestTools;
 
 namespace TheGrowth.Tests.EditMode.Flow
 {
-    /// <summary>Команда-проба: ждёт задачу из делегата (например, запрос перехода из скрипта).</summary>
+    // Команда-проба: ждет задачу из делегата (например, запрос перехода из скрипта)
     public sealed class AwaitCommand : Command
     {
         public Func<UniTask> Action;
@@ -35,7 +35,7 @@ namespace TheGrowth.Tests.EditMode.Flow
 
     /// <summary>
     /// Сохранения через <see cref="GameFlow"/> без сцен: хранилище в памяти, часы для времени в игре, даты записи и таймера
-    /// автосейва (<see cref="AutosaveTimer"/>, интервал <see cref="Interval"/>). Файл игровых событий — <c>OnHubEntered: autosave</c>.
+    /// автосейва (<see cref="AutosaveTimer"/>, интервал <see cref="Interval"/>). Файл игровых событий - <c>OnHubEntered: autosave</c>.
     /// Заглушки завершаются синхронно или по <see cref="Gate"/>, поэтому тесты синхронные.
     /// </summary>
     public sealed class GameFlowSaveTests
@@ -136,7 +136,7 @@ namespace TheGrowth.Tests.EditMode.Flow
             return SaveTestKit.Sync(m_Saves.ListAsync());
         }
 
-        /// <summary>Скрипт сессии: ждёт ворот, затем выполняет <paramref name="then"/>.</summary>
+        // Скрипт сессии: ждет ворот, затем выполняет then
         private Probe RunScript(Gate gate, params Command[] then)
         {
             var commands = new List<Command> { new WaitCommand { Name = "w", Gate = gate } };
@@ -153,9 +153,10 @@ namespace TheGrowth.Tests.EditMode.Flow
             return probe;
         }
 
-        private int AutosaveCount => m_Storage.Slots.Keys.Count(id => id.StartsWith(SaveService.AutosavePrefix, StringComparison.Ordinal));
+        private int AutosaveCount
+            => m_Storage.Slots.Keys.Count(id => id.StartsWith(SaveService.AutosavePrefix, StringComparison.Ordinal));
 
-        /// <summary>Часы вперёд на <paramref name="seconds"/> и тик таймера.</summary>
+        // Часы вперед на seconds и тик таймера
         private void Tick(double seconds)
         {
             m_Time += seconds;
@@ -214,7 +215,10 @@ namespace TheGrowth.Tests.EditMode.Flow
 
             Assert.IsTrue(script.IsCompleted);
             Assert.IsTrue(save.IsCompleted, "saved when the scripts became idle");
-            Assert.AreEqual("expedition", request.Saved.Meta.Location, "the nearest save point is after the transition");
+            Assert.AreEqual(
+                "expedition",
+                request.Saved.Meta.Location,
+                "the nearest save point is after the transition");
             AssertNotTransitioning();
         }
 
@@ -223,7 +227,9 @@ namespace TheGrowth.Tests.EditMode.Flow
         {
             NewGame();
             var gate = new Gate();
-            var script = RunScript(gate, new AwaitCommand { Action = () => m_Flow.Request(new EnterLocationRequest("expedition")) });
+            var script = RunScript(
+                gate,
+                new AwaitCommand { Action = () => m_Flow.Request(new EnterLocationRequest("expedition")) });
             var request = SaveGameRequest.Manual();
             var save = Request(request);
 
@@ -301,7 +307,10 @@ namespace TheGrowth.Tests.EditMode.Flow
 
             Completed(new LoadGameRequest(slot.SlotId));
 
-            Assert.That(m_Journal, Is.EqualTo(new[] { "expedition:dispose:cancelled", "unload:ExpeditionScene", "load:HubScene", "hub:init" }));
+            Assert.That(
+                m_Journal,
+                Is.EqualTo(
+                    new[] { "expedition:dispose:cancelled", "unload:ExpeditionScene", "load:HubScene", "hub:init" }));
             Assert.IsTrue(session.IsDisposed);
             Assert.AreNotSame(session, m_Flow.Session);
             Assert.That(m_Global.Children, Is.EqualTo(new[] { m_Flow.Session }));
@@ -345,7 +354,10 @@ namespace TheGrowth.Tests.EditMode.Flow
 
             Completed(new LoadGameRequest(slot.SlotId));
 
-            Assert.That(m_Journal, Is.EqualTo(new[] { "load:Hub2Scene", "hub2:init" }), "the expedition is over: the last hub, not the start location");
+            Assert.That(
+                m_Journal,
+                Is.EqualTo(new[] { "load:Hub2Scene", "hub2:init" }),
+                "the expedition is over: the last hub, not the start location");
             Assert.AreEqual(FlowState.Hub, m_Flow.State);
             Assert.AreEqual("hub2", m_Flow.Location.Model.Id);
             Assert.AreEqual(slots, m_Storage.Slots.Count, "loading does not invoke OnHubEntered");
@@ -392,11 +404,14 @@ namespace TheGrowth.Tests.EditMode.Flow
         public void Load_SavedLocationNotInContent_EntersStartLocation()
         {
             var save = new SaveGame();
-            save.AddSection(SaveSection.FromObject(LocationSystem.Key, 1, new LocationSave { Current = "removed_location" }));
+            save.AddSection(
+                SaveSection.FromObject(LocationSystem.Key, 1, new LocationSave { Current = "removed_location" }));
             var slot = SaveTestKit.Sync(m_Saves.SaveAsync(save, SaveSlotKind.Manual));
             Completed(new ToMainMenuRequest());
 
-            LogAssert.Expect(LogType.Warning, new Regex("Location 'removed_location' from the save is not in the content"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("Location 'removed_location' from the save is not in the content"));
             LogAssert.Expect(LogType.Warning, new Regex("entering the start location 'hub'"));
             Completed(new LoadGameRequest(slot.SlotId));
 
@@ -477,7 +492,9 @@ namespace TheGrowth.Tests.EditMode.Flow
 
             Assert.IsTrue(quit.IsCompleted);
             Assert.IsTrue(m_Flow.IsQuitting, "quits after the writes");
-            Assert.That(m_Storage.Slots.Keys.Count(id => id.StartsWith(SaveService.AutosavePrefix, StringComparison.Ordinal)), Is.EqualTo(1));
+            Assert.That(
+                m_Storage.Slots.Keys.Count(id => id.StartsWith(SaveService.AutosavePrefix, StringComparison.Ordinal)),
+                Is.EqualTo(1));
             Assert.AreEqual(2, m_Storage.WriteCount);
             Assert.IsNull(m_Flow.Session);
         }
@@ -504,6 +521,7 @@ namespace TheGrowth.Tests.EditMode.Flow
         }
 
 #endregion
+
 
 #region Autosave timer
 

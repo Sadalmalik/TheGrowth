@@ -22,7 +22,7 @@ namespace TheGrowth.Core.Scripting
 
         public IEvaluator Value { get; }
 
-        /// <summary>Строка свойства в исходном тексте.</summary>
+        // Строка свойства в исходном тексте
         public ScriptLocation Location { get; }
 
         public override string ToString()

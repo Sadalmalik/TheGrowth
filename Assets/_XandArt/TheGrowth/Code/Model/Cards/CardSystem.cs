@@ -10,17 +10,17 @@ using UnityEngine;
 namespace TheGrowth.Model.Cards
 {
     /// <summary>
-    /// Карты в игре (система сессии): действия с хуками — перемещение, создание, уничтожение, смена стороны; вызов хуков
+    /// Карты в игре (система сессии): действия с хуками - перемещение, создание, уничтожение, смена стороны; вызов хуков
     /// (<see cref="CardHooks"/>) и свойств (<see cref="CardProperties"/>) файла скрипта карты (<see cref="EntityModel.ScriptId"/>).
     /// <list type="bullet">
-    /// <item>Хук — секция файла с <c>[active card]</c> = карта; секции или файла нет — ничего. Изнутри скрипта (контекст с
-    /// запуском) — вложенный запуск того же исполнения (<see cref="ScriptRunner.RunSection"/>) без данных вызвавшего скрипта
-    /// (<see cref="ScriptContext.WithOnly"/>); вне скрипта (контекст null) — новый запуск <see cref="ScriptRunner.Run"/>.
-    /// Хуки — только у живых карт.</item>
-    /// <item>Хуки размещения — после завершения перемещения в модели, порядок <c>OnUnCovered</c> → <c>OnCovered</c> →
-    /// <c>OnPlaced</c>: <c>OnUnCovered</c> — у карты, ставшей верхней, когда убрали верхнюю (флаг
-    /// <c>SlotRules.InvokePlaceEvent</c> слота-источника); <c>OnCovered</c> — у прежней верхней карты слота-цели, когда новая
-    /// легла на верх; <c>OnPlaced</c> — у положенной карты (флаг слота-цели). Перестановка в том же слоте хуков не вызывает.</item>
+    /// <item>Хук - секция файла с <c>[active card]</c> = карта; секции или файла нет - ничего. Изнутри скрипта (контекст с
+    /// запуском) - вложенный запуск того же исполнения (<see cref="ScriptRunner.RunSection"/>) без данных вызвавшего скрипта
+    /// (<see cref="ScriptContext.WithOnly"/>); вне скрипта (контекст null) - новый запуск <see cref="ScriptRunner.Run"/>.
+    /// Хуки - только у живых карт.</item>
+    /// <item>Хуки размещения - после завершения перемещения в модели, порядок <c>OnUnCovered</c> -> <c>OnCovered</c> ->
+    /// <c>OnPlaced</c>: <c>OnUnCovered</c> - у карты, ставшей верхней, когда убрали верхнюю (флаг
+    /// <c>SlotRules.InvokePlaceEvent</c> слота-источника); <c>OnCovered</c> - у прежней верхней карты слота-цели, когда новая
+    /// легла на верх; <c>OnPlaced</c> - у положенной карты (флаг слота-цели). Перестановка в том же слоте хуков не вызывает.</item>
     /// <item>Зацикливание реакций ловит лимит шагов исполнителя; глубина вложенных реакций ограничена
     /// <see cref="MaxReactionDepth"/>, чтобы рекурсия не переполнила стек раньше лимита шагов.</item>
     /// </list>
@@ -29,7 +29,7 @@ namespace TheGrowth.Model.Cards
     /// </summary>
     public sealed class CardSystem : SharedObject
     {
-        /// <summary>Сколько реакций карт может быть вложено друг в друга в одном запуске.</summary>
+        // Сколько реакций карт может быть вложено друг в друга в одном запуске
         public const int MaxReactionDepth = 100;
 
 #pragma warning disable CS0649 // заполняется контейнером через [Inject]
@@ -48,7 +48,7 @@ namespace TheGrowth.Model.Cards
 
 #region Scripts
 
-        /// <summary>Разобранный файл скрипта сущности; файла нет или он с ошибками — false.</summary>
+        // Разобранный файл скрипта сущности; файла нет или он с ошибками - false
         public bool TryGetScript(Entity entity, out ScriptFile file)
         {
             file = null;
@@ -58,8 +58,8 @@ namespace TheGrowth.Model.Cards
 
         /// <summary>
         /// Значение свойства <paramref name="property"/> файла скрипта сущности с <c>[active card]</c> = сущность. Свойства
-        /// нет (или файла нет) — false. Тип свойства не <typeparamref name="T"/> — <see cref="InvalidOperationException"/>.
-        /// Ошибка вычисления — в лог с местом свойства, false.
+        /// нет (или файла нет) - false. Тип свойства не <typeparamref name="T"/> - <see cref="InvalidOperationException"/>.
+        /// Ошибка вычисления - в лог с местом свойства, false.
         /// </summary>
         public bool TryEvaluate<T>(Entity entity, string property, out T value)
         {
@@ -68,7 +68,8 @@ namespace TheGrowth.Model.Cards
                 return false;
 
             if (declared.Value is not Evaluator<T> evaluator)
-                throw new InvalidOperationException($"Property '{property}' of '{file.Id}' is {declared.Value.ResultType.Name}, not {typeof(T).Name}");
+                throw new InvalidOperationException(
+                    $"Property '{property}' of '{file.Id}' is {declared.Value.ResultType.Name}, not {typeof(T).Name}");
 
             try
             {
@@ -83,8 +84,8 @@ namespace TheGrowth.Model.Cards
             }
         }
 
-        /// <summary>Хук карты (<see cref="CardHooks"/>); <paramref name="covering"/> — <c>[covering card]</c>.</summary>
-        /// <param name="context">Контекст скрипта, из которого вызван хук (вложенный запуск); null — новый запуск.</param>
+        /// <summary>Хук карты (<see cref="CardHooks"/>); <paramref name="covering"/> - <c>[covering card]</c>.</summary>
+        /// <param name="context">Контекст скрипта, из которого вызван хук (вложенный запуск); null - новый запуск.</param>
         public UniTask InvokeHook(Entity card, string hook, ScriptContext context = null, Entity covering = null)
         {
             if (card is not { Kind: EntityKind.Card } || !m_Entities.Contains(card))
@@ -98,7 +99,8 @@ namespace TheGrowth.Model.Cards
 
             var depth = (context.GetOptional<ReactionDepth>()?.Depth ?? 0) + 1;
             if (depth > MaxReactionDepth)
-                throw new InvalidOperationException($"card reactions are nested deeper than {MaxReactionDepth} at {hook} of {card} (infinite loop?)");
+                throw new InvalidOperationException(
+                    $"card reactions are nested deeper than {MaxReactionDepth} at {hook} of {card} (infinite loop?)");
 
             return m_Runner.RunSection(file, hook, context.WithOnly(CreateData(card, covering, depth)));
         }
@@ -112,10 +114,11 @@ namespace TheGrowth.Model.Cards
 
 #endregion
 
+
 #region Actions
 
         /// <summary>
-        /// Переместить сущность в слот (<see cref="SlotSystem.Move"/>: правила, атомарно; нарушение — исключение без изменений),
+        /// Переместить сущность в слот (<see cref="SlotSystem.Move"/>: правила, атомарно; нарушение - исключение без изменений),
         /// затем хуки размещения.
         /// </summary>
         public async UniTask Move(Entity entity, Slot to, ScriptContext context = null, int index = -1)
@@ -140,8 +143,8 @@ namespace TheGrowth.Model.Cards
         }
 
         /// <summary>
-        /// Переместить сущность в слот без хуков размещения (<c>OnUnCovered</c>, <c>OnCovered</c>, <c>OnPlaced</c>) —
-        /// <see cref="SlotSystem.Move"/>: правила, атомарно; нарушение — исключение без изменений. Асинхронно: анимация (позже).
+        /// Переместить сущность в слот без хуков размещения (<c>OnUnCovered</c>, <c>OnCovered</c>, <c>OnPlaced</c>) -
+        /// <see cref="SlotSystem.Move"/>: правила, атомарно; нарушение - исключение без изменений. Асинхронно: анимация (позже).
         /// </summary>
         public UniTask MoveWithoutHooks(Entity entity, Slot to, int index = -1)
         {
@@ -150,7 +153,7 @@ namespace TheGrowth.Model.Cards
         }
 
         /// <summary>
-        /// Создать сущность в слоте (<see cref="SlotSystem.Create"/>, наверх) — как положили: <c>OnCovered</c> прежней верхней
+        /// Создать сущность в слоте (<see cref="SlotSystem.Create"/>, наверх) - как положили: <c>OnCovered</c> прежней верхней
         /// карты и <c>OnPlaced</c> новой, если у слота <c>InvokePlaceEvent</c>.
         /// </summary>
         public async UniTask<Entity> Create(EntityModel model, Slot slot, ScriptContext context = null)
@@ -168,8 +171,8 @@ namespace TheGrowth.Model.Cards
         }
 
         /// <summary>
-        /// Уничтожить сущность (<see cref="EntityRegistry.Destroy"/>); если она была верхней в слоте с <c>InvokePlaceEvent</c> —
-        /// <c>OnUnCovered</c> карты под ней (<c>[covering card]</c> — уничтоженная).
+        /// Уничтожить сущность (<see cref="EntityRegistry.Destroy"/>); если она была верхней в слоте с <c>InvokePlaceEvent</c> -
+        /// <c>OnUnCovered</c> карты под ней (<c>[covering card]</c> - уничтоженная).
         /// </summary>
         public async UniTask Destroy(Entity entity, ScriptContext context = null)
         {
@@ -181,32 +184,33 @@ namespace TheGrowth.Model.Cards
         }
 
         /// <summary>
-        /// Повернуть карту лицом вверх или рубашкой; сторона сменилась — <c>OnFlipped</c>. Без мозга карты — ничего. Уничтоженная
-        /// сущность — <see cref="InvalidOperationException"/>.
+        /// Повернуть карту лицом вверх или рубашкой; сторона сменилась - <c>OnFlipped</c>. Без мозга карты - ничего. Уничтоженная
+        /// сущность - <see cref="InvalidOperationException"/>.
         /// </summary>
         public async UniTask SetFaceUp(Entity card, bool faceUp, ScriptContext context = null)
         {
             if (!m_Entities.Contains(card))
-                throw new InvalidOperationException($"Can't turn {card?.ToString() ?? "null"}: it is destroyed or not from this session");
+                throw new InvalidOperationException(
+                    $"Can't turn {card?.ToString() ?? "null"}: it is destroyed or not from this session");
 
             if (card.TryGet<CardBrain>(out var brain) && brain.SetFaceUp(faceUp))
                 await InvokeHook(card, CardHooks.OnFlipped, context);
         }
 
-        /// <summary>Перевернуть карту на другую сторону (<see cref="SetFaceUp"/>).</summary>
+        // Перевернуть карту на другую сторону (SetFaceUp)
         public UniTask Flip(Entity card, ScriptContext context = null)
         {
             var brain = card?.Get<CardBrain>();
             return SetFaceUp(card, brain is not { IsFaceUp: true }, context);
         }
 
-        /// <summary>Верхняя сущность слота; пусто — null.</summary>
+        // Верхняя сущность слота; пусто - null
         private static Entity GetTop(Slot slot)
         {
             return slot is { Count: > 0 } ? slot.Entities[slot.Count - 1] : null;
         }
 
-        /// <summary>Сущность под <paramref name="entity"/>, если та — верхняя в слоте; иначе null.</summary>
+        // Сущность под entity, если та - верхняя в слоте; иначе null
         private static Entity GetUncovered(Slot slot, Entity entity)
         {
             return slot is { Count: > 1 } && GetTop(slot) == entity ? slot.Entities[slot.Count - 2] : null;

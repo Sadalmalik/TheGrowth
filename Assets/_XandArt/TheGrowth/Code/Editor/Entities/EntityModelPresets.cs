@@ -4,7 +4,7 @@ using UnityEditor;
 namespace TheGrowth.EditorTools.Entities
 {
     /// <summary>
-    /// Пресеты создания конфигов сущностей в меню Create: <c>[Game]/Entity/Card</c>, <c>Modifier</c>, <c>Mechanic</c> — вид и
+    /// Пресеты создания конфигов сущностей в меню Create: <c>[Game]/Entity/Card</c>, <c>Modifier</c>, <c>Mechanic</c> - вид и
     /// обязательные компоненты вида (<see cref="EntityModelEditing.CreatePreset"/>). ID заполняется из имени ассета при
     /// сборке реестра.
     /// </summary>

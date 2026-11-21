@@ -4,8 +4,8 @@ using UnityEngine;
 namespace TheGrowth.Core.Tags
 {
     /// <summary>
-    /// Объявление тега в конфиге (<see cref="TagDeclarations"/>): имя и описание. Имя — стабильный ID: на него ссылаются
-    /// конфиги (слоты поля, позже карты) и скрипты; формат — идентификатор языка скриптов.
+    /// Объявление тега в конфиге (<see cref="TagDeclarations"/>): имя и описание. Имя - стабильный ID: на него ссылаются
+    /// конфиги (слоты поля, позже карты) и скрипты; формат - идентификатор языка скриптов.
     /// </summary>
     [Serializable]
     public sealed class TagDeclaration
@@ -18,7 +18,7 @@ namespace TheGrowth.Core.Tags
         [TextArea]
         private string m_Description;
 
-        /// <summary>Для сериализации Unity.</summary>
+        // Для сериализации Unity
         public TagDeclaration()
         {
         }
@@ -29,9 +29,11 @@ namespace TheGrowth.Core.Tags
             m_Description = description;
         }
 
-        public string Name => m_Name;
+        public string Name
+            => m_Name;
 
-        public string Description => m_Description;
+        public string Description
+            => m_Description;
 
         public override string ToString()
         {

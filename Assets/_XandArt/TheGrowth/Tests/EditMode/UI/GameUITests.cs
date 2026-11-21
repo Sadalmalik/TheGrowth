@@ -27,7 +27,7 @@ namespace TheGrowth.Tests.EditMode.UI
 {
     /// <summary>
     /// UI поверх настоящего <see cref="GameFlow"/> без сцен: адаптер <see cref="UIFlowAdapter"/>, экран загрузки через
-    /// слой UI, наблюдатели, ошибки загрузки → всплывающее окно (до уничтожения сессии — состояние не меняется, после —
+    /// слой UI, наблюдатели, ошибки загрузки -> всплывающее окно (до уничтожения сессии - состояние не меняется, после -
     /// главное меню).
     /// </summary>
     public sealed class GameUITests
@@ -107,7 +107,7 @@ namespace TheGrowth.Tests.EditMode.UI
             Assert.AreEqual(1, popup.Buttons.Count, "the error has a single OK button");
         }
 
-        /// <summary>Слот с секцией локаций версии <paramref name="locationsVersion"/> (новее кода — 99).</summary>
+        // Слот с секцией локаций версии locationsVersion (новее кода - 99)
         private string AddSlot(int locationsVersion, int formatVersion = SaveArchive.FormatVersion)
         {
             var meta = "{ \"formatVersion\": " + formatVersion + ", \"gameVersion\": \"9.0\", \"savedAtUtc\": \"2026-10-20T10:00:00Z\", \"location\": \"hub\", \"kind\": \"manual\" }";
@@ -231,14 +231,22 @@ namespace TheGrowth.Tests.EditMode.UI
             Assert.AreEqual(SaveErrorKind.NotFound, missing.Kind);
 
             m_Storage.Slots["manual_broken"] = new byte[] { 1, 2, 3 };
-            Assert.AreEqual(SaveErrorKind.Corrupted, Assert.Throws<SaveException>(() => SaveTestKit.Sync(m_Saves.LoadAsync("manual_broken"))).Kind);
+            Assert.AreEqual(
+                SaveErrorKind.Corrupted,
+                Assert.Throws<SaveException>(() => SaveTestKit.Sync(m_Saves.LoadAsync("manual_broken"))).Kind);
 
             var newer = AddSlot(1, SaveArchive.FormatVersion + 1);
-            Assert.AreEqual(SaveErrorKind.NewerVersion, Assert.Throws<SaveException>(() => SaveTestKit.Sync(m_Saves.LoadAsync(newer))).Kind);
+            Assert.AreEqual(
+                SaveErrorKind.NewerVersion,
+                Assert.Throws<SaveException>(() => SaveTestKit.Sync(m_Saves.LoadAsync(newer))).Kind);
 
             var migrations = new SaveMigrations("counter");
-            Assert.AreEqual(SaveErrorKind.MissingMigration, Assert.Throws<SaveException>(() => migrations.Apply(new Newtonsoft.Json.Linq.JObject(), 1, 2)).Kind);
-            Assert.AreEqual(SaveErrorKind.NewerVersion, Assert.Throws<SaveException>(() => migrations.Apply(new Newtonsoft.Json.Linq.JObject(), 3, 2)).Kind);
+            Assert.AreEqual(
+                SaveErrorKind.MissingMigration,
+                Assert.Throws<SaveException>(() => migrations.Apply(new Newtonsoft.Json.Linq.JObject(), 1, 2)).Kind);
+            Assert.AreEqual(
+                SaveErrorKind.NewerVersion,
+                Assert.Throws<SaveException>(() => migrations.Apply(new Newtonsoft.Json.Linq.JObject(), 3, 2)).Kind);
             Assert.AreEqual(SaveErrorKind.Unknown, SaveException.KindOf(new System.InvalidOperationException()));
         }
     }

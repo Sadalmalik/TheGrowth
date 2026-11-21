@@ -10,7 +10,7 @@ using TheGrowth.Tests.EditMode.Scripting;
 namespace TheGrowth.Tests.EditMode.Saves
 {
     /// <summary>
-    /// Хранилище в памяти: слот — массив байт, запись атомарна по построению. Завершается синхронно; <see cref="WriteGate"/>
+    /// Хранилище в памяти: слот - массив байт, запись атомарна по построению. Завершается синхронно; <see cref="WriteGate"/>
     /// задерживает каждую запись до <see cref="Gate.Open"/>. Потоки чтения считают прочитанные байты (<see cref="Opened"/>).
     /// </summary>
     public sealed class MemorySaveStorage : SharedObject, ISaveStorage
@@ -58,7 +58,7 @@ namespace TheGrowth.Tests.EditMode.Saves
         }
     }
 
-    /// <summary>Поток-обёртка только для чтения: сколько байт прочитано (проверка «список слотов читает только meta»).</summary>
+    // Поток-обертка только для чтения: сколько байт прочитано (проверка "список слотов читает только meta")
     public sealed class ReadTrackingStream : Stream
     {
         private readonly Stream m_Inner;
@@ -70,13 +70,17 @@ namespace TheGrowth.Tests.EditMode.Saves
 
         public long BytesRead { get; private set; }
 
-        public override bool CanRead => m_Inner.CanRead;
+        public override bool CanRead
+            => m_Inner.CanRead;
 
-        public override bool CanSeek => m_Inner.CanSeek;
+        public override bool CanSeek
+            => m_Inner.CanSeek;
 
-        public override bool CanWrite => false;
+        public override bool CanWrite
+            => false;
 
-        public override long Length => m_Inner.Length;
+        public override long Length
+            => m_Inner.Length;
 
         public override long Position
         {

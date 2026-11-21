@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace TheGrowth.Tests.EditMode.Entities
 {
-    /// <summary>Тестовый конфиг со ссылками на конфиги сущностей с <see cref="ModelKindAttribute"/>: поле, список, вложенный объект.</summary>
+    // Тестовый конфиг со ссылками на конфиги сущностей с ModelKindAttribute: поле, список, вложенный объект
     public sealed class TestEntityLinks : ContentAsset
     {
         [ModelKind(EntityKind.Card)]
@@ -21,7 +21,7 @@ namespace TheGrowth.Tests.EditMode.Entities
         [ModelKind(EntityKind.Card, EntityKind.Mechanic)]
         private EntityModel m_Placed;
 
-        /// <summary>Без атрибута: любой вид.</summary>
+        // Без атрибута: любой вид
         public EntityModel Any;
 
         public EntityModel Placed

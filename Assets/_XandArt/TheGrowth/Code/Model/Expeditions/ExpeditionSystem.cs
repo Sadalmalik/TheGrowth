@@ -21,38 +21,38 @@ namespace TheGrowth.Model.Expeditions
 {
     /// <summary>
     /// Ход экспедиции (система сессии, секция <c>expedition</c>): старт, действие игрока, пропуск хода, конец хода, конец
-    /// экспедиции и итоги; встроенный счётчик ходов и номер хода; переменные области «экспедиция» (<see cref="IExpeditionVariables"/>).
+    /// экспедиции и итоги; встроенный счётчик ходов и номер хода; переменные области "экспедиция" (<see cref="IExpeditionVariables"/>).
     /// <list type="bullet">
     /// <item>Старт (<see cref="Start"/>): слоты экспедиции локации (<see cref="SlotSystem.CreateExpedition"/>), раскладка
     /// (<see cref="DealSystem.Deal"/>: колода, герой и способности перемещаются из слотов хаба). Экспедиция уже идёт, слоты
-    /// экспедиции есть, героя нет, у локации нет поля, проверки раскладки не прошли — ошибка, ничего не меняется. После
-    /// раскладки — игровое событие <c>OnExpeditionStarted</c> (<see cref="GameEventSystem"/>).</item>
-    /// <item>Действие игрока (<see cref="Play"/>): взять можно героя на клетке поля или карту из руки — лицом вверх, с непустым
-    /// <c>AllowedMoves</c> (<see cref="GetAllowedMoves"/>); положить — только на слот из него; иначе действие не принимается, без
-    /// событий и изменений. Перемещение — с хуками размещения. Пока идёт действие или любой скрипт, новое действие не
-    /// принимается (<see cref="CanAct"/>). Пропуск хода (<see cref="SkipTurn"/>) — событие <c>OnTurnSkipped</c> как действие,
+    /// экспедиции есть, героя нет, у локации нет поля, проверки раскладки не прошли - ошибка, ничего не меняется. После
+    /// раскладки - игровое событие <c>OnExpeditionStarted</c> (<see cref="GameEventSystem"/>).</item>
+    /// <item>Действие игрока (<see cref="Play"/>): взять можно героя на клетке поля или карту из руки - лицом вверх, с непустым
+    /// <c>AllowedMoves</c> (<see cref="GetAllowedMoves"/>); положить - только на слот из него; иначе действие не принимается, без
+    /// событий и изменений. Перемещение - с хуками размещения. Пока идёт действие или любой скрипт, новое действие не
+    /// принимается (<see cref="CanAct"/>). Пропуск хода (<see cref="SkipTurn"/>) - событие <c>OnTurnSkipped</c> как действие,
     /// затем конец хода.</item>
-    /// <item>Конец хода решает скрипт: <c>end turn</c> только отмечает запрос (повторный — тот же конец хода). После действия, не
-    /// вложенно: <c>OnStep</c> у верхней карты каждой клетки поля — список фиксируется до начала, порядок — слоты графа, карта,
-    /// ушедшая с поля или уничтоженная к своей очереди, пропускается, каждая — один раз; затем номер хода +1. Счётчик ходов
+    /// <item>Конец хода решает скрипт: <c>end turn</c> только отмечает запрос (повторный - тот же конец хода). После действия, не
+    /// вложенно: <c>OnStep</c> у верхней карты каждой клетки поля - список фиксируется до начала, порядок - слоты графа, карта,
+    /// ушедшая с поля или уничтоженная к своей очереди, пропускается, каждая - один раз; затем номер хода +1. Счётчик ходов
     /// меняют только скрипты.</item>
-    /// <item><c>end expedition with ...</c> отмечает итог (повторный — первый остаётся). Текущий скрипт дорабатывает, остаток хода
+    /// <item><c>end expedition with ...</c> отмечает итог (повторный - первый остаётся). Текущий скрипт дорабатывает, остаток хода
     /// (оставшиеся <c>OnStep</c>, номер хода) пропускается, затем итоги (<see cref="Finish"/>), <see cref="ExpeditionEnded"/> и
-    /// игровое событие <c>OnExpeditionEnded</c> (<see cref="ExpeditionEnded"/> — в контексте).</item>
-    /// <item>Действие вместе с концом хода, итогами и игровыми событиями — один запуск <see cref="ScriptRunner.RunCode"/>: точки
-    /// сохранения между его скриптами нет. Хук каждой карты и секция события — отдельный запуск: ошибка в одном не прерывает
+    /// игровое событие <c>OnExpeditionEnded</c> (<see cref="ExpeditionEnded"/> - в контексте).</item>
+    /// <item>Действие вместе с концом хода, итогами и игровыми событиями - один запуск <see cref="ScriptRunner.RunCode"/>: точки
+    /// сохранения между его скриптами нет. Хук каждой карты и секция события - отдельный запуск: ошибка в одном не прерывает
     /// действие.</item>
-    /// <item>Запросы конца хода и экспедиции вне действия игрока (в том числе при раскладке) и вне экспедиции не принимаются —
+    /// <item>Запросы конца хода и экспедиции вне действия игрока (в том числе при раскладке) и вне экспедиции не принимаются -
     /// команда пишет предупреждение.</item>
     /// </list>
-    /// Сейв: идёт ли экспедиция, счётчик, номер хода, явно заданные переменные экспедиции; слоты и герой — секция <c>slots</c>
-    /// (читается раньше). Экспедиция в сейве идёт, а слоты не восстановлены — предупреждение, экспедиции нет.
+    /// Сейв: идёт ли экспедиция, счётчик, номер хода, явно заданные переменные экспедиции; слоты и герой - секция <c>slots</c>
+    /// (читается раньше). Экспедиция в сейве идёт, а слоты не восстановлены - предупреждение, экспедиции нет.
     /// </summary>
     public sealed class ExpeditionSystem : SaveableSystem<ExpeditionSave>, IExpeditionVariables
     {
         public const string Key = "expedition";
 
-        /// <summary>После секции слотов: экспедиция опирается на её слоты.</summary>
+        // После секции слотов: экспедиция опирается на ее слоты
         public const int Order = SlotSystem.Order + 10;
 
         private const string LogSource = "[Expedition]";
@@ -87,18 +87,22 @@ namespace TheGrowth.Model.Expeditions
         private VariableStore m_Variables;
         private Turn m_Turn;
 
-        public override string SaveKey => Key;
+        public override string SaveKey
+            => Key;
 
-        public override int LoadOrder => Order;
+        public override int LoadOrder
+            => Order;
 
-        /// <summary>Экспедиция идёт: начата <see cref="Start"/> (или загружена) и ещё не закончилась.</summary>
+        // Экспедиция идет: начата Start (или загружена) и еще не закончилась
         public bool IsActive { get; private set; }
 
-        /// <summary>Слоты идущей экспедиции; экспедиции нет — null.</summary>
-        public ExpeditionSlots Slots => IsActive ? m_Slots.Expedition : null;
+        // Слоты идущей экспедиции; экспедиции нет - null
+        public ExpeditionSlots Slots
+            => IsActive ? m_Slots.Expedition : null;
 
-        /// <summary>Локация идущей экспедиции; экспедиции нет — null.</summary>
-        public LocationModel Location => Slots?.Location;
+        // Локация идущей экспедиции; экспедиции нет - null
+        public LocationModel Location
+            => Slots?.Location;
 
         /// <summary>
         /// Встроенный счётчик ходов (<c>turns left</c>): меняют только скрипты (тратит ли действие ход, решает его скрипт), конец
@@ -106,19 +110,22 @@ namespace TheGrowth.Model.Expeditions
         /// </summary>
         public int TurnsLeft { get; private set; }
 
-        /// <summary>Номер текущего хода (<c>turn number</c>): первый — 1, конец хода прибавляет 1; экспедиции нет — 0.</summary>
+        // Номер текущего хода (turn number): первый - 1, конец хода прибавляет 1; экспедиции нет - 0
         public int TurnNumber { get; private set; }
 
-        /// <summary>Идёт действие игрока или пропуск хода (вместе с концом хода).</summary>
-        public bool IsActing => m_Turn != null;
+        // Идет действие игрока или пропуск хода (вместе с концом хода)
+        public bool IsActing
+            => m_Turn != null;
 
-        /// <summary>Действие игрока принимается: экспедиция идёт, нет действия и активных скриптов.</summary>
-        public bool CanAct => Slots != null && m_Turn == null && m_Runner.ActiveCount == 0;
+        // Действие игрока принимается: экспедиция идет, нет действия и активных скриптов
+        public bool CanAct
+            => Slots != null && m_Turn == null && m_Runner.ActiveCount == 0;
 
-        /// <summary>Переменные области «экспедиция»; экспедиции нет — null.</summary>
-        public VariableStore Variables => IsActive ? m_Variables : null;
+        // Переменные области "экспедиция"; экспедиции нет - null
+        public VariableStore Variables
+            => IsActive ? m_Variables : null;
 
-        /// <summary>Экспедиция закончилась (итоги подведены); вызывается до события в шине.</summary>
+        // Экспедиция закончилась (итоги подведены); вызывается до события в шине
         public event Action<ExpeditionEnded> Ended;
 
         public override void Init()
@@ -129,21 +136,22 @@ namespace TheGrowth.Model.Expeditions
 #region Start
 
         /// <summary>
-        /// Начать экспедицию в локации: слоты экспедиции, переменные экспедиции — по умолчанию, счётчик ходов 0, ход 1, раскладка
+        /// Начать экспедицию в локации: слоты экспедиции, переменные экспедиции - по умолчанию, счётчик ходов 0, ход 1, раскладка
         /// (<see cref="DealSystem.Deal"/>: колода, герой и способности перемещаются в слоты экспедиции), затем игровое событие
-        /// <see cref="GameEvents.OnExpeditionStarted"/>. Раскладка и событие — один запуск кода исполнителя: точки сохранения
+        /// <see cref="GameEvents.OnExpeditionStarted"/>. Раскладка и событие - один запуск кода исполнителя: точки сохранения
         /// между ними нет. Ошибка до любых изменений (<see cref="InvalidOperationException"/>): экспедиция уже идёт или её слоты
-        /// есть, герой не живая карта, у локации нет поля, проверки раскладки (способности, клетка героя). У локации нет колоды —
+        /// есть, герой не живая карта, у локации нет поля, проверки раскладки (способности, клетка героя). У локации нет колоды -
         /// предупреждение, раскладывается только герой.
         /// </summary>
-        /// <param name="abilities">Карты способностей (обычно из инвентаря); null — без способностей.</param>
+        /// <param name="abilities">Карты способностей (обычно из инвентаря); null - без способностей.</param>
         public UniTask Start(LocationModel location, Entity hero, IReadOnlyList<Entity> abilities = null)
         {
             if (location == null)
                 return UniTask.FromException(new ArgumentNullException(nameof(location)));
 
             if (!CanStart(location, hero, out var reason))
-                return UniTask.FromException(new InvalidOperationException($"Can't start an expedition in {location}: {reason}"));
+                return UniTask.FromException(
+                    new InvalidOperationException($"Can't start an expedition in {location}: {reason}"));
 
             if (location.Deck == null)
                 Debug.LogWarning($"{LogSource} {location}: the location has no deck, only the hero is dealt");
@@ -151,7 +159,7 @@ namespace TheGrowth.Model.Expeditions
             return m_Runner.RunCode($"expedition {location.Id}: start", _ => StartAsync(location, hero, abilities));
         }
 
-        /// <summary>Тело старта: исключение проверок раскладки (синхронное) проходит к вызывающему тоже синхронно.</summary>
+        // Тело старта: исключение проверок раскладки (синхронное) проходит к вызывающему тоже синхронно
         private async UniTask StartAsync(LocationModel location, Entity hero, IReadOnlyList<Entity> abilities)
         {
             var expedition = m_Slots.CreateExpedition(location);
@@ -159,7 +167,7 @@ namespace TheGrowth.Model.Expeditions
             var deal = m_Deal.Deal(hero, abilities);
             if (deal.Status == UniTaskStatus.Faulted && expedition.All.All(slot => slot.IsEmpty))
             {
-                // Проверки раскладки не прошли до её изменений: убрать пустые слоты экспедиции.
+                // Проверки раскладки не прошли до ее изменений: убрать пустые слоты экспедиции
                 Reset();
                 m_Slots.DestroyExpedition();
             }
@@ -169,8 +177,8 @@ namespace TheGrowth.Model.Expeditions
         }
 
         /// <summary>
-        /// Проверки <see cref="Start"/> до раскладки: экспедиция не идёт и её слотов нет, герой — живая карта сессии, у локации есть
-        /// поле. Проверки раскладки (способности, клетка героя) — в <see cref="DealSystem.Deal"/>.
+        /// Проверки <see cref="Start"/> до раскладки: экспедиция не идёт и её слотов нет, герой - живая карта сессии, у локации есть
+        /// поле. Проверки раскладки (способности, клетка героя) - в <see cref="DealSystem.Deal"/>.
         /// </summary>
         public bool CanStart(LocationModel location, Entity hero, out string reason)
         {
@@ -189,16 +197,19 @@ namespace TheGrowth.Model.Expeditions
 
 #endregion
 
+
 #region Player actions
 
         /// <summary>
         /// Слоты, куда игрок может положить карту: <c>AllowedMoves</c> карты без её собственного слота и без слотов, которые её
-        /// не примут (правила, ёмкость). Пусто — карту взять нельзя: действие не принимается (<see cref="CanAct"/>), это не герой
+        /// не примут (правила, ёмкость). Пусто - карту взять нельзя: действие не принимается (<see cref="CanAct"/>), это не герой
         /// на клетке поля и не карта руки, она рубашкой вверх, у неё нет <c>AllowedMoves</c> или он пуст.
         /// </summary>
         public SlotSet GetAllowedMoves(Entity card)
         {
-            if (!CanAct || !CanTake(card) || !m_Cards.TryEvaluate<SlotSet>(card, CardProperties.AllowedMoves, out var moves))
+            if (!CanAct
+                || !CanTake(card)
+                || !m_Cards.TryEvaluate<SlotSet>(card, CardProperties.AllowedMoves, out var moves))
                 return SlotSet.Empty;
 
             var from = m_Slots.GetSlot(card);
@@ -206,8 +217,8 @@ namespace TheGrowth.Model.Expeditions
         }
 
         /// <summary>
-        /// Действие игрока: положить карту на слот из <see cref="GetAllowedMoves"/> — перемещение с хуками размещения, затем конец
-        /// хода и итоги, если их запросил скрипт. Одна активность исполнителя. false — действие не принято, ничего не
+        /// Действие игрока: положить карту на слот из <see cref="GetAllowedMoves"/> - перемещение с хуками размещения, затем конец
+        /// хода и итоги, если их запросил скрипт. Одна активность исполнителя. false - действие не принято, ничего не
         /// изменилось.
         /// </summary>
         public async UniTask<bool> Play(Entity card, Slot slot)
@@ -221,7 +232,7 @@ namespace TheGrowth.Model.Expeditions
 
         /// <summary>
         /// Пропуск хода: игровое событие <see cref="GameEvents.OnTurnSkipped"/> как действие (тратит ли пропуск ход, решает его
-        /// скрипт; <c>end expedition</c> в нём принимается), затем конец хода. false — действие не принимается (<see cref="CanAct"/>).
+        /// скрипт; <c>end expedition</c> в нём принимается), затем конец хода. false - действие не принимается (<see cref="CanAct"/>).
         /// </summary>
         public async UniTask<bool> SkipTurn()
         {
@@ -232,10 +243,13 @@ namespace TheGrowth.Model.Expeditions
             return true;
         }
 
-        /// <summary>Герой экспедиции на клетке поля или карта руки, живая, лицом вверх.</summary>
+        // Герой экспедиции на клетке поля или карта руки, живая, лицом вверх
         private bool CanTake(Entity card)
         {
-            if (!m_Entities.Contains(card) || card.Kind != EntityKind.Card || !card.TryGet<CardBrain>(out var brain) || !brain.IsFaceUp)
+            if (!m_Entities.Contains(card)
+                || card.Kind != EntityKind.Card
+                || !card.TryGet<CardBrain>(out var brain)
+                || !brain.IsFaceUp)
                 return false;
 
             var expedition = m_Slots.Expedition;
@@ -250,11 +264,12 @@ namespace TheGrowth.Model.Expeditions
 
 #endregion
 
+
 #region Turn
 
         /// <summary>
-        /// Запрос конца хода (<c>end turn</c>): обрабатывается после действия игрока. Повторный и запрос во время конца хода — тот
-        /// же конец хода. false — запрос не принят (<paramref name="reason"/>): экспедиции нет или действие игрока не идёт.
+        /// Запрос конца хода (<c>end turn</c>): обрабатывается после действия игрока. Повторный и запрос во время конца хода - тот
+        /// же конец хода. false - запрос не принят (<paramref name="reason"/>): экспедиции нет или действие игрока не идёт.
         /// </summary>
         public bool TryRequestEndTurn(out string reason)
         {
@@ -267,7 +282,7 @@ namespace TheGrowth.Model.Expeditions
 
         /// <summary>
         /// Запрос конца экспедиции (<c>end expedition with ...</c>): текущий скрипт дорабатывает, остаток хода пропускается, затем
-        /// итоги. false — запрос не принят (<paramref name="reason"/>): экспедиции нет, действие игрока не идёт или итог уже
+        /// итоги. false - запрос не принят (<paramref name="reason"/>): экспедиции нет, действие игрока не идёт или итог уже
         /// запрошен (первый остаётся).
         /// </summary>
         public bool TryRequestEnd(ExpeditionResult result, out string reason)
@@ -285,14 +300,14 @@ namespace TheGrowth.Model.Expeditions
             return true;
         }
 
-        /// <summary>Задать счётчик ходов; экспедиции нет — <see cref="InvalidOperationException"/>.</summary>
+        // Задать счетчик ходов; экспедиции нет - InvalidOperationException
         public void SetTurnsLeft(int turns)
         {
             CheckActive();
             TurnsLeft = turns;
         }
 
-        /// <summary>Прибавить к счётчику ходов (вычесть — отрицательным); переполнение — <see cref="OverflowException"/>.</summary>
+        // Прибавить к счетчику ходов (вычесть - отрицательным); переполнение - OverflowException
         public void AddTurnsLeft(int amount)
         {
             CheckActive();
@@ -316,7 +331,7 @@ namespace TheGrowth.Model.Expeditions
                 throw new InvalidOperationException("There is no active expedition");
         }
 
-        /// <summary>Действие (или пропуск хода) вместе с концом хода и итогами — один запуск кода исполнителя.</summary>
+        // Действие (или пропуск хода) вместе с концом хода и итогами - один запуск кода исполнителя
         private UniTask RunTurn(string name, Func<UniTask> action, bool endTurn)
         {
             return m_Runner.RunCode($"expedition {Location.Id}: {name}", async context =>
@@ -337,8 +352,8 @@ namespace TheGrowth.Model.Expeditions
         }
 
         /// <summary>
-        /// После действия: итог не запрошен, а конец хода запрошен — <c>OnStep</c> верхних карт клеток и номер хода; итог
-        /// запрошен — итоги, затем игровое событие <see cref="GameEvents.OnExpeditionEnded"/> (в той же активности).
+        /// После действия: итог не запрошен, а конец хода запрошен - <c>OnStep</c> верхних карт клеток и номер хода; итог
+        /// запрошен - итоги, затем игровое событие <see cref="GameEvents.OnExpeditionEnded"/> (в той же активности).
         /// </summary>
         private async UniTask CompleteTurn(Turn turn, ScriptContext context)
         {
@@ -380,11 +395,12 @@ namespace TheGrowth.Model.Expeditions
 
 #endregion
 
+
 #region End
 
         /// <summary>
-        /// Итоги: герой и карты способностей (<see cref="AbilityCard"/>) из любых слотов экспедиции, в том числе из рюкзака, — в
-        /// инвентарь (заряды не восстанавливаются); победа — и остальное содержимое рюкзака. Остальные карты уничтожаются вместе
+        /// Итоги: герой и карты способностей (<see cref="AbilityCard"/>) из любых слотов экспедиции, в том числе из рюкзака, - в
+        /// инвентарь (заряды не восстанавливаются); победа - и остальное содержимое рюкзака. Остальные карты уничтожаются вместе
         /// со слотами экспедиции (<see cref="SlotSystem.DestroyExpedition"/>), ссылка на героя сбрасывается, переменные
         /// экспедиции удаляются; затем <see cref="ExpeditionEnded"/>. Карта, которую инвентарь не принимает, теряется с
         /// предупреждением.
@@ -401,7 +417,9 @@ namespace TheGrowth.Model.Expeditions
             {
                 foreach (var entity in slot.Entities)
                 {
-                    if (entity.Kind == EntityKind.Card && entity.TryGet<AbilityCard>(out _) && !returned.Contains(entity))
+                    if (entity.Kind == EntityKind.Card
+                        && entity.TryGet<AbilityCard>(out _)
+                        && !returned.Contains(entity))
                         returned.Add(entity);
                 }
             }
@@ -427,6 +445,7 @@ namespace TheGrowth.Model.Expeditions
         }
 
 #endregion
+
 
 #region Save
 
@@ -471,7 +490,7 @@ namespace TheGrowth.Model.Expeditions
             m_Variables.Clear();
         }
 
-        /// <summary>Экспедиции нет: счётчики — 0, переменных экспедиции нет.</summary>
+        // Экспедиции нет: счетчики - 0, переменных экспедиции нет
         private void Reset()
         {
             IsActive = false;
@@ -483,7 +502,7 @@ namespace TheGrowth.Model.Expeditions
 
 #endregion
 
-        /// <summary>Запросы скриптов во время одного действия игрока.</summary>
+        // Запросы скриптов во время одного действия игрока
         private sealed class Turn
         {
             public bool EndRequested;

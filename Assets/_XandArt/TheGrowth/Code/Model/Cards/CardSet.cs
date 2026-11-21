@@ -5,8 +5,8 @@ using TheGrowth.Model.Slots;
 namespace TheGrowth.Model.Cards
 {
     /// <summary>
-    /// Набор карт в скриптах: <c>[cards tagged Monster]</c>. Порядок — порядок слотов, затем индекс в слоте (снизу вверх);
-    /// операции сохраняют порядок левого операнда. Одиночная карта там, где ждут набор, — набор из одной (<see cref="Of"/>,
+    /// Набор карт в скриптах: <c>[cards tagged Monster]</c>. Порядок - порядок слотов, затем индекс в слоте (снизу вверх);
+    /// операции сохраняют порядок левого операнда. Одиночная карта там, где ждут набор, - набор из одной (<see cref="Of"/>,
     /// преобразование языка).
     /// </summary>
     public sealed class CardSet : ItemSet<Entity>
@@ -17,13 +17,13 @@ namespace TheGrowth.Model.Cards
         {
         }
 
-        /// <summary>Набор из одной карты; null — пустой набор.</summary>
+        // Набор из одной карты; null - пустой набор
         public static CardSet Of(Entity card)
         {
             return card == null ? Empty : new CardSet(new[] { card });
         }
 
-        /// <summary>Карты слотов по порядку набора, в каждом слоте — снизу вверх; не карты (объекты механики) пропускаются.</summary>
+        // Карты слотов по порядку набора, в каждом слоте - снизу вверх; не карты (объекты механики) пропускаются
         public static CardSet InSlots(IEnumerable<Slot> slots)
         {
             return new CardSet(EnumerateCards(slots));

@@ -9,7 +9,7 @@ namespace TheGrowth.EditorTools.Entities
 {
     /// <summary>
     /// Поле <see cref="EntityModel"/> с <see cref="ModelKindAttribute"/>: поле объекта (перетаскивание конфига другого вида
-    /// отклоняется с предупреждением) и кнопка выбора — меню только конфигов нужных видов проекта. Ссылка на конфиг не того
+    /// отклоняется с предупреждением) и кнопка выбора - меню только конфигов нужных видов проекта. Ссылка на конфиг не того
     /// вида (вид сменили позже) подсвечивается.
     /// </summary>
     [CustomPropertyDrawer(typeof(ModelKindAttribute))]
@@ -64,7 +64,10 @@ namespace TheGrowth.EditorTools.Entities
             var menu = new GenericMenu();
             menu.AddItem(new GUIContent("None"), current == null, () => Assign(serialized, path, null));
             foreach (var model in FindModels(kinds))
-                menu.AddItem(new GUIContent(model.Id ?? model.name), model == current, () => Assign(serialized, path, model));
+                menu.AddItem(
+                    new GUIContent(model.Id ?? model.name),
+                    model == current,
+                    () => Assign(serialized, path, model));
 
             menu.ShowAsContext();
         }
@@ -76,7 +79,7 @@ namespace TheGrowth.EditorTools.Entities
             serialized.ApplyModifiedProperties();
         }
 
-        /// <summary>Конфиги сущностей проекта нужных видов, по ID.</summary>
+        // Конфиги сущностей проекта нужных видов, по ID
         internal static List<EntityModel> FindModels(ModelKindAttribute kinds)
         {
             return AssetDatabase.FindAssets("t:" + nameof(EntityModel))

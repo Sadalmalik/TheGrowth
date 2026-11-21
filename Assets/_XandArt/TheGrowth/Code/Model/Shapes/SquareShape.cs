@@ -4,9 +4,9 @@ using UnityEngine;
 namespace TheGrowth.Model.Shapes
 {
     /// <summary>
-    /// Квадрат: размер — половина стороны (как радиус круга), затем поворот на угол вокруг центра, затем масштаб по осям графа
-    /// (X, Z). Масштаб после поворота: квадрат под 45° с разным масштабом по осям — ромб с диагоналями вдоль осей графа (ромб
-    /// на сетке с неквадратным шагом). Граница включительно; допуск — <see cref="Shape.Tolerance"/> метров вдоль меньшей оси
+    /// Квадрат: размер - половина стороны (как радиус круга), затем поворот на угол вокруг центра, затем масштаб по осям графа
+    /// (X, Z). Масштаб после поворота: квадрат под 45° с разным масштабом по осям - ромб с диагоналями вдоль осей графа (ромб
+    /// на сетке с неквадратным шагом). Граница включительно; допуск - <see cref="Shape.Tolerance"/> метров вдоль меньшей оси
     /// масштаба.
     /// </summary>
     public sealed class SquareShape : Shape
@@ -21,10 +21,15 @@ namespace TheGrowth.Model.Shapes
                 throw new ArgumentOutOfRangeException(nameof(size), size, "The size of a square is 0 or more meters");
 
             if (!(scaleX > 0f) || !(scaleZ > 0f) || float.IsInfinity(scaleX) || float.IsInfinity(scaleZ))
-                throw new ArgumentOutOfRangeException(nameof(scaleX), $"The scale of a square is above 0, got {scaleX} {scaleZ}");
+                throw new ArgumentOutOfRangeException(
+                    nameof(scaleX),
+                    $"The scale of a square is above 0, got {scaleX} {scaleZ}");
 
             if (float.IsNaN(angle) || float.IsInfinity(angle))
-                throw new ArgumentOutOfRangeException(nameof(angle), angle, "The angle of a square is a number of degrees");
+                throw new ArgumentOutOfRangeException(
+                    nameof(angle),
+                    angle,
+                    "The angle of a square is a number of degrees");
 
             Size = size;
             Angle = angle;
@@ -32,7 +37,7 @@ namespace TheGrowth.Model.Shapes
             ScaleZ = scaleZ;
         }
 
-        /// <summary>Половина стороны до масштаба, метры.</summary>
+        // Половина стороны до масштаба, метры
         public float Size { get; }
 
         public float Angle { get; }

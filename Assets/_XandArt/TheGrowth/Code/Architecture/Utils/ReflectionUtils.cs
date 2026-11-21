@@ -30,9 +30,9 @@ namespace TheGrowth.Architecture.Utils
 
         public static List<FieldInfo> GetAllFields(this Type type, BindingFlags flags)
         {
-            if (type == null ||
-                type == typeof(Object) ||
-                type == typeof(System.Object))
+            if (type == null
+                || type == typeof(Object)
+                || type == typeof(System.Object))
                 return new List<FieldInfo>();
 
             var list = type.BaseType.GetAllFields(flags);

@@ -30,7 +30,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
         public void Print_EmptyFileAndEmptySection()
         {
             Assert.AreEqual(string.Empty, Printer.Print(new ScriptFile("test", null)));
-            Assert.AreEqual(Lines("A:", "", "B:", "    return"), Printer.Print(ParseOk(Lines("A:", "B:", "    return"))));
+            Assert.AreEqual(
+                Lines("A:", "", "B:", "    return"),
+                Printer.Print(ParseOk(Lines("A:", "B:", "    return"))));
         }
 
         [Test]
@@ -42,8 +44,17 @@ namespace TheGrowth.Tests.EditMode.Scripting
                 {
                     new Branch
                     {
-                        Condition = new Compare { A = new TestVariable { Name = "x" }, Operator = CompareOperator.Greater, B = new Constant<int>(3) },
-                        OnTrue = new List<Command> { new DebugLog { Message = "near" }, new Goto { Target = new SectionRef("other", "End") } },
+                        Condition = new Compare
+                        {
+                            A = new TestVariable { Name = "x" },
+                            Operator = CompareOperator.Greater,
+                            B = new Constant<int>(3),
+                        },
+                        OnTrue = new List<Command>
+                        {
+                            new DebugLog { Message = "near" },
+                            new Goto { Target = new SectionRef("other", "End") },
+                        },
                     },
                     new Comment { Text = " done" },
                     new SayCommand { Text = "Hello", LineId = "k3f9a2" },
@@ -89,10 +100,16 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Print_Literals()
         {
-            Assert.AreEqual("mark \"a \\\"b\\\" \\\\ c\\nd\"\n", Printer.PrintCommand(new ScriptMark { Name = "a \"b\" \\ c\nd" }));
+            Assert.AreEqual(
+                "mark \"a \\\"b\\\" \\\\ c\\nd\"\n",
+                Printer.PrintCommand(new ScriptMark { Name = "a \"b\" \\ c\nd" }));
             Assert.AreEqual("wait 0.25 seconds\n", Printer.PrintCommand(new WaitSecondsCommand { Seconds = 0.25f }));
-            Assert.AreEqual("wait 0.00001 seconds\n", Printer.PrintCommand(new WaitSecondsCommand { Seconds = 0.00001f }));
-            Assert.AreEqual("give -3 apple\n", Printer.PrintCommand(new GiveCommand { Count = -3, Card = Content.Get("apple") }));
+            Assert.AreEqual(
+                "wait 0.00001 seconds\n",
+                Printer.PrintCommand(new WaitSecondsCommand { Seconds = 0.00001f }));
+            Assert.AreEqual(
+                "give -3 apple\n",
+                Printer.PrintCommand(new GiveCommand { Count = -3, Card = Content.Get("apple") }));
             Assert.AreEqual("speed Slow\n", Printer.PrintCommand(new SpeedCommand { Speed = TestSpeed.Slow }));
             Assert.AreEqual("check -7\n", Printer.PrintCommand(new CheckCommand { Value = new Constant<int>(-7) }));
             Assert.AreEqual("[sum of 1, 2]", Printer.PrintNode(new SumEvaluator { Values = new List<int> { 1, 2 } }));
@@ -100,6 +117,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
 
 #endregion
+
 
 #region Round trip
 
@@ -125,12 +143,24 @@ namespace TheGrowth.Tests.EditMode.Scripting
         {
             var commands = new Command[]
             {
-                new Branch { Condition = new FlagCondition { Value = true }, OnTrue = new List<Command> { new Return() } },
-                new Branch { Condition = new FlagCondition(), OnTrue = new List<Command>(), OnFalse = new List<Command> { new Return() } },
+                new Branch
+                {
+                    Condition = new FlagCondition { Value = true },
+                    OnTrue = new List<Command> { new Return() },
+                },
+                new Branch
+                {
+                    Condition = new FlagCondition(),
+                    OnTrue = new List<Command>(),
+                    OnFalse = new List<Command> { new Return() },
+                },
                 new Goto { Target = SectionRef.Parse("Start") },
                 new Call { Target = SectionRef.Parse("other.Sub") },
                 new Return(),
-                new Parallel { Commands = new List<Command> { new DebugLog { Message = "a" }, new DebugLog { Message = "b" } } },
+                new Parallel
+                {
+                    Commands = new List<Command> { new DebugLog { Message = "a" }, new DebugLog { Message = "b" } },
+                },
                 new Background { Commands = new List<Command> { new DebugLog { Message = "c" } } },
                 new DebugLog { Message = "multi\nline" },
             };

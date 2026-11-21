@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TheGrowth.Model.Entities
 {
-    /// <summary>Настройки мозга карты — обязательного компонента вида «карта» (<see cref="RequiredComponents"/>).</summary>
+    // Настройки мозга карты - обязательного компонента вида "карта" (RequiredComponents)
     [Serializable]
     [ComponentKey("card_brain")]
     public sealed class CardBrainSettings : ComponentSettings<CardBrain>
@@ -13,19 +13,20 @@ namespace TheGrowth.Model.Entities
         [Tooltip("The card is face up when created. A slot may turn it when the card is placed there.")]
         private bool m_FaceUp = true;
 
-        /// <summary>Лицом вверх при создании.</summary>
-        public bool FaceUp => m_FaceUp;
+        // Лицом вверх при создании
+        public bool FaceUp
+            => m_FaceUp;
     }
 
     /// <summary>
-    /// Мозг карты — обязательный компонент карты, состояние карты в игре. Пока — лицом вверх или рубашкой; хуки и свойства
-    /// скриптов карты — следующий шаг E03. Состояние в сейве — <see cref="CardBrainSave"/> под ключом <c>card_brain</c>.
+    /// Мозг карты - обязательный компонент карты, состояние карты в игре. Пока - лицом вверх или рубашкой; хуки и свойства
+    /// скриптов карты - следующий шаг E03. Состояние в сейве - <see cref="CardBrainSave"/> под ключом <c>card_brain</c>.
     /// </summary>
     public sealed class CardBrain : ComponentBehaviour<CardBrainSettings, CardBrainSave>
     {
         public bool IsFaceUp { get; private set; }
 
-        /// <summary>Повернуть лицом вверх или рубашкой; true — состояние изменилось.</summary>
+        // Повернуть лицом вверх или рубашкой; true - состояние изменилось
         public bool SetFaceUp(bool faceUp)
         {
             if (IsFaceUp == faceUp)
@@ -51,7 +52,7 @@ namespace TheGrowth.Model.Entities
         }
     }
 
-    /// <summary>DTO состояния <see cref="CardBrain"/>. Имена полей — ключи JSON: переименование поля — миграция.</summary>
+    // DTO состояния CardBrain. Имена полей - ключи JSON: переименование поля - миграция
     public sealed class CardBrainSave
     {
         public bool FaceUp;

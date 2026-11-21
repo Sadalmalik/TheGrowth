@@ -26,7 +26,10 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Process_ValidText_CanonicalPrint()
         {
-            var result = Editing(typeof(RenameProbeA)).Process("test", ScriptFileKind.Script, "Start:\n    probe   2\n");
+            var result = Editing(typeof(RenameProbeA)).Process(
+                "test",
+                ScriptFileKind.Script,
+                "Start:\n    probe   2\n");
 
             Assert.IsTrue(result.IsValid);
             Assert.AreEqual("Start:\n    probe 2\n", result.Text);
@@ -35,7 +38,10 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Process_Errors_LineNumbers_NoText()
         {
-            var result = Editing(typeof(RenameProbeA)).Process("test", ScriptFileKind.Script, "Start:\n    probe 2\n    unknown command\n");
+            var result = Editing(typeof(RenameProbeA)).Process(
+                "test",
+                ScriptFileKind.Script,
+                "Start:\n    probe 2\n    unknown command\n");
 
             Assert.IsFalse(result.IsValid);
             Assert.IsNull(result.Text, "a text with errors is never printed");
@@ -60,13 +66,18 @@ namespace TheGrowth.Tests.EditMode.Scripting
             var fileB = new ScriptParser(b).Parse("test", ScriptFileKind.Script, text).File;
 
             Assert.IsInstanceOf<RenameProbeA>(fileA.Sections[0].Commands[0]);
-            Assert.IsInstanceOf<RenameProbeB>(fileB.Sections[0].Commands[0], "the same text parses into the renamed class");
+            Assert.IsInstanceOf<RenameProbeB>(
+                fileB.Sections[0].Commands[0],
+                "the same text parses into the renamed class");
             Assert.AreEqual(text, new ScriptPrinter(a).Print(fileA));
-            Assert.AreEqual(text, new ScriptPrinter(b).Print(fileB), "the text depends on the template, not on the class name");
+            Assert.AreEqual(
+                text,
+                new ScriptPrinter(b).Print(fileB),
+                "the text depends on the template, not on the class name");
         }
     }
 
-    /// <summary>Команда до «переименования» класса.</summary>
+    // Команда до "переименования" класса
     [Script("probe", "probe [Value]")]
     public sealed class RenameProbeA : InstantCommand
     {
@@ -77,7 +88,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
     }
 
-    /// <summary>Та же команда после «переименования» класса: шаблон и имя в атрибуте те же.</summary>
+    // Та же команда после "переименования" класса: шаблон и имя в атрибуте те же
     [Script("probe", "probe [Value]")]
     public sealed class RenameProbeB : InstantCommand
     {

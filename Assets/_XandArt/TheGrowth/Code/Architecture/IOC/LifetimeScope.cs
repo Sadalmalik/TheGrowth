@@ -5,10 +5,10 @@ using System.Threading;
 namespace TheGrowth.Architecture.IOC
 {
     /// <summary>
-    /// Область жизни: контейнер и токен отмены. Дочерние области создаются от родителя: их контейнер —
+    /// Область жизни: контейнер и токен отмены. Дочерние области создаются от родителя: их контейнер -
     /// дочерний, токен связан с токеном родителя. Отмена или уничтожение родителя отменяет детей.
-    /// Порядок <see cref="Dispose"/>: отменить токен → уничтожить дочерние области (последняя созданная —
-    /// первой) → <see cref="IOC.Container.Dispose"/> → освободить источник токена.
+    /// Порядок <see cref="Dispose"/>: отменить токен -> уничтожить дочерние области (последняя созданная -
+    /// первой) -> <see cref="IOC.Container.Dispose"/> -> освободить источник токена.
     /// Токен области зарегистрирован в её контейнере как <see cref="ILifetime"/> (первым, до систем).
     /// </summary>
     public class LifetimeScope : IDisposable
@@ -16,20 +16,22 @@ namespace TheGrowth.Architecture.IOC
         private readonly CancellationTokenSource m_Lifetime;
         private readonly List<LifetimeScope> m_Children = new List<LifetimeScope>();
 
-        public string Name => Container.Name;
+        public string Name
+            => Container.Name;
 
         public Container Container { get; }
 
         public LifetimeScope Parent { get; }
 
-        public IReadOnlyList<LifetimeScope> Children => m_Children;
+        public IReadOnlyList<LifetimeScope> Children
+            => m_Children;
 
-        /// <summary>Отменяется при <see cref="Cancel"/>, <see cref="Dispose"/> и отмене родителя.</summary>
+        // Отменяется при Cancel, Dispose и отмене родителя
         public CancellationToken Lifetime { get; }
 
         public bool IsDisposed { get; private set; }
 
-        /// <summary>Корневая область (без родителя).</summary>
+        // Корневая область (без родителя)
         public LifetimeScope(string name = null) : this(null, name)
         {
         }
@@ -37,11 +39,15 @@ namespace TheGrowth.Architecture.IOC
         protected LifetimeScope(LifetimeScope parent, string name)
         {
             if (parent is { IsDisposed: true })
-                throw new ObjectDisposedException(parent.Name, $"Can't create scope '{name}': parent scope '{parent.Name}' is disposed");
+                throw new ObjectDisposedException(
+                    parent.Name,
+                    $"Can't create scope '{name}': parent scope '{parent.Name}' is disposed");
 
             Parent = parent;
             Container = new Container(parent?.Container, name);
-            m_Lifetime = parent == null ? new CancellationTokenSource() : CancellationTokenSource.CreateLinkedTokenSource(parent.Lifetime);
+            m_Lifetime = parent == null
+                ? new CancellationTokenSource()
+                : CancellationTokenSource.CreateLinkedTokenSource(parent.Lifetime);
             Lifetime = m_Lifetime.Token;
             Container.Add(new ScopeLifetime(Lifetime));
 
@@ -58,7 +64,7 @@ namespace TheGrowth.Architecture.IOC
             return Container.Get<T>();
         }
 
-        /// <summary>Отменить токен области и дочерних областей, не уничтожая их.</summary>
+        // Отменить токен области и дочерних областей, не уничтожая их
         public void Cancel()
         {
             if (!IsDisposed)
@@ -91,7 +97,7 @@ namespace TheGrowth.Architecture.IOC
             return Name;
         }
 
-        /// <summary><see cref="ILifetime"/> области: жизненного цикла нет, токен принадлежит области.</summary>
+        // ILifetime области: жизненного цикла нет, токен принадлежит области
         private sealed class ScopeLifetime : IShared, ILifetime
         {
             public ScopeLifetime(CancellationToken token)

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace TheGrowth.Model.Slots
 {
     /// <summary>
-    /// Упорядоченный набор без повторов — значение эвалуаторов наборов в скриптах (<see cref="SlotSet"/>,
+    /// Упорядоченный набор без повторов - значение эвалуаторов наборов в скриптах (<see cref="SlotSet"/>,
     /// <c>CardSet</c>). Неизменяемый; повтор при создании пропускается (остаётся первое вхождение). Операции сохраняют порядок
     /// левого операнда.
     /// </summary>
@@ -25,11 +25,14 @@ namespace TheGrowth.Model.Slots
             }
         }
 
-        public int Count => m_Items.Count;
+        public int Count
+            => m_Items.Count;
 
-        public bool IsEmpty => m_Items.Count == 0;
+        public bool IsEmpty
+            => m_Items.Count == 0;
 
-        public T this[int index] => m_Items[index];
+        public T this[int index]
+            => m_Items[index];
 
         public bool Contains(T item)
         {
@@ -46,7 +49,7 @@ namespace TheGrowth.Model.Slots
             return GetEnumerator();
         }
 
-        /// <summary>Элементы этого набора, которых нет в <paramref name="other"/>.</summary>
+        // Элементы этого набора, которых нет в other
         protected IEnumerable<T> ExceptItems(ItemSet<T> other)
         {
             foreach (var item in m_Items)
@@ -56,7 +59,7 @@ namespace TheGrowth.Model.Slots
             }
         }
 
-        /// <summary>Элементы этого набора, затем элементы <paramref name="other"/>, которых здесь нет.</summary>
+        // Элементы этого набора, затем элементы other, которых здесь нет
         protected IEnumerable<T> UnionItems(ItemSet<T> other)
         {
             foreach (var item in m_Items)
@@ -72,7 +75,7 @@ namespace TheGrowth.Model.Slots
             }
         }
 
-        /// <summary>Элементы этого набора, которые есть и в <paramref name="other"/>.</summary>
+        // Элементы этого набора, которые есть и в other
         protected IEnumerable<T> IntersectItems(ItemSet<T> other)
         {
             foreach (var item in m_Items)

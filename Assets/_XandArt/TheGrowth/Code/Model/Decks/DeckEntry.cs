@@ -5,8 +5,8 @@ using UnityEngine;
 namespace TheGrowth.Model.Decks
 {
     /// <summary>
-    /// Строка колоды (<see cref="DeckModel"/>): конфиг карты, количество, «не раскладывать» — карты строки при старте экспедиции
-    /// остаются в колоде (для скриптов). Количество не меньше 1, конфиг — вида Card (проверяет валидатор контента).
+    /// Строка колоды (<see cref="DeckModel"/>): конфиг карты, количество, "не раскладывать" - карты строки при старте экспедиции
+    /// остаются в колоде (для скриптов). Количество не меньше 1, конфиг - вида Card (проверяет валидатор контента).
     /// </summary>
     [Serializable]
     public sealed class DeckEntry
@@ -27,7 +27,7 @@ namespace TheGrowth.Model.Decks
         {
         }
 
-        /// <summary>Только тесты.</summary>
+        // Только тесты
         internal DeckEntry(EntityModel model, int count = 1, bool keepInDeck = false)
         {
             m_Model = model;
@@ -35,12 +35,15 @@ namespace TheGrowth.Model.Decks
             m_KeepInDeck = keepInDeck;
         }
 
-        public EntityModel Model => m_Model;
+        public EntityModel Model
+            => m_Model;
 
-        public int Count => m_Count;
+        public int Count
+            => m_Count;
 
-        /// <summary>Не раскладывать: карты остаются в колоде экспедиции.</summary>
-        public bool KeepInDeck => m_KeepInDeck;
+        // Не раскладывать: карты остаются в колоде экспедиции
+        public bool KeepInDeck
+            => m_KeepInDeck;
 
         public override string ToString()
         {

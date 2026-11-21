@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace TheGrowth.EditorTools.Graphs
 {
-    /// <summary>Инструмент редактора поля. <see cref="None"/> — инструмент не активен.</summary>
+    // Инструмент редактора поля. None - инструмент не активен
     public enum GraphToolMode
     {
         None = 0,
@@ -41,10 +41,10 @@ namespace TheGrowth.EditorTools.Graphs
         private static Vector3? m_GridStart;
         private static string m_LinkFrom;
 
-        /// <summary>Инструмент, выбор или начатое действие изменились: оверлеи и инспектор перерисовываются.</summary>
+        // Инструмент, выбор или начатое действие изменились: оверлеи и инспектор перерисовываются
         public static event Action Changed;
 
-        /// <summary>Граф выделенного объекта сцены или null.</summary>
+        // Граф выделенного объекта сцены или null
         public static Graph SelectedGraph
         {
             get
@@ -54,11 +54,13 @@ namespace TheGrowth.EditorTools.Graphs
             }
         }
 
-        public static bool IsToolActive => ToolManager.activeToolType == typeof(GraphTool);
+        public static bool IsToolActive
+            => ToolManager.activeToolType == typeof(GraphTool);
 
-        public static GraphToolMode Mode => IsToolActive ? m_Mode : GraphToolMode.None;
+        public static GraphToolMode Mode
+            => IsToolActive ? m_Mode : GraphToolMode.None;
 
-        /// <summary>Начало натягивания сетки (локальные координаты графа) или null.</summary>
+        // Начало натягивания сетки (локальные координаты графа) или null
         public static Vector3? GridStart
         {
             get => m_GridStart;
@@ -69,7 +71,7 @@ namespace TheGrowth.EditorTools.Graphs
             }
         }
 
-        /// <summary>Начальный слот создаваемой связи или null.</summary>
+        // Начальный слот создаваемой связи или null
         public static string LinkFrom
         {
             get => m_LinkFrom;
@@ -82,7 +84,7 @@ namespace TheGrowth.EditorTools.Graphs
 
 #region Mode
 
-        /// <summary>Включить инструмент (активирует <see cref="GraphTool"/>) или выключить (<see cref="GraphToolMode.None"/> — прежний инструмент Unity).</summary>
+        // Включить инструмент (активирует GraphTool) или выключить (GraphToolMode.None - прежний инструмент Unity)
         public static void SetMode(GraphToolMode mode)
         {
             if (mode == Mode)
@@ -122,6 +124,7 @@ namespace TheGrowth.EditorTools.Graphs
 
 #endregion
 
+
 #region Selection
 
         public static void Select(Graph graph, GraphElementKind kind, string id)
@@ -137,7 +140,7 @@ namespace TheGrowth.EditorTools.Graphs
             Select(null, GraphElementKind.None, null);
         }
 
-        /// <summary>Выбранный элемент графа; элемента в конфиге нет (удалён, отменён) — <see cref="GraphElementKind.None"/>.</summary>
+        // Выбранный элемент графа; элемента в конфиге нет (удален, отменен) - GraphElementKind.None
         public static GraphElementKind GetSelected(Graph graph, out string id)
         {
             id = null;

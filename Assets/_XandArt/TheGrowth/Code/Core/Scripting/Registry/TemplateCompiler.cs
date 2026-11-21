@@ -34,8 +34,13 @@ namespace TheGrowth.Core.Scripting
             }
         }
 
-        public static ScriptTemplate Compile(ScriptRegistry registry, Type type, ScriptNodeKind kind, Type resultType,
-            ScriptAttribute attribute, List<string> errors)
+        public static ScriptTemplate Compile(
+            ScriptRegistry registry,
+            Type type,
+            ScriptNodeKind kind,
+            Type resultType,
+            ScriptAttribute attribute,
+            List<string> errors)
         {
             var prefix = $"{type.FullName}: template \"{attribute.Template}\"";
             var errorCount = errors.Count;
@@ -49,7 +54,16 @@ namespace TheGrowth.Core.Scripting
             var lines = new List<TemplateLine>();
             for (var index = 0; index < rawLines.Count; index++)
             {
-                var line = CompileLine(registry, type, kind, rawLines[index], index, prefix, usedFields, allParams, errors);
+                var line = CompileLine(
+                    registry,
+                    type,
+                    kind,
+                    rawLines[index],
+                    index,
+                    prefix,
+                    usedFields,
+                    allParams,
+                    errors);
                 if (line != null)
                     lines.Add(line);
             }
@@ -61,8 +75,16 @@ namespace TheGrowth.Core.Scripting
             if (errors.Count > errorCount)
                 return null;
 
-            return new ScriptTemplate(attribute.Name, type, attribute.Template, kind, resultType, attribute.Context,
-                lines, allParams, BuildSkeleton(lines));
+            return new ScriptTemplate(
+                attribute.Name,
+                type,
+                attribute.Template,
+                kind,
+                resultType,
+                attribute.Context,
+                lines,
+                allParams,
+                BuildSkeleton(lines));
         }
 
 #region Splitting
@@ -108,7 +130,11 @@ namespace TheGrowth.Core.Scripting
                 if (c == '[')
                 {
                     var isRest = inner.EndsWith(RestSuffix, StringComparison.Ordinal);
-                    current.Parts.Add(new RawPart(null, isRest ? inner.Substring(0, inner.Length - RestSuffix.Length) : inner, isRest));
+                    current.Parts.Add(
+                        new RawPart(
+                            null,
+                            isRest ? inner.Substring(0, inner.Length - RestSuffix.Length) : inner,
+                            isRest));
                 }
                 else
                 {
@@ -155,15 +181,24 @@ namespace TheGrowth.Core.Scripting
 
 #endregion
 
+
 #region Lines
 
-        private static TemplateLine CompileLine(ScriptRegistry registry, Type type, ScriptNodeKind kind, RawLine raw, int index,
-            string prefix, HashSet<string> usedFields, List<ScriptParam> allParams, List<string> errors)
+        private static TemplateLine CompileLine(
+            ScriptRegistry registry,
+            Type type,
+            ScriptNodeKind kind,
+            RawLine raw,
+            int index,
+            string prefix,
+            HashSet<string> usedFields,
+            List<ScriptParam> allParams,
+            List<string> errors)
         {
             var elements = new List<TemplateElement>();
             var parts = new List<TemplatePart>();
             var parameters = new List<ScriptParam>();
-            var valid = true;
+            bool valid = true;
 
             foreach (var part in raw.Parts)
             {
@@ -174,7 +209,16 @@ namespace TheGrowth.Core.Scripting
                     continue;
                 }
 
-                var param = CreateParam(registry, type, kind, part.Field, false, part.IsRest, prefix, usedFields, errors);
+                var param = CreateParam(
+                    registry,
+                    type,
+                    kind,
+                    part.Field,
+                    false,
+                    part.IsRest,
+                    prefix,
+                    usedFields,
+                    errors);
                 if (param == null)
                 {
                     valid = false;
@@ -215,10 +259,10 @@ namespace TheGrowth.Core.Scripting
             return new TemplateLine(index, elements, parts, parameters, block);
         }
 
-        /// <summary><see cref="ScriptTypeOfAttribute"/>: источник — параметр той же строки с известным типом значения, без цепочек.</summary>
+        // ScriptTypeOfAttribute: источник - параметр той же строки с известным типом значения, без цепочек
         private static bool LinkTypeSources(List<ScriptParam> parameters, string prefix, List<string> errors)
         {
-            var valid = true;
+            bool valid = true;
             foreach (var param in parameters)
             {
                 var attribute = param.Field.GetCustomAttribute<ScriptTypeOfAttribute>();
@@ -227,7 +271,8 @@ namespace TheGrowth.Core.Scripting
 
                 if (param.Value.Kind != ScriptValueKind.Value || param.IsList)
                 {
-                    errors.Add($"{prefix}: [{param.Name}]: [ScriptTypeOf] is allowed only on an {nameof(IEvaluator)} field, not on a list");
+                    errors.Add(
+                        $"{prefix}: [{param.Name}]: [ScriptTypeOf] is allowed only on an {nameof(IEvaluator)} field, not on a list");
                     valid = false;
                     continue;
                 }
@@ -235,21 +280,26 @@ namespace TheGrowth.Core.Scripting
                 var source = parameters.Find(other => other.Name == attribute.Field);
                 if (source == null || source == param)
                 {
-                    errors.Add($"{prefix}: [{param.Name}]: type source '{attribute.Field}' is not another parameter of the same line");
+                    errors.Add(
+                        $"{prefix}: [{param.Name}]: type source '{attribute.Field}' is not another parameter of the same line");
                     valid = false;
                     continue;
                 }
 
-                if (source.IsList || source.IsRest || source.Value.Kind is not (ScriptValueKind.Variable or ScriptValueKind.Value or ScriptValueKind.Evaluator))
+                if (source.IsList
+                    || source.IsRest
+                    || source.Value.Kind is not (ScriptValueKind.Variable or ScriptValueKind.Value or ScriptValueKind.Evaluator))
                 {
-                    errors.Add($"{prefix}: [{param.Name}]: type source [{source.Name}] must be a variable, a value or an evaluator, not a list");
+                    errors.Add(
+                        $"{prefix}: [{param.Name}]: type source [{source.Name}] must be a variable, a value or an evaluator, not a list");
                     valid = false;
                     continue;
                 }
 
                 if (source.Field.IsDefined(typeof(ScriptTypeOfAttribute), false))
                 {
-                    errors.Add($"{prefix}: [{param.Name}]: type source [{source.Name}] is typed by another parameter itself");
+                    errors.Add(
+                        $"{prefix}: [{param.Name}]: type source [{source.Name}] is typed by another parameter itself");
                     valid = false;
                     continue;
                 }
@@ -262,7 +312,7 @@ namespace TheGrowth.Core.Scripting
 
         private static bool AddLiterals(string text, List<TemplateElement> elements, string prefix, List<string> errors)
         {
-            var valid = true;
+            bool valid = true;
             foreach (var token in Tokenizer.Tokenize(text))
             {
                 if (token.Kind == TokenKind.Error)
@@ -285,10 +335,22 @@ namespace TheGrowth.Core.Scripting
             return valid;
         }
 
-        private static ScriptParam CreateParam(ScriptRegistry registry, Type type, ScriptNodeKind kind, string name, bool isBlock, bool isRest,
-            string prefix, HashSet<string> usedFields, List<string> errors)
+        private static ScriptParam CreateParam(
+            ScriptRegistry registry,
+            Type type,
+            ScriptNodeKind kind,
+            string name,
+            bool isBlock,
+            bool isRest,
+            string prefix,
+            HashSet<string> usedFields,
+            List<string> errors)
         {
-            var marker = isBlock ? $"{{{name}}}" : isRest ? $"[{name}...]" : $"[{name}]";
+            var marker = isBlock
+                ? $"{{{name}}}"
+                : isRest
+                    ? $"[{name}...]"
+                    : $"[{name}]";
             if (!ScriptSyntax.IsIdentifier(name))
             {
                 errors.Add($"{prefix}: {marker}: field name must be an identifier");
@@ -341,7 +403,8 @@ namespace TheGrowth.Core.Scripting
 
                 if (field.FieldType != typeof(string))
                 {
-                    errors.Add($"{prefix}: {marker}: text to end of line must be a string field, not {field.FieldType.Name}");
+                    errors.Add(
+                        $"{prefix}: {marker}: text to end of line must be a string field, not {field.FieldType.Name}");
                     return null;
                 }
 
@@ -355,7 +418,7 @@ namespace TheGrowth.Core.Scripting
             }
 
             var valueType = field.FieldType;
-            var isList = false;
+            bool isList = false;
             if (valueType.IsGenericType && valueType.GetGenericTypeDefinition() == typeof(List<>))
             {
                 isList = true;
@@ -414,7 +477,10 @@ namespace TheGrowth.Core.Scripting
                         builder.Append(' ');
 
                     if (element.IsLiteral)
-                        builder.Append(element.Literal.Kind == TokenKind.String ? Tokenizer.QuoteString(element.Literal.Text) : element.Literal.Text);
+                        builder.Append(
+                            element.Literal.Kind == TokenKind.String
+                                ? Tokenizer.QuoteString(element.Literal.Text)
+                                : element.Literal.Text);
                     else
                         builder.Append(element.Param.IsRest ? "[...]" : "[]");
                 }

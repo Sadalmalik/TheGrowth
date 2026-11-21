@@ -11,9 +11,9 @@ using UnityEngine;
 namespace TheGrowth.Core.Saves
 {
     /// <summary>
-    /// Слоты сохранений (глобальная область): список, сохранить, загрузить, удалить — через <see cref="ISaveStorage"/>.
-    /// Ручные слоты без лимита (ID — по времени записи), автосейвы — <see cref="AutosaveSlotCount"/> слота по кругу:
-    /// перезаписывается самый старый по дате в meta, пустой или повреждённый — первым. Операции выполняются по одной в
+    /// Слоты сохранений (глобальная область): список, сохранить, загрузить, удалить - через <see cref="ISaveStorage"/>.
+    /// Ручные слоты без лимита (ID - по времени записи), автосейвы - <see cref="AutosaveSlotCount"/> слота по кругу:
+    /// перезаписывается самый старый по дате в meta, пустой или повреждённый - первым. Операции выполняются по одной в
     /// порядке вызова (запись автосейва не пересекается с записью другого слота и чтением списка). Когда сохранять,
     /// решает <c>GameFlow</c> (точки сохранения); сервис только пишет и читает.
     /// </summary>
@@ -40,19 +40,19 @@ namespace TheGrowth.Core.Saves
             m_UtcNow = utcNow ?? (() => DateTime.UtcNow);
         }
 
-        /// <summary>ID слота — имя файла: латиница в нижнем регистре, цифры, «_», «-».</summary>
+        // ID слота - имя файла: латиница в нижнем регистре, цифры, "_", "-"
         public static bool IsValidSlotId(string slotId)
         {
             return slotId != null && SlotIdPattern.IsMatch(slotId);
         }
 
-        /// <summary>ID автосейва по номеру от 0: <c>auto_1</c>, <c>auto_2</c>, ...</summary>
+        // ID автосейва по номеру от 0: auto_1, auto_2, 
         public static string GetAutosaveSlotId(int index)
         {
             return AutosavePrefix + (index + 1).ToString(CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Слоты по дате записи, новые первыми; повреждённые — в конце. У каждого слота читается только meta.json.</summary>
+        // Слоты по дате записи, новые первыми; поврежденные - в конце. У каждого слота читается только meta.json
         public async UniTask<IReadOnlyList<SaveSlotInfo>> ListAsync(CancellationToken token = default)
         {
             using (await LockAsync())
@@ -75,11 +75,15 @@ namespace TheGrowth.Core.Saves
         }
 
         /// <summary>
-        /// Записать сейв. <see cref="SaveSlotKind.Manual"/>: <paramref name="slotId"/> null — новый слот, иначе перезапись
+        /// Записать сейв. <see cref="SaveSlotKind.Manual"/>: <paramref name="slotId"/> null - новый слот, иначе перезапись
         /// ручного слота. <see cref="SaveSlotKind.Auto"/>: слот выбирается по кругу, <paramref name="slotId"/> не задаётся.
         /// В meta ставятся дата записи и вид слота. Ошибка записи пробрасывается и не портит прежний файл слота.
         /// </summary>
-        public async UniTask<SaveSlotInfo> SaveAsync(SaveGame save, SaveSlotKind kind, string slotId = null, CancellationToken token = default)
+        public async UniTask<SaveSlotInfo> SaveAsync(
+            SaveGame save,
+            SaveSlotKind kind,
+            string slotId = null,
+            CancellationToken token = default)
         {
             if (save == null)
                 throw new ArgumentNullException(nameof(save));
@@ -87,7 +91,8 @@ namespace TheGrowth.Core.Saves
             if (kind == SaveSlotKind.Auto && slotId != null)
                 throw new ArgumentException("Autosave slot is chosen by rotation", nameof(slotId));
 
-            if (slotId != null && (!IsValidSlotId(slotId) || slotId.StartsWith(AutosavePrefix, StringComparison.Ordinal)))
+            if (slotId != null
+                && (!IsValidSlotId(slotId) || slotId.StartsWith(AutosavePrefix, StringComparison.Ordinal)))
                 throw new ArgumentException($"Invalid manual slot id '{slotId}'", nameof(slotId));
 
             using (await LockAsync())
@@ -95,7 +100,9 @@ namespace TheGrowth.Core.Saves
                 var now = m_UtcNow();
                 var id = slotId;
                 if (id == null)
-                    id = kind == SaveSlotKind.Auto ? await ChooseAutosaveSlotAsync(token) : await CreateManualSlotIdAsync(now, token);
+                    id = kind == SaveSlotKind.Auto
+                        ? await ChooseAutosaveSlotAsync(token)
+                        : await CreateManualSlotIdAsync(now, token);
 
                 save.Meta.SavedAtUtc = now;
                 save.Meta.Kind = kind;
@@ -104,7 +111,7 @@ namespace TheGrowth.Core.Saves
             }
         }
 
-        /// <summary>Прочитать и проверить слот целиком (описание, все секции). Нет слота или он повреждён — <see cref="SaveException"/>.</summary>
+        // Прочитать и проверить слот целиком (описание, все секции). Нет слота или он поврежден - SaveException
         public async UniTask<SaveGame> LoadAsync(string slotId, CancellationToken token = default)
         {
             if (!IsValidSlotId(slotId))
@@ -119,7 +126,10 @@ namespace TheGrowth.Core.Saves
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
-                    throw new SaveException(SaveErrorKind.Corrupted, $"Slot '{slotId}' can't be opened: {exception.Message}", exception);
+                    throw new SaveException(
+                        SaveErrorKind.Corrupted,
+                        $"Slot '{slotId}' can't be opened: {exception.Message}",
+                        exception);
                 }
 
                 if (stream == null)
@@ -140,8 +150,8 @@ namespace TheGrowth.Core.Saves
         }
 
         /// <summary>
-        /// Превью слота (PNG) для списка слотов: читается только запись превью. Превью нет, слота нет или он повреждён —
-        /// null (повреждённый — предупреждение в лог).
+        /// Превью слота (PNG) для списка слотов: читается только запись превью. Превью нет, слота нет или он повреждён -
+        /// null (повреждённый - предупреждение в лог).
         /// </summary>
         public async UniTask<byte[]> LoadThumbnailAsync(string slotId, CancellationToken token = default)
         {
@@ -172,7 +182,7 @@ namespace TheGrowth.Core.Saves
                 await m_Storage.DeleteAsync(slotId, token);
         }
 
-        /// <summary>Дождаться конца начатых операций (выход из приложения после записи).</summary>
+        // Дождаться конца начатых операций (выход из приложения после записи)
         public async UniTask WaitIdleAsync()
         {
             var turn = await LockAsync();
@@ -181,7 +191,7 @@ namespace TheGrowth.Core.Saves
 
 #region Slots
 
-        /// <summary>Описание слота; слота нет — null; не читается — повреждённый слот (предупреждение в лог).</summary>
+        // Описание слота; слота нет - null; не читается - поврежденный слот (предупреждение в лог)
         private async UniTask<SaveSlotInfo> ReadInfoAsync(string slotId, CancellationToken token)
         {
             try
@@ -196,7 +206,7 @@ namespace TheGrowth.Core.Saves
             }
         }
 
-        /// <summary>Пустой или повреждённый автосейв — первым (по номеру), иначе самый старый по дате в meta.</summary>
+        // Пустой или поврежденный автосейв - первым (по номеру), иначе самый старый по дате в meta
         private async UniTask<string> ChooseAutosaveSlotAsync(CancellationToken token)
         {
             string oldest = null;
@@ -239,6 +249,7 @@ namespace TheGrowth.Core.Saves
         }
 
 #endregion
+
 
 #region Queue
 

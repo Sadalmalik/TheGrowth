@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace TheGrowth.Core.Scripting.Text
 {
-    /// <summary>Токены параметра: [Start, End). У <c>[Field...]</c> End — конец строки.</summary>
+    // Токены параметра: [Start, End). У [Field...] End - конец строки
     internal readonly struct ParamSpan
     {
         public readonly int Start;
@@ -20,7 +20,7 @@ namespace TheGrowth.Core.Scripting.Text
         public readonly ScriptTemplate Template;
         public readonly TemplateLine Line;
 
-        /// <summary>Токены параметров по <see cref="TemplateElement.Slot"/>.</summary>
+        // Токены параметров по TemplateElement.Slot
         public readonly ParamSpan[] Spans;
 
         public LineMatch(ScriptTemplate template, TemplateLine line, ParamSpan[] spans)
@@ -35,8 +35,8 @@ namespace TheGrowth.Core.Scripting.Text
     /// Структурное сопоставление строки (или содержимого скобок) со строкой шаблона: перебор всех вариантов
     /// границ параметров с откатом. Учитывается только форма значения (скобки, переменная, вид литерала),
     /// а не его смысл (существует ли ID, переменная): ошибки смысла сообщаются после однозначного выбора шаблона.
-    /// Собирает все совпадения — больше одного значит неоднозначность. Запоминает самое дальнее место
-    /// несовпадения и что там ожидалось — для сообщения об ошибке.
+    /// Собирает все совпадения - больше одного значит неоднозначность. Запоминает самое дальнее место
+    /// несовпадения и что там ожидалось - для сообщения об ошибке.
     /// </summary>
     internal sealed class LineMatcher
     {
@@ -49,12 +49,15 @@ namespace TheGrowth.Core.Scripting.Text
         private string m_EndName;
         private int m_Furthest;
 
-        public IReadOnlyList<LineMatch> Matches => m_Matches;
+        public IReadOnlyList<LineMatch> Matches
+            => m_Matches;
 
-        /// <summary>Индекс токена, дальше которого не продвинулся ни один вариант; -1 — попыток не было.</summary>
-        public int Furthest => m_Furthest;
+        // Индекс токена, дальше которого не продвинулся ни один вариант; -1 - попыток не было
+        public int Furthest
+            => m_Furthest;
 
-        public IReadOnlyList<string> Expected => m_Expected;
+        public IReadOnlyList<string> Expected
+            => m_Expected;
 
         public void Reset(IReadOnlyList<Token> tokens, int end, string endName)
         {
@@ -78,7 +81,7 @@ namespace TheGrowth.Core.Scripting.Text
 
         /// <summary>
         /// Одно значение типа <paramref name="value"/> занимает ровно токены [<paramref name="start"/>, конец) (значение
-        /// свойства файла). Нет — <see cref="Furthest"/> и <see cref="Expected"/> для сообщения.
+        /// свойства файла). Нет - <see cref="Furthest"/> и <see cref="Expected"/> для сообщения.
         /// </summary>
         public bool MatchValue(ScriptValueType value, int start)
         {
@@ -96,7 +99,7 @@ namespace TheGrowth.Core.Scripting.Text
             return false;
         }
 
-        /// <summary>Индекс закрывающей <c>]</c> для <c>[</c> в <paramref name="open"/>; -1 — не закрыта.</summary>
+        // Индекс закрывающей ] для [ в open; -1 - не закрыта
         public static int FindClose(IReadOnlyList<Token> tokens, int open, int end)
         {
             var depth = 0;
@@ -117,7 +120,12 @@ namespace TheGrowth.Core.Scripting.Text
             return -1;
         }
 
-        private void MatchFrom(ScriptTemplate template, TemplateLine line, int elementIndex, int position, ParamSpan[] spans)
+        private void MatchFrom(
+            ScriptTemplate template,
+            TemplateLine line,
+            int elementIndex,
+            int position,
+            ParamSpan[] spans)
         {
             if (m_Matches.Count >= MaxMatches)
                 return;
@@ -184,7 +192,7 @@ namespace TheGrowth.Core.Scripting.Text
 
 #region Value forms
 
-        /// <summary>Элемент (, элемент)*: каждый вариант длины списка — отдельное совпадение.</summary>
+        // Элемент (, элемент)*: каждый вариант длины списка - отдельное совпадение
         private void CollectListEnds(ScriptValueType item, int position, List<int> ends)
         {
             var frontier = new List<int>();
@@ -245,7 +253,7 @@ namespace TheGrowth.Core.Scripting.Text
             }
         }
 
-        /// <summary><c>$имя</c>, <c>[...]</c> и <c>[...].имя</c> (переменная владельца).</summary>
+        // $имя, [...] и [...].имя (переменная владельца)
         private void CollectNodeEnds(Token token, int position, List<int> ends)
         {
             if (token.Kind == TokenKind.Variable)
@@ -266,7 +274,7 @@ namespace TheGrowth.Core.Scripting.Text
                 ends.Add(owned);
         }
 
-        /// <summary>Переменная для записи: <c>$имя</c> или <c>[...].имя</c>.</summary>
+        // Переменная для записи: $имя или [...].имя
         private void CollectVariableEnds(Token token, int position, List<int> ends)
         {
             if (token.Kind == TokenKind.Variable)
@@ -283,10 +291,7 @@ namespace TheGrowth.Core.Scripting.Text
                 ends.Add(owned);
         }
 
-        /// <summary>
-        /// После <c>]</c> в <paramref name="close"/> — <c>.имя</c> без пробелов: переменная владельца. <paramref name="ownedEnd"/> —
-        /// конец записи <c>[...].имя</c>.
-        /// </summary>
+        // После ] в close - .имя без пробелов: переменная владельца. ownedEnd - конец записи [...].имя
         public static bool TryGetOwnedEnd(IReadOnlyList<Token> tokens, int close, int end, out int ownedEnd)
         {
             ownedEnd = close + 3;
@@ -307,7 +312,9 @@ namespace TheGrowth.Core.Scripting.Text
                 case ScriptValueKind.Double:
                     if (token.Kind == TokenKind.Number)
                         ends.Add(position + 1);
-                    else if (token.IsPunctuation("-") && IsAdjacent(position) && m_Tokens[position + 1].Kind == TokenKind.Number)
+                    else if (token.IsPunctuation("-")
+                        && IsAdjacent(position)
+                        && m_Tokens[position + 1].Kind == TokenKind.Number)
                         ends.Add(position + 2);
 
                     return;
@@ -348,7 +355,7 @@ namespace TheGrowth.Core.Scripting.Text
                 if (sequence.Count == 0 || position + sequence.Count > m_End)
                     continue;
 
-                var same = true;
+                bool same = true;
                 for (var i = 0; i < sequence.Count && same; i++)
                     same = m_Tokens[position + i].SameAs(sequence[i]);
 
@@ -357,7 +364,7 @@ namespace TheGrowth.Core.Scripting.Text
             }
         }
 
-        /// <summary>Идентификатор(.идентификатор)* без пробелов: ссылка на секцию. Только самый длинный вариант.</summary>
+        // Идентификатор(.идентификатор)* без пробелов: ссылка на секцию. Только самый длинный вариант
         private int GetDottedEnd(int position)
         {
             var end = position + 1;

@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 
 namespace TheGrowth.Tests.EditMode.Tags
 {
-    /// <summary>Реестр тегов: сбор из конфигов, поиск, формат имени, дубли, валидатор контента.</summary>
+    // Реестр тегов: сбор из конфигов, поиск, формат имени, дубли, валидатор контента
     public sealed class TagCatalogTests
     {
         private ContentTestKit m_Kit;
@@ -39,7 +39,9 @@ namespace TheGrowth.Tests.EditMode.Tags
             var catalog = new TagCatalog(new[] { field, cards });
 
             Assert.IsEmpty(catalog.Errors, string.Join("\n", catalog.Errors));
-            Assert.That(catalog.Tags.Select(tag => tag.Name), Is.EqualTo(new[] { "PlayerSpawn", "Exit", "Monster", "Лес2" }));
+            Assert.That(
+                catalog.Tags.Select(tag => tag.Name),
+                Is.EqualTo(new[] { "PlayerSpawn", "Exit", "Monster", "Лес2" }));
             Assert.IsTrue(catalog.TryGet("PlayerSpawn", out var spawn));
             Assert.AreEqual("Hero start", spawn.Description);
             Assert.IsTrue(catalog.Contains("Monster"));
@@ -76,7 +78,9 @@ namespace TheGrowth.Tests.EditMode.Tags
             var catalog = new TagCatalog(new[] { first, second });
 
             Assert.AreEqual(2, catalog.Errors.Count);
-            Assert.IsTrue(catalog.Errors.All(error => error.Source == second && error.Message.Contains("declared twice (also in 'First')")));
+            Assert.IsTrue(
+                catalog.Errors.All(
+                    error => error.Source == second && error.Message.Contains("declared twice (also in 'First')")));
             Assert.IsTrue(catalog.TryGet("Exit", out var exit));
             Assert.AreEqual("first", exit.Description);
         }
@@ -107,7 +111,9 @@ namespace TheGrowth.Tests.EditMode.Tags
             Assert.AreEqual(2, errors.Count, string.Join("\n", errors));
             Assert.IsTrue(errors.All(error => error.Kind == ContentErrorKind.InvalidTag && error.Context == tags));
             Assert.IsTrue(errors.Any(error => error.Message == "tag 'Exit': is declared twice (also in 'Tags')"));
-            Assert.IsTrue(errors.Any(error => error.Message.StartsWith("tag 'bad name': name is not CamelCase")), string.Join("\n", errors));
+            Assert.IsTrue(
+                errors.Any(error => error.Message.StartsWith("tag 'bad name': name is not CamelCase")),
+                string.Join("\n", errors));
         }
     }
 }

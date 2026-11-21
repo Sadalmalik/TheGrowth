@@ -9,7 +9,7 @@ using TheGrowth.Tests.EditMode.Scripting;
 
 namespace TheGrowth.Tests.EditMode.Saves
 {
-    /// <summary><see cref="SaveService"/> на хранилище в памяти: ID ручных слотов, ротация автосейвов, список по meta, очередь операций.</summary>
+    // SaveService на хранилище в памяти: ID ручных слотов, ротация автосейвов, список по meta, очередь операций
     public sealed class SaveServiceTests
     {
         private static readonly DateTime Start = new DateTime(2026, 10, 19, 10, 0, 0, DateTimeKind.Utc);
@@ -38,7 +38,8 @@ namespace TheGrowth.Tests.EditMode.Saves
         private static SaveGame CreateSave(string location, int value = 0)
         {
             var save = new SaveGame(new SaveMeta { Location = location });
-            save.AddSection(SaveSection.FromObject(CounterSystem.Key, CounterSystem.Version, new CounterSave { Value = value }));
+            save.AddSection(
+                SaveSection.FromObject(CounterSystem.Key, CounterSystem.Version, new CounterSave { Value = value }));
             return save;
         }
 
@@ -81,8 +82,12 @@ namespace TheGrowth.Tests.EditMode.Saves
             var loaded = SaveTestKit.Sync(m_Service.LoadAsync(slot.SlotId));
             Assert.AreEqual("expedition", loaded.Meta.Location);
             Assert.AreEqual(Start.AddMinutes(1), loaded.Meta.SavedAtUtc);
-            Assert.Throws<ArgumentException>(() => Save(SaveSlotKind.Manual, "hub", "auto_1"), "autosave slots are not manual");
-            Assert.Throws<ArgumentException>(() => Save(SaveSlotKind.Auto, "hub", "auto_1"), "autosave slot is chosen by rotation");
+            Assert.Throws<ArgumentException>(
+                () => Save(SaveSlotKind.Manual, "hub", "auto_1"),
+                "autosave slots are not manual");
+            Assert.Throws<ArgumentException>(
+                () => Save(SaveSlotKind.Auto, "hub", "auto_1"),
+                "autosave slot is chosen by rotation");
             Assert.Throws<ArgumentException>(() => Save(SaveSlotKind.Manual, "hub", "../x"));
         }
 
@@ -120,7 +125,9 @@ namespace TheGrowth.Tests.EditMode.Saves
 
             var slots = SaveTestKit.Sync(m_Service.ListAsync());
 
-            Assert.That(slots.Select(slot => slot.SlotId), Is.EqualTo(new[] { "auto_1", "manual_20261019_100100", "manual_20261019_100000", "manual_broken" }));
+            Assert.That(
+                slots.Select(slot => slot.SlotId),
+                Is.EqualTo(new[] { "auto_1", "manual_20261019_100100", "manual_20261019_100000", "manual_broken" }));
             Assert.IsTrue(slots[3].IsBroken);
             Assert.IsNotEmpty(slots[3].Error);
             Assert.AreEqual(SaveSlotKind.Auto, slots[0].Meta.Kind);
@@ -134,17 +141,26 @@ namespace TheGrowth.Tests.EditMode.Saves
             var save = CreateSave("hub");
             save.AddSection(new SaveSection("big", 1, new JObject { ["noise"] = Convert.ToBase64String(noise) }));
             var slot = SaveTestKit.Sync(m_Service.SaveAsync(save, SaveSlotKind.Manual));
-            m_Storage.Slots["manual_bad_section"] = SaveTestKit.Zip(("meta.json", SaveTestKit.MetaV1), ("counter.json", "not json {"));
+            m_Storage.Slots["manual_bad_section"] = SaveTestKit.Zip(
+                ("meta.json", SaveTestKit.MetaV1),
+                ("counter.json", "not json {"));
             m_Storage.Opened.Clear();
 
             var slots = SaveTestKit.Sync(m_Service.ListAsync());
 
             Assert.AreEqual(2, slots.Count);
-            Assert.That(slots, Has.None.Matches<SaveSlotInfo>(info => info.IsBroken), "a broken section does not break the list");
+            Assert.That(
+                slots,
+                Has.None.Matches<SaveSlotInfo>(info => info.IsBroken),
+                "a broken section does not break the list");
             Assert.AreEqual(2, m_Storage.Opened.Count);
             var size = m_Storage.Slots[slot.SlotId].Length;
-            Assert.That(m_Storage.Opened, Has.All.Matches<ReadTrackingStream>(stream => stream.BytesRead < Math.Max(4096, size / 4)));
-            Assert.Throws<SaveException>(() => SaveTestKit.Sync(m_Service.LoadAsync("manual_bad_section")), "loading reads and checks the sections");
+            Assert.That(
+                m_Storage.Opened,
+                Has.All.Matches<ReadTrackingStream>(stream => stream.BytesRead < Math.Max(4096, size / 4)));
+            Assert.Throws<SaveException>(
+                () => SaveTestKit.Sync(m_Service.LoadAsync("manual_bad_section")),
+                "loading reads and checks the sections");
         }
 
         [Test]

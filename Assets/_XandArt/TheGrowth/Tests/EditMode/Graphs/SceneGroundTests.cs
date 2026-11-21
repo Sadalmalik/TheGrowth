@@ -25,7 +25,7 @@ namespace TheGrowth.Tests.EditMode.Graphs
             m_Kit.Dispose();
         }
 
-        /// <summary>Примитив без коллайдера: только рендер, как геометрия для <see cref="UnityEditor.HandleUtility.PlaceObject"/>.</summary>
+        // Примитив без коллайдера: только рендер, как геометрия для UnityEditor.HandleUtility.PlaceObject
         private GameObject Primitive(PrimitiveType type, Vector3 position, Vector3 scale)
         {
             var primitive = m_Kit.Track(GameObject.CreatePrimitive(type));
@@ -38,7 +38,8 @@ namespace TheGrowth.Tests.EditMode.Graphs
         private static void SkipNativeIfMissing(bool native)
         {
             if (native && !SceneGround.HasNativeIntersect)
-                Assert.Ignore("HandleUtility.IntersectRayMesh is not available in this Unity version: the triangle fallback is used");
+                Assert.Ignore(
+                    "HandleUtility.IntersectRayMesh is not available in this Unity version: the triangle fallback is used");
         }
 
         [TestCase(true)]
@@ -53,8 +54,16 @@ namespace TheGrowth.Tests.EditMode.Graphs
             var ground = new SceneGround(graph, native);
 
             Assert.AreEqual(native, ground.UsesNative);
-            Assert.AreEqual(-0.5f, ground.Raycast(new Vector3(0f, 2f, 0f)) ?? float.NaN, 1e-3f, "the plane, in local coordinates of the graph");
-            Assert.AreEqual(0.5f, ground.Raycast(new Vector3(2f, 2f, 0f)) ?? float.NaN, 1e-3f, "the top of the box is the nearest hit");
+            Assert.AreEqual(
+                -0.5f,
+                ground.Raycast(new Vector3(0f, 2f, 0f)) ?? float.NaN,
+                1e-3f,
+                "the plane, in local coordinates of the graph");
+            Assert.AreEqual(
+                0.5f,
+                ground.Raycast(new Vector3(2f, 2f, 0f)) ?? float.NaN,
+                1e-3f,
+                "the top of the box is the nearest hit");
             Assert.IsNull(ground.Raycast(new Vector3(20f, 2f, 0f)), "outside the geometry");
             Assert.IsNull(ground.Raycast(new Vector3(0f, -1f, 0f)), "the plane is above the ray start");
         }
@@ -80,10 +89,18 @@ namespace TheGrowth.Tests.EditMode.Graphs
             model.EditorSettings.GridRaycastHeight = 2f;
             var graph = m_Kit.SceneGraph(model);
 
-            var grid = GraphEditing.AddGrid(model, Vector3.zero, new Vector3(2f, 0f, 2f), new SceneGround(graph).Raycast);
+            var grid = GraphEditing.AddGrid(
+                model,
+                Vector3.zero,
+                new Vector3(2f, 0f, 2f),
+                new SceneGround(graph).Raycast);
 
             Assert.AreEqual(9, GraphEditing.GetGridSlots(model, grid.Id).Count);
-            Assert.AreEqual(0.5f, GraphTestKit.SlotAt(model, new Vector3(1f, 0.5f, 1f)).Position.y, 1e-3f, "on the box");
+            Assert.AreEqual(
+                0.5f,
+                GraphTestKit.SlotAt(model, new Vector3(1f, 0.5f, 1f)).Position.y,
+                1e-3f,
+                "on the box");
             Assert.AreEqual(0f, GraphTestKit.SlotAt(model, new Vector3(2f, 0f, 2f)).Position.y, 1e-3f, "on the plane");
         }
     }

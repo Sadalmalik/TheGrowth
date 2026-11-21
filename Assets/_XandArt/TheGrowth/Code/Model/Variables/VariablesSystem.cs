@@ -6,9 +6,9 @@ using TheGrowth.Core.Variables;
 namespace TheGrowth.Model.Variables
 {
     /// <summary>
-    /// Переменные области «игра» (система сессии, секция <c>variables</c>). В сейв пишутся только явно заданные значения:
-    /// новое значение по умолчанию в объявлении действует и на старые сейвы. Чтение: значение по прежнему имени — под
-    /// новым, необъявленное или другого типа — предупреждение (<see cref="VariableValues.Read"/>). Изменение —
+    /// Переменные области "игра" (система сессии, секция <c>variables</c>). В сейв пишутся только явно заданные значения:
+    /// новое значение по умолчанию в объявлении действует и на старые сейвы. Чтение: значение по прежнему имени - под
+    /// новым, необъявленное или другого типа - предупреждение (<see cref="VariableValues.Read"/>). Изменение -
     /// <see cref="VariableChanged"/> в <see cref="EventBus"/>.
     /// Требует в контейнере (глобальном) <see cref="VariableCatalog"/> и <see cref="EventBus"/>.
     /// </summary>
@@ -26,7 +26,8 @@ namespace TheGrowth.Model.Variables
         private EventBus m_Events;
 #pragma warning restore CS0649
 
-        public override string SaveKey => Key;
+        public override string SaveKey
+            => Key;
 
         public VariableStore Variables { get; private set; }
 

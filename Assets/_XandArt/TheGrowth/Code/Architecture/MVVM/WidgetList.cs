@@ -7,9 +7,9 @@ using UnityEngine;
 namespace TheGrowth.Architecture.MVVM
 {
     /// <summary>
-    /// Список виджетов по наблюдаемому списку (ObservableCollections): на элемент — вьюха из пула, привязанная к
-    /// элементу; порядок вьюх и их порядок в иерархии контейнера — порядок элементов. Добавление, удаление, замена и
-    /// перестановка меняют только затронутые вьюхи; сброс (очистка, сортировка) пересобирает список. Контейнер — только
+    /// Список виджетов по наблюдаемому списку (ObservableCollections): на элемент - вьюха из пула, привязанная к
+    /// элементу; порядок вьюх и их порядок в иерархии контейнера - порядок элементов. Добавление, удаление, замена и
+    /// перестановка меняют только затронутые вьюхи; сброс (очистка, сортировка) пересобирает список. Контейнер - только
     /// для виджетов списка (индекс в иерархии = индекс элемента).
     /// </summary>
     public sealed class WidgetList<TData, TView> : IDisposable where TData : class where TView : View<TData>
@@ -31,12 +31,14 @@ namespace TheGrowth.Architecture.MVVM
 
         public ViewPool<TView> Pool { get; }
 
-        /// <summary>Вьюхи в порядке элементов.</summary>
-        public IReadOnlyList<TView> Views => m_Views;
+        // Вьюхи в порядке элементов
+        public IReadOnlyList<TView> Views
+            => m_Views;
 
-        public bool IsBound => m_Source != null;
+        public bool IsBound
+            => m_Source != null;
 
-        /// <summary>Привязать к списку (прежний отвязывается): вьюхи создаются для текущих элементов.</summary>
+        // Привязать к списку (прежний отвязывается): вьюхи создаются для текущих элементов
         public void Bind(IReadOnlyObservableList<TData> source)
         {
             if (source == null)
@@ -48,7 +50,7 @@ namespace TheGrowth.Architecture.MVVM
             Rebuild();
         }
 
-        /// <summary>Отвязать: вьюхи отвязываются и возвращаются в пул.</summary>
+        // Отвязать: вьюхи отвязываются и возвращаются в пул
         public void Unbind()
         {
             if (m_Source == null)

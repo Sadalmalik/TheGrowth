@@ -11,20 +11,19 @@ namespace TheGrowth.Architecture.ProceduralAnim
 #region Full Tween
 
         public Tween GetFullTween(
-                Transform      transform,
-                Vector3?       target     = null,
-                Vector3?       startScale = null,
-                Vector3?       endScale   = null,
-                SpriteRenderer sprite     = null,
-                Image          image      = null
-            )
+            Transform      transform,
+            Vector3?       target     = null,
+            Vector3?       startScale = null,
+            Vector3?       endScale   = null,
+            SpriteRenderer sprite     = null,
+            Image          image      = null)
         {
             var seq = DOTween.Sequence();
 
             if (transform != null)
             {
                 if (startScale.HasValue
-                 && endScale.HasValue)
+                    && endScale.HasValue)
                     Insert(GetScaleCurve(transform, startScale.Value, endScale.Value));
                 else if (startScale.HasValue)
                     Insert(GetScaleCurve(transform, startScale.Value));
@@ -137,7 +136,7 @@ namespace TheGrowth.Architecture.ProceduralAnim
                 case PositionCurveType.Static:
                 {
                     if (target.HasValue)
-                        Debug.LogWarning($"AnimationProfile '{name}': Static position tween does not requires target transform! It will be ignored.");
+                        Debug.LogWarning($"AnimationProfile '{name}': Static position tween does not requires target transform! It will be ignored");
                     return CreateStaticCurve(transform);
                 }
                 case PositionCurveType.Linear:

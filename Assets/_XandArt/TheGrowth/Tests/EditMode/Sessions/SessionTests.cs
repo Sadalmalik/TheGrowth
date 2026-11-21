@@ -14,7 +14,7 @@ using UnityEngine.TestTools;
 
 namespace TheGrowth.Tests.EditMode.Sessions
 {
-    /// <summary>Система-проба: порядок Init / OnSessionReady / Dispose и состояние токена сессии при Dispose.</summary>
+    // Система-проба: порядок Init / OnSessionReady / Dispose и состояние токена сессии при Dispose
     public sealed class SessionProbe : SharedObject, ISessionReady
     {
 #pragma warning disable CS0649 // заполняется контейнером через [Inject]
@@ -43,7 +43,7 @@ namespace TheGrowth.Tests.EditMode.Sessions
         }
     }
 
-    /// <summary>Сессия без сцены: создание, системы, файлы скриптов из реестра контента, уничтожение.</summary>
+    // Сессия без сцены: создание, системы, файлы скриптов из реестра контента, уничтожение
     public sealed class SessionTests
     {
         private ContentTestKit m_Kit;
@@ -82,7 +82,10 @@ namespace TheGrowth.Tests.EditMode.Sessions
             Assert.IsInstanceOf<ContentScriptLibrary>(session.Get<IScriptLibrary>());
             Assert.AreSame(session.Container.Get<ScriptRunner>(), session.Scripts);
             Assert.IsTrue(session.Scripts.IsIdle);
-            Assert.AreSame(m_Global.Get<IContentRegistry>(), session.Get<IContentRegistry>(), "global services are visible from the session");
+            Assert.AreSame(
+                m_Global.Get<IContentRegistry>(),
+                session.Get<IContentRegistry>(),
+                "global services are visible from the session");
             Assert.IsFalse(session.Lifetime.IsCancellationRequested);
 
             session.Dispose();
@@ -148,8 +151,11 @@ namespace TheGrowth.Tests.EditMode.Sessions
             var session = Session.Create(m_Global, new SaveGame());
             var gate = new Gate();
             var trace = new TraceLog();
-            var file = new ScriptFile("waiting", new[] { new ScriptSection("Start", new Command[] { new WaitCommand { Name = "w", Gate = gate } }) });
-            var probe = Probe.Watch(session.Scripts.Run(file, "Start", session.Scripts.RootContext.With(trace), session.Lifetime));
+            var file = new ScriptFile(
+                "waiting",
+                new[] { new ScriptSection("Start", new Command[] { new WaitCommand { Name = "w", Gate = gate } }) });
+            var probe = Probe.Watch(
+                session.Scripts.Run(file, "Start", session.Scripts.RootContext.With(trace), session.Lifetime));
             Assert.AreEqual(1, session.Scripts.ActiveCount);
 
             session.Dispose();
@@ -166,7 +172,9 @@ namespace TheGrowth.Tests.EditMode.Sessions
             var session = Session.Create(m_Global, new SaveGame());
             var gate = new Gate();
             var trace = new TraceLog();
-            var file = new ScriptFile("waiting", new[] { new ScriptSection("Start", new Command[] { new WaitCommand { Name = "w", Gate = gate } }) });
+            var file = new ScriptFile(
+                "waiting",
+                new[] { new ScriptSection("Start", new Command[] { new WaitCommand { Name = "w", Gate = gate } }) });
             var probe = Probe.Watch(session.Scripts.Run(file, "Start", session.Scripts.RootContext.With(trace)));
 
             session.Dispose();
@@ -185,7 +193,8 @@ namespace TheGrowth.Tests.EditMode.Sessions
             var trace = new TraceLog();
 
             Assert.IsTrue(library.TryGetFile("Hub", out var hub));
-            var probe = Probe.Watch(session.Scripts.Run(hub, "Start", session.Scripts.RootContext.With(trace), session.Lifetime));
+            var probe = Probe.Watch(
+                session.Scripts.Run(hub, "Start", session.Scripts.RootContext.With(trace), session.Lifetime));
 
             Assert.IsTrue(probe.IsCompleted);
             Assert.That(trace.Entries, Is.EqualTo(new[] { "hub", "spawn monster_1", "back" }));

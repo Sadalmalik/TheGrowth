@@ -9,8 +9,8 @@ namespace TheGrowth.Tests.EditMode.Slots
 {
     /// <summary>
     /// Объекты механики на связях (E03, шаг 8): раскладка ставит объекты связей графа, загрузка их не повторяет; связь с
-    /// объектом с тегом <c>Obstacle</c> непроходима для близости по графу (<c>within</c>, <c>nearest</c>), соседство — структурное.
-    /// Поле 3 × 3 (a1..c3, связи крестом), стена — на связи a1–a2.
+    /// объектом с тегом <c>Obstacle</c> непроходима для близости по графу (<c>within</c>, <c>nearest</c>), соседство - структурное.
+    /// Поле 3 * 3 (a1..c3, связи крестом), стена - на связи a1-a2.
     /// </summary>
     public sealed class MechanicLinkTests
     {
@@ -60,14 +60,21 @@ namespace TheGrowth.Tests.EditMode.Slots
             Deal();
 
             var field = m_Cards.Slots.Expedition.Field;
-            Assert.That(field.GetLinkBetween(m_Cards.Cell("a1"), m_Cards.Cell("a2")).Entities.Select(entity => entity.Model), Is.EqualTo(new[] { m_Wall }));
-            Assert.That(field.GetLinkBetween(m_Cards.Cell("a2"), m_Cards.Cell("a3")).Entities.Select(entity => entity.Model), Is.EqualTo(new[] { m_Gate }));
+            Assert.That(
+                field.GetLinkBetween(m_Cards.Cell("a1"), m_Cards.Cell("a2")).Entities.Select(entity => entity.Model),
+                Is.EqualTo(new[] { m_Wall }));
+            Assert.That(
+                field.GetLinkBetween(m_Cards.Cell("a2"), m_Cards.Cell("a3")).Entities.Select(entity => entity.Model),
+                Is.EqualTo(new[] { m_Gate }));
             Assert.AreEqual(2, field.Links.Count(link => !link.IsEmpty), "only the links with a mechanic in the graph");
 
             m_Loaded = new CardSession(m_Kit, m_Kit.Reload(m_Cards.Session));
 
             var loaded = m_Loaded.Slots.Expedition.Field;
-            Assert.AreEqual(2, loaded.Links.Count(link => !link.IsEmpty), "the load restores the objects, the graph is not dealt again");
+            Assert.AreEqual(
+                2,
+                loaded.Links.Count(link => !link.IsEmpty),
+                "the load restores the objects, the graph is not dealt again");
             Assert.AreEqual(1, loaded.GetLinkBetween(m_Loaded.Cell("a1"), m_Loaded.Cell("a2")).Count);
         }
 
@@ -95,7 +102,8 @@ namespace TheGrowth.Tests.EditMode.Slots
             var hero = m_Cards.Slots.Expedition.Hero;
             Assert.AreSame(m_Cards.Cell("a1"), m_Cards.Slots.GetSlot(hero), "the hero on PlayerSpawn");
 
-            var trace = m_Cards.RunTrace(hero,
+            var trace = m_Cards.RunTrace(
+                hero,
                 "trace slots [slots around [active card] within 1]",
                 "trace slots [slots around [active card] within 3]",
                 "trace slot [nearest of [[field slots] except [slot of [active card]]] to [active card]]");

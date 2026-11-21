@@ -4,15 +4,15 @@ using System.Linq;
 namespace TheGrowth.Core.Scripting
 {
     /// <summary>
-    /// Ограничение параметра-значения (<see cref="IEvaluator"/>): тип результата — один из перечисленных
-    /// (<c>[Target] has tag [Tag]</c> — карта или слот). Нарушение — ошибка разбора.
+    /// Ограничение параметра-значения (<see cref="IEvaluator"/>): тип результата - один из перечисленных
+    /// (<c>[Target] has tag [Tag]</c> - карта или слот). Нарушение - ошибка разбора.
     /// </summary>
     [AttributeUsage(AttributeTargets.Field)]
     public sealed class ScriptResultAttribute : Attribute, IScriptValueFilter
     {
         private readonly Type[] m_Types;
 
-        /// <param name="description">Что ожидается — для сообщения (<c>card or slot</c>).</param>
+        /// <param name="description">Что ожидается - для сообщения (<c>card or slot</c>).</param>
         public ScriptResultAttribute(string description, params Type[] types)
         {
             Description = description;

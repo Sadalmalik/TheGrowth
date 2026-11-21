@@ -12,7 +12,7 @@ namespace TheGrowth.Integrations.SaveFiles
     /// <summary>
     /// Хранилище слотов в файлах (PC, мобильные): <c>&lt;папка&gt;/&lt;slotId&gt;.tgsave</c>, по умолчанию
     /// <see cref="DefaultFolder"/>. Ввод-вывод синхронный, в главном потоке: файлы слотов маленькие, а пул потоков есть не
-    /// на всех платформах (Web — своё хранилище, T066). Атомарная запись (<see cref="AtomicFile"/>): во временный файл рядом
+    /// на всех платформах (Web - своё хранилище, T066). Атомарная запись (<see cref="AtomicFile"/>): во временный файл рядом
     /// (<c>.tmp</c>), сброс на диск, затем замена файла слота; ошибка до замены удаляет временный файл, прежний файл слота
     /// не меняется. Подключается только в Game.
     /// </summary>
@@ -29,8 +29,9 @@ namespace TheGrowth.Integrations.SaveFiles
             Folder = folder;
         }
 
-        /// <summary><c>Application.persistentDataPath/saves</c>.</summary>
-        public static string DefaultFolder => Path.Combine(Application.persistentDataPath, FolderName);
+        // Application.persistentDataPath/saves
+        public static string DefaultFolder
+            => Path.Combine(Application.persistentDataPath, FolderName);
 
         public string Folder { get; }
 

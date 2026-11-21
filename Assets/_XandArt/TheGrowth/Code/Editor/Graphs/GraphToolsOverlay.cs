@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 namespace TheGrowth.EditorTools.Graphs
 {
     /// <summary>
-    /// Панель инструментов поля в Scene View — видна, пока выделен объект с графом: инструменты (Выбор, Single, Grid,
+    /// Панель инструментов поля в Scene View - видна, пока выделен объект с графом: инструменты (Выбор, Single, Grid,
     /// Связи, Tags), автоконнект с радиусом, минимальный радиус (оба в размерах карты), подсказка по активному инструменту.
     /// Настройки хранятся в конфиге графа (<see cref="GraphModel.EditorSettings"/>), их правка отменяется Ctrl+Z.
     /// </summary>
@@ -28,16 +28,20 @@ namespace TheGrowth.EditorTools.Graphs
             new GUIContent("Tags", "Drag: add the brush tag to slots in the brush. Shift+drag: remove it"),
         };
 
-        private static readonly GUIContent AutoConnectLabel = new GUIContent("Autoconnect",
+        private static readonly GUIContent AutoConnectLabel = new GUIContent(
+            "Autoconnect",
             "New slots are linked to all slots within the radius; a new grid links its edge cells to existing slots");
 
-        private static readonly GUIContent MinRadiusLabel = new GUIContent("Min radius",
+        private static readonly GUIContent MinRadiusLabel = new GUIContent(
+            "Min radius",
             "A slot is not placed closer to another slot; grid cells closer to existing slots are skipped");
 
-        private static readonly GUIContent CardsLabel = new GUIContent("cards",
+        private static readonly GUIContent CardsLabel = new GUIContent(
+            "cards",
             "In card sizes (Field Config): the X offset is divided by the card width, the Z offset by the card length; Y is in local units");
 
-        public bool visible => GraphToolState.SelectedGraph != null;
+        public bool visible
+            => GraphToolState.SelectedGraph != null;
 
         public override void OnCreated()
         {
@@ -64,7 +68,9 @@ namespace TheGrowth.EditorTools.Graphs
             {
                 if (model == null)
                 {
-                    EditorGUILayout.LabelField("Assign or create a graph config in the Graph inspector", EditorStyles.wordWrappedMiniLabel);
+                    EditorGUILayout.LabelField(
+                        "Assign or create a graph config in the Graph inspector",
+                        EditorStyles.wordWrappedMiniLabel);
                     return;
                 }
 
@@ -82,7 +88,10 @@ namespace TheGrowth.EditorTools.Graphs
                 float minRadius;
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    autoConnect = EditorGUILayout.ToggleLeft(AutoConnectLabel, settings.AutoConnect, GUILayout.Width(90f));
+                    autoConnect = EditorGUILayout.ToggleLeft(
+                        AutoConnectLabel,
+                        settings.AutoConnect,
+                        GUILayout.Width(90f));
                     using (new EditorGUI.DisabledScope(!autoConnect))
                         radius = EditorGUILayout.FloatField(settings.AutoConnectRadius);
 
@@ -122,7 +131,7 @@ namespace TheGrowth.EditorTools.Graphs
             };
         }
 
-        /// <summary>Подпись единиц «в картах» после поля.</summary>
+        // Подпись единиц "в картах" после поля
         internal static void UnitLabel()
         {
             GUILayout.Label(CardsLabel, EditorStyles.miniLabel, GUILayout.Width(32f));

@@ -14,10 +14,10 @@ namespace TheGrowth.EditorTools.Entities
 {
     /// <summary>
     /// Инспектор <see cref="EntityModel"/> без Odin: ID и вид (смена вида дописывает обязательные компоненты нового вида),
-    /// файл скрипта (только для чтения), теги из реестра тегов, переменные области «карта» из объявлений со значениями по умолчанию конфига, список компонентов
-    /// <c>[SerializeReference]</c> — добавление по меню типов (один компонент на ключ), удаление (обязательные компоненты вида
-    /// не удаляются — <see cref="EntityModelEditing.CanRemove"/>), порядок, поля компонента; ошибки конфига
-    /// (<see cref="EntityModelChecks"/>). Изменения — с Undo.
+    /// файл скрипта (только для чтения), теги из реестра тегов, переменные области "карта" из объявлений со значениями по умолчанию конфига, список компонентов
+    /// <c>[SerializeReference]</c> - добавление по меню типов (один компонент на ключ), удаление (обязательные компоненты вида
+    /// не удаляются - <see cref="EntityModelEditing.CanRemove"/>), порядок, поля компонента; ошибки конфига
+    /// (<see cref="EntityModelChecks"/>). Изменения - с Undo.
     /// </summary>
     [CustomEditor(typeof(EntityModel))]
     public sealed class EntityModelEditor : UnityEditor.Editor
@@ -77,22 +77,29 @@ namespace TheGrowth.EditorTools.Entities
 
 #region Script
 
-        /// <summary>Файл скрипта — только для чтения: привязку пишет сборка реестра (<c>&lt;имя ассета&gt;.script</c> рядом).</summary>
+        // Файл скрипта - только для чтения: привязку пишет сборка реестра (&lt;имя ассета&gt;.script рядом)
         private static void DrawScript(EntityModel model)
         {
             var path = ContentRegistryBuilder.GetScriptPath(model) ?? "<asset name>.script";
-            var text = string.IsNullOrEmpty(model.ScriptId) ? null : AssetDatabase.LoadMainAssetAtPath(path) as TextAsset;
-            var label = new GUIContent("Script", $"'{path}' is bound by the content registry build. No file — the entity has no script.");
+            var text = string.IsNullOrEmpty(model.ScriptId)
+                ? null
+                : AssetDatabase.LoadMainAssetAtPath(path) as TextAsset;
+            var label = new GUIContent(
+                "Script",
+                $"'{path}' is bound by the content registry build. No file — the entity has no script.");
             using (new EditorGUI.DisabledScope(true))
             {
                 if (text != null)
                     EditorGUILayout.ObjectField(label, text, typeof(TextAsset), false);
                 else
-                    EditorGUILayout.TextField(label, string.IsNullOrEmpty(model.ScriptId) ? "None" : $"{model.ScriptId} (file not found)");
+                    EditorGUILayout.TextField(
+                        label,
+                        string.IsNullOrEmpty(model.ScriptId) ? "None" : $"{model.ScriptId} (file not found)");
             }
         }
 
 #endregion
+
 
 #region Tags
 
@@ -108,7 +115,9 @@ namespace TheGrowth.EditorTools.Entities
                     using (new EditorGUILayout.HorizontalScope())
                     {
                         var declared = catalog.TryGet(tag, out var declaration);
-                        var label = new GUIContent(tag, declared ? declaration.Description : "Not declared in the tag registry");
+                        var label = new GUIContent(
+                            tag,
+                            declared ? declaration.Description : "Not declared in the tag registry");
                         EditorGUILayout.LabelField(label, declared ? EditorStyles.label : EditorStyles.boldLabel);
                         if (GUILayout.Button("Remove", GUILayout.Width(ButtonWidth)))
                             remove = i;
@@ -137,7 +146,9 @@ namespace TheGrowth.EditorTools.Entities
             }
 
             if (catalog.Tags.Count == 0)
-                menu.AddDisabledItem(new GUIContent($"No tags: declare them in a Tags config ([Game]/Tags) under {ContentRegistryBuilder.ContentRoot}"));
+                menu.AddDisabledItem(
+                    new GUIContent(
+                        $"No tags: declare them in a Tags config ([Game]/Tags) under {ContentRegistryBuilder.ContentRoot}"));
 
             menu.ShowAsContext();
         }
@@ -152,6 +163,7 @@ namespace TheGrowth.EditorTools.Entities
         }
 
 #endregion
+
 
 #region Variables
 
@@ -169,7 +181,8 @@ namespace TheGrowth.EditorTools.Entities
                     names.Add(name);
                     using (new EditorGUILayout.HorizontalScope())
                     {
-                        var declared = catalog.TryGet(name, out var declaration) && declaration.Scope == VariableScope.Card;
+                        bool declared = catalog.TryGet(name, out var declaration)
+                            && declaration.Scope == VariableScope.Card;
                         var tooltip = declared
                             ? $"{declaration.Type.ToText()}, declared default '{declaration.DefaultText}'. Empty value — the declared default.\n{declaration.Description}"
                             : "Not a declared card variable";
@@ -192,7 +205,7 @@ namespace TheGrowth.EditorTools.Entities
         {
             var serialized = serializedObject;
             var menu = new GenericMenu();
-            var any = false;
+            bool any = false;
             foreach (var declaration in catalog.Declarations)
             {
                 if (declaration.Scope != VariableScope.Card)
@@ -208,7 +221,8 @@ namespace TheGrowth.EditorTools.Entities
             }
 
             if (!any)
-                menu.AddDisabledItem(new GUIContent("No card variables: declare them in a Variables config ([Game]/Variables)"));
+                menu.AddDisabledItem(
+                    new GUIContent("No card variables: declare them in a Variables config ([Game]/Variables)"));
 
             menu.ShowAsContext();
         }
@@ -226,6 +240,7 @@ namespace TheGrowth.EditorTools.Entities
 
 #endregion
 
+
 #region Components
 
         private void DrawComponents(EntityModel model)
@@ -242,7 +257,10 @@ namespace TheGrowth.EditorTools.Entities
                 {
                     using (new EditorGUILayout.HorizontalScope())
                     {
-                        element.isExpanded = EditorGUILayout.Foldout(element.isExpanded, GetTitle(model, i, settings), true);
+                        element.isExpanded = EditorGUILayout.Foldout(
+                            element.isExpanded,
+                            GetTitle(model, i, settings),
+                            true);
                         using (new EditorGUI.DisabledScope(i == 0))
                         {
                             if (GUILayout.Button("Up", EditorStyles.miniButtonLeft, GUILayout.Width(40f)))
@@ -313,9 +331,13 @@ namespace TheGrowth.EditorTools.Entities
             var types = EntityModelEditing.FindComponentTypes();
             foreach (var type in types)
             {
-                var label = new GUIContent($"{EntityModelEditing.GetDisplayName(type)} ({ComponentKeyAttribute.GetKey(type) ?? "no key"})");
+                var label = new GUIContent(
+                    $"{EntityModelEditing.GetDisplayName(type)} ({ComponentKeyAttribute.GetKey(type) ?? "no key"})");
                 if (EntityModelEditing.CanAdd(model, type, out _))
-                    menu.AddItem(label, false, () => Edit(model, "Add Entity Component", () => EntityModelEditing.Add(model, type)));
+                    menu.AddItem(
+                        label,
+                        false,
+                        () => Edit(model, "Add Entity Component", () => EntityModelEditing.Add(model, type)));
                 else
                     menu.AddDisabledItem(label, false);
             }
@@ -328,7 +350,7 @@ namespace TheGrowth.EditorTools.Entities
 
 #endregion
 
-        /// <summary>Изменение конфига в C# (список <c>[SerializeReference]</c>) с Undo; инспектор перечитывает данные.</summary>
+        // Изменение конфига в C# (список [SerializeReference]) с Undo; инспектор перечитывает данные
         private void Edit(EntityModel model, string undoName, Action change)
         {
             Undo.RecordObject(model, undoName);
@@ -337,11 +359,13 @@ namespace TheGrowth.EditorTools.Entities
             serializedObject.Update();
         }
 
-        /// <summary>Объявления переменных из реестра контента проекта; реестра нет — пустой каталог.</summary>
+        // Объявления переменных из реестра контента проекта; реестра нет - пустой каталог
         private static VariableCatalog LoadVariables()
         {
             var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
-            return registry != null ? VariableCatalog.FromContent(registry) : new VariableCatalog(Array.Empty<VariableDeclarations>());
+            return registry != null
+                ? VariableCatalog.FromContent(registry)
+                : new VariableCatalog(Array.Empty<VariableDeclarations>());
         }
     }
 }

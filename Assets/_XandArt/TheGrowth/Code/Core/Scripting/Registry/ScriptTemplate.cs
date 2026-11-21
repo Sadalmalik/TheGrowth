@@ -21,32 +21,41 @@ namespace TheGrowth.Core.Scripting
 
         public Type Type { get; }
 
-        /// <summary>Исходный текст шаблона из атрибута.</summary>
+        // Исходный текст шаблона из атрибута
         public string Text { get; }
 
         public ScriptNodeKind NodeKind { get; }
 
-        /// <summary>T эвалуатора; null у команд и кондишенов.</summary>
+        // T эвалуатора; null у команд и кондишенов
         public Type ResultType { get; }
 
         public CommandContext Context { get; }
 
-        /// <summary>Строки: [0] — заголовок, далее продолжения; последняя без блока — замыкающая.</summary>
+        // Строки: [0] - заголовок, далее продолжения; последняя без блока - замыкающая
         public IReadOnlyList<TemplateLine> Lines { get; }
 
-        /// <summary>Все параметры шаблона по порядку, включая блоки.</summary>
+        // Все параметры шаблона по порядку, включая блоки
         public IReadOnlyList<ScriptParam> Params { get; }
 
-        /// <summary>Литеральные токены и места параметров: <c>if [] {} else {}</c>.</summary>
+        // Литеральные токены и места параметров: if [] {} else {}
         public string Skeleton { get; }
 
-        public TemplateLine Header => Lines[0];
+        public TemplateLine Header
+            => Lines[0];
 
-        /// <summary>Сколько элементов (литералы и параметры) во всех строках: вторичный ключ «подробности».</summary>
+        // Сколько элементов (литералы и параметры) во всех строках: вторичный ключ "подробности"
         public int ElementCount { get; }
 
-        internal ScriptTemplate(string name, Type type, string text, ScriptNodeKind nodeKind, Type resultType, CommandContext context,
-            IReadOnlyList<TemplateLine> lines, IReadOnlyList<ScriptParam> parameters, string skeleton)
+        internal ScriptTemplate(
+            string name,
+            Type type,
+            string text,
+            ScriptNodeKind nodeKind,
+            Type resultType,
+            CommandContext context,
+            IReadOnlyList<TemplateLine> lines,
+            IReadOnlyList<ScriptParam> parameters,
+            string skeleton)
         {
             Name = name;
             Type = type;
@@ -68,30 +77,33 @@ namespace TheGrowth.Core.Scripting
         }
     }
 
-    /// <summary>
-    /// Строка шаблона: элементы для разбора, части для печати, блок после строки.
-    /// </summary>
+    // Строка шаблона: элементы для разбора, части для печати, блок после строки
     public sealed class TemplateLine
     {
         public int Index { get; }
 
-        /// <summary>Элементы для сопоставления: литеральные токены и параметры.</summary>
+        // Элементы для сопоставления: литеральные токены и параметры
         public IReadOnlyList<TemplateElement> Elements { get; }
 
-        /// <summary>Части для печати: литеральный текст как в шаблоне и параметры.</summary>
+        // Части для печати: литеральный текст как в шаблоне и параметры
         public IReadOnlyList<TemplatePart> Parts { get; }
 
-        /// <summary>Параметры строки по порядку; индекс — <see cref="TemplateElement.Slot"/>.</summary>
+        // Параметры строки по порядку; индекс - TemplateElement.Slot
         public IReadOnlyList<ScriptParam> Params { get; }
 
-        /// <summary>Блок после строки; null — строка замыкающая (или единственная).</summary>
+        // Блок после строки; null - строка замыкающая (или единственная)
         public ScriptParam Block { get; }
 
-        /// <summary>Продолжение без параметров с блоком: при пустом блоке не печатается, при разборе необязательно.</summary>
-        public bool IsOptional => Index > 0 && Params.Count == 0 && Block != null;
+        // Продолжение без параметров с блоком: при пустом блоке не печатается, при разборе необязательно
+        public bool IsOptional
+            => Index > 0 && Params.Count == 0 && Block != null;
 
-        internal TemplateLine(int index, IReadOnlyList<TemplateElement> elements, IReadOnlyList<TemplatePart> parts,
-            IReadOnlyList<ScriptParam> parameters, ScriptParam block)
+        internal TemplateLine(
+            int index,
+            IReadOnlyList<TemplateElement> elements,
+            IReadOnlyList<TemplatePart> parts,
+            IReadOnlyList<ScriptParam> parameters,
+            ScriptParam block)
         {
             Index = index;
             Elements = elements;
@@ -100,7 +112,7 @@ namespace TheGrowth.Core.Scripting
             Block = block;
         }
 
-        /// <summary>Первый литеральный токен строки, если строка с него начинается.</summary>
+        // Первый литеральный токен строки, если строка с него начинается
         public bool TryGetFirstLiteral(out Token token)
         {
             if (Elements.Count > 0 && Elements[0].IsLiteral)
@@ -122,15 +134,16 @@ namespace TheGrowth.Core.Scripting
 
     public sealed class TemplateElement
     {
-        /// <summary>Параметр; null — литерал.</summary>
+        // Параметр; null - литерал
         public ScriptParam Param { get; }
 
         public Token Literal { get; }
 
-        /// <summary>Индекс параметра в <see cref="TemplateLine.Params"/>; -1 у литерала.</summary>
+        // Индекс параметра в TemplateLine.Params; -1 у литерала
         public int Slot { get; }
 
-        public bool IsLiteral => Param == null;
+        public bool IsLiteral
+            => Param == null;
 
         internal TemplateElement(Token literal)
         {
@@ -152,7 +165,7 @@ namespace TheGrowth.Core.Scripting
 
     public sealed class TemplatePart
     {
-        /// <summary>Литеральный текст как в шаблоне; null — параметр.</summary>
+        // Литеральный текст как в шаблоне; null - параметр
         public string Text { get; }
 
         public ScriptParam Param { get; }

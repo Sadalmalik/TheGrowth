@@ -11,7 +11,7 @@ namespace TheGrowth.EditorTools.Entities
     /// <summary>
     /// Ссылки на конфиги сущностей с <see cref="ModelKindAttribute"/> в данных ассета: рефлексией по полям, которые
     /// сериализует Unity (публичные и <c>[SerializeField]</c>, без <c>[NonSerialized]</c> и readonly), во вложенных
-    /// <c>[Serializable]</c>-объектах, списках и <c>[SerializeReference]</c>. Конфиг не того вида — ошибка с путём поля.
+    /// <c>[Serializable]</c>-объектах, списках и <c>[SerializeReference]</c>. Конфиг не того вида - ошибка с путём поля.
     /// </summary>
     public static class ModelKindChecks
     {
@@ -27,7 +27,12 @@ namespace TheGrowth.EditorTools.Entities
             return errors;
         }
 
-        private static void Walk(object target, string path, int depth, HashSet<object> visited, List<string> errors)
+        private static void Walk(
+            object target,
+            string path,
+            int depth,
+            HashSet<object> visited,
+            List<string> errors)
         {
             if (depth > MaxDepth)
                 return;
@@ -50,7 +55,14 @@ namespace TheGrowth.EditorTools.Entities
             }
         }
 
-        private static void Visit(object value, string path, ModelKindAttribute kind, bool isReference, int depth, HashSet<object> visited, List<string> errors)
+        private static void Visit(
+            object value,
+            string path,
+            ModelKindAttribute kind,
+            bool isReference,
+            int depth,
+            HashSet<object> visited,
+            List<string> errors)
         {
             switch (value)
             {
@@ -68,7 +80,9 @@ namespace TheGrowth.EditorTools.Entities
             }
 
             var type = value.GetType();
-            if (type.IsPrimitive || type.IsEnum || type.Namespace?.StartsWith("UnityEngine", StringComparison.Ordinal) == true)
+            if (type.IsPrimitive
+                || type.IsEnum
+                || type.Namespace?.StartsWith("UnityEngine", StringComparison.Ordinal) == true)
                 return;
 
             if (!isReference && !type.IsDefined(typeof(SerializableAttribute), false))
@@ -90,7 +104,9 @@ namespace TheGrowth.EditorTools.Entities
                     if (field.IsInitOnly || field.IsNotSerialized)
                         continue;
 
-                    if (field.IsPublic || field.IsDefined(typeof(SerializeField), false) || field.IsDefined(typeof(SerializeReference), false))
+                    if (field.IsPublic
+                        || field.IsDefined(typeof(SerializeField), false)
+                        || field.IsDefined(typeof(SerializeReference), false))
                         yield return field;
                 }
             }

@@ -5,7 +5,7 @@ using TheGrowth.Core.Scripting;
 
 namespace TheGrowth.Tests.EditMode.Content
 {
-    /// <summary>ID конфигов в скриптах через реестр контента: разбор, печать, круговой тест.</summary>
+    // ID конфигов в скриптах через реестр контента: разбор, печать, круговой тест
     public sealed class ContentScriptTests
     {
         private ContentTestKit m_Kit;
@@ -51,7 +51,10 @@ namespace TheGrowth.Tests.EditMode.Content
         [Test]
         public void Parse_UnknownOrWrongTypeId_ErrorWithLocation()
         {
-            var result = m_Parser.Parse("test", ScriptFileKind.Script, "S:\n    spawn nope\n    summon monster_1\n    travel to monster_1\n");
+            var result = m_Parser.Parse(
+                "test",
+                ScriptFileKind.Script,
+                "S:\n    spawn nope\n    summon monster_1\n    travel to monster_1\n");
 
             Assert.That(result.Errors.Select(error => error.ToString()), Is.EqualTo(new[]
             {

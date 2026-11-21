@@ -27,7 +27,12 @@ namespace TheGrowth.Architecture.Utils
         }
         
         
-        public static Vector3 EvaluateCubic(Vector3 start, Vector3 end, Vector3 pivot1, Vector3 pivot2, float t)
+        public static Vector3 EvaluateCubic(
+            Vector3 start,
+            Vector3 end,
+            Vector3 pivot1,
+            Vector3 pivot2,
+            float t)
         {
             // a -> b -> c -> d  // b and c is pivots
             // var e = Vector3.Lerp(a, b, t);

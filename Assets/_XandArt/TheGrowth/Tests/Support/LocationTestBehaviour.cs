@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace TheGrowth.Tests.Support
 {
-    /// <summary>Поведение-проба: журнал init / dispose с состоянием токена, зависимости из трёх областей.</summary>
+    // Поведение-проба: журнал init / dispose с состоянием токена, зависимости из трех областей
     public sealed class LocationTestBehaviour : MonoBehaviour, ILocationBehaviour
     {
 #pragma warning disable CS0649 // заполняется контейнером через [Inject]
@@ -27,11 +27,14 @@ namespace TheGrowth.Tests.Support
         public bool ThrowOnInit;
         public bool ThrowOnDispose;
 
-        public CancellationToken Token => m_Lifetime?.Token ?? CancellationToken.None;
+        public CancellationToken Token
+            => m_Lifetime?.Token ?? CancellationToken.None;
 
-        public ScriptRunner Runner => m_Runner;
+        public ScriptRunner Runner
+            => m_Runner;
 
-        public LocationRoot Root => m_Root;
+        public LocationRoot Root
+            => m_Root;
 
         public void OnLocationInit()
         {

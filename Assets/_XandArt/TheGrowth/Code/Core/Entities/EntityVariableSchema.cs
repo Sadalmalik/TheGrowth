@@ -6,9 +6,9 @@ namespace TheGrowth.Core.Entities
 {
     /// <summary>
     /// Переменные экземпляров одного конфига (<see cref="IVariableSchema"/> хранилища сущности): объявления из
-    /// <see cref="EntityModel.Variables"/> со значениями по умолчанию конфига. Строится один раз на конфиг. Ошибки — в
-    /// <see cref="Errors"/>: переменная не объявлена или не области «карта», повторяется (действует первая строка) — строка
-    /// пропускается; значение не подходит к типу — переменная есть у сущности со значением по умолчанию из объявления.
+    /// <see cref="EntityModel.Variables"/> со значениями по умолчанию конфига. Строится один раз на конфиг. Ошибки - в
+    /// <see cref="Errors"/>: переменная не объявлена или не области "карта", повторяется (действует первая строка) - строка
+    /// пропускается; значение не подходит к типу - переменная есть у сущности со значением по умолчанию из объявления.
     /// </summary>
     public sealed class EntityVariableSchema : IVariableSchema
     {
@@ -33,12 +33,15 @@ namespace TheGrowth.Core.Entities
 
         public EntityModel Model { get; }
 
-        public IReadOnlyList<string> Errors => m_Errors;
+        public IReadOnlyList<string> Errors
+            => m_Errors;
 
         public bool TryGetDefault(VariableDeclaration declaration, out object value)
         {
             value = null;
-            return declaration != null && declaration.Scope == VariableScope.Card && m_Defaults.TryGetValue(declaration.Name, out value);
+            return declaration != null
+                && declaration.Scope == VariableScope.Card
+                && m_Defaults.TryGetValue(declaration.Name, out value);
         }
 
         public override string ToString()
@@ -65,7 +68,8 @@ namespace TheGrowth.Core.Entities
 
             if (declaration.Scope != VariableScope.Card)
             {
-                m_Errors.Add($"variable '{name}' is a {declaration.Scope.ToText()} variable, only card variables can be on an entity");
+                m_Errors.Add(
+                    $"variable '{name}' is a {declaration.Scope.ToText()} variable, only card variables can be on an entity");
                 return;
             }
 

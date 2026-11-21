@@ -4,7 +4,7 @@ using TheGrowth.Core.Scripting;
 namespace TheGrowth.Core.Rng
 {
     /// <summary>
-    /// Случайное целое от A до B включительно (ГСЧ сессии, <see cref="RngSystem"/>). A больше B — ошибка исполнения: пустой
+    /// Случайное целое от A до B включительно (ГСЧ сессии, <see cref="RngSystem"/>). A больше B - ошибка исполнения: пустой
     /// диапазон чаще всего ошибка в выражении границы.
     /// </summary>
     [Script("random_number", "random number from [A] to [B]")]
@@ -25,8 +25,8 @@ namespace TheGrowth.Core.Rng
     }
 
     /// <summary>
-    /// Истинно с шансом N из 100 (ГСЧ сессии, <see cref="RngSystem.Chance"/>): число из ГСЧ берётся всегда; N 0 и меньше —
-    /// никогда, 100 и больше — всегда.
+    /// Истинно с шансом N из 100 (ГСЧ сессии, <see cref="RngSystem.Chance"/>): число из ГСЧ берётся всегда; N 0 и меньше -
+    /// никогда, 100 и больше - всегда.
     /// </summary>
     [Script("chance", "chance [Percent]%")]
     public sealed class ChanceCondition : Condition

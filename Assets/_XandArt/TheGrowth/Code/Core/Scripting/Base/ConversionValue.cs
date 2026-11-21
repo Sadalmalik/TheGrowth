@@ -2,10 +2,10 @@ using System;
 
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>Узел-преобразование без параметров типа: для принтера и инспектора.</summary>
+    // Узел-преобразование без параметров типа: для принтера и инспектора
     public interface IConversionValue : IEvaluator
     {
-        /// <summary>Исходный узел, который пишется в тексте.</summary>
+        // Исходный узел, который пишется в тексте
         IEvaluator Source { get; }
     }
 
@@ -26,7 +26,8 @@ namespace TheGrowth.Core.Scripting
 
         public Evaluator<TFrom> Source { get; }
 
-        IEvaluator IConversionValue.Source => Source;
+        IEvaluator IConversionValue.Source
+            => Source;
 
         public override TTo Evaluate(ScriptContext context)
         {

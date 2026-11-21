@@ -9,7 +9,7 @@ namespace TheGrowth.Architecture.IOC
     /// Контейнер зависимостей: объект регистрируется под своим типом и под интерфейсами-наследниками
     /// <see cref="ISharedInterface"/>, поиск идёт по цепочке родителей. Инжект, <see cref="IShared.Init"/> и
     /// <see cref="IShared.Dispose"/> выполняются по одному разу на экземпляр, сколько бы ключей у экземпляра ни было:
-    /// инжект и <c>Init</c> — в порядке регистрации, <c>Dispose</c> — в обратном (поздние системы обычно зависят от ранних).
+    /// инжект и <c>Init</c> - в порядке регистрации, <c>Dispose</c> - в обратном (поздние системы обычно зависят от ранних).
     /// </summary>
     public class Container
     {
@@ -22,8 +22,9 @@ namespace TheGrowth.Architecture.IOC
         public Container Parent { get; private set; }
         public List<Container> Childs { get; private set; }
 
-        /// <summary>Зарегистрированные экземпляры, каждый один раз, в порядке регистрации.</summary>
-        public List<IShared> SharedObjects => new List<IShared>(m_Instances);
+        // Зарегистрированные экземпляры, каждый один раз, в порядке регистрации
+        public List<IShared> SharedObjects
+            => new List<IShared>(m_Instances);
 
         public Container(Container parent = null, string name = null)
         {
@@ -47,7 +48,7 @@ namespace TheGrowth.Architecture.IOC
 
         /// <summary>
         /// Регистрация под типом <typeparamref name="T"/> и (при <paramref name="addSubtypes"/>) под его
-        /// интерфейсами-наследниками <see cref="ISharedInterface"/>. Занятый ключ — исключение, ничего не регистрируется.
+        /// интерфейсами-наследниками <see cref="ISharedInterface"/>. Занятый ключ - исключение, ничего не регистрируется.
         /// Повторная регистрация того же экземпляра под другими ключами не создаёт второго экземпляра.
         /// </summary>
         public T Add<T>(T shared, bool addSubtypes = true) where T : IShared
@@ -91,7 +92,7 @@ namespace TheGrowth.Architecture.IOC
             return Parent.Get(type);
         }
 
-        /// <summary>Экземпляры типа <typeparamref name="I"/>, каждый один раз; с родителями — родительские первыми.</summary>
+        // Экземпляры типа I, каждый один раз; с родителями - родительские первыми
         public List<I> GetAll<I>(bool includeParents = false, List<I> objects = null)
         {
             if (objects == null)
@@ -144,7 +145,7 @@ namespace TheGrowth.Architecture.IOC
             var fields = type.GetAllFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             foreach (var field in fields)
             {
-                Attribute attr = Attribute.GetCustomAttribute(field, typeof(Inject));
+                var attr = Attribute.GetCustomAttribute(field, typeof(Inject));
                 if (attr == null)
                     continue;
 

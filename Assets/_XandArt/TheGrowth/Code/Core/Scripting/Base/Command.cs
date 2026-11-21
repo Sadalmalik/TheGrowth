@@ -2,9 +2,7 @@ using Cysharp.Threading.Tasks;
 
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Команда скрипта. Асинхронна: следующая команда выполняется после завершения текущей.
-    /// </summary>
+    // Команда скрипта. Асинхронна: следующая команда выполняется после завершения текущей
     public abstract class Command
     {
         /// <summary>
@@ -15,7 +13,7 @@ namespace TheGrowth.Core.Scripting
 
         /// <summary>
         /// ID строки (<c>#k3f9a2</c> в конце первой строки команды): ключ локализации и проверка позиции
-        /// при загрузке сохранения. null — ID нет. Выставляет парсер, печатает принтер.
+        /// при загрузке сохранения. null - ID нет. Выставляет парсер, печатает принтер.
         /// </summary>
         public string LineId { get; set; }
 

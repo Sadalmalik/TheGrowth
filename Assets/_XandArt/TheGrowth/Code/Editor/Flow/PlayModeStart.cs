@@ -11,15 +11,15 @@ using UnityEngine.SceneManagement;
 namespace TheGrowth.EditorTools.Flow
 {
     /// <summary>
-    /// При включённом <see cref="RunAsGame"/> (переключатель «Run as game» в тулбаре) Play в редакторе начинается со
+    /// При включённом <see cref="RunAsGame"/> (переключатель "Run as game" в тулбаре) Play в редакторе начинается со
     /// сцены Main (<see cref="EditorSceneManager.playModeStartScene"/>). Если перед Play была открыта сцена локации
-    /// (на корне — <see cref="LocationRoot"/>, на неё ссылается <see cref="LocationModel"/>), <c>GameStarter</c>
-    /// начинает новую игру сразу в этой локации (<see cref="EditorStartHook"/>); локация экспедиции — с отладочным героем и
+    /// (на корне - <see cref="LocationRoot"/>, на неё ссылается <see cref="LocationModel"/>), <c>GameStarter</c>
+    /// начинает новую игру сразу в этой локации (<see cref="EditorStartHook"/>); локация экспедиции - с отладочным героем и
     /// способностями из <see cref="GameConfig"/> (<see cref="NewGameRequest"/> начинает экспедицию). ID локации переживает
     /// перезагрузку домена через <see cref="SessionState"/>.
     /// Исключения: несохранённая сцена и сцена запуска PlayMode-тестов играются как есть (стартовая сцена не задаётся).
-    /// При выключенном <see cref="RunAsGame"/> — обычный Play Unity.
-    /// Пресет локации (<c>StoryStep</c>, T058) — точка расширения в <see cref="CreateStartRequest"/>.
+    /// При выключенном <see cref="RunAsGame"/> - обычный Play Unity.
+    /// Пресет локации (<c>StoryStep</c>, T058) - точка расширения в <see cref="CreateStartRequest"/>.
     /// </summary>
     [InitializeOnLoad]
     public static class PlayModeStart
@@ -29,7 +29,7 @@ namespace TheGrowth.EditorTools.Flow
         private const string LocationKey = "TheGrowth.PlayModeStart.Location";
         private const string RunAsGameKey = "TheGrowth.PlayModeStart.RunAsGame";
 
-        // UnityEngine.TestTools.TestRunner.PlaymodeTestsController.kPlaymodeTestControllerName (internal).
+        // UnityEngine.TestTools.TestRunner.PlaymodeTestsController.kPlaymodeTestControllerName (internal)
         private const string TestRunnerObjectName = "Code-based tests runner";
         private const string TestRunnerScenePrefix = "Assets/InitTestScene";
 
@@ -42,7 +42,7 @@ namespace TheGrowth.EditorTools.Flow
             EditorApplication.delayCall += RefreshStartScene;
         }
 
-        /// <summary>Play через Main. Хранится в UserSettings проекта (не в VCS), по умолчанию включено.</summary>
+        // Play через Main. Хранится в UserSettings проекта (не в VCS), по умолчанию включено
         public static bool RunAsGame
         {
             get => EditorUserSettings.GetConfigValue(RunAsGameKey) != "0";
@@ -56,7 +56,7 @@ namespace TheGrowth.EditorTools.Flow
             }
         }
 
-        /// <summary>Location ID для старта из сцены (после последнего входа в Play) или null.</summary>
+        // Location ID для старта из сцены (после последнего входа в Play) или null
         public static string PendingLocationId
         {
             get
@@ -66,7 +66,7 @@ namespace TheGrowth.EditorTools.Flow
             }
         }
 
-        /// <summary>Локация, сцена которой открыта в редакторе: сначала активная сцена, затем остальные.</summary>
+        // Локация, сцена которой открыта в редакторе: сначала активная сцена, затем остальные
         public static LocationModel FindOpenLocation()
         {
             var active = SceneManager.GetActiveScene();
@@ -88,7 +88,7 @@ namespace TheGrowth.EditorTools.Flow
             return null;
         }
 
-        /// <summary>Локация сцены: корень <see cref="LocationRoot"/> и <see cref="LocationModel"/> с её именем.</summary>
+        // Локация сцены: корень LocationRoot и LocationModel с ее именем
         public static LocationModel FindLocation(Scene scene)
         {
             if (!scene.IsValid() || !scene.isLoaded || string.IsNullOrEmpty(scene.path))
@@ -105,7 +105,7 @@ namespace TheGrowth.EditorTools.Flow
             return null;
         }
 
-        /// <summary>Первый <see cref="LocationModel"/> проекта со сценой <paramref name="sceneName"/> или null.</summary>
+        // Первый LocationModel проекта со сценой sceneName или null
         public static LocationModel FindLocationModel(string sceneName)
         {
             if (string.IsNullOrEmpty(sceneName))
@@ -155,7 +155,7 @@ namespace TheGrowth.EditorTools.Flow
                 SetStartScene(IsPlayedAsIs(SceneManager.GetActiveScene()) ? null : LoadMainScene());
         }
 
-        /// <summary>Перед входом в Play: стартовая сцена и локация для старта из сцены.</summary>
+        // Перед входом в Play: стартовая сцена и локация для старта из сцены
         private static void ApplyStartScene()
         {
             SessionState.EraseString(LocationKey);
@@ -194,7 +194,7 @@ namespace TheGrowth.EditorTools.Flow
                 EditorSceneManager.playModeStartScene = scene;
         }
 
-        /// <summary>Выключен <see cref="RunAsGame"/>, несохранённая сцена или сцена запуска PlayMode-тестов: Play без Main.</summary>
+        // Выключен RunAsGame, несохраненная сцена или сцена запуска PlayMode-тестов: Play без Main
         private static bool IsPlayedAsIs(Scene scene)
         {
             if (!RunAsGame)

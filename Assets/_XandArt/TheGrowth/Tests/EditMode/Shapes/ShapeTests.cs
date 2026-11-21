@@ -10,10 +10,10 @@ using UnityEngine.TestTools;
 namespace TheGrowth.Tests.EditMode.Shapes
 {
     /// <summary>
-    /// Фигуры поля: каждый шаблон — печать → разбор → печать; геометрия на сетке 5 × 5 с неквадратным шагом 1,5 × 2 (как
-    /// карта 1,5 × 2): круг, квадрат, поворот, ромб (квадрат 45° с масштабом 1,5 × 2), крест из двух линий, луч, линия под
-    /// углом, операции; центр — клетка карты; карта не на поле; ширина линии из настроек поля; ошибки значений.
-    /// Клетки <c>a1..e5</c>: строки a..e сверху вниз (−Z, шаг 2), столбцы 1..5 слева направо (+X, шаг 1,5); центр — <c>c3</c>.
+    /// Фигуры поля: каждый шаблон - печать -> разбор -> печать; геометрия на сетке 5 * 5 с неквадратным шагом 1,5 * 2 (как
+    /// карта 1,5 * 2): круг, квадрат, поворот, ромб (квадрат 45° с масштабом 1,5 * 2), крест из двух линий, луч, линия под
+    /// углом, операции; центр - клетка карты; карта не на поле; ширина линии из настроек поля; ошибки значений.
+    /// Клетки <c>a1..e5</c>: строки a..e сверху вниз (−Z, шаг 2), столбцы 1..5 слева направо (+X, шаг 1,5); центр - <c>c3</c>.
     /// </summary>
     public sealed class ShapeTests
     {
@@ -34,12 +34,15 @@ namespace TheGrowth.Tests.EditMode.Shapes
             m_Kit.Dispose();
         }
 
-        private CardSession Cards => m_Cards ??= new CardSession(m_Kit);
+        private CardSession Cards
+            => m_Cards ??= new CardSession(m_Kit);
 
-        /// <summary>Клетки фигуры вокруг карты в <paramref name="center"/> по порядку графа, через запятую.</summary>
+        // Клетки фигуры вокруг карты в center по порядку графа, через запятую
         private string Cells(string shape, string center = "c3")
         {
-            var card = Cards.Slots.Expedition.Field.GetCell(center).IsEmpty ? Cards.Place(m_Kit.Plain, center) : Cards.Cell(center).Entities[0];
+            var card = Cards.Slots.Expedition.Field.GetCell(center).IsEmpty
+                ? Cards.Place(m_Kit.Plain, center)
+                : Cards.Cell(center).Entities[0];
             var trace = Cards.RunTrace(card, $"trace slots [slots in [{shape}] around [active card]]");
             Assert.AreEqual(1, trace.Length, string.Join("\n", trace));
             return trace[0].Substring("slots: ".Length);
@@ -83,10 +86,15 @@ namespace TheGrowth.Tests.EditMode.Shapes
         public void Parse_SpaceBeforeMeters_PrintedWithout()
         {
             var parser = m_Kit.Parser();
-            var parsed = parser.Parse("test", ScriptFileKind.Script, "Start:\n    trace slots [slots in [ray 0 3 m] around [hero]]\n");
+            var parsed = parser.Parse(
+                "test",
+                ScriptFileKind.Script,
+                "Start:\n    trace slots [slots in [ray 0 3 m] around [hero]]\n");
 
             Assert.IsFalse(parsed.HasErrors, parsed.ToString());
-            Assert.AreEqual("Start:\n    trace slots [slots in [ray 0 3m] around [hero]]\n", m_Kit.Printer().Print(parsed.File));
+            Assert.AreEqual(
+                "Start:\n    trace slots [slots in [ray 0 3m] around [hero]]\n",
+                m_Kit.Printer().Print(parsed.File));
         }
 
         [Test]
@@ -94,13 +102,19 @@ namespace TheGrowth.Tests.EditMode.Shapes
         {
             var parser = m_Kit.Parser();
 
-            Assert.IsTrue(parser.Parse("test", ScriptFileKind.Script, "Start:\n    trace slots [circle 2m]\n").HasErrors, "a shape is not a set of slots");
-            Assert.IsTrue(parser.Parse("test", ScriptFileKind.Script, "Start:\n    trace slots [slots in [circle 2] around [hero]]\n").HasErrors, "meters are required");
-            Assert.IsTrue(parser.Parse("test", ScriptFileKind.Script, "Start:\n    trace slots [slots in [[free slots] or [circle 1m]] around [hero]]\n").HasErrors,
+            Assert.IsTrue(
+                parser.Parse("test", ScriptFileKind.Script, "Start:\n    trace slots [circle 2m]\n").HasErrors,
+                "a shape is not a set of slots");
+            Assert.IsTrue(
+                parser.Parse("test", ScriptFileKind.Script, "Start:\n    trace slots [slots in [circle 2] around [hero]]\n").HasErrors,
+                "meters are required");
+            Assert.IsTrue(
+                parser.Parse("test", ScriptFileKind.Script, "Start:\n    trace slots [slots in [[free slots] or [circle 1m]] around [hero]]\n").HasErrors,
                 "a set and a shape don't combine");
         }
 
 #endregion
+
 
 #region Geometry
 
@@ -118,7 +132,9 @@ namespace TheGrowth.Tests.EditMode.Shapes
         {
             Assert.AreEqual("c2,c3,c4", Cells("square 1.5m"), "1.5 m: the next column is 1.5 m away, the next row 2 m");
             Assert.AreEqual("b2,b3,b4,c2,c3,c4,d2,d3,d4", Cells("square 1m scaled 1.5 2"), "square 1 of the grid");
-            Assert.AreEqual(string.Join(",", "abcde".SelectMany(row => Enumerable.Range(1, 5).Select(column => $"{row}{column}"))),
+            Assert.AreEqual(string.Join(
+                ",",
+                "abcde".SelectMany(row => Enumerable.Range(1, 5).Select(column => $"{row}{column}"))),
                 Cells("square 2.5m scaled 1.5 2"), "square 2 of the grid: the whole 5 x 5 field");
         }
 
@@ -134,9 +150,22 @@ namespace TheGrowth.Tests.EditMode.Shapes
         public void Rhombus_Square45_Scaled()
         {
             Assert.AreEqual("b3,c2,c3,c4,d3", Cells("square 1.06m rotated 45 scaled 1.5 2"), "rhombus 1");
-            Assert.AreEqual("a3,b2,b3,b4,c1,c2,c3,c4,c5,d2,d3,d4,e3", Cells("square 1.77m rotated 45 scaled 1.5 2"), "rhombus 2");
-            Assert.AreEqual(21, Cells("square 2.47m rotated 45 scaled 1.5 2").Split(',').Length, "rhombus 3: all but the corners");
-            Assert.IsFalse(Cells("square 2.47m rotated 45 scaled 1.5 2").Split(',').Intersect(new[] { "a1", "a5", "e1", "e5" }).Any());
+            Assert.AreEqual(
+                "a3,b2,b3,b4,c1,c2,c3,c4,c5,d2,d3,d4,e3",
+                Cells("square 1.77m rotated 45 scaled 1.5 2"),
+                "rhombus 2");
+            Assert.AreEqual(
+                21,
+                Cells("square 2.47m rotated 45 scaled 1.5 2").Split(',').Length,
+                "rhombus 3: all but the corners");
+            Assert.IsFalse(
+                Cells("square 2.47m rotated 45 scaled 1.5 2").Split(',').Intersect(new[]
+                {
+                    "a1",
+                    "a5",
+                    "e1",
+                    "e5",
+                }).Any());
         }
 
         [Test]
@@ -160,9 +189,9 @@ namespace TheGrowth.Tests.EditMode.Shapes
         [Test]
         public void Line_UnderAngle_HalfCardWidth()
         {
-            // Диагональ сетки 1,5 × 2 — atan2(2, 1,5) ≈ 53,13°: центры b4 и a5 на линии.
+            // Диагональ сетки 1,5 * 2 - atan2(2, 1,5) ~ 53,13°: центры b4 и a5 на линии
             Assert.AreEqual("a5,b4,c3", Cells("ray 53.13 5m"));
-            // 45° идёт мимо диагонали: b5 (3, 2) — 0,71 м от линии, меньше половины ширины карты (0,75).
+            // 45° идет мимо диагонали: b5 (3, 2) - 0,71 м от линии, меньше половины ширины карты (0,75)
             Assert.AreEqual("a5,b4,b5,c3", Cells("ray 45 5m"));
             Assert.AreEqual("a1,b2,c3,d4,e5", Cells("line -53.13 5m"));
         }
@@ -187,8 +216,13 @@ namespace TheGrowth.Tests.EditMode.Shapes
         {
             var inHand = Cards.Slots.Create(m_Kit.Plain, Cards.Slots.Expedition.Hand);
 
-            Assert.That(Cards.RunTrace(inHand, "trace slots [slots in [circle 100m] around [active card]]"), Is.EqualTo(new[] { "slots: " }));
-            Assert.That(Cards.RunTrace(null, "trace slots [slots in [circle 100m] around [hero]]"), Is.EqualTo(new[] { "slots: " }), "no hero");
+            Assert.That(
+                Cards.RunTrace(inHand, "trace slots [slots in [circle 100m] around [active card]]"),
+                Is.EqualTo(new[] { "slots: " }));
+            Assert.That(
+                Cards.RunTrace(null, "trace slots [slots in [circle 100m] around [hero]]"),
+                Is.EqualTo(new[] { "slots: " }),
+                "no hero");
         }
 
         [Test]
@@ -196,7 +230,10 @@ namespace TheGrowth.Tests.EditMode.Shapes
         {
             m_Kit.AddFieldConfig(new Vector2(4.2f, 2f));
 
-            Assert.AreEqual("b2,b3,b4,c2,c3,c4,d2,d3,d4", Cells("line 0 1.5m"), "half width 2.1 m reaches the rows 2 m away");
+            Assert.AreEqual(
+                "b2,b3,b4,c2,c3,c4,d2,d3,d4",
+                Cells("line 0 1.5m"),
+                "half width 2.1 m reaches the rows 2 m away");
         }
 
         [Test]
@@ -225,7 +262,8 @@ namespace TheGrowth.Tests.EditMode.Shapes
             Assert.IsTrue(new LineShape(90f, 2f, false).Contains(new Vector2(0.5f, 2f), 0.5f));
             Assert.IsFalse(new LineShape(90f, 2f, false).Contains(new Vector2(0f, -0.1f), 0.5f));
             Assert.IsTrue(new LineShape(90f, 2f, true).Contains(new Vector2(0f, -2f), 0f));
-            Assert.IsTrue(Shape.Difference(new CircleShape(2f), new CircleShape(1f)).Contains(new Vector2(1.5f, 0f), 0f));
+            Assert.IsTrue(
+                Shape.Difference(new CircleShape(2f), new CircleShape(1f)).Contains(new Vector2(1.5f, 0f), 0f));
             Assert.IsFalse(Shape.Difference(new CircleShape(2f), new CircleShape(1f)).Contains(Vector2.zero, 0f));
         }
 

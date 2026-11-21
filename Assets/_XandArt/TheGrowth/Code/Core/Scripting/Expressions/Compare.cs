@@ -17,7 +17,7 @@ namespace TheGrowth.Core.Scripting
         LessOrEqual,
     }
 
-    /// <summary>Сравнение чисел. Равенство — <see cref="Equal"/> / <see cref="NotEqual"/> (любой тип значения).</summary>
+    // Сравнение чисел. Равенство - Equal / NotEqual (любой тип значения)
     [Script("compare", "[A] [Operator] [B]")]
     public sealed class Compare : Condition
     {
@@ -41,8 +41,8 @@ namespace TheGrowth.Core.Scripting
     }
 
     /// <summary>
-    /// Равенство значений одного типа (<c>int</c>, <c>bool</c>, <c>string</c> и типы значений расширений — карта, слот);
-    /// тип B — как у A. Пустое значение (карта или слот не найдены) с одной из сторон — false.
+    /// Равенство значений одного типа (<c>int</c>, <c>bool</c>, <c>string</c> и типы значений расширений - карта, слот);
+    /// тип B - как у A. Пустое значение (карта или слот не найдены) с одной из сторон - false.
     /// </summary>
     [Script("equal", "[A] == [B]")]
     public sealed class Equal : Condition
@@ -61,8 +61,8 @@ namespace TheGrowth.Core.Scripting
     }
 
     /// <summary>
-    /// Неравенство значений одного типа (<c>int</c>, <c>bool</c>, <c>string</c> и типы значений расширений — карта, слот);
-    /// тип B — как у A. Пустое значение с одной из сторон — false (условие на пустом).
+    /// Неравенство значений одного типа (<c>int</c>, <c>bool</c>, <c>string</c> и типы значений расширений - карта, слот);
+    /// тип B - как у A. Пустое значение с одной из сторон - false (условие на пустом).
     /// </summary>
     [Script("not_equal", "[A] != [B]")]
     public sealed class NotEqual : Condition

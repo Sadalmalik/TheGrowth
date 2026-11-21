@@ -8,13 +8,13 @@ using UnityEngine.InputSystem;
 namespace TheGrowth.UI.Root
 {
     /// <summary>
-    /// Корневая вьюха UI на сцене Main: узлы слоёв (порядок в иерархии — порядок <see cref="UILayer"/>), фабрика вьюх
-    /// окон с пулом (<see cref="UIViewFactory"/>), анимации показа и скрытия, фокус и ввод «назад».
-    /// Окно открылось (<see cref="UIManager.Opened"/>) — вьюха из пула под узел слоя, привязка, показ; закрылось —
+    /// Корневая вьюха UI на сцене Main: узлы слоёв (порядок в иерархии - порядок <see cref="UILayer"/>), фабрика вьюх
+    /// окон с пулом (<see cref="UIViewFactory"/>), анимации показа и скрытия, фокус и ввод "назад".
+    /// Окно открылось (<see cref="UIManager.Opened"/>) - вьюха из пула под узел слоя, привязка, показ; закрылось -
     /// вьюха уже отвязана (VM уничтожена), скрытие, вьюха в пул.
     /// Фокус: ввод принимает только верхнее окно (остальные недоступны мыши и навигации); при смене верхнего окна
     /// прежнее запоминает выбранный элемент, новое получает свой (запомненный или первый); если выбор потерян (клик
-    /// мимо элементов), он возвращается в верхнее окно — мышь и геймпад работают одновременно.
+    /// мимо элементов), он возвращается в верхнее окно - мышь и геймпад работают одновременно.
     /// Связывает <c>GameStarter</c>: <see cref="Initialize"/> после сборки глобальной области, <see cref="Shutdown"/>
     /// перед её уничтожением.
     /// </summary>
@@ -42,20 +42,23 @@ namespace TheGrowth.UI.Root
         private InputAction m_CancelAction;
         private InputAction m_PauseAction;
 
-        public bool IsInitialized => m_Manager != null;
+        public bool IsInitialized
+            => m_Manager != null;
 
-        public UIViewFactory Factory => m_Factory;
+        public UIViewFactory Factory
+            => m_Factory;
 
-        public EventSystem EventSystem => m_EventSystem;
+        public EventSystem EventSystem
+            => m_EventSystem;
 
-        /// <summary>Вьюха открытого окна VM (показ или видимое состояние; скрываемые не учитываются) или null.</summary>
+        // Вьюха открытого окна VM (показ или видимое состояние; скрываемые не учитываются) или null
         public IWindowView GetView(WindowViewModel viewModel)
         {
             var window = Find(viewModel);
             return window?.View;
         }
 
-        /// <summary>Узел слоя.</summary>
+        // Узел слоя
         public RectTransform GetLayer(UILayer layer)
         {
             return m_Layers[(int)layer];
@@ -73,7 +76,8 @@ namespace TheGrowth.UI.Root
                 throw new InvalidOperationException($"{nameof(UIRootView)} '{name}': view config is not assigned");
 
             if (m_Layers == null || m_Layers.Length != UILayers.Count || Array.Exists(m_Layers, layer => layer == null))
-                throw new InvalidOperationException($"{nameof(UIRootView)} '{name}': {UILayers.Count} layer nodes must be assigned");
+                throw new InvalidOperationException(
+                    $"{nameof(UIRootView)} '{name}': {UILayers.Count} layer nodes must be assigned");
 
             m_Manager = manager;
             m_Factory = new UIViewFactory(m_Views, m_PoolRoot != null ? m_PoolRoot : transform);
@@ -90,7 +94,7 @@ namespace TheGrowth.UI.Root
                 CreateInput();
         }
 
-        /// <summary>Отписаться и убрать вьюхи без анимаций (перед уничтожением глобальной области).</summary>
+        // Отписаться и убрать вьюхи без анимаций (перед уничтожением глобальной области)
         public void Shutdown()
         {
             if (m_Manager == null)
@@ -100,7 +104,7 @@ namespace TheGrowth.UI.Root
             m_Manager.Closed -= HandleClosed;
             m_Manager = null;
 
-            // Остановка анимации завершает ожидание скрытия синхронно: список очищается до возврата вьюх.
+            // Остановка анимации завершает ожидание скрытия синхронно: список очищается до возврата вьюх
             var windows = m_Windows.ToArray();
             m_Windows.Clear();
             m_Focused = null;
@@ -160,7 +164,7 @@ namespace TheGrowth.UI.Root
             }
             finally
             {
-                // Shutdown уже вернул вьюху в пул.
+                // Shutdown уже вернул вьюху в пул
                 if (m_Windows.Remove(window))
                     m_Factory.Release(window.View);
             }
@@ -179,9 +183,10 @@ namespace TheGrowth.UI.Root
 
 #endregion
 
+
 #region Focus
 
-        /// <summary>Верхнее открытое (не скрываемое) окно; в слое одно окно, при равных слоях — открытое позже.</summary>
+        // Верхнее открытое (не скрываемое) окно; в слое одно окно, при равных слоях - открытое позже
         private Window FindTop()
         {
             Window top = null;
@@ -201,7 +206,9 @@ namespace TheGrowth.UI.Root
         {
             var top = FindTop();
             foreach (var window in m_Windows)
-                window.View.SetInput(!window.IsClosing && window == top && top.Layer != UILayer.Loading, !window.IsClosing);
+                window.View.SetInput(
+                    !window.IsClosing && window == top && top.Layer != UILayer.Loading,
+                    !window.IsClosing);
 
             if (top == m_Focused)
                 return;
@@ -214,7 +221,7 @@ namespace TheGrowth.UI.Root
             Select(top);
         }
 
-        /// <summary>Выбор потерян или вне верхнего окна — вернуть в верхнее окно.</summary>
+        // Выбор потерян или вне верхнего окна - вернуть в верхнее окно
         private void KeepFocus()
         {
             if (m_EventSystem == null || m_Focused == null || m_Focused.Layer == UILayer.Loading)
@@ -235,7 +242,9 @@ namespace TheGrowth.UI.Root
             GameObject target = null;
             if (window != null && window.Layer != UILayer.Loading)
             {
-                if (window.LastSelected != null && window.LastSelected.activeInHierarchy && IsInside(window.LastSelected, window))
+                if (window.LastSelected != null
+                    && window.LastSelected.activeInHierarchy
+                    && IsInside(window.LastSelected, window))
                     target = window.LastSelected;
                 else if (window.View.FirstSelected is { } first)
                     target = first.gameObject;
@@ -252,9 +261,10 @@ namespace TheGrowth.UI.Root
 
 #endregion
 
+
 #region Input
 
-        /// <summary>«Назад»: Esc и B (East) — отмена, Esc и Start — пауза (<see cref="UIManager.HandleInput"/>).</summary>
+        // "Назад": Esc и B (East) - отмена, Esc и Start - пауза (UIManager.HandleInput)
         private void CreateInput()
         {
             m_CancelAction = new InputAction("UI Cancel", InputActionType.Button);
@@ -295,7 +305,7 @@ namespace TheGrowth.UI.Root
 
             public bool IsClosing { get; set; }
 
-            /// <summary>Выбранный элемент на момент потери фокуса.</summary>
+            // Выбранный элемент на момент потери фокуса
             public GameObject LastSelected { get; set; }
         }
     }

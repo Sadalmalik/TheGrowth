@@ -1,18 +1,15 @@
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Где разрешена команда (кондишен, эвалуатор). Проверяется парсером по типу файла
-    /// (<see cref="ScriptFileKind"/>).
-    /// </summary>
+    // Где разрешена команда (кондишен, эвалуатор). Проверяется парсером по типу файла (ScriptFileKind)
     public enum CommandContext
     {
-        /// <summary>В любых файлах.</summary>
+        // В любых файлах
         Any,
 
-        /// <summary>Только в диалогах (<c>.dialog</c>): реплики, выборы, сцена диалога.</summary>
+        // Только в диалогах (.dialog): реплики, выборы, сцена диалога
         DialogOnly,
 
-        /// <summary>Только вне диалогов (<c>.script</c>): перемещение карт, анимации.</summary>
+        // Только вне диалогов (.script): перемещение карт, анимации
         GameplayOnly,
     }
 }

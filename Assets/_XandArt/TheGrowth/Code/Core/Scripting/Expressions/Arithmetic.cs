@@ -1,6 +1,6 @@
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>Сумма; переполнение int — ошибка исполнения.</summary>
+    // Сумма; переполнение int - ошибка исполнения
     [Script("plus", "[A] + [B]")]
     public sealed class Plus : Evaluator<int>
     {
@@ -13,7 +13,7 @@ namespace TheGrowth.Core.Scripting
         }
     }
 
-    /// <summary>Разность; переполнение int — ошибка исполнения.</summary>
+    // Разность; переполнение int - ошибка исполнения
     [Script("minus", "[A] - [B]")]
     public sealed class Minus : Evaluator<int>
     {

@@ -3,10 +3,11 @@ using UnityEditor.Build.Reporting;
 
 namespace TheGrowth.EditorTools.Content
 {
-    /// <summary>Перед билдом: пересобрать реестр контента и проверить его; ошибки валидации останавливают билд, предупреждения — нет.</summary>
+    /// <summary>Перед билдом: пересобрать реестр контента и проверить его; ошибки валидации останавливают билд, предупреждения - нет.</summary>
     public sealed class ContentBuildPreprocessor : IPreprocessBuildWithReport
     {
-        public int callbackOrder => 0;
+        public int callbackOrder
+            => 0;
 
         public void OnPreprocessBuild(BuildReport report)
         {

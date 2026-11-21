@@ -4,7 +4,7 @@ using TheGrowth.UI.Popups;
 
 namespace TheGrowth.Tests.EditMode.UI
 {
-    /// <summary>Очередь всплывающих окон: одно окно за раз, результаты, отмена, уничтожение службы.</summary>
+    // Очередь всплывающих окон: одно окно за раз, результаты, отмена, уничтожение службы
     public sealed class PopupServiceTests
     {
         private UITestKit m_Kit;

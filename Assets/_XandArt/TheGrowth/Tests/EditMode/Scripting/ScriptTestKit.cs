@@ -9,7 +9,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
 {
 #region Context data
 
-    /// <summary>Журнал выполненных команд.</summary>
+    // Журнал выполненных команд
     public sealed class TraceLog : IContextData
     {
         public readonly List<string> Entries = new List<string>();
@@ -26,6 +26,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
     }
 
 #endregion
+
 
 #region Commands and conditions
 
@@ -47,7 +48,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
     }
 
-    /// <summary>Ждёт открытия ворот; при восстановлении пишет в журнал "name:restore".</summary>
+    // Ждет открытия ворот; при восстановлении пишет в журнал "name:restore"
     public sealed class WaitCommand : Command
     {
         public string Name;
@@ -76,7 +77,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
     }
 
-    /// <summary>Реакция: вложенный запуск секции другого файла.</summary>
+    // Реакция: вложенный запуск секции другого файла
     public sealed class ReactCommand : Command
     {
         public ScriptFile File;
@@ -88,7 +89,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
     }
 
-    /// <summary>Запоминает контекст, с которым выполнена, и текущий файл в момент выполнения.</summary>
+    // Запоминает контекст, с которым выполнена, и текущий файл в момент выполнения
     public sealed class CaptureContextCommand : InstantCommand
     {
         public ScriptContext Captured;
@@ -123,9 +124,10 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
 #endregion
 
+
 #region Infrastructure
 
-    /// <summary>Управляемое завершение: каждое Open завершает текущее ожидание и взводит новое.</summary>
+    // Управляемое завершение: каждое Open завершает текущее ожидание и взводит новое
     public sealed class Gate
     {
         private UniTaskCompletionSource m_Source = new UniTaskCompletionSource();
@@ -163,7 +165,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
     }
 
-    /// <summary>Наблюдает за UniTask без повторного await: завершение и исключение.</summary>
+    // Наблюдает за UniTask без повторного await: завершение и исключение
     public sealed class Probe
     {
         public bool IsCompleted { get; private set; }

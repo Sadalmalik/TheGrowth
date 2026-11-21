@@ -38,7 +38,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [TestCase(false, "no")]
         public void Branch_EntersBlockByCondition(bool value, string expected)
         {
-            var file = AddFile("test", Section("Start",
+            var file = AddFile("test", Section(
+                "Start",
                 If(value, Block(Mark("yes")), Block(Mark("no"))),
                 Mark("after")));
 
@@ -60,7 +61,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Goto_FromNestedBlock_JumpsWithoutReturn()
         {
-            var file = AddFile("test",
+            var file = AddFile(
+                "test",
                 Section("Start", Mark("a"), If(true, Block(Jump("End"), Mark("x"))), Mark("y")),
                 Section("End", Mark("b")));
 
@@ -83,7 +85,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void CallReturn_ContinuesAfterCall()
         {
-            var file = AddFile("test",
+            var file = AddFile(
+                "test",
                 Section("Start", Mark("a"), CallTo("Sub"), Mark("c")),
                 Section("Sub", Mark("b"), Ret(), Mark("x")));
 
@@ -96,20 +99,22 @@ namespace TheGrowth.Tests.EditMode.Scripting
         public void NestedCall_ReturnsThroughEachLevel()
         {
             AddFile("other", Section("B", Mark("b"), If(true, Block(Ret(), Mark("x"))), Mark("y")));
-            var file = AddFile("test",
+            var file = AddFile(
+                "test",
                 Section("Start", CallTo("A"), Mark("end")),
                 Section("A", Mark("a1"), CallTo("other.B"), Mark("a2")));
 
             RunFile(file);
 
-            // A завершается без return — неявный возврат.
+            // A завершается без return - неявный возврат
             Assert.That(Trace.Entries, Is.EqualTo(new[] { "a1", "b", "a2", "end" }));
         }
 
         [Test]
         public void Goto_InsideCall_ReturnsToCallerAfterTarget()
         {
-            var file = AddFile("test",
+            var file = AddFile(
+                "test",
                 Section("Start", CallTo("Sub"), Mark("end")),
                 Section("Sub", Jump("Tail"), Mark("x")),
                 Section("Tail", Mark("t")));
@@ -134,10 +139,13 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void RunSection_NestedReaction_ResolvesTargetsInItsFile()
         {
-            var card = AddFile("card",
+            var card = AddFile(
+                "card",
                 Section("OnPlaced", Jump("Tail"), Mark("x")),
                 Section("Tail", Mark("card")));
-            var file = AddFile("test", Section("Start", new ReactCommand { File = card, Section = "OnPlaced" }, Mark("after")));
+            var file = AddFile(
+                "test",
+                Section("Start", new ReactCommand { File = card, Section = "OnPlaced" }, Mark("after")));
 
             RunFile(file);
 
@@ -171,6 +179,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
 #endregion
 
+
 #region Parallel and background
 
         [Test]
@@ -178,7 +187,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
         {
             var first = new Gate();
             var second = new Gate();
-            var file = AddFile("test", Section("Start", InParallel(Wait("p1", first), Wait("p2", second)), Mark("after")));
+            var file = AddFile(
+                "test",
+                Section("Start", InParallel(Wait("p1", first), Wait("p2", second)), Mark("after")));
 
             var probe = RunFile(file);
             Assert.That(Trace.Entries, Is.EqualTo(new[] { "p1", "p2" }));
@@ -249,6 +260,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
 #endregion
 
+
 #region Waiting for player and cancellation
 
         [Test]
@@ -256,7 +268,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         {
             var dialog = new Gate();
             var animation = new Gate();
-            var file = AddFile("test",
+            var file = AddFile(
+                "test",
                 Section("Start", Wait("line", dialog, forPlayer: true), Mark("after")),
                 Section("Busy", Wait("anim", animation)));
 
@@ -344,6 +357,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
 #endregion
 
+
 #region Errors and loop guard
 
         [Test]
@@ -373,7 +387,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
         public void Exception_InNestedRun_AbortsWholeExecution()
         {
             var gate = new Gate();
-            var file = AddFile("test", Section("Start", InParallel(Wait("w", gate), Throw("nested", 5)), Mark("after")));
+            var file = AddFile(
+                "test",
+                Section("Start", InParallel(Wait("w", gate), Throw("nested", 5)), Mark("after")));
 
             LogAssert.Expect(LogType.Error, new Regex(@"test:5: nested"));
             var probe = RunFile(file);
@@ -430,7 +446,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Runner.StepLimit = 5;
             var gate = new Gate();
             var counter = new Counter();
-            var file = AddFile("test", Section("Start",
+            var file = AddFile("test", Section(
+                "Start",
                 new IncrementCommand(),
                 Wait("w", gate, forPlayer: true),
                 If(new CounterBelowCondition { Limit = 20 }, Block(Jump("Start")))));
@@ -445,6 +462,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
 
 #endregion
+
 
 #region Code runs
 
@@ -497,7 +515,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         {
             var gate = new Gate();
             using var source = new CancellationTokenSource();
-            var probe = Probe.Watch(Runner.RunCode("code", context => gate.Wait(context.Cancellation), Context, source.Token));
+            var probe = Probe.Watch(
+                Runner.RunCode("code", context => gate.Wait(context.Cancellation), Context, source.Token));
 
             source.Cancel();
 

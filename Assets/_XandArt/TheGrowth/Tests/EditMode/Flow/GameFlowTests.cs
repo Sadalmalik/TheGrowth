@@ -18,7 +18,7 @@ using UnityEngine.TestTools;
 namespace TheGrowth.Tests.EditMode.Flow
 {
     /// <summary>
-    /// <see cref="GameFlow"/> без сцен: заглушки сцен и экрана загрузки, «сцены» локаций — объекты в памяти.
+    /// <see cref="GameFlow"/> без сцен: заглушки сцен и экрана загрузки, "сцены" локаций - объекты в памяти.
     /// Заглушки завершаются синхронно или по <see cref="Gate"/>, поэтому тесты синхронные.
     /// </summary>
     public sealed class GameFlowTests
@@ -183,7 +183,17 @@ namespace TheGrowth.Tests.EditMode.Flow
 
             Assert.IsTrue(first.IsCompleted);
             Assert.IsFalse(second.IsCompleted);
-            Assert.That(m_Journal, Is.EqualTo(new[] { "load:HubScene", "hub:init", "hub:dispose:cancelled", "unload:HubScene", "load:ExpeditionScene" }));
+            Assert.That(
+                m_Journal,
+                Is.EqualTo(
+                    new[]
+                    {
+                        "load:HubScene",
+                        "hub:init",
+                        "hub:dispose:cancelled",
+                        "unload:HubScene",
+                        "load:ExpeditionScene",
+                    }));
             Assert.IsTrue(m_Input.IsBlocked, "the queue is not empty: input stays blocked");
             Assert.IsTrue(m_Loading.IsVisible);
 
@@ -206,7 +216,10 @@ namespace TheGrowth.Tests.EditMode.Flow
 
             Assert.IsTrue(Request(new EnterLocationRequest("expedition")).IsCompleted);
 
-            Assert.That(m_Journal, Is.EqualTo(new[] { "hub:dispose:cancelled", "unload:HubScene", "load:ExpeditionScene", "expedition:init" }));
+            Assert.That(
+                m_Journal,
+                Is.EqualTo(
+                    new[] { "hub:dispose:cancelled", "unload:HubScene", "load:ExpeditionScene", "expedition:init" }));
             Assert.IsTrue(hub.IsDisposed);
             Assert.IsTrue(hubToken.IsCancellationRequested);
             Assert.AreSame(session, m_Flow.Session, "the session survives a location change");
@@ -317,7 +330,9 @@ namespace TheGrowth.Tests.EditMode.Flow
             NewGame();
             var scripts = m_Flow.Session.Scripts;
             var gate = new Gate();
-            var file = new ScriptFile("waiting", new[] { new ScriptSection("Start", new Command[] { new WaitCommand { Name = "w", Gate = gate } }) });
+            var file = new ScriptFile(
+                "waiting",
+                new[] { new ScriptSection("Start", new Command[] { new WaitCommand { Name = "w", Gate = gate } }) });
             var probe = Probe.Watch(scripts.Run(file, "Start", scripts.RootContext.With(new TraceLog())));
 
             Assert.IsFalse(m_Flow.CanSave);
@@ -338,7 +353,10 @@ namespace TheGrowth.Tests.EditMode.Flow
 
             Assert.IsTrue(location.IsDisposed);
             Assert.IsTrue(session.IsDisposed);
-            Assert.That(m_Journal, Is.EqualTo(new[] { "hub:dispose:cancelled" }), "scenes are not unloaded on shutdown");
+            Assert.That(
+                m_Journal,
+                Is.EqualTo(new[] { "hub:dispose:cancelled" }),
+                "scenes are not unloaded on shutdown");
             Assert.IsNull(m_Flow.Session);
             Assert.IsTrue(Request(new ExitToMenuRequest()).IsCompleted);
         }

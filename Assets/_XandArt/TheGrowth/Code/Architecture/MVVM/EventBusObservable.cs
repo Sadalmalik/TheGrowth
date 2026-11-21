@@ -5,7 +5,7 @@ using TheGrowth.Architecture.Events;
 namespace TheGrowth.Architecture.MVVM
 {
     /// <summary>
-    /// Мост <see cref="EventBus"/> → <see cref="Observable{T}"/>: VM подписывается на события модели как на поток
+    /// Мост <see cref="EventBus"/> -> <see cref="Observable{T}"/>: VM подписывается на события модели как на поток
     /// (<c>bus.Observe&lt;T&gt;().Subscribe(...).AddTo(this)</c>); отписка от потока снимает обработчик шины.
     /// </summary>
     public static class EventBusObservable

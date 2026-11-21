@@ -16,7 +16,7 @@ namespace TheGrowth.Core.Scripting
             Registry = registry ?? throw new ArgumentNullException(nameof(registry));
         }
 
-        /// <summary>Язык из загруженных сборок игры (<see cref="ScriptRegistry.FromLoadedAssemblies"/>).</summary>
+        // Язык из загруженных сборок игры (ScriptRegistry.FromLoadedAssemblies)
         public static ScriptLanguage FromLoadedAssemblies()
         {
             return new ScriptLanguage(ScriptRegistry.FromLoadedAssemblies());

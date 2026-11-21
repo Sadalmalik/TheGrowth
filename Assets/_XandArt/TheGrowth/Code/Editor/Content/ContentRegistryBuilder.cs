@@ -17,7 +17,7 @@ namespace TheGrowth.EditorTools.Content
     /// Сборка <see cref="ContentRegistry"/>: все <see cref="ContentAsset"/> и файлы скриптов (<c>.script</c>,
     /// <c>.dialog</c>) из папки контента. Пустые ID заполняются из имени ассета, в конфиги сущностей дописываются недостающие
     /// обязательные компоненты вида (<see cref="EntityModelEditing.AddMissingComponents"/>) и ID файла скрипта
-    /// <c>&lt;имя ассета&gt;.script</c> из папки конфига (<see cref="EntityModel.ScriptId"/>; файла нет — пусто). Ассет
+    /// <c>&lt;имя ассета&gt;.script</c> из папки конфига (<see cref="EntityModel.ScriptId"/>; файла нет - пусто). Ассет
     /// реестра записывается, только если состав изменился. Набор ID контента (конфиги и теги) и набор объявлений переменных
     /// публикуются как custom dependency <see cref="IdsDependency"/> и <see cref="VariablesDependency"/>: импортёр скриптов
     /// зависит от них и переимпортируется при их смене. Запуск: меню, <see cref="ContentAssetPostprocessor"/>,
@@ -64,6 +64,7 @@ namespace TheGrowth.EditorTools.Content
 
 #endregion
 
+
 #region Rebuild
 
         /// <summary>
@@ -83,7 +84,11 @@ namespace TheGrowth.EditorTools.Content
             foreach (var path in scriptPaths)
             {
                 ScriptSyntax.TryGetFileKind(Path.GetExtension(path), out var kind);
-                scripts.Add(new ScriptFileEntry(ScriptParser.GetFileId(path), kind, AssetDatabase.LoadMainAssetAtPath(path) as TextAsset));
+                scripts.Add(
+                    new ScriptFileEntry(
+                        ScriptParser.GetFileId(path),
+                        kind,
+                        AssetDatabase.LoadMainAssetAtPath(path) as TextAsset));
             }
 
             scripts.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
@@ -95,7 +100,7 @@ namespace TheGrowth.EditorTools.Content
             return registry;
         }
 
-        /// <summary>Конфиги в папке (главные ассеты и вложенные), каждый один раз.</summary>
+        // Конфиги в папке (главные ассеты и вложенные), каждый один раз
         public static List<ContentAsset> FindContentAssets(string folder)
         {
             var assets = new List<ContentAsset>();
@@ -115,14 +120,15 @@ namespace TheGrowth.EditorTools.Content
             return assets;
         }
 
-        /// <summary>Пути файлов скриптов в папке, по алфавиту.</summary>
+        // Пути файлов скриптов в папке, по алфавиту
         public static List<string> FindScriptPaths(string folder)
         {
             var prefix = folder.TrimEnd('/') + "/";
             var paths = new List<string>();
             foreach (var path in AssetDatabase.GetAllAssetPaths())
             {
-                if (path.StartsWith(prefix, StringComparison.Ordinal) && ScriptSyntax.TryGetFileKind(Path.GetExtension(path), out _))
+                if (path.StartsWith(prefix, StringComparison.Ordinal)
+                    && ScriptSyntax.TryGetFileKind(Path.GetExtension(path), out _))
                     paths.Add(path);
             }
 
@@ -147,8 +153,8 @@ namespace TheGrowth.EditorTools.Content
         }
 
         /// <summary>
-        /// Недостающие обязательные компоненты вида — во все конфиги сущностей (описание обязательных компонентов изменилось
-        /// или конфиг правили руками). Конфиг с пропавшими типами компонентов не меняется — ошибку показывает валидатор.
+        /// Недостающие обязательные компоненты вида - во все конфиги сущностей (описание обязательных компонентов изменилось
+        /// или конфиг правили руками). Конфиг с пропавшими типами компонентов не меняется - ошибку показывает валидатор.
         /// </summary>
         private static void FillRequiredComponents(List<ContentAsset> assets)
         {
@@ -169,8 +175,8 @@ namespace TheGrowth.EditorTools.Content
         }
 
         /// <summary>
-        /// Привязка файла скрипта к конфигу сущности: <c>&lt;имя ассета&gt;.script</c> в папке конфига — его ID файла
-        /// (<see cref="ScriptParser.GetFileId"/>), файла нет — пусто. Только главные ассеты: у вложенного конфига нет имени файла.
+        /// Привязка файла скрипта к конфигу сущности: <c>&lt;имя ассета&gt;.script</c> в папке конфига - его ID файла
+        /// (<see cref="ScriptParser.GetFileId"/>), файла нет - пусто. Только главные ассеты: у вложенного конфига нет имени файла.
         /// </summary>
         private static void FillScriptIds(List<ContentAsset> assets, List<string> scriptPaths)
         {
@@ -194,7 +200,7 @@ namespace TheGrowth.EditorTools.Content
             }
         }
 
-        /// <summary>Путь файла скрипта конфига сущности: <c>&lt;папка&gt;/&lt;имя ассета&gt;.script</c>; конфиг не ассет — null.</summary>
+        // Путь файла скрипта конфига сущности: &lt;папка&gt;/&lt;имя ассета&gt;.script; конфиг не ассет - null
         public static string GetScriptPath(EntityModel model)
         {
             var path = AssetDatabase.GetAssetPath(model);
@@ -207,7 +213,9 @@ namespace TheGrowth.EditorTools.Content
 
         private static int CompareAssets(ContentAsset a, ContentAsset b)
         {
-            var result = string.CompareOrdinal(ContentAsset.GetIdScope(a.GetType()).FullName, ContentAsset.GetIdScope(b.GetType()).FullName);
+            var result = string.CompareOrdinal(
+                ContentAsset.GetIdScope(a.GetType()).FullName,
+                ContentAsset.GetIdScope(b.GetType()).FullName);
             if (result == 0)
                 result = string.CompareOrdinal(a.Id, b.Id);
 
@@ -217,13 +225,17 @@ namespace TheGrowth.EditorTools.Content
             return result;
         }
 
-        private static ContentRegistry WriteRegistry(string registryPath, List<ContentAsset> assets, List<ScriptFileEntry> scripts)
+        private static ContentRegistry WriteRegistry(
+            string registryPath,
+            List<ContentAsset> assets,
+            List<ScriptFileEntry> scripts)
         {
             var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(registryPath);
             if (registry == null)
             {
                 if (File.Exists(registryPath))
-                    throw new InvalidOperationException($"'{registryPath}' exists but is not a {nameof(ContentRegistry)}");
+                    throw new InvalidOperationException(
+                        $"'{registryPath}' exists but is not a {nameof(ContentRegistry)}");
 
                 EnsureFolder(Path.GetDirectoryName(registryPath)?.Replace('\\', '/'));
                 registry = ScriptableObject.CreateInstance<ContentRegistry>();
@@ -234,7 +246,7 @@ namespace TheGrowth.EditorTools.Content
 
             if (registry.HasContent(assets, scripts))
             {
-                // Состав тот же, но ID конфигов могли измениться — индексы пересобрать.
+                // Состав тот же, но ID конфигов могли измениться - индексы пересобрать
                 registry.Invalidate();
                 return registry;
             }
@@ -257,12 +269,10 @@ namespace TheGrowth.EditorTools.Content
 
 #endregion
 
+
 #region Dependencies
 
-        /// <summary>
-        /// Хеш набора «тип: ID» конфигов реестра и имён тегов (теги — литералы скриптов, <see cref="Tag"/>) — значение
-        /// <see cref="IdsDependency"/>.
-        /// </summary>
+        // Хеш набора "тип: ID" конфигов реестра и имен тегов (теги - литералы скриптов, Tag) - значение IdsDependency
         public static Hash128 ComputeIdsHash(ContentRegistry registry)
         {
             var builder = new StringBuilder();
@@ -285,7 +295,7 @@ namespace TheGrowth.EditorTools.Content
         }
 
         /// <summary>
-        /// Хеш объявлений переменных реестра (имя, область, тип, прежние имена — всё, от чего зависит разбор скриптов) —
+        /// Хеш объявлений переменных реестра (имя, область, тип, прежние имена - всё, от чего зависит разбор скриптов) -
         /// значение <see cref="VariablesDependency"/>. Значения по умолчанию и описания на разбор не влияют.
         /// </summary>
         public static Hash128 ComputeVariablesHash(ContentRegistry registry)

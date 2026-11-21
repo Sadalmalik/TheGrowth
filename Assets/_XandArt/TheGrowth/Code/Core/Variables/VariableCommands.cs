@@ -2,7 +2,7 @@ using TheGrowth.Core.Scripting;
 
 namespace TheGrowth.Core.Variables
 {
-    /// <summary>Записать значение в переменную любого типа; тип значения — как у переменной (проверяется при разборе).</summary>
+    // Записать значение в переменную любого типа; тип значения - как у переменной (проверяется при разборе)
     [Script("set", "set [Variable] to [Value]")]
     public sealed class SetVariable : InstantCommand
     {
@@ -18,8 +18,8 @@ namespace TheGrowth.Core.Variables
     }
 
     /// <summary>
-    /// Прибавить число к переменной int; вычитание — отрицательным числом. Переполнение — ошибка исполнения. Переменная
-    /// экспедиции вне экспедиции — ничего, предупреждение в лог.
+    /// Прибавить число к переменной int; вычитание - отрицательным числом. Переполнение - ошибка исполнения. Переменная
+    /// экспедиции вне экспедиции - ничего, предупреждение в лог.
     /// </summary>
     [Script("add", "add [Amount] to [Variable]")]
     public sealed class AddToVariable : InstantCommand

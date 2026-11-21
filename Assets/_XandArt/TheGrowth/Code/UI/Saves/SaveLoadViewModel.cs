@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace TheGrowth.UI.Saves
 {
-    /// <summary>Окно слотов: загрузка (из меню и из игры) или сохранение (только из игры).</summary>
+    // Окно слотов: загрузка (из меню и из игры) или сохранение (только из игры)
     public enum SaveLoadMode
     {
         Load = 0,
@@ -21,8 +21,8 @@ namespace TheGrowth.UI.Saves
 
     /// <summary>
     /// Окно слотов: список слотов (новые первыми, повреждённые в конце), загрузка, удаление (с подтверждением);
-    /// в режиме сохранения — новый слот и перезапись ручного слота (с подтверждением). Список и превью читаются из
-    /// <see cref="SaveService"/>, сохранение и загрузка — через <see cref="IUIFlow"/>. Пока идёт операция
+    /// в режиме сохранения - новый слот и перезапись ручного слота (с подтверждением). Список и превью читаются из
+    /// <see cref="SaveService"/>, сохранение и загрузка - через <see cref="IUIFlow"/>. Пока идёт операция
     /// (<see cref="IsBusy"/>), новые не начинаются. Загрузка закрывает окно; ошибку покажет Game всплывающим окном.
     /// </summary>
     public sealed class SaveLoadViewModel : WindowViewModel
@@ -45,19 +45,24 @@ namespace TheGrowth.UI.Saves
 
         public SaveLoadMode Mode { get; }
 
-        public string Title => UITexts.Get(Mode == SaveLoadMode.Save ? UITexts.SavesTitleSave : UITexts.SavesTitleLoad);
+        public string Title
+            => UITexts.Get(Mode == SaveLoadMode.Save ? UITexts.SavesTitleSave : UITexts.SavesTitleLoad);
 
-        /// <summary>Кнопка «Новое сохранение».</summary>
-        public bool CanSave => Mode == SaveLoadMode.Save;
+        // Кнопка "Новое сохранение"
+        public bool CanSave
+            => Mode == SaveLoadMode.Save;
 
-        public IReadOnlyObservableList<SaveSlotViewModel> Slots => m_Slots;
+        public IReadOnlyObservableList<SaveSlotViewModel> Slots
+            => m_Slots;
 
-        public ReadOnlyReactiveProperty<bool> IsBusy => m_IsBusy;
+        public ReadOnlyReactiveProperty<bool> IsBusy
+            => m_IsBusy;
 
-        /// <summary>Список прочитан и пуст.</summary>
-        public ReadOnlyReactiveProperty<bool> IsEmpty => m_IsEmpty;
+        // Список прочитан и пуст
+        public ReadOnlyReactiveProperty<bool> IsEmpty
+            => m_IsEmpty;
 
-        /// <summary>Перечитать список слотов.</summary>
+        // Перечитать список слотов
         public async UniTask RefreshAsync()
         {
             IReadOnlyList<SaveSlotInfo> slots;
@@ -85,7 +90,7 @@ namespace TheGrowth.UI.Saves
             m_IsEmpty.Value = m_Slots.Count == 0;
         }
 
-        /// <summary>Сохранить в новый слот.</summary>
+        // Сохранить в новый слот
         public void SaveNew()
         {
             if (CanSave)
@@ -119,7 +124,7 @@ namespace TheGrowth.UI.Saves
             m_IsEmpty.Dispose();
         }
 
-        /// <summary>Операция со списком: по одной за раз; окно закрыто во время операции — результат не применяется.</summary>
+        // Операция со списком: по одной за раз; окно закрыто во время операции - результат не применяется
         private async UniTaskVoid RunAsync(Func<UniTask> operation)
         {
             if (m_IsBusy.Value || IsDisposed)

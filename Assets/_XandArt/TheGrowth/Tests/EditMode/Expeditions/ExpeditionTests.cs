@@ -20,12 +20,12 @@ using UnityEngine.TestTools;
 namespace TheGrowth.Tests.EditMode.Expeditions
 {
     /// <summary>
-    /// Ход экспедиции без сцены (<see cref="ExpeditionSystem"/>) на поле 3 × 3 с шагом 1,5 × 2 (как карта; клетки a1..c3 и x без
-    /// связей, a1 — <c>PlayerSpawn</c>, c3 — <c>Exit</c>) с героями и способностями контента (Lucia, Stefan, Vision, Talisman,
+    /// Ход экспедиции без сцены (<see cref="ExpeditionSystem"/>) на поле 3 * 3 с шагом 1,5 * 2 (как карта; клетки a1..c3 и x без
+    /// связей, a1 - <c>PlayerSpawn</c>, c3 - <c>Exit</c>) с героями и способностями контента (Lucia, Stefan, Vision, Talisman,
     /// Teleport, Revolver), монстром, травой и выходом контента: старт (раскладка, ошибки до изменений), действие игрока, ход
     /// монстров, конец хода (порядок <c>OnStep</c>, пропуски, повторный <c>end turn</c>), пропуск хода, конец экспедиции (победа,
-    /// поражение, итоги), отказ действий, сейв секции <c>expedition</c>. После каждого шага — инвариант «карта ровно в одном
-    /// слоте». Колода по умолчанию — одна трава «не раскладывать»: на поле только герой, карты кладутся тестом без хуков.
+    /// поражение, итоги), отказ действий, сейв секции <c>expedition</c>. После каждого шага - инвариант "карта ровно в одном
+    /// слоте". Колода по умолчанию - одна трава "не раскладывать": на поле только герой, карты кладутся тестом без хуков.
     /// </summary>
     public sealed class ExpeditionTests
     {
@@ -67,11 +67,13 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             m_Kit.Dispose();
         }
 
-        private ExpeditionSystem Expedition => m_Cards.Expedition;
+        private ExpeditionSystem Expedition
+            => m_Cards.Expedition;
 
-        private SlotSystem Slots => m_Cards.Slots;
+        private SlotSystem Slots
+            => m_Cards.Slots;
 
-        /// <summary>Сессия без слотов экспедиции; колода локации — строки (нет строк — одна трава «не раскладывать»).</summary>
+        // Сессия без слотов экспедиции; колода локации - строки (нет строк - одна трава "не раскладывать")
         private void Open(params DeckEntry[] entries)
         {
             m_Kit.Deck(entries.Length > 0 ? entries : new[] { new DeckEntry(m_Kit.Herb, 1, true) });
@@ -85,7 +87,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             m_Kit.Global.Get<EventBus>().Subscribe<ExpeditionEnded>(m_BusEnded.Add);
         }
 
-        /// <summary>Герой и способности — в инвентарь, затем старт экспедиции в локации набора.</summary>
+        // Герой и способности - в инвентарь, затем старт экспедиции в локации набора
         private Entity Start(EntityModel hero = null, params EntityModel[] abilities)
         {
             var card = Slots.Create(hero ?? m_Lucia, Slots.Inventory);
@@ -105,7 +107,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             return Slots.Expedition.Hand.Entities.Single(card => card.Model == model);
         }
 
-        /// <summary>Действие завершилось синхронно (анимаций нет): принято ли оно.</summary>
+        // Действие завершилось синхронно (анимаций нет): принято ли оно
         private static bool Done(UniTask<bool> task)
         {
             var awaiter = task.GetAwaiter();
@@ -130,7 +132,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             return slot.Entities.Select(card => card.Model.Id).ToArray();
         }
 
-        /// <summary>Каждая живая карта и объект механики — ровно в одном слоте; в слотах только живые сущности.</summary>
+        // Каждая живая карта и объект механики - ровно в одном слоте; в слотах только живые сущности
         private void AssertOneSlotEach()
         {
             var places = new Dictionary<Entity, Slot>();
@@ -155,7 +157,10 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         private void AssertEnded(ExpeditionResult result)
         {
             Assert.That(m_Ended.Select(ended => ended.Result), Is.EqualTo(new[] { result }));
-            Assert.That(m_BusEnded.Select(ended => ended.Result), Is.EqualTo(new[] { result }), "the event is in the bus too");
+            Assert.That(
+                m_BusEnded.Select(ended => ended.Result),
+                Is.EqualTo(new[] { result }),
+                "the event is in the bus too");
             Assert.AreSame(m_Kit.Location, m_Ended[0].Location);
             Assert.IsFalse(Expedition.IsActive);
             Assert.IsNull(Expedition.Slots);
@@ -172,7 +177,11 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         [Test]
         public void Start_DealsDeck_HeroOnSpawn_AbilitiesInHand_HeroSetsTurns()
         {
-            Open(new DeckEntry(m_Kit.Exit), new DeckEntry(m_Kit.Monster), new DeckEntry(m_Kit.Herb, 2), new DeckEntry(m_Kit.Herb, 3, true));
+            Open(
+                new DeckEntry(m_Kit.Exit),
+                new DeckEntry(m_Kit.Monster),
+                new DeckEntry(m_Kit.Herb, 2),
+                new DeckEntry(m_Kit.Herb, 3, true));
 
             var hero = Start(m_Lucia, m_Vision, m_Talisman);
 
@@ -183,11 +192,20 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             Assert.AreSame(m_Cards.Cell("a1"), Slots.GetSlot(hero), "the hero is on PlayerSpawn");
             Assert.AreSame(hero, expedition.Hero);
             Assert.IsTrue(CardSession.IsFaceUp(hero));
-            Assert.That(Names(expedition.Hand), Is.EqualTo(new[] { "Vision", "Talisman" }), "the abilities are moved, not copied");
+            Assert.That(
+                Names(expedition.Hand),
+                Is.EqualTo(new[] { "Vision", "Talisman" }),
+                "the abilities are moved, not copied");
             Assert.IsTrue(Slots.Inventory.IsEmpty);
             Assert.That(Names(m_Cards.Cell("c3")), Is.EqualTo(new[] { "Exit" }), "SpawnSlot of the exit");
-            Assert.AreEqual(4, expedition.Field.Cells.Where(cell => cell != m_Cards.Cell("a1")).Sum(cell => cell.Count), m_Cards.Describe());
-            Assert.That(Names(expedition.Deck), Is.EqualTo(new[] { "Herb", "Herb", "Herb" }), "the rows to keep in the deck");
+            Assert.AreEqual(
+                4,
+                expedition.Field.Cells.Where(cell => cell != m_Cards.Cell("a1")).Sum(cell => cell.Count),
+                m_Cards.Describe());
+            Assert.That(
+                Names(expedition.Deck),
+                Is.EqualTo(new[] { "Herb", "Herb", "Herb" }),
+                "the rows to keep in the deck");
             Assert.AreEqual(25, Expedition.TurnsLeft, "OnPlacedFirstTime of Lucia");
             Assert.AreEqual(1, Expedition.TurnNumber);
             Assert.IsNotNull(Expedition.Variables);
@@ -216,7 +234,9 @@ namespace TheGrowth.Tests.EditMode.Expeditions
                 Assert.AreEqual(0, m_Cards.Runner.ActiveCount);
             }
 
-            AssertNotStarted(Expedition.Start(m_Kit.Location, null), "the hero null is destroyed, not from this session or not a card");
+            AssertNotStarted(
+                Expedition.Start(m_Kit.Location, null),
+                "the hero null is destroyed, not from this session or not a card");
             Assert.IsNull(Slots.Expedition);
 
             AssertNotStarted(Expedition.Start(m_Kit.Location, hero, new[] { revolver }), "doesn't fit the hero");
@@ -254,6 +274,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
 
 #endregion
 
+
 #region Turn
 
         [Test]
@@ -266,23 +287,30 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             var monster = Place(m_Kit.Monster, "c3");
             m_Cards.Run(monster, "set [active card].charges to 1");
 
-            // Ход 1: герой на траву — трава в рюкзак, конец хода из OnPlaced героя, монстр тратит заряд.
+            // Ход 1: герой на траву - трава в рюкзак, конец хода из OnPlaced героя, монстр тратит заряд
             Assert.That(Moves(hero), Is.EqualTo(new[] { "a2" }), "b1 is free");
             Assert.IsTrue(Play(hero, "a2"));
-            Assert.AreEqual("deck:[Herb] hand:[Vision] backpack:[Herb] a2:[Lucia] b2:[Exit] c3:[Monster]", m_Cards.Describe());
+            Assert.AreEqual(
+                "deck:[Herb] hand:[Vision] backpack:[Herb] a2:[Lucia] b2:[Exit] c3:[Monster]",
+                m_Cards.Describe());
             Assert.AreEqual(0, m_Cards.Charges(monster));
             Assert.AreEqual(24, Expedition.TurnsLeft);
             Assert.AreEqual(2, Expedition.TurnNumber);
             Assert.IsTrue(Expedition.CanAct);
 
-            // Ход 2: пропуск — монстр идёт к герою в обход выхода.
+            // Ход 2: пропуск - монстр идет к герою в обход выхода
             Assert.IsTrue(Done(Expedition.SkipTurn()));
             AssertOneSlotEach();
-            Assert.AreEqual("deck:[Herb] hand:[Vision] backpack:[Herb] a2:[Lucia] b2:[Exit] b3:[Monster]", m_Cards.Describe());
-            Assert.AreEqual(24, Expedition.TurnsLeft, "the end of the turn does not change the counter, only scripts do");
+            Assert.AreEqual(
+                "deck:[Herb] hand:[Vision] backpack:[Herb] a2:[Lucia] b2:[Exit] b3:[Monster]",
+                m_Cards.Describe());
+            Assert.AreEqual(
+                24,
+                Expedition.TurnsLeft,
+                "the end of the turn does not change the counter, only scripts do");
             Assert.AreEqual(3, Expedition.TurnNumber);
 
-            // Ход 3: герой на выход — победа: герой, способность и рюкзак — в инвентарь, остальное уничтожено.
+            // Ход 3: герой на выход - победа: герой, способность и рюкзак - в инвентарь, остальное уничтожено
             Assert.That(Moves(hero), Is.EqualTo(new[] { "b2" }));
             Assert.IsTrue(Play(hero, "b2"));
 
@@ -299,7 +327,8 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         [Test]
         public void EndTurn_OnStepOfTopCards_InGraphOrder_SkipsLeftAndDestroyed_EachOnce()
         {
-            var kicker = m_Kit.Model("Kicker", string.Join("\n",
+            var kicker = m_Kit.Model("Kicker", string.Join(
+                "\n",
                 "OnStep:",
                 "    trace [active card] step",
                 "    for each card in [cards tagged Resource]",
@@ -307,7 +336,9 @@ namespace TheGrowth.Tests.EditMode.Expeditions
                 "    for each card in [cards tagged Obstacle]",
                 "        destroy [iterating card]",
                 ""));
-            var walkerModel = m_Kit.Model("Walker", "OnStep:\n    trace [active card] step\n    move [active card] to [random slot of [slots tagged Exit]]\n");
+            var walkerModel = m_Kit.Model(
+                "Walker",
+                "OnStep:\n    trace [active card] step\n    move [active card] to [random slot of [slots tagged Exit]]\n");
             var leafModel = m_Kit.Model("Leaf", "OnStep:\n    trace [active card] step\n", "Resource");
             var stoneModel = m_Kit.Model("Stone", "OnStep:\n    trace [active card] step\n", "Obstacle");
             Open();
@@ -322,13 +353,18 @@ namespace TheGrowth.Tests.EditMode.Expeditions
 
             Assert.IsTrue(Done(Expedition.SkipTurn()));
 
-            Assert.That(m_Cards.Trace.Entries, Is.EqualTo(new[] { "Kicker: step", "Walker: step", "Beta: OnStep" }),
+            Assert.That(
+                m_Cards.Trace.Entries,
+                Is.EqualTo(new[] { "Kicker: step", "Walker: step", "Beta: OnStep" }),
                 "a card that left the field or is destroyed before its turn is skipped; the covered card has no step; the walker steps once");
             Assert.AreSame(Slots.Expedition.Backpack, Slots.GetSlot(leaf));
             Assert.IsTrue(stone.IsDestroyed);
             Assert.AreSame(m_Cards.Cell("c3"), Slots.GetSlot(walker));
             Assert.AreSame(m_Cards.Cell("a1"), Slots.GetSlot(hero), "skip turn: no action of the hero");
-            Assert.AreEqual(25, Expedition.TurnsLeft, "the end of the turn does not change the counter, only scripts do");
+            Assert.AreEqual(
+                25,
+                Expedition.TurnsLeft,
+                "the end of the turn does not change the counter, only scripts do");
             Assert.AreEqual(2, Expedition.TurnNumber);
             AssertOneSlotEach();
         }
@@ -356,8 +392,12 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             Open();
             Start();
 
-            LogAssert.Expect(LogType.Warning, new Regex(@"end turn: no player action is in progress.*the command does nothing"));
-            LogAssert.Expect(LogType.Warning, new Regex(@"end expedition with victory: no player action is in progress.*the command does nothing"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(@"end turn: no player action is in progress.*the command does nothing"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(@"end expedition with victory: no player action is in progress.*the command does nothing"));
             m_Cards.Run(null, "end turn", "end expedition with victory");
 
             Assert.IsTrue(Expedition.IsActive);
@@ -367,6 +407,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         }
 
 #endregion
+
 
 #region Abilities
 
@@ -405,7 +446,10 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             Assert.AreEqual(1, m_Cards.Charges(revolver));
             Assert.AreSame(Slots.Expedition.Hand, Slots.GetSlot(revolver));
             Assert.AreEqual(2, m_Cards.Charges(other), "the revolver ends the turn: the other monster steps");
-            Assert.AreEqual(25, Expedition.TurnsLeft, "the revolver ends the turn without spending a turn, as in the prototype");
+            Assert.AreEqual(
+                25,
+                Expedition.TurnsLeft,
+                "the revolver ends the turn without spending a turn, as in the prototype");
             Assert.AreEqual(2, Expedition.TurnNumber);
         }
 
@@ -421,7 +465,9 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             Assert.That(Moves(teleport), Does.Contain("b2"));
             Assert.IsTrue(Play(teleport, "b2"));
 
-            Assert.That(m_Cards.Trace.Entries, Is.EqualTo(new[] { "Alpha: OnCovered <- Teleport", "Alpha: OnStep" }),
+            Assert.That(
+                m_Cards.Trace.Entries,
+                Is.EqualTo(new[] { "Alpha: OnCovered <- Teleport", "Alpha: OnStep" }),
                 "the card under the teleport moves without hooks (no OnPlaced), the hero ends the turn");
             Assert.That(m_Cards.Cell("a1").Entities, Is.EqualTo(new[] { alpha }));
             Assert.That(m_Cards.Cell("b2").Entities, Is.EqualTo(new[] { hero }));
@@ -432,6 +478,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         }
 
 #endregion
+
 
 #region End
 
@@ -453,7 +500,10 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             Assert.IsTrue(Play(hero, "a2"));
 
             AssertEnded(ExpeditionResult.Victory);
-            Assert.That(Slots.Inventory.Entities, Is.EqualTo(new[] { hero, vision, talisman, herb }), "hero, abilities by slots, then the backpack");
+            Assert.That(
+                Slots.Inventory.Entities,
+                Is.EqualTo(new[] { hero, vision, talisman, herb }),
+                "hero, abilities by slots, then the backpack");
             Assert.AreEqual(0, m_Cards.Charges(talisman), "charges are not restored");
             Assert.AreEqual(4, m_Cards.Charges(vision));
             Assert.IsTrue(exit.IsDestroyed && alpha.IsDestroyed && deck.All(card => card.IsDestroyed));
@@ -479,7 +529,10 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             Assert.That(Slots.Inventory.Entities, Is.EqualTo(new[] { hero, vision }));
             Assert.IsTrue(herb.IsDestroyed, "the backpack is lost");
             Assert.IsTrue(monster.IsDestroyed);
-            Assert.That(m_Cards.Trace.Entries, Is.EqualTo(new[] { "Beta: OnStep" }), "the steps after the defeat are skipped");
+            Assert.That(
+                m_Cards.Trace.Entries,
+                Is.EqualTo(new[] { "Beta: OnStep" }),
+                "the steps after the defeat are skipped");
         }
 
         [Test]
@@ -499,18 +552,24 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         [Test]
         public void EndExpedition_Repeated_FirstResultStays_Warning()
         {
-            var judge = m_Kit.Model("Judge", "OnCovered:\n    end expedition with victory\n    end expedition with defeat\n");
+            var judge = m_Kit.Model(
+                "Judge",
+                "OnCovered:\n    end expedition with victory\n    end expedition with defeat\n");
             Open();
             var hero = Start();
             Place(judge, "a2");
 
-            LogAssert.Expect(LogType.Warning, new Regex("end expedition with defeat: the expedition already ends with victory, the first result stays"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(
+                    "end expedition with defeat: the expedition already ends with victory, the first result stays"));
             Assert.IsTrue(Play(hero, "a2"));
 
             AssertEnded(ExpeditionResult.Victory);
         }
 
 #endregion
+
 
 #region Rejected actions
 
@@ -638,6 +697,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
 
 #endregion
 
+
 #region Save
 
         [Test]
@@ -678,9 +738,15 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         {
             Open();
             var save = new SaveGame();
-            save.AddSection(SaveSection.FromObject(ExpeditionSystem.Key, 1, new ExpeditionSave { Active = true, TurnsLeft = 7, TurnNumber = 3 }));
+            save.AddSection(
+                SaveSection.FromObject(
+                    ExpeditionSystem.Key,
+                    1,
+                    new ExpeditionSave { Active = true, TurnsLeft = 7, TurnNumber = 3 }));
 
-            LogAssert.Expect(LogType.Warning, new Regex("Section 'expedition': the expedition is active, but its slots are not restored"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("Section 'expedition': the expedition is active, but its slots are not restored"));
             var session = Session.Create(m_Kit.Global, save, configure => configure.Container.Add(new CardTrace()));
             try
             {

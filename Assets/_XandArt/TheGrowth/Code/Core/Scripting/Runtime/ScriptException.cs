@@ -2,10 +2,7 @@ using System;
 
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Ошибка исполнения скрипта с местом в исходнике. Логируется исполнителем в месте возникновения;
-    /// запуск прерывается.
-    /// </summary>
+    // Ошибка исполнения скрипта с местом в исходнике. Логируется исполнителем в месте возникновения; запуск прерывается
     public sealed class ScriptException : Exception
     {
         public ScriptLocation Location { get; }
@@ -17,9 +14,7 @@ namespace TheGrowth.Core.Scripting
         }
     }
 
-    /// <summary>
-    /// Сохранённая позиция не соответствует текущим скриптам (нет файла, секции, блока).
-    /// </summary>
+    // Сохраненная позиция не соответствует текущим скриптам (нет файла, секции, блока)
     public sealed class ScriptPositionException : Exception
     {
         public ScriptPositionException(string message)

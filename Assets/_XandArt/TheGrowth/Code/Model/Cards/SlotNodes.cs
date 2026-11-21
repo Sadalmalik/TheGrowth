@@ -11,7 +11,7 @@ namespace TheGrowth.Model.Cards
 {
 #region Slots
 
-    /// <summary>Слот карты; карта пуста или не в слоте — пусто.</summary>
+    // Слот карты; карта пуста или не в слоте - пусто
     [Script("slot_of", "slot of [Card]")]
     public sealed class SlotOfEvaluator : Evaluator<Slot>
     {
@@ -23,7 +23,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Колода экспедиции; нет экспедиции — пусто.</summary>
+    // Колода экспедиции; нет экспедиции - пусто
     [Script("deck", "deck")]
     public sealed class DeckEvaluator : Evaluator<Slot>
     {
@@ -33,7 +33,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Рука экспедиции; нет экспедиции — пусто.</summary>
+    // Рука экспедиции; нет экспедиции - пусто
     [Script("hand", "hand")]
     public sealed class HandEvaluator : Evaluator<Slot>
     {
@@ -43,7 +43,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Сброс экспедиции; нет экспедиции — пусто.</summary>
+    // Сброс экспедиции; нет экспедиции - пусто
     [Script("discard", "discard")]
     public sealed class DiscardEvaluator : Evaluator<Slot>
     {
@@ -53,7 +53,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Рюкзак экспедиции; нет экспедиции — пусто.</summary>
+    // Рюкзак экспедиции; нет экспедиции - пусто
     [Script("backpack", "backpack")]
     public sealed class BackpackEvaluator : Evaluator<Slot>
     {
@@ -63,7 +63,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Инвентарь игрока (колода хаба), есть всегда.</summary>
+    // Инвентарь игрока (колода хаба), есть всегда
     [Script("inventory", "inventory")]
     public sealed class InventoryEvaluator : Evaluator<Slot>
     {
@@ -75,9 +75,9 @@ namespace TheGrowth.Model.Cards
 
     /// <summary>
     /// Ближайший к карте слот набора: по числу проходимых связей графа от слота карты (стены обходятся,
-    /// <see cref="FieldSlots.IsPassable"/>); при равенстве — по расстоянию между позициями слотов, затем по порядку набора.
+    /// <see cref="FieldSlots.IsPassable"/>); при равенстве - по расстоянию между позициями слотов, затем по порядку набора.
     /// Слоты, недостижимые по графу (не клетки поля, за стенами), не учитываются. Карта не на поле или
-    /// подходящих нет — пусто.
+    /// подходящих нет - пусто.
     /// </summary>
     [Script("nearest_slot", "nearest of [Slots] to [Card]")]
     public sealed class NearestSlotEvaluator : Evaluator<Slot>
@@ -118,7 +118,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Случайный слот набора (ГСЧ сессии, <see cref="RngSystem"/>); пустой набор — пусто, ГСЧ не используется.</summary>
+    // Случайный слот набора (ГСЧ сессии, RngSystem); пустой набор - пусто, ГСЧ не используется
     [Script("random_slot", "random slot of [Slots]")]
     public sealed class RandomSlotEvaluator : Evaluator<Slot>
     {
@@ -133,9 +133,10 @@ namespace TheGrowth.Model.Cards
 
 #endregion
 
+
 #region Slot sets
 
-    /// <summary>Клетки поля экспедиции по порядку графа; нет экспедиции — пусто.</summary>
+    // Клетки поля экспедиции по порядку графа; нет экспедиции - пусто
     [Script("field_slots", "field slots")]
     public sealed class FieldSlotsEvaluator : Evaluator<SlotSet>
     {
@@ -146,7 +147,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Клетки поля без карт, по порядку графа.</summary>
+    // Клетки поля без карт, по порядку графа
     [Script("free_slots", "free slots")]
     public sealed class FreeSlotsEvaluator : Evaluator<SlotSet>
     {
@@ -157,7 +158,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Клетки поля с тегом (теги слотов — из графа), по порядку графа.</summary>
+    // Клетки поля с тегом (теги слотов - из графа), по порядку графа
     [Script("slots_tagged", "slots tagged [Tag]")]
     public sealed class SlotsTaggedEvaluator : Evaluator<SlotSet>
     {
@@ -172,7 +173,7 @@ namespace TheGrowth.Model.Cards
 
     /// <summary>
     /// Клетки поля в пределах N проходимых связей от клетки карты (<see cref="FieldSlots.IsPassable"/>), без её собственной, по
-    /// порядку графа. Карта не на поле или N меньше 1 — пусто.
+    /// порядку графа. Карта не на поле или N меньше 1 - пусто.
     /// </summary>
     [Script("slots_around", "slots around [Card] within [Distance]")]
     public sealed class SlotsAroundEvaluator : Evaluator<SlotSet>
@@ -194,7 +195,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Слоты карт набора, в порядке первого появления.</summary>
+    // Слоты карт набора, в порядке первого появления
     [Script("slots_of", "slots of [Cards]")]
     public sealed class SlotsOfEvaluator : Evaluator<SlotSet>
     {
@@ -211,7 +212,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Слоты A, которых нет в B; порядок A.</summary>
+    // Слоты A, которых нет в B; порядок A
     [Script("slots_except", "[A] except [B]")]
     public sealed class SlotsExcept : Evaluator<SlotSet>
     {
@@ -224,7 +225,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Слоты A, затем слоты B, которых нет в A.</summary>
+    // Слоты A, затем слоты B, которых нет в A
     [Script("slots_or", "[A] or [B]")]
     public sealed class SlotsOr : Evaluator<SlotSet>
     {
@@ -237,7 +238,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Слоты A, которые есть и в B; порядок A.</summary>
+    // Слоты A, которые есть и в B; порядок A
     [Script("slots_and", "[A] and [B]")]
     public sealed class SlotsAnd : Evaluator<SlotSet>
     {
@@ -250,7 +251,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Число слотов в наборе. Не <c>count of [Slots]</c>: скелет совпал бы с <c>count of [Cards]</c>.</summary>
+    // Число слотов в наборе. Не count of [Slots]: скелет совпал бы с count of [Cards]
     [Script("count_slots", "count of slots in [Slots]")]
     public sealed class CountSlots : Evaluator<int>
     {

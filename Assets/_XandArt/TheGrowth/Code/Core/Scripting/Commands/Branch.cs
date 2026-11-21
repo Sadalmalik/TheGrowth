@@ -11,7 +11,8 @@ namespace TheGrowth.Core.Scripting
         public List<Command> OnTrue = new List<Command>();
         public List<Command> OnFalse = new List<Command>();
 
-        public override int BlockCount => 2;
+        public override int BlockCount
+            => 2;
 
         public override IReadOnlyList<Command> GetBlock(int index)
         {

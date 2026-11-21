@@ -3,9 +3,7 @@ using Cysharp.Threading.Tasks;
 
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Запускает команды одновременно (каждую — вложенным запуском) и ждёт завершения всех.
-    /// </summary>
+    // Запускает команды одновременно (каждую - вложенным запуском) и ждет завершения всех
     [Script("parallel", "parallel {Commands}")]
     public sealed class Parallel : Command
     {

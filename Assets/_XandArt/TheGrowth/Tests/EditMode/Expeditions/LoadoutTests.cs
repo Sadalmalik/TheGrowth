@@ -17,9 +17,9 @@ using UnityEngine.TestTools;
 namespace TheGrowth.Tests.EditMode.Expeditions
 {
     /// <summary>
-    /// Выбор для экспедиции (<see cref="LoadoutSystem"/>) без сцены: назначение героя и способностей (проверки, одна карта — одна
-    /// позиция), смена героя, уничтожение карты, проверка старта, сейв; выбор переживает экспедицию. Герои и способности —
-    /// контента (Lucia, Stefan, Vision — Lucia, Revolver — Stefan, Talisman и Teleport — игрока), рука — 3 позиции.
+    /// Выбор для экспедиции (<see cref="LoadoutSystem"/>) без сцены: назначение героя и способностей (проверки, одна карта - одна
+    /// позиция), смена героя, уничтожение карты, проверка старта, сейв; выбор переживает экспедицию. Герои и способности -
+    /// контента (Lucia, Stefan, Vision - Lucia, Revolver - Stefan, Talisman и Teleport - игрока), рука - 3 позиции.
     /// </summary>
     public sealed class LoadoutTests
     {
@@ -59,9 +59,11 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             m_Kit.Dispose();
         }
 
-        private LoadoutSystem Loadout => m_Cards.Session.Get<LoadoutSystem>();
+        private LoadoutSystem Loadout
+            => m_Cards.Session.Get<LoadoutSystem>();
 
-        private SlotSystem Slots => m_Cards.Slots;
+        private SlotSystem Slots
+            => m_Cards.Slots;
 
         private Entity Card(EntityModel model)
         {
@@ -98,13 +100,19 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             Assert.AreSame(lucia, Loadout.Hero);
             Assert.That(Names(Loadout), Is.EqualTo(new[] { "Talisman", "-", "Vision" }));
             Assert.That(Loadout.Abilities, Is.EqualTo(new[] { talisman, vision }), "in the order of positions");
-            Assert.That(new[] { lucia, vision, talisman }.Select(Slots.GetSlot), Has.All.SameAs(Slots.Inventory), "the selection does not move cards");
+            Assert.That(
+                new[] { lucia, vision, talisman }.Select(Slots.GetSlot),
+                Has.All.SameAs(Slots.Inventory),
+                "the selection does not move cards");
             Assert.IsTrue(Loadout.CanStartExpedition(m_Kit.Location, out var reason), reason);
 
             Loadout.SetHand(2, null);
             Assert.That(Names(Loadout), Is.EqualTo(new[] { "Talisman", "-", "-" }), "null clears the position");
             Loadout.SetHand(0, talisman);
-            Assert.That(Names(Loadout), Is.EqualTo(new[] { "Talisman", "-", "-" }), "the same card on its own position");
+            Assert.That(
+                Names(Loadout),
+                Is.EqualTo(new[] { "Talisman", "-", "-" }),
+                "the same card on its own position");
         }
 
         [Test]
@@ -130,7 +138,10 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             AssertRefused(() => Loadout.SetHero(vision), "is not a hero card");
             AssertRefused(() => Loadout.SetHand(0, vision), "no hero is selected (only player abilities fit)");
             Loadout.SetHand(0, talisman);
-            Assert.That(Names(Loadout), Is.EqualTo(new[] { "Talisman", "-", "-" }), "a player ability fits without a hero");
+            Assert.That(
+                Names(Loadout),
+                Is.EqualTo(new[] { "Talisman", "-", "-" }),
+                "a player ability fits without a hero");
 
             Loadout.SetHero(lucia);
             AssertRefused(() => Loadout.SetHand(1, revolver), "does not fit the hero");
@@ -146,7 +157,9 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             Assert.Throws<ArgumentOutOfRangeException>(() => Loadout.SetHand(-1, vision));
             Assert.IsFalse(Loadout.CanSetHand(1, revolver, out var reason));
             StringAssert.Contains("does not fit the hero", reason);
-            Assert.IsFalse(Loadout.CanSetHand(3, vision, out reason), "a position beyond the hand is a refusal, not an exception");
+            Assert.IsFalse(
+                Loadout.CanSetHand(3, vision, out reason),
+                "a position beyond the hand is a refusal, not an exception");
             StringAssert.Contains("the position is beyond the hand capacity 3", reason);
         }
 
@@ -168,7 +181,10 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             Loadout.SetHand(0, Card(m_Revolver));
             Loadout.SetHero(null);
             Assert.IsNull(Loadout.Hero);
-            Assert.That(Names(Loadout), Is.EqualTo(new[] { "-", "Talisman", "Teleport" }), "without a hero only player abilities stay");
+            Assert.That(
+                Names(Loadout),
+                Is.EqualTo(new[] { "-", "Talisman", "Teleport" }),
+                "without a hero only player abilities stay");
         }
 
         [Test]
@@ -273,26 +289,33 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             var herb = Card(m_Kit.Herb);
             var talisman = Card(m_Talisman);
             var section = new LoadoutSave { Hero = lucia.InstanceId };
-            section.Hand.AddRange(new int?[] { revolver.InstanceId, herb.InstanceId, 999, vision.InstanceId, talisman.InstanceId });
+            section.Hand.AddRange(
+                new int?[] { revolver.InstanceId, herb.InstanceId, 999, vision.InstanceId, talisman.InstanceId });
 
             LogAssert.Expect(LogType.Warning, new Regex(@"'loadout': hand\[0\]: .*Revolver.* does not fit the hero"));
             LogAssert.Expect(LogType.Warning, new Regex(@"'loadout': hand\[1\]: .*Herb.* is not an ability card"));
             LogAssert.Expect(LogType.Warning, new Regex(@"'loadout': hand\[2\]: entity 999 is not restored"));
-            LogAssert.Expect(LogType.Warning, new Regex(@"'loadout': hand\[3\]: the position is beyond the hand capacity 3"));
-            LogAssert.Expect(LogType.Warning, new Regex(@"'loadout': hand\[4\]: the position is beyond the hand capacity 3"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(@"'loadout': hand\[3\]: the position is beyond the hand capacity 3"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(@"'loadout': hand\[4\]: the position is beyond the hand capacity 3"));
             m_Loaded = new CardSession(m_Kit, m_Kit.Load(CaptureWith(section)));
             var loadout = m_Loaded.Session.Get<LoadoutSystem>();
 
             Assert.AreEqual("Lucia", loadout.Hero.Model.Id);
             Assert.That(Names(loadout), Is.EqualTo(new[] { "-", "-", "-" }));
 
-            LogAssert.Expect(LogType.Warning, new Regex(@"'loadout': hero .*Vision.* is not a hero card, the hero is not selected"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(@"'loadout': hero .*Vision.* is not a hero card, the hero is not selected"));
             var other = new CardSession(m_Kit, m_Kit.Load(CaptureWith(new LoadoutSave { Hero = vision.InstanceId })));
             Assert.IsNull(other.Session.Get<LoadoutSystem>().Hero);
             other.Dispose();
         }
 
-        /// <summary>Действие игрока завершилось синхронно (анимаций нет): принято ли оно.</summary>
+        // Действие игрока завершилось синхронно (анимаций нет): принято ли оно
         private bool Play(Entity card, string cell)
         {
             var awaiter = m_Cards.Expedition.Play(card, m_Cards.Cell(cell)).GetAwaiter();
@@ -300,7 +323,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             return awaiter.GetResult();
         }
 
-        /// <summary>Снимок сессии с секцией выбора <paramref name="loadout"/> вместо её собственной, через архив.</summary>
+        // Снимок сессии с секцией выбора loadout вместо ее собственной, через архив
         private SaveGame CaptureWith(LoadoutSave loadout)
         {
             var save = new SaveGame();

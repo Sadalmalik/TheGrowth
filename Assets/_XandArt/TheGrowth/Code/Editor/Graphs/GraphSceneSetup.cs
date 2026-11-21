@@ -15,9 +15,9 @@ namespace TheGrowth.EditorTools.Graphs
 {
     /// <summary>
     /// Пример поля: реестр тегов с <see cref="PlayerSpawnTag"/> и <see cref="ExitTag"/> (<see cref="TagsPath"/>), настройки
-    /// поля (<see cref="FieldConfigPath"/>), в сцене тестовой локации — объект с <see cref="Graph"/> под корнем локации и
-    /// конфиг графа рядом со сценой (квадратная сетка 4×3 с небольшими зазорами между картами и одиночный слот выхода,
-    /// связанный автоконнектом); конфиг записывается в локацию. Существующий конфиг графа не перезаписывается — кроме
+    /// поля (<see cref="FieldConfigPath"/>), в сцене тестовой локации - объект с <see cref="Graph"/> под корнем локации и
+    /// конфиг графа рядом со сценой (квадратная сетка 4*3 с небольшими зазорами между картами и одиночный слот выхода,
+    /// связанный автоконнектом); конфиг записывается в локацию. Существующий конфиг графа не перезаписывается - кроме
     /// <see cref="RebuildTestLocationGraph"/> (ассет и его GUID сохраняются, содержимое строится заново); недостающие теги
     /// дописываются. Запуск: меню или batchmode
     /// <c>-executeMethod TheGrowth.EditorTools.Graphs.GraphSceneSetup.SetupTestLocation</c> (<c>.RebuildTestLocationGraph</c>).
@@ -29,7 +29,7 @@ namespace TheGrowth.EditorTools.Graphs
         public const string PlayerSpawnTag = "PlayerSpawn";
         public const string ExitTag = "Exit";
 
-        /// <summary>Шаг сетки тестового поля в размерах карты: небольшие зазоры между картами.</summary>
+        // Шаг сетки тестового поля в размерах карты: небольшие зазоры между картами
         public const float TestGridStep = 1.1f;
 
         [MenuItem("[TheGrowth]/Graph/Setup Test Location Graph")]
@@ -38,7 +38,7 @@ namespace TheGrowth.EditorTools.Graphs
             Setup(false);
         }
 
-        /// <summary>Построить граф тестовой локации заново (после изменения правил редактора поля): ручные правки теряются.</summary>
+        // Построить граф тестовой локации заново (после изменения правил редактора поля): ручные правки теряются
         [MenuItem("[TheGrowth]/Graph/Rebuild Test Location Graph")]
         public static void RebuildTestLocationGraph()
         {
@@ -46,8 +46,8 @@ namespace TheGrowth.EditorTools.Graphs
         }
 
         /// <summary>
-        /// Поле тестовой локации: сетка 4×3 с шагом <see cref="TestGridStep"/> с центром в начале координат графа (высоты
-        /// клеток — рейкастом по <paramref name="ground"/>), спавн игрока на её левом крае, выход — одиночный слот справа через шаг.
+        /// Поле тестовой локации: сетка 4*3 с шагом <see cref="TestGridStep"/> с центром в начале координат графа (высоты
+        /// клеток - рейкастом по <paramref name="ground"/>), спавн игрока на её левом крае, выход - одиночный слот справа через шаг.
         /// </summary>
         internal static void FillTestGraph(GraphModel model, GroundRaycast ground = null)
         {
@@ -95,7 +95,7 @@ namespace TheGrowth.EditorTools.Graphs
                 graph = gameObject.AddComponent<Graph>();
             }
 
-            // OpenScene(Single) выгружает неиспользуемые ассеты: конфиги и реестр берутся после открытия сцены.
+            // OpenScene(Single) выгружает неиспользуемые ассеты: конфиги и реестр берутся после открытия сцены
             var model = CreateGraph(GraphLocationSync.GetConfigPath(scene.path), rebuildGraph, new SceneGround(graph));
             var serialized = new SerializedObject(graph);
             serialized.FindProperty("m_Model").objectReferenceValue = model;

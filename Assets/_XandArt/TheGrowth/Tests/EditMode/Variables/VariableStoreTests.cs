@@ -6,13 +6,28 @@ using TheGrowth.Core.Variables;
 
 namespace TheGrowth.Tests.EditMode.Variables
 {
-    /// <summary>Хранилище значений: значения по умолчанию, проверка типа и области, события изменения.</summary>
+    // Хранилище значений: значения по умолчанию, проверка типа и области, события изменения
     public sealed class VariableStoreTests
     {
-        private readonly VariableDeclaration m_Coins = new VariableDeclaration("coins", VariableScope.Game, VariableType.Int, "10");
-        private readonly VariableDeclaration m_Met = new VariableDeclaration("met_lucia", VariableScope.Game, VariableType.Bool);
-        private readonly VariableDeclaration m_Name = new VariableDeclaration("player_name", VariableScope.Game, VariableType.String, "Player");
-        private readonly VariableDeclaration m_Charges = new VariableDeclaration("charges", VariableScope.Card, VariableType.Int, "2");
+        private readonly VariableDeclaration m_Coins = new VariableDeclaration(
+            "coins",
+            VariableScope.Game,
+            VariableType.Int,
+            "10");
+        private readonly VariableDeclaration m_Met = new VariableDeclaration(
+            "met_lucia",
+            VariableScope.Game,
+            VariableType.Bool);
+        private readonly VariableDeclaration m_Name = new VariableDeclaration(
+            "player_name",
+            VariableScope.Game,
+            VariableType.String,
+            "Player");
+        private readonly VariableDeclaration m_Charges = new VariableDeclaration(
+            "charges",
+            VariableScope.Card,
+            VariableType.Int,
+            "2");
 
         [Test]
         public void Get_Unset_IsDefault_Set_StoresExplicitValue()

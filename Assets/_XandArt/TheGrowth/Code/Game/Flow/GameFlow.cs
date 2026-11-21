@@ -21,10 +21,10 @@ namespace TheGrowth.Game.Flow
     /// Единственный владелец переходов (глобальная область): никто, кроме него, не грузит и не выгружает сцены, не
     /// создаёт и не уничтожает сессию, не меняет локацию. Остальные отправляют запрос (<see cref="Request"/>).
     /// Переходы исполняются строго по одному; пока очередь обрабатывается, ввод заблокирован и показан экран загрузки.
-    /// Исключение внутри перехода — лог и возврат в главное меню (локация выгружается, сессия уничтожается).
-    /// Сохранения (<see cref="ISavePointRequest"/>) — своя очередь вне переходов: исполняются в точке сохранения
-    /// (<see cref="CanSave"/>) — сразу, после очереди переходов или когда скрипты сессии становятся простаивающими. Запрос
-    /// автосейва из скриптов (команда <c>autosave</c>) — через <see cref="IAutosaveRequests"/>.
+    /// Исключение внутри перехода - лог и возврат в главное меню (локация выгружается, сессия уничтожается).
+    /// Сохранения (<see cref="ISavePointRequest"/>) - своя очередь вне переходов: исполняются в точке сохранения
+    /// (<see cref="CanSave"/>) - сразу, после очереди переходов или когда скрипты сессии становятся простаивающими. Запрос
+    /// автосейва из скриптов (команда <c>autosave</c>) - через <see cref="IAutosaveRequests"/>.
     /// </summary>
     public sealed class GameFlow : SharedObject, IAutosaveRequests
     {
@@ -59,8 +59,8 @@ namespace TheGrowth.Game.Flow
         private double m_SessionStartedAt;
 
         /// <param name="global">
-        /// Глобальная область, в контейнере которой зарегистрирован GameFlow, — родитель сессий. Передаётся явно, а не
-        /// инжектом: GameFlow — единственный, кто создаёт и уничтожает дочерние области.
+        /// Глобальная область, в контейнере которой зарегистрирован GameFlow, - родитель сессий. Передаётся явно, а не
+        /// инжектом: GameFlow - единственный, кто создаёт и уничтожает дочерние области.
         /// </param>
         /// <param name="config">Настройки старта игры (стартовая локация).</param>
         /// <param name="clock">Реальное время в секундах для времени в игре (тесты); по умолчанию <c>Time.realtimeSinceStartupAsDouble</c>.</param>
@@ -71,79 +71,86 @@ namespace TheGrowth.Game.Flow
             m_Clock = clock ?? (() => Time.realtimeSinceStartupAsDouble);
         }
 
-        /// <summary>Смена <see cref="State"/>; вызывается внутри обработки запроса.</summary>
+        // Смена State; вызывается внутри обработки запроса
         public event Action<FlowState> StateChanged;
 
         /// <summary>
-        /// Слот не загрузился (<see cref="LoadGameRequest"/>): до уничтожения сессии — состояние не меняется, после —
+        /// Слот не загрузился (<see cref="LoadGameRequest"/>): до уничтожения сессии - состояние не меняется, после -
         /// возврат в главное меню (<see cref="LoadGameFailure.ReturnedToMenu"/>). Game показывает игроку причину.
         /// </summary>
         public event Action<LoadGameFailure> LoadFailed;
 
-        /// <summary>Слот записан (любое сохранение: ручное, автосейв, автосейв выхода). Таймер автосейва обнуляется по нему.</summary>
+        // Слот записан (любое сохранение: ручное, автосейв, автосейв выхода). Таймер автосейва обнуляется по нему
         public event Action<SaveSlotInfo> Saved;
 
-        /// <summary>Создана сессия (новая игра, загрузка). Таймер автосейва обнуляется по нему.</summary>
+        // Создана сессия (новая игра, загрузка). Таймер автосейва обнуляется по нему
         public event Action SessionCreated;
 
         public FlowState State { get; private set; } = FlowState.Boot;
 
         public GameConfig Config { get; }
 
-        /// <summary>Обрабатывается очередь переходов.</summary>
-        public bool IsTransitioning => m_IsProcessing;
+        // Обрабатывается очередь переходов
+        public bool IsTransitioning
+            => m_IsProcessing;
 
-        /// <summary>Оверлей диалога; выставляет диалоговая система.</summary>
+        // Оверлей диалога; выставляет диалоговая система
         public bool IsDialogueActive { get; set; }
 
         /// <summary>
-        /// Диалог ждёт игрока (реплика выведена, открыт выбор или ввод текста) — в диалоге можно сохраниться только так.
+        /// Диалог ждёт игрока (реплика выведена, открыт выбор или ввод текста) - в диалоге можно сохраниться только так.
         /// Выставляет диалоговая система (E12) вместе с <see cref="IsDialogueActive"/>.
         /// </summary>
         public bool IsDialogueWaitingForPlayer { get; set; }
 
-        /// <summary>Открыто окно паузы; выставляет UI (<c>IUIFlow.IsPaused</c>). Таймер автосейва на паузе не идёт.</summary>
+        // Открыто окно паузы; выставляет UI (IUIFlow.IsPaused). Таймер автосейва на паузе не идет
         public bool IsPaused { get; set; }
 
-        /// <summary>Выход из приложения подтверждён (<see cref="QuitRequest"/> дописал сейвы): закрытие окна больше не откладывается.</summary>
+        // Выход из приложения подтвержден (QuitRequest дописал сейвы): закрытие окна больше не откладывается
         public bool IsQuitting { get; private set; }
 
-        /// <summary>Текущая сессия; null в главном меню.</summary>
+        // Текущая сессия; null в главном меню
         public Session Session { get; private set; }
 
-        /// <summary>Загруженная локация; null вне локации и во время перехода.</summary>
+        // Загруженная локация; null вне локации и во время перехода
         public LocationScope Location { get; private set; }
 
-        /// <summary>Превью сохранения (PNG) или null. Задаёт <c>GameStarter</c>; не задано (тесты без экрана) — без превью.</summary>
+        // Превью сохранения (PNG) или null. Задает GameStarter; не задано (тесты без экрана) - без превью
         public Func<byte[]> ThumbnailCapture { get; set; }
 
         /// <summary>
         /// Дополнительные системы каждой новой сессии (<c>configure</c> в <see cref="Session.Create"/>, до <c>Init</c>
-        /// контейнера): сессионный наблюдатель UI. Задаёт <c>GameStarter</c>; не задано — только системы модели.
+        /// контейнера): сессионный наблюдатель UI. Задаёт <c>GameStarter</c>; не задано - только системы модели.
         /// </summary>
         public Action<Session> ConfigureSession { get; set; }
 
         /// <summary>
         /// Время в игре текущей сессии: время из сейва плюс реальное время с создания сессии. Пауза не вычитается (системы
-        /// паузы нет). Вне сессии — ноль.
+        /// паузы нет). Вне сессии - ноль.
         /// </summary>
-        public TimeSpan PlayTime => Session == null ? TimeSpan.Zero : TimeSpan.FromSeconds(m_PlayTimeBefore + Math.Max(0d, m_Clock() - m_SessionStartedAt));
+        public TimeSpan PlayTime
+            => Session == null
+                ? TimeSpan.Zero
+                : TimeSpan.FromSeconds(m_PlayTimeBefore + Math.Max(0d, m_Clock() - m_SessionStartedAt));
 
-        /// <summary>Точка сохранения: нет перехода и сессия в точке сохранения (<see cref="IsAtSavePoint"/>).</summary>
-        public bool CanSave => !m_IsProcessing && IsAtSavePoint;
+        // Точка сохранения: нет перехода и сессия в точке сохранения (IsAtSavePoint)
+        public bool CanSave
+            => !m_IsProcessing && IsAtSavePoint;
 
         /// <summary>
-        /// Состояние сессии допускает сохранение (без учёта перехода — по нему автосейв выхода пишется до выгрузки):
-        /// сессия и локация загружены, скрипты сессии простаивают (запуски, ждущие игрока, не мешают), диалог — только
+        /// Состояние сессии допускает сохранение (без учёта перехода - по нему автосейв выхода пишется до выгрузки):
+        /// сессия и локация загружены, скрипты сессии простаивают (запуски, ждущие игрока, не мешают), диалог - только
         /// ждущий игрока. Точка расширения E12: состояние диалога выставляет диалоговая система
         /// (<see cref="IsDialogueActive"/>, <see cref="IsDialogueWaitingForPlayer"/>); позицию ждущего скрипта сейв пока
         /// не хранит.
         /// </summary>
-        internal bool IsAtSavePoint => Location is { IsDisposed: false }
+        internal bool IsAtSavePoint
+            => Location is { IsDisposed: false }
                                        && Session is { IsDisposed: false, Scripts: { IsIdle: true } }
                                        && (!IsDialogueActive || IsDialogueWaitingForPlayer);
 
-        internal SaveService Saves => m_Saves;
+        internal SaveService Saves
+            => m_Saves;
 
         /// <summary>
         /// Поставить запрос в очередь. Задача завершается, когда запрос обработан (исполнен, пропущен или завершился
@@ -190,7 +197,7 @@ namespace TheGrowth.Game.Flow
         }
 
         /// <summary>
-        /// Глобальная область уничтожает дочерние (сессию с локацией) до своего контейнера; здесь — только очередь.
+        /// Глобальная область уничтожает дочерние (сессию с локацией) до своего контейнера; здесь - только очередь.
         /// Сцены при завершении приложения не выгружаются.
         /// </summary>
         public override void Dispose()
@@ -229,7 +236,7 @@ namespace TheGrowth.Game.Flow
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
-                // Приложение завершается: сессия и локация уничтожаются вместе с глобальной областью.
+                // Приложение завершается: сессия и локация уничтожаются вместе с глобальной областью
             }
             finally
             {
@@ -300,9 +307,10 @@ namespace TheGrowth.Game.Flow
 
 #endregion
 
+
 #region Saves
 
-        /// <summary>Исполнить ждущие сохранения, если сейчас точка сохранения; сессии нет и не будет — завершить их.</summary>
+        // Исполнить ждущие сохранения, если сейчас точка сохранения; сессии нет и не будет - завершить их
         private void TryProcessSaves()
         {
             if (m_IsSaving || m_IsDisposed || m_SaveRequests.Count == 0)
@@ -319,7 +327,7 @@ namespace TheGrowth.Game.Flow
         }
 
         /// <summary>
-        /// Сохранения по одному, пока держится точка сохранения. Снимок состояния — синхронно в начале каждого, запись —
+        /// Сохранения по одному, пока держится точка сохранения. Снимок состояния - синхронно в начале каждого, запись -
         /// асинхронно; переход, начатый во время записи, прерывает очередь до своего конца.
         /// </summary>
         private async UniTaskVoid ProcessSavesAsync()
@@ -390,6 +398,7 @@ namespace TheGrowth.Game.Flow
 
 #endregion
 
+
 #region Operations used by requests
 
         internal void SetState(FlowState state)
@@ -409,7 +418,7 @@ namespace TheGrowth.Game.Flow
             return m_Content.Get<LocationModel>(locationId);
         }
 
-        /// <summary>Сессия из сейва — один путь и для новой игры (пустой сейв), и для загрузки.</summary>
+        // Сессия из сейва - один путь и для новой игры (пустой сейв), и для загрузки
         internal Session CreateSession(SaveGame save)
         {
             if (save == null)
@@ -426,7 +435,7 @@ namespace TheGrowth.Game.Flow
             return Session;
         }
 
-        /// <summary>Ждущие сохранения этой сессии завершаются без записи (точки сохранения у неё уже не будет).</summary>
+        // Ждущие сохранения этой сессии завершаются без записи (точки сохранения у нее уже не будет)
         internal void DestroySession()
         {
             var session = Session;
@@ -444,13 +453,15 @@ namespace TheGrowth.Game.Flow
         }
 
         /// <summary>
-        /// Локация сессии (из сейва); её нет или нет в контенте — стартовая локация игры с предупреждением. Локация — экспедиция,
-        /// а экспедиция не идёт (сейв после её конца, до выхода) — хаб возврата (<see cref="GetReturnHub"/>).
+        /// Локация сессии (из сейва); её нет или нет в контенте - стартовая локация игры с предупреждением. Локация - экспедиция,
+        /// а экспедиция не идёт (сейв после её конца, до выхода) - хаб возврата (<see cref="GetReturnHub"/>).
         /// </summary>
         internal LocationModel GetSessionLocation()
         {
             var location = Session.Get<LocationSystem>().Current;
-            if (location != null && location.Type == LocationType.Expedition && !Session.Get<ExpeditionSystem>().IsActive)
+            if (location != null
+                && location.Type == LocationType.Expedition
+                && !Session.Get<ExpeditionSystem>().IsActive)
             {
                 Debug.Log($"[Flow] The expedition in '{location.Id}' is over: entering the hub");
                 return GetReturnHub();
@@ -464,7 +475,7 @@ namespace TheGrowth.Game.Flow
             return start;
         }
 
-        /// <summary>Хаб возврата из экспедиции: последний хаб сессии (<see cref="LocationSystem.LastHub"/>); его нет — стартовая локация.</summary>
+        // Хаб возврата из экспедиции: последний хаб сессии (LocationSystem.LastHub); его нет - стартовая локация
         internal LocationModel GetReturnHub()
         {
             var hub = Session.Get<LocationSystem>().LastHub;
@@ -485,15 +496,15 @@ namespace TheGrowth.Game.Flow
             return start;
         }
 
-        /// <summary>Игровое событие <c>OnHubEntered</c>: после входа в хаб сменой локации (новая игра и загрузка его не вызывают).</summary>
+        // Игровое событие OnHubEntered: после входа в хаб сменой локации (новая игра и загрузка его не вызывают)
         internal UniTask InvokeHubEnteredAsync()
         {
             return Session.Get<GameEventSystem>().Invoke(GameEvents.OnHubEntered);
         }
 
         /// <summary>
-        /// Порядок: загрузить сцену additive (она становится активной) → найти <see cref="LocationRoot"/> среди её
-        /// корневых объектов → сообщить локацию <see cref="LocationSystem"/> → создать <see cref="LocationScope"/> с
+        /// Порядок: загрузить сцену additive (она становится активной) -> найти <see cref="LocationRoot"/> среди её
+        /// корневых объектов -> сообщить локацию <see cref="LocationSystem"/> -> создать <see cref="LocationScope"/> с
         /// корнем (инжект и инициализация поведений сцены). Ошибка после загрузки сцены выгружает её.
         /// </summary>
         internal async UniTask LoadLocationAsync(LocationModel model, CancellationToken token)
@@ -527,8 +538,8 @@ namespace TheGrowth.Game.Flow
         }
 
         /// <summary>
-        /// Порядок: отменить токен локации (скрипты, анимации) → Dispose её контейнера (поведения сцены, презентеры)
-        /// → выгрузить сцену. Сцена выгружается и при ошибке в Dispose.
+        /// Порядок: отменить токен локации (скрипты, анимации) -> Dispose её контейнера (поведения сцены, презентеры)
+        /// -> выгрузить сцену. Сцена выгружается и при ошибке в Dispose.
         /// </summary>
         internal async UniTask UnloadLocationAsync()
         {
@@ -566,7 +577,7 @@ namespace TheGrowth.Game.Flow
 
             var slot = await m_Saves.SaveAsync(save, kind, slotId, token);
             Debug.Log($"[Flow] Saved: {slot}");
-            // Ошибка подписчика (таймер, UI) не превращает записанный слот в ошибку сохранения.
+            // Ошибка подписчика (таймер, UI) не превращает записанный слот в ошибку сохранения
             try
             {
                 Saved?.Invoke(slot);
@@ -580,7 +591,7 @@ namespace TheGrowth.Game.Flow
         }
 
         /// <summary>
-        /// Автосейв перед выгрузкой (выход в меню, из игры): только если сессия в точке сохранения. Ошибка — в лог,
+        /// Автосейв перед выгрузкой (выход в меню, из игры): только если сессия в точке сохранения. Ошибка - в лог,
         /// выход продолжается.
         /// </summary>
         internal async UniTask AutosaveAsync(CancellationToken token)

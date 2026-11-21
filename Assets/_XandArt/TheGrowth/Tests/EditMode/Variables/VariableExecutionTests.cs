@@ -85,7 +85,7 @@ namespace TheGrowth.Tests.EditMode.Variables
             m_Game.Variables.Set(m_Catalog.Get(name), value);
         }
 
-        /// <summary>Строка <c>if [условие]</c> с отметкой в журнале «yes» или «no».</summary>
+        // Строка if [условие] с отметкой в журнале "yes" или "no"
         private bool Check(string condition)
         {
             m_Trace.Entries.Clear();
@@ -98,7 +98,8 @@ namespace TheGrowth.Tests.EditMode.Variables
         [Test]
         public void Set_AllTypesAndScopes()
         {
-            Run("    set $coins to 5",
+            Run(
+                "    set $coins to 5",
                 "    set $met_lucia to true",
                 "    set $player_name to \"Ann\"",
                 "    set $ending_seen to $met_lucia",
@@ -115,14 +116,16 @@ namespace TheGrowth.Tests.EditMode.Variables
         [Test]
         public void Set_ConditionAsBoolValue_EvaluatedAtExecution()
         {
-            Run("    set $coins to 5",
+            Run(
+                "    set $coins to 5",
                 "    set $met_lucia to [$coins > 3]",
                 "    set $ending_seen to [[$coins > 10] or [not $met_lucia]]");
 
             Assert.AreEqual(true, Game("met_lucia"));
             Assert.AreEqual(false, m_Profile.Variables.Get(m_Catalog.Get("ending_seen")));
 
-            Run("    set $coins to 1",
+            Run(
+                "    set $coins to 1",
                 "    set $met_lucia to [$coins > 3]");
 
             Assert.AreEqual(false, Game("met_lucia"));
@@ -131,7 +134,11 @@ namespace TheGrowth.Tests.EditMode.Variables
         [Test]
         public void Add_AddsAndSubtracts_FromDefault()
         {
-            Run("    add 5 to $coins", "    add -2 to $coins", "    add [$coins + 1] to $gold", "    add -1 to [active owner].charges");
+            Run(
+                "    add 5 to $coins",
+                "    add -2 to $coins",
+                "    add [$coins + 1] to $gold",
+                "    add -1 to [active owner].charges");
 
             Assert.AreEqual(3, Game("coins"));
             Assert.AreEqual(4, Game("gold"));
@@ -209,7 +216,12 @@ namespace TheGrowth.Tests.EditMode.Variables
             var changes = new List<VariableChanged>();
             using (VariableTestKit.Record(m_Events, changes))
             {
-                Run("    set $coins to 1", "    set $coins to 1", "    add 2 to $coins", "    set $ending_seen to true", "    add 1 to [active owner].charges");
+                Run(
+                    "    set $coins to 1",
+                    "    set $coins to 1",
+                    "    add 2 to $coins",
+                    "    set $ending_seen to true",
+                    "    add 1 to [active owner].charges");
             }
 
             Assert.That(changes.ConvertAll(change => change.ToString()), Is.EqualTo(new[]
@@ -228,7 +240,9 @@ namespace TheGrowth.Tests.EditMode.Variables
         {
             SetGame("coins", int.MaxValue);
 
-            LogAssert.Expect(LogType.Error, new Regex("Script error in 'add' at test:2: .*overflow", RegexOptions.IgnoreCase));
+            LogAssert.Expect(
+                LogType.Error,
+                new Regex("Script error in 'add' at test:2: .*overflow", RegexOptions.IgnoreCase));
             var result = m_Parser.Parse("test", ScriptFileKind.Script, "Start:\n    add 1 to $coins\n");
             var probe = Probe.Watch(m_Runner.Run(result.File, "Start", m_Runner.RootContext.With(m_Trace)));
 

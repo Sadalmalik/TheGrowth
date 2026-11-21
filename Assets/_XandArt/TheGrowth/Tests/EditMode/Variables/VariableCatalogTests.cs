@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 
 namespace TheGrowth.Tests.EditMode.Variables
 {
-    /// <summary>Объявления переменных: сбор из конфигов, поиск по имени и прежнему имени, проверки, валидатор контента.</summary>
+    // Объявления переменных: сбор из конфигов, поиск по имени и прежнему имени, проверки, валидатор контента
     public sealed class VariableCatalogTests
     {
         private ContentTestKit m_Kit;
@@ -36,23 +36,30 @@ namespace TheGrowth.Tests.EditMode.Variables
 
         private static void AssertError(VariableCatalog catalog, string variable, string fragment)
         {
-            Assert.IsTrue(catalog.Errors.Any(error => error.Variable == variable && error.Message.Contains(fragment)),
+            Assert.IsTrue(
+                catalog.Errors.Any(error => error.Variable == variable && error.Message.Contains(fragment)),
                 $"No error of '{variable}' containing '{fragment}':\n{Errors(catalog)}");
         }
 
         [Test]
         public void Catalog_CollectsConfigs_FindsByNameAndPreviousName()
         {
-            var story = VariableTestKit.Declarations(m_Kit, "Story",
+            var story = VariableTestKit.Declarations(
+                m_Kit,
+                "Story",
                 new VariableDeclaration("trust_lucia", VariableScope.Game, VariableType.Int, "3", "Lucia's trust"),
                 new VariableDeclaration("gold", VariableScope.Game, VariableType.Int, null, null, "money", "cash"));
-            var endings = VariableTestKit.Declarations(m_Kit, "Endings",
+            var endings = VariableTestKit.Declarations(
+                m_Kit,
+                "Endings",
                 new VariableDeclaration("ending_seen", VariableScope.Profile, VariableType.Bool, "true"));
 
             var catalog = new VariableCatalog(new[] { story, endings });
 
             Assert.IsEmpty(catalog.Errors, Errors(catalog));
-            Assert.That(catalog.Declarations.Select(declaration => declaration.Name), Is.EqualTo(new[] { "trust_lucia", "gold", "ending_seen" }));
+            Assert.That(
+                catalog.Declarations.Select(declaration => declaration.Name),
+                Is.EqualTo(new[] { "trust_lucia", "gold", "ending_seen" }));
 
             var trust = catalog.Get("trust_lucia");
             Assert.AreEqual(VariableScope.Game, trust.Scope);
@@ -72,7 +79,8 @@ namespace TheGrowth.Tests.EditMode.Variables
         public void FromContent_UsesDeclarationsOfRegistry()
         {
             var declarations = VariableTestKit.Declarations(m_Kit, "Variables", VariableTestKit.Standard());
-            var registry = m_Kit.Registry(new ContentAsset[] { LocationTestKit.Location(m_Kit, "hub", "HubScene"), declarations });
+            var registry = m_Kit.Registry(
+                new ContentAsset[] { LocationTestKit.Location(m_Kit, "hub", "HubScene"), declarations });
 
             var catalog = VariableCatalog.FromContent(registry);
 
@@ -84,8 +92,14 @@ namespace TheGrowth.Tests.EditMode.Variables
         [Test]
         public void DuplicateName_InAnotherConfigOrScope_Error_FirstWins()
         {
-            var first = VariableTestKit.Declarations(m_Kit, "First", new VariableDeclaration("coins", VariableScope.Game, VariableType.Int, "1"));
-            var second = VariableTestKit.Declarations(m_Kit, "Second", new VariableDeclaration("coins", VariableScope.Card, VariableType.Bool));
+            var first = VariableTestKit.Declarations(
+                m_Kit,
+                "First",
+                new VariableDeclaration("coins", VariableScope.Game, VariableType.Int, "1"));
+            var second = VariableTestKit.Declarations(
+                m_Kit,
+                "Second",
+                new VariableDeclaration("coins", VariableScope.Card, VariableType.Bool));
 
             var catalog = new VariableCatalog(new[] { first, second });
 
@@ -98,8 +112,17 @@ namespace TheGrowth.Tests.EditMode.Variables
         [Test]
         public void PreviousNames_ClashWithNameOrAnotherPreviousName_Error()
         {
-            var catalog = VariableTestKit.Catalog(m_Kit,
-                new VariableDeclaration("gold", VariableScope.Game, VariableType.Int, null, null, "money", "coins", "gold"),
+            var catalog = VariableTestKit.Catalog(
+                m_Kit,
+                new VariableDeclaration(
+                    "gold",
+                    VariableScope.Game,
+                    VariableType.Int,
+                    null,
+                    null,
+                    "money",
+                    "coins",
+                    "gold"),
                 new VariableDeclaration("coins", VariableScope.Game, VariableType.Int, null, null, "money", "1bad"));
 
             AssertError(catalog, "gold", "previous name 'coins' is the name of a declared variable");
@@ -107,7 +130,10 @@ namespace TheGrowth.Tests.EditMode.Variables
             AssertError(catalog, "coins", "previous name 'money' is also a previous name of 'gold'");
             AssertError(catalog, "coins", "previous name '1bad' is not an identifier");
             Assert.AreEqual(4, catalog.Errors.Count, Errors(catalog));
-            Assert.AreSame(catalog.Get("gold"), catalog.TryGetRenamed("money", out var renamed) ? renamed : null, "the first previous name wins");
+            Assert.AreSame(
+                catalog.Get("gold"),
+                catalog.TryGetRenamed("money", out var renamed) ? renamed : null,
+                "the first previous name wins");
         }
 
         [TestCase("")]
@@ -117,7 +143,9 @@ namespace TheGrowth.Tests.EditMode.Variables
         [TestCase("$coins")]
         public void InvalidName_Error_NotInCatalog(string name)
         {
-            var catalog = VariableTestKit.Catalog(m_Kit, new VariableDeclaration(name, VariableScope.Game, VariableType.Int));
+            var catalog = VariableTestKit.Catalog(
+                m_Kit,
+                new VariableDeclaration(name, VariableScope.Game, VariableType.Int));
 
             Assert.AreEqual(1, catalog.Errors.Count, Errors(catalog));
             StringAssert.Contains(name == "" ? "name is empty" : "is not an identifier", catalog.Errors[0].Message);
@@ -157,11 +185,15 @@ namespace TheGrowth.Tests.EditMode.Variables
         [Test]
         public void Init_InContainer_LogsErrors()
         {
-            var catalog = VariableTestKit.Catalog(m_Kit, new VariableDeclaration("bad name", VariableScope.Game, VariableType.Int));
+            var catalog = VariableTestKit.Catalog(
+                m_Kit,
+                new VariableDeclaration("bad name", VariableScope.Game, VariableType.Int));
             var scope = new LifetimeScope("Global");
             scope.Container.Add(catalog);
 
-            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape("[Variables] Variables: variable 'bad name': name is not an identifier")));
+            LogAssert.Expect(
+                LogType.Error,
+                new Regex(Regex.Escape("[Variables] Variables: variable 'bad name': name is not an identifier")));
             scope.Container.Init();
             scope.Dispose();
         }
@@ -169,7 +201,9 @@ namespace TheGrowth.Tests.EditMode.Variables
         [Test]
         public void ContentValidator_ReportsDeclarationErrors()
         {
-            var declarations = VariableTestKit.Declarations(m_Kit, "Variables",
+            var declarations = VariableTestKit.Declarations(
+                m_Kit,
+                "Variables",
                 new VariableDeclaration("coins", VariableScope.Game, VariableType.Int, "many"),
                 new VariableDeclaration("coins", VariableScope.Game, VariableType.Int));
 
@@ -188,16 +222,29 @@ namespace TheGrowth.Tests.EditMode.Variables
         {
             string Hash(params VariableDeclaration[] variables)
             {
-                return ContentRegistryBuilder.ComputeVariablesHash(m_Kit.Registry(new ContentAsset[] { VariableTestKit.Declarations(m_Kit, "Variables", variables) })).ToString();
+                return ContentRegistryBuilder.ComputeVariablesHash(m_Kit.Registry(new ContentAsset[]
+                {
+                    VariableTestKit.Declarations(m_Kit, "Variables", variables),
+                })).ToString();
             }
 
             var baseline = Hash(new VariableDeclaration("coins", VariableScope.Game, VariableType.Int, "1", "a"));
 
-            Assert.AreEqual(baseline, Hash(new VariableDeclaration("coins", VariableScope.Game, VariableType.Int, "5", "b")));
-            Assert.AreNotEqual(baseline, Hash(new VariableDeclaration("gold", VariableScope.Game, VariableType.Int, "1", "a")));
-            Assert.AreNotEqual(baseline, Hash(new VariableDeclaration("coins", VariableScope.Profile, VariableType.Int, "1", "a")));
-            Assert.AreNotEqual(baseline, Hash(new VariableDeclaration("coins", VariableScope.Game, VariableType.String, "1", "a")));
-            Assert.AreNotEqual(baseline, Hash(new VariableDeclaration("coins", VariableScope.Game, VariableType.Int, "1", "a", "money")));
+            Assert.AreEqual(
+                baseline,
+                Hash(new VariableDeclaration("coins", VariableScope.Game, VariableType.Int, "5", "b")));
+            Assert.AreNotEqual(
+                baseline,
+                Hash(new VariableDeclaration("gold", VariableScope.Game, VariableType.Int, "1", "a")));
+            Assert.AreNotEqual(
+                baseline,
+                Hash(new VariableDeclaration("coins", VariableScope.Profile, VariableType.Int, "1", "a")));
+            Assert.AreNotEqual(
+                baseline,
+                Hash(new VariableDeclaration("coins", VariableScope.Game, VariableType.String, "1", "a")));
+            Assert.AreNotEqual(
+                baseline,
+                Hash(new VariableDeclaration("coins", VariableScope.Game, VariableType.Int, "1", "a", "money")));
         }
     }
 }

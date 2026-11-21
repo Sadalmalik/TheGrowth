@@ -100,3 +100,30 @@ PlayMode-тест `Load_SavedAfterExpeditionEnd_EntersHub` был нестаби
 - Вызовы ревьюеров: `gleb-architecture-reviewer` — 7 (T077 код; T078 страницы; T079 предложение и реализация; T080
   предложение и реализация; T081); `gleb-style-reviewer-csr` — 4 (T077, T079, T080, `PinTransform`). Всего 11.
 - План Pro: 5-часовое окно к концу прогона — 46 %, недельное — 16 %; extra usage — 0 USD.
+
+## Стиль: `csr fix` по всему коду (G22)
+
+Решение автора (через Координатора): правила CSR применить ко всему коду одним коммитом, проектный конфиг `.csr\` не
+заводить. Команда из корня репозитория, конфиг по умолчанию (`csr 1750a14`):
+`csr fix Assets/_XandArt/TheGrowth/Code Assets/_XandArt/TheGrowth/Tests --scope file --apply --format json` — все сборки
+`TheGrowth.*` и их тесты (418 файлов `.cs`); сторонний код, `Packages`, плагины не передавались.
+
+- Изменено файлов: 387 (`.cs`; +6273 / −3362 строк). Незакоммиченное до прогона (`Bridging/Server`) не пересекалось.
+- Замен (`fixed`, 3595): `xml-doc` (C8) 1041, `comment-typography` (C14) 860, `call-wrap` (F22) 806, `expression-arrow`
+  (F30) 318, `comment-ending` (C15) 176, `region-layout` (F18) 137, `signature-wrap` (F21) 89, `condition-wrap` (F24) 47,
+  `initializer-layout` (F23) 44, `ternary-wrap` (F25) 39, `bool-local-type` (I13) 28, `local-type` (I13) 6,
+  `binary-op-wrap` (F24) 3, `message-text` (C23) 1.
+- `reverted`: нет.
+- Просмотр: код (без комментариев и пробелов) затронут в 55 файлах — висячие запятые инициализаторов, `var` → `bool`,
+  `Attribute` → `var`, «—» / «×» → «-» / «*» в строках `Tooltip`, точка в конце сообщения лога `AnimationTweens`. Размножения
+  строк комментариев (C14) нет; BOM и переводы строк сохранены.
+- Откаты (5 из 6 замен `local-type` (I13)): явный тип делегата → `var` — присвоение группы методов в `var` в C# 9 не
+  компилируется, `foreach` по `GetInvocationList()` дал бы `Delegate`. Возвращено: `EventBusObservable.cs`
+  (`Action<T> handler`), `ViewModel.cs` (`foreach (Action<ViewModel> handler ...)`), `SlotSystemTests.cs` (2),
+  `VariableTestKit.cs`. Это ошибка проверки `local-type` инструмента — она должна пропускать группы методов и
+  `foreach` с приведением.
+- Тесты batchmode: EditMode 931/931; PlayMode 6/6 (как до прогона).
+- Остаток `remaining` (после откатов, 1664): `xml-doc` (C8) 531, `forbidden-modifier` (S25) 501, `out-var` (I14) 307,
+  `line-length` (F20) 177, `log-call-wrap` (C22) 54, `call-wrap` (F22) 50, `tuple-type` (I15) 19, `local-type` (I13) 5
+  (откаты), `ternary-wrap` (F25) 3 — `error`; `custom-delegate` (N23) 2 — `warning`; `commented-code` (C18) 11,
+  `coalesce-assignment` (I12) 4 — `hint`.

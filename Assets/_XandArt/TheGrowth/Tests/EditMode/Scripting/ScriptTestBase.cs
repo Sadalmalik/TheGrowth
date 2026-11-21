@@ -14,7 +14,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
     {
         protected LifetimeScope Scope { get; private set; }
 
-        protected Container Container => Scope.Container;
+        protected Container Container
+            => Scope.Container;
 
         protected TestScriptLibrary Library { get; private set; }
 

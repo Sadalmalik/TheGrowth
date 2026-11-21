@@ -14,7 +14,7 @@ using UnityEngine.TestTools;
 
 namespace TheGrowth.Tests.EditMode.Saves
 {
-    /// <summary>Сессия из сейва: порядок Read по LoadOrder, значения по умолчанию, ISessionReady после Read, снимок секций.</summary>
+    // Сессия из сейва: порядок Read по LoadOrder, значения по умолчанию, ISessionReady после Read, снимок секций
     public sealed class SessionSaveTests
     {
         private ContentTestKit m_Kit;
@@ -61,9 +61,15 @@ namespace TheGrowth.Tests.EditMode.Saves
 
             Assert.That(m_Journal, Is.EqualTo(new[]
             {
-                "late:init", "early:init", "middle:init",
-                "early:read:saved-early", "middle:read:default", "late:read:saved-late",
-                "late:ready", "early:ready", "middle:ready",
+                "late:init",
+                "early:init",
+                "middle:init",
+                "early:read:saved-early",
+                "middle:read:default",
+                "late:read:saved-late",
+                "late:ready",
+                "early:ready",
+                "middle:ready",
             }));
             Assert.IsNull(session.Get<LocationSystem>().Current, "no section: defaults");
             session.Dispose();
@@ -84,7 +90,7 @@ namespace TheGrowth.Tests.EditMode.Saves
             var captured = first.Capture();
             first.Dispose();
 
-            // first, counter и системы сессии: rng, locations, variables, entities, slots, expedition, loadout.
+            // first, counter и системы сессии: rng, locations, variables, entities, slots, expedition, loadout
             Assert.That(captured.Sections, Has.Count.EqualTo(9));
             Assert.AreEqual(CounterSystem.Version, captured.GetSection(CounterSystem.Key).Version);
             Assert.AreEqual("hub", (string)captured.GetSection(LocationSystem.Key).Data["current"]);
@@ -140,9 +146,12 @@ namespace TheGrowth.Tests.EditMode.Saves
         public void LocationSystem_LocationMissingInContent_CurrentNull()
         {
             var save = new SaveGame();
-            save.AddSection(SaveSection.FromObject(LocationSystem.Key, 1, new LocationSave { Current = "removed_location" }));
+            save.AddSection(
+                SaveSection.FromObject(LocationSystem.Key, 1, new LocationSave { Current = "removed_location" }));
 
-            LogAssert.Expect(LogType.Warning, new Regex("Location 'removed_location' from the save is not in the content"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("Location 'removed_location' from the save is not in the content"));
             var session = Session.Create(m_Global, save);
 
             Assert.IsNull(session.Get<LocationSystem>().Current);

@@ -12,7 +12,7 @@ namespace TheGrowth.Tests.EditMode.IOC
     {
     }
 
-    /// <summary>Интерфейс-наследник <see cref="IShared"/>: под ним объект можно добавить отдельным вызовом.</summary>
+    // Интерфейс-наследник IShared: под ним объект можно добавить отдельным вызовом
     public interface ITestGamma : IShared
     {
     }
@@ -21,7 +21,7 @@ namespace TheGrowth.Tests.EditMode.IOC
     {
     }
 
-    /// <summary>Объект под несколькими ключами: считает Init / Dispose, проверяет инжект до Init.</summary>
+    // Объект под несколькими ключами: считает Init / Dispose, проверяет инжект до Init
     public sealed class MultiKeyService : SharedObject, ITestAlpha, ITestBeta, ITestGamma
     {
 #pragma warning disable CS0649 // заполняется контейнером через [Inject]
@@ -49,7 +49,7 @@ namespace TheGrowth.Tests.EditMode.IOC
     {
     }
 
-    /// <summary>Пишет в журнал свои Init и Dispose; наследники — разные ключи контейнера.</summary>
+    // Пишет в журнал свои Init и Dispose; наследники - разные ключи контейнера
     public abstract class OrderProbe : SharedObject
     {
         public List<string> Journal;
@@ -112,8 +112,12 @@ namespace TheGrowth.Tests.EditMode.IOC
 
             Assert.That(journal, Is.EqualTo(new[]
             {
-                "FirstProbe:init", "SecondProbe:init", "ThirdProbe:init",
-                "ThirdProbe:dispose", "SecondProbe:dispose", "FirstProbe:dispose",
+                "FirstProbe:init",
+                "SecondProbe:init",
+                "ThirdProbe:init",
+                "ThirdProbe:dispose",
+                "SecondProbe:dispose",
+                "FirstProbe:dispose",
             }));
         }
 

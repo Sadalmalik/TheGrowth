@@ -1,9 +1,6 @@
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Типизированные данные контекста скрипта (<c>ActiveCard</c>, <c>IteratingCard</c>, ...).
-    /// Ключ — точный тип объекта.
-    /// </summary>
+    // Типизированные данные контекста скрипта (ActiveCard, IteratingCard, ...). Ключ - точный тип объекта
     public interface IContextData
     {
     }

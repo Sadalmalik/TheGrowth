@@ -8,14 +8,14 @@ using UnityEngine;
 namespace TheGrowth.Core.Entities
 {
     /// <summary>
-    /// Состояния компонентов сущности в JSON сейва: <c>{ ключ: DTO }</c> — компоненты с <see cref="IComponentState"/>, ключ
-    /// из <see cref="ComponentKeyAttribute"/> (не имя типа), DTO — тем же сериализатором, что и секции. Чтение: компонента с
-    /// ключом у сущности нет (убран из конфига) или данные не читаются — предупреждение, у компонента остаётся начальное
+    /// Состояния компонентов сущности в JSON сейва: <c>{ ключ: DTO }</c> - компоненты с <see cref="IComponentState"/>, ключ
+    /// из <see cref="ComponentKeyAttribute"/> (не имя типа), DTO - тем же сериализатором, что и секции. Чтение: компонента с
+    /// ключом у сущности нет (убран из конфига) или данные не читаются - предупреждение, у компонента остаётся начальное
     /// состояние.
     /// </summary>
     public static class ComponentStates
     {
-        /// <summary>Состояния в порядке компонентов; сохранять нечего — null.</summary>
+        // Состояния в порядке компонентов; сохранять нечего - null
         public static Dictionary<string, JToken> Write(Entity entity)
         {
             if (entity == null)
@@ -38,7 +38,7 @@ namespace TheGrowth.Core.Entities
             return states;
         }
 
-        /// <param name="source">Откуда данные — для предупреждений (<c>[Saves] Section 'entities': card 3 'Wolf'</c>).</param>
+        /// <param name="source">Откуда данные - для предупреждений (<c>[Saves] Section 'entities': card 3 'Wolf'</c>).</param>
         public static void Read(Entity entity, IReadOnlyDictionary<string, JToken> states, string source)
         {
             if (entity == null)
@@ -58,7 +58,9 @@ namespace TheGrowth.Core.Entities
                 object state;
                 try
                 {
-                    state = pair.Value is { Type: JTokenType.Null } ? null : SaveJson.ToObject(pair.Value, stateful.StateType);
+                    state = pair.Value is { Type: JTokenType.Null }
+                        ? null
+                        : SaveJson.ToObject(pair.Value, stateful.StateType);
                 }
                 catch (JsonException exception)
                 {

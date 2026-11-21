@@ -6,8 +6,8 @@ using TheGrowth.Model.Slots;
 namespace TheGrowth.Model.Cards
 {
     /// <summary>
-    /// Тег у карты (из конфига) или у слота (клетка поля — из графа). Один шаблон на карту и слот: два шаблона
-    /// <c>[] has tag []</c> совпали бы скелетом. Пусто — false.
+    /// Тег у карты (из конфига) или у слота (клетка поля - из графа). Один шаблон на карту и слот: два шаблона
+    /// <c>[] has tag []</c> совпали бы скелетом. Пусто - false.
     /// </summary>
     [Script("has_tag", "[Target] has tag [Tag]")]
     public sealed class HasTagCondition : Condition
@@ -28,7 +28,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>В слоте нет сущностей. Пусто — false.</summary>
+    // В слоте нет сущностей. Пусто - false
     [Script("is_empty", "[Slot] is empty")]
     public sealed class IsEmptyCondition : Condition
     {
@@ -42,7 +42,7 @@ namespace TheGrowth.Model.Cards
 
     /// <summary>
     /// Ёмкость слота исчерпана (<see cref="Slots.Slot.IsFull"/>): <c>move</c> и <c>create</c> в него ничего не сделают. Слот без
-    /// ограничения полным не бывает. Пусто — false.
+    /// ограничения полным не бывает. Пусто - false.
     /// </summary>
     [Script("is_full", "[Slot] is full")]
     public sealed class IsFullCondition : Condition
@@ -55,7 +55,7 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    /// <summary>Карта или слот найдены (значение не пустое).</summary>
+    // Карта или слот найдены (значение не пустое)
     [Script("exists", "[Value] exists")]
     public sealed class ExistsCondition : Condition
     {

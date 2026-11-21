@@ -1,14 +1,12 @@
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Тип файла скрипта; определяет допустимые контексты команд (<see cref="CommandContext"/>).
-    /// </summary>
+    // Тип файла скрипта; определяет допустимые контексты команд (CommandContext)
     public enum ScriptFileKind
     {
-        /// <summary><c>.script</c> — скрипты карт и общеигровые хуки.</summary>
+        // .script - скрипты карт и общеигровые хуки
         Script,
 
-        /// <summary><c>.dialog</c> — диалоги.</summary>
+        // .dialog - диалоги
         Dialog,
     }
 }

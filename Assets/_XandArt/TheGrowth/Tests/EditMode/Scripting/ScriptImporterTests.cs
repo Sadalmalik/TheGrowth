@@ -15,7 +15,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Validate_ReportsErrorsWithPathLineAndColumn()
         {
-            var messages = ScriptImportValidator.Validate("Assets/Content/Scripts/Hub.script",
+            var messages = ScriptImportValidator.Validate(
+                "Assets/Content/Scripts/Hub.script",
                 "Start:\n    goto End\n    jump End\n    log 5\n");
 
             Assert.AreEqual(2, messages.Count, string.Join("\n", messages));
@@ -26,8 +27,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Validate_PermissiveResolvers_AcceptAnyIdButCheckSyntax()
         {
-            // Реестра контента и переменных ещё нет: ID и переменные любые, синтаксис проверяется.
-            Assert.IsEmpty(ScriptImportValidator.Validate("Assets/a.script", "S:\n    if $anything\n        log \"a\"\n"));
+            // Реестра контента и переменных еще нет: ID и переменные любые, синтаксис проверяется
+            Assert.IsEmpty(
+                ScriptImportValidator.Validate("Assets/a.script", "S:\n    if $anything\n        log \"a\"\n"));
             Assert.IsNotEmpty(ScriptImportValidator.Validate("Assets/a.script", "S:\n    if $\n"));
             Assert.IsNotEmpty(ScriptImportValidator.Validate("Assets/a.script", "S:\n    if [$anything\n"));
         }
@@ -52,7 +54,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
                 File.WriteAllText(path, text);
 
                 LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(path + "(3,5): unknown command 'jump'")));
-                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+                AssetDatabase.ImportAsset(
+                    path,
+                    ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
 
                 var asset = AssetDatabase.LoadMainAssetAtPath(path) as TextAsset;
                 Assert.IsNotNull(asset, "import must produce a TextAsset");

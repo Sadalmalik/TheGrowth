@@ -2,9 +2,7 @@ using Cysharp.Threading.Tasks;
 
 namespace TheGrowth.Core.Scripting
 {
-    /// <summary>
-    /// Мгновенная команда: выполняется синхронно.
-    /// </summary>
+    // Мгновенная команда: выполняется синхронно
     public abstract class InstantCommand : Command
     {
         public sealed override UniTask Execute(ScriptContext context)

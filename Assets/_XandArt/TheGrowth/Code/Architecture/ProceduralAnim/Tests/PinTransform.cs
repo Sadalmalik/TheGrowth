@@ -4,7 +4,7 @@ using UnityEngine.Serialization;
 namespace TheGrowth.Architecture.ProceduralAnim
 {
     /// <summary>
-    /// Помощник демо-сцены процедурных анимаций (<c>ProcAnimTest.unity</c>): держит объект на месте в редакторе — в нуле или
+    /// Помощник демо-сцены процедурных анимаций (<c>ProcAnimTest.unity</c>): держит объект на месте в редакторе - в нуле или
     /// в последней позиции. Перенесён из кода прототипа при его удалении (E04), чтобы сцена не потеряла компонент.
     /// </summary>
     [ExecuteInEditMode]
@@ -33,7 +33,7 @@ namespace TheGrowth.Architecture.ProceduralAnim
             }
         }
 
-        /// <summary>Номера явные: режим хранится числом в сцене.</summary>
+        // Номера явные: режим хранится числом в сцене
         public enum Mode
         {
             None = 0,

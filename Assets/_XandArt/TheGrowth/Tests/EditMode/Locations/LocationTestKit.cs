@@ -9,12 +9,16 @@ using UnityEngine;
 
 namespace TheGrowth.Tests.EditMode.Locations
 {
-    /// <summary>Конфиги локаций в памяти и «сцены» локаций — корневые объекты в памяти с уничтожением в <see cref="Dispose"/>.</summary>
+    // Конфиги локаций в памяти и "сцены" локаций - корневые объекты в памяти с уничтожением в Dispose
     public sealed class LocationTestKit
     {
         private readonly List<GameObject> m_Objects = new List<GameObject>();
 
-        public static LocationModel Location(ContentTestKit kit, string id, string sceneName, LocationType type = LocationType.Hub)
+        public static LocationModel Location(
+            ContentTestKit kit,
+            string id,
+            string sceneName,
+            LocationType type = LocationType.Hub)
         {
             var location = kit.Asset<LocationModel>(id);
             var serialized = new SerializedObject(location);
@@ -33,7 +37,7 @@ namespace TheGrowth.Tests.EditMode.Locations
             return config;
         }
 
-        /// <summary>Объект в памяти; корневые уничтожаются в <see cref="Dispose"/>, дочерние — вместе с родителем.</summary>
+        // Объект в памяти; корневые уничтожаются в Dispose, дочерние - вместе с родителем
         public GameObject Object(string name, Transform parent = null, bool active = true)
         {
             var gameObject = new GameObject(name);
@@ -54,7 +58,7 @@ namespace TheGrowth.Tests.EditMode.Locations
             return behaviour;
         }
 
-        /// <summary>«Сцена» локации: корень с <see cref="LocationRoot"/> и поведением <paramref name="id"/>, второй корневой объект без них.</summary>
+        // "Сцена" локации: корень с LocationRoot и поведением id, второй корневой объект без них
         public GameObject[] Scene(string id, List<string> journal, bool withRoot = true, bool throwOnInit = false)
         {
             var root = Object(id);

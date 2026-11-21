@@ -12,8 +12,8 @@ namespace TheGrowth.UI.Root
 {
     /// <summary>
     /// Корневая VM UI (глобальная область): свойство на слой (<see cref="UILayer"/>), окно слоя существует, пока
-    /// свойство не null. Открыть окно — <c>Layer.Open(vm)</c>, закрыть — <c>Layer.Close()</c> или <c>vm.Close()</c>
-    /// (<see cref="ViewModelPropertyExtensions"/>). Кто подписан на свойства — <see cref="UIManager"/> (явный список,
+    /// свойство не null. Открыть окно - <c>Layer.Open(vm)</c>, закрыть - <c>Layer.Close()</c> или <c>vm.Close()</c>
+    /// (<see cref="ViewModelPropertyExtensions"/>). Кто подписан на свойства - <see cref="UIManager"/> (явный список,
     /// без рефлексии).
     /// </summary>
     public sealed class UIRootViewModel : ViewModel, IShared
@@ -28,7 +28,7 @@ namespace TheGrowth.UI.Root
 
         public ReactiveProperty<LoadingViewModel> Loading { get; } = new ReactiveProperty<LoadingViewModel>();
 
-        /// <summary>Окно слоя или null.</summary>
+        // Окно слоя или null
         public WindowViewModel Get(UILayer layer)
         {
             return layer switch
@@ -46,7 +46,7 @@ namespace TheGrowth.UI.Root
         {
         }
 
-        /// <summary>Окна закрываются сверху вниз, затем свойства завершаются.</summary>
+        // Окна закрываются сверху вниз, затем свойства завершаются
         protected override void OnDispose()
         {
             Loading.Close();
