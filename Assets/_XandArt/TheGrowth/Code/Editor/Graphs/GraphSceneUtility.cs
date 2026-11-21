@@ -20,6 +20,7 @@ namespace TheGrowth.EditorTools.Graphs
         public static readonly Color GridSlotColor = new Color(0.55f, 0.85f, 1f);
         public static readonly Color TaggedSlotColor = new Color(1f, 0.82f, 0.25f);
         public static readonly Color LinkColor = new Color(0.55f, 0.8f, 0.55f, 0.9f);
+        public static readonly Color MechanicLinkColor = new Color(0.85f, 0.35f, 0.9f);
         public static readonly Color SelectedColor = new Color(1f, 0.5f, 0.1f);
         public static readonly Color HoverColor = Color.white;
         public static readonly Color ValidColor = new Color(0.3f, 1f, 0.4f);
@@ -168,8 +169,8 @@ namespace TheGrowth.EditorTools.Graphs
 #region Drawing
 
         /// <summary>
-        /// Слоты (прямоугольник карты и точка центра, цвет по виду) и связи; при выделении — минимальный радиус (эллипс в
-        /// размерах карты: касание эллипсов — минимальное расстояние) и теги.
+        /// Слоты (прямоугольник карты и точка центра, цвет по виду) и связи (с объектом механики — толще и своим цветом); при
+        /// выделении — минимальный радиус (эллипс в размерах карты: касание эллипсов — минимальное расстояние) и теги.
         /// </summary>
         public static void DrawGraph(Graph graph, bool selected)
         {
@@ -181,8 +182,17 @@ namespace TheGrowth.EditorTools.Graphs
             {
                 foreach (var link in model.Links)
                 {
-                    if (TryGetEnds(graph, link, out var a, out var b))
+                    if (!TryGetEnds(graph, link, out var a, out var b))
+                        continue;
+
+                    if (link.Mechanic == null)
+                    {
                         Handles.DrawLine(a, b, 1.5f);
+                        continue;
+                    }
+
+                    using (new OnTopScope(MechanicLinkColor))
+                        Handles.DrawLine(a, b, 4f);
                 }
 
                 var cardSize = GraphCardSize.Current;

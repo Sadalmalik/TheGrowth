@@ -1,9 +1,13 @@
 using System;
+using TheGrowth.Core.Entities;
 using UnityEngine;
 
 namespace TheGrowth.Model.Graphs
 {
-    /// <summary>Связь поля: стабильный ID и два слота. Связь ненаправленная: порядок слотов не важен.</summary>
+    /// <summary>
+    /// Связь поля: стабильный ID, два слота и объект механики, который раскладка ставит на связь при старте экспедиции
+    /// (стена; пусто — связь свободна). Связь ненаправленная: порядок слотов не важен.
+    /// </summary>
     [Serializable]
     public sealed class GraphLink
     {
@@ -15,6 +19,11 @@ namespace TheGrowth.Model.Graphs
 
         [SerializeField]
         private string m_SlotB;
+
+        [SerializeField]
+        [ModelKind(EntityKind.Mechanic)]
+        [Tooltip("Mechanic object placed on the link at the start of the expedition (a wall with the Obstacle tag blocks the link).")]
+        private EntityModel m_Mechanic;
 
         /// <summary>Для сериализации Unity.</summary>
         public GraphLink()
@@ -33,6 +42,13 @@ namespace TheGrowth.Model.Graphs
         public string SlotA => m_SlotA;
 
         public string SlotB => m_SlotB;
+
+        /// <summary>Конфиг объекта механики на связи при старте экспедиции; null — нет.</summary>
+        public EntityModel Mechanic
+        {
+            get => m_Mechanic;
+            internal set => m_Mechanic = value;
+        }
 
         public bool Connects(string slot)
         {

@@ -219,9 +219,23 @@ namespace TheGrowth.EditorTools.Graphs
             EditorGUILayout.LabelField("Link", link.Id, EditorStyles.boldLabel);
             DrawSlotRef(graph, "Slot A", link.SlotA);
             DrawSlotRef(graph, "Slot B", link.SlotB);
+            DrawMechanic(graph.Model, link);
             EditorGUILayout.Space();
             if (GUILayout.Button("Delete Link"))
                 GraphTool.Delete(graph.Model, GraphElementKind.Link, link.Id);
+        }
+
+        /// <summary>Объект механики связи — через <see cref="SerializedObject"/>: фильтр вида (<c>ModelKindDrawer</c>) и Undo.</summary>
+        private static void DrawMechanic(GraphModel model, GraphLink link)
+        {
+            var index = model.LinkList.IndexOf(link);
+            if (index < 0)
+                return;
+
+            var serialized = new SerializedObject(model);
+            var property = serialized.FindProperty("m_Links").GetArrayElementAtIndex(index).FindPropertyRelative("m_Mechanic");
+            EditorGUILayout.PropertyField(property, new GUIContent("Mechanic"));
+            serialized.ApplyModifiedProperties();
         }
 
         private static void DrawSlotRef(Graph graph, string label, string slotId)

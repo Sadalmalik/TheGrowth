@@ -252,6 +252,9 @@ namespace TheGrowth.EditorTools.Content
 
                 foreach (var message in GraphChecks.Check(graph, tags))
                     errors.Add(Error(ContentErrorKind.InvalidGraph, graph, message));
+
+                foreach (var message in ModelKindChecks.Check(graph))
+                    errors.Add(Error(ContentErrorKind.WrongModelKind, graph, message));
             }
         }
 

@@ -8,6 +8,7 @@ using TheGrowth.Core.Rng;
 using TheGrowth.Core.Scripting;
 using TheGrowth.Model.Cards;
 using TheGrowth.Model.Entities;
+using TheGrowth.Model.Graphs;
 using TheGrowth.Model.Heroes;
 using TheGrowth.Model.Slots;
 using UnityEngine;
@@ -18,6 +19,7 @@ namespace TheGrowth.Model.Decks
     /// Начальная раскладка поля экспедиции (система сессии, без состояния). Экспедиция уже создана
     /// (<see cref="SlotSystem.CreateExpedition"/>), карта героя — живая карта в любом слоте (например, в инвентаре).
     /// <list type="number">
+    /// <item>Объекты механики связей графа (<see cref="GraphLink.Mechanic"/>, стены) создаются в слотах связей — до колоды.</item>
     /// <item>Колода экспедиции наполняется картами строк колоды локации (<c>LocationModel.Deck</c>, создание в
     /// <see cref="SlotIds.Deck"/>) и перемешивается ГСЧ сессии (<see cref="RngSystem"/>). Раздача идёт сверху колоды; карты строк
     /// «не раскладывать» остаются в колоде.</item>
@@ -94,6 +96,7 @@ namespace TheGrowth.Model.Decks
 
         private async UniTask DealAsync(ExpeditionSlots expedition, Entity hero, List<Entity> abilities, List<Slot> spawns, ScriptContext context)
         {
+            PlaceMechanics(expedition);
             var kept = Fill(expedition);
             Shuffle(expedition.Deck);
             var heroCell = spawns[m_Rng.Index(spawns.Count)];
@@ -205,6 +208,28 @@ namespace TheGrowth.Model.Decks
         {
             var character = hero.Get<HeroCard>()?.Character;
             return character != null ? character.Id : "none";
+        }
+
+        /// <summary>
+        /// Объекты механики связей графа (<see cref="GraphLink.Mechanic"/>) — в слоты связей, до колоды: <c>SpawnSlot</c> и хуки
+        /// раскладки видят стены. Не объект механики — предупреждение, связь пуста.
+        /// </summary>
+        private void PlaceMechanics(ExpeditionSlots expedition)
+        {
+            foreach (var link in expedition.Field.Links)
+            {
+                var model = link.GraphLink.Mechanic;
+                if (model == null)
+                    continue;
+
+                if (!m_Slots.CanCreate(model, link, out var reason))
+                {
+                    Debug.LogWarning($"{LogSource} {expedition.Location}: {link.GraphLink}: {reason}, the link stays empty");
+                    continue;
+                }
+
+                m_Slots.Create(model, link);
+            }
         }
 
         /// <summary>Карты строк колоды локации — в колоду экспедиции; результат — карты строк «не раскладывать».</summary>

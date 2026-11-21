@@ -10,12 +10,17 @@ namespace TheGrowth.Model.Slots
     /// Поле экспедиции в слотах, построенное из графа локации без сцены: клетки (<see cref="SlotIds.Field"/>, по слоту на
     /// слот графа) и слоты связей для объектов механики (<see cref="SlotIds.Link"/>, по слоту на связь), смежность клеток по
     /// связям (ненаправленная). Структура во время игры не меняется. Повторяющиеся ID и связи с пропавшими слотами
-    /// пропускаются (их показывает валидатор контента). Близость по графу — число связей (<see cref="GetDistances"/>); объекты
-    /// механики на связях пока не учитываются, поиск пути с ними — позже (шаг 8 E03). Близость по геометрии — фигуры
-    /// (<see cref="GetCellsIn"/>) по позициям слотов графа.
+    /// пропускаются (их показывает валидатор контента). Близость по графу — число проходимых связей (<see cref="GetDistances"/>,
+    /// поиск в ширину = кратчайший путь): связь с объектом механики с тегом <see cref="ObstacleTag"/> непроходима
+    /// (<see cref="IsPassable"/>). Соседство (<see cref="GetNeighbours"/>, <see cref="GetLinkBetween"/>) — структурное, без
+    /// объектов. Близость по геометрии — фигуры (<see cref="GetCellsIn"/>) по позициям слотов графа, объекты на связях не
+    /// учитываются.
     /// </summary>
     public sealed class FieldSlots
     {
+        /// <summary>Тег объекта механики, через связь которого не пройти (на карте тот же тег — «на клетку не встать»).</summary>
+        public const string ObstacleTag = "Obstacle";
+
         private readonly List<Slot> m_Cells = new List<Slot>();
         private readonly List<Slot> m_Links = new List<Slot>();
         private readonly Dictionary<string, Slot> m_CellsById = new Dictionary<string, Slot>(StringComparer.Ordinal);
@@ -86,9 +91,24 @@ namespace TheGrowth.Model.Slots
             return null;
         }
 
+        /// <summary>Через связь можно пройти: на ней нет объекта с тегом <see cref="ObstacleTag"/>. Не слот связи — false.</summary>
+        public bool IsPassable(Slot link)
+        {
+            if (link?.GraphLink == null)
+                return false;
+
+            foreach (var entity in link.Entities)
+            {
+                if (entity.HasTag(ObstacleTag))
+                    return false;
+            }
+
+            return true;
+        }
+
         /// <summary>
-        /// Число связей от клетки <paramref name="from"/> до клеток в пределах <paramref name="maxSteps"/> связей (поиск в
-        /// ширину), включая её саму (0). Не клетка поля — пусто.
+        /// Число проходимых связей (<see cref="IsPassable"/>) от клетки <paramref name="from"/> до клеток в пределах
+        /// <paramref name="maxSteps"/> связей (поиск в ширину), включая её саму (0). Не клетка поля — пусто.
         /// </summary>
         public Dictionary<Slot, int> GetDistances(Slot from, int maxSteps = int.MaxValue)
         {
@@ -106,9 +126,10 @@ namespace TheGrowth.Model.Slots
                 if (steps >= maxSteps)
                     continue;
 
-                foreach (var neighbour in m_Neighbours[cell])
+                foreach (var link in m_CellLinks[cell])
                 {
-                    if (distances.ContainsKey(neighbour))
+                    var neighbour = GetOther(link, cell);
+                    if (distances.ContainsKey(neighbour) || !IsPassable(link))
                         continue;
 
                     distances.Add(neighbour, steps + 1);
