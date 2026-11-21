@@ -3,7 +3,7 @@
 Часть детальной спецификации. Короткая версия — `CLAUDE.md` в корне. Связанные файлы:
 - [architecture-data.md](architecture-data.md) — модель данных, карты, слоты, сохранения.
 - [architecture-logic.md](architecture-logic.md) — исполнение логики (асинхронные команды).
-- [architecture-scripting.md](architecture-scripting.md) — команды, `[SerializeReference]`, миграция с Odin.
+- [architecture-scripting.md](architecture-scripting.md) — команды, `[SerializeReference]`, инспектор скриптов.
 - [architecture-presentation.md](architecture-presentation.md) — 3D, карты на сцене, UI/MVVM.
 - [architecture-code.md](architecture-code.md) — сборки, папки, конвенции, тесты.
 - [prototype-review.md](prototype-review.md) — состояние прототипа и найденные баги.

@@ -77,7 +77,7 @@ Integrations  Steam · аналитика (Amplitude, ...) · хранилища
 Версии (T067, 2026-10-20): Input System 1.19.0 (режим `Both`), NuGetForUnity 4.5.0 (git-пакет; NuGet-пакеты —
 `Assets/Packages/`, список — `Assets/packages.config`), R3 1.3.1 + R3.Unity (git), ObservableCollections 3.3.4 +
 ObservableCollections.R3 3.3.4. Model закрыта `overrideReferences` — из предкомпилированных только
-`Newtonsoft.Json.dll` (нет R3, DOTween, Odin).
+`Newtonsoft.Json.dll` (нет R3, DOTween).
 
 Сторонние: Architecture — DOTween (процедурные анимации), UniTask, R3 и ObservableCollections (база MVVM,
 решено 2026-10-20) — с ними все слои выше; Core — Newtonsoft; Presentation — DOTween (Spine позже); UI — DOTween;
@@ -89,7 +89,6 @@ Presentation/UI — Spine (позже).
 Assets/_XandArt/TheGrowth/
     Code/
         Architecture/  Core/  Model/  Presentation/  UI/  Game/  Editor/
-        _Legacy/                       код прототипа с его asmdef `Code` (временно)
         Integrations/<Модуль>/         модули-интеграции, asmdef на модуль
     Tests/
         EditMode/  PlayMode/
@@ -101,10 +100,11 @@ Assets/_XandArt/TheGrowth/
 ```
 
 - Внутри слоя — папки по модулям/системам: `Cards/`, `Slots/`, `Story/`, `ProceduralAnim/`, ...
-- Прототип перенесён в `Code/_Legacy/` вместе с asmdef `Code` (2026-10-17, T050); namespace и
-  имя сборки не менялись — данные Odin ссылаются на полные имена типов. Тесты прототипа — в
-  `Tests/_Legacy/`, редакторский код прототипа и выгрузка скриптов — в `Code/_Legacy/Editor/`
-  (сборка `Code.Editor`).
+- Код прототипа (`Code/_Legacy`, asmdef `Code` и `Code.Editor`, тесты `Tests/_Legacy`), Odin, сцены `Maps/` и конфиги
+  прототипа (`Resources/`, 54 файла в формате Odin) удалены из `develop` (2026-11-22, T081); прототип остаётся в `main`.
+  `PinTransform` (помощник демо-сцены `ProcAnimTest.unity`) перенесён в `Code/Architecture/ProceduralAnim/Tests/`.
+  Сценарии Naninovel прототипа перенесены текстом в `Export/Scenario/Chapters/*.nani` (вне `Assets`, для E12). Оставлены
+  арт и префабы без кода прототипа.
 - Выгрузка скриптов прототипа в текст — `Export/Scripts/` в корне репозитория (T051).
 - Конфиги не лежат в `Resources`: доступ через `ContentRegistry` (см. architecture-data.md).
 
@@ -118,8 +118,7 @@ Assets/_XandArt/TheGrowth/
 - Окончания строк — только LF (решено 2026-10-20): `.gitattributes` (`* text=auto eol=lf`),
   `.editorconfig`, в Unity новые скрипты — Unix. Кодировка — UTF-8.
 - Namespace — только с явным телом `namespace X { ... }`, без file-scoped.
-- Namespace новых сборок следуют имени сборки (`TheGrowth.Architecture.IOC`, `TheGrowth.Core...`);
-  код прототипа в `_Legacy` сохраняет `XandArt.*` (данные Odin ссылаются на полные имена типов).
+- Namespace новых сборок следуют имени сборки (`TheGrowth.Architecture.IOC`, `TheGrowth.Core...`).
 - Unity 6000.0 → C# 9: property patterns — только вложенные `x is { A: { B: true } }`.
 - Приватные поля — `m_Field` (решено 2026-10-11).
 - Постфиксы классов (из Naming Convention GeekyHouse): `Manager` (управляет множеством),

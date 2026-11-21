@@ -5,17 +5,17 @@
 и друзьями вечерами, цель — релиз в Steam. Аудитория — девушки, далёкие от IT (моддинга нет).
 
 Unity 6000.3 (C# 9). Платформы: PC (Steam), вероятно Android, iOS, Web (itch.io); macOS нет.
-Плагины: DOTween, Odin Inspector (уходим), Naninovel (уходим — своя диалоговая система).
+Плагины: DOTween, Naninovel (уходим — своя диалоговая система). Odin удалён вместе с кодом прототипа (E04, 2026-11-22).
 UniTask, R3 + ObservableCollections (NuGetForUnity), Input System (режим `Both`). Планируется Spine.
 
-Код прототипа: `Assets/_XandArt/TheGrowth/Code`. Контент: `Assets/_XandArt/TheGrowth`.
+Код: `Assets/_XandArt/TheGrowth/Code`. Контент: `Assets/_XandArt/TheGrowth`. Прототип — в ветке `main` (в `develop` удалён).
 
 Детали решений — в `.claude/` (не грузятся автоматически, читать по необходимости):
 
 - [.claude/architecture-flow.md](.claude/architecture-flow.md) — жизненный цикл: GameFlow, Session, scopes, точки сохранения
 - [.claude/architecture-data.md](.claude/architecture-data.md) — конфиги и ID, карты, слоты, системы, сохранения
 - [.claude/architecture-logic.md](.claude/architecture-logic.md) — исполнение логики (асинхронные команды)
-- [.claude/architecture-scripting.md](.claude/architecture-scripting.md) — система команд, миграция с Odin
+- [.claude/architecture-scripting.md](.claude/architecture-scripting.md) — система команд, инспектор скриптов
 - [.claude/architecture-presentation.md](.claude/architecture-presentation.md) — 3D, ввод, хаб, UI на MVVM
 - [.claude/architecture-code.md](.claude/architecture-code.md) — сборки, папки, конвенции, тесты
 - [.claude/architecture-dialogs.md](.claude/architecture-dialogs.md) — своя диалоговая система (вместо Naninovel)
@@ -92,4 +92,4 @@ UniTask, R3 + ObservableCollections (NuGetForUnity), Input System (режим `B
 - Схемы зависимостей: слои горизонтально сверху вниз, элементы слоя в строку; вниз — сплошные
   стрелки, вверх (интерфейсы, события) — пунктирные. Поток вызовов — отдельной схемой.
 - Задачи — в `.docs/tasks/` по шаблону `.docs/_templates/Задача.md`; обновлять `status`.
-- Код прототипа не расширять.
+- Код прототипа — только в `main` (справка); в `develop` его нет.
