@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheGrowth.Core::TheGrowth.Core.Entities.EntityModel
   m_Id: Vision
   m_Kind: 0
-  m_Script: Vision
+  m_ScriptId: Vision
   m_Tags: []
   m_Variables:
   - m_Name: charges

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheGrowth.Core::TheGrowth.Core.Entities.EntityModel
   m_Id: Talisman
   m_Kind: 0
-  m_Script: Talisman
+  m_ScriptId: Talisman
   m_Tags: []
   m_Variables:
   - m_Name: charges

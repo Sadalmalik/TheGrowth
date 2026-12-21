@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheGrowth.Core::TheGrowth.Core.Entities.EntityModel
   m_Id: Wall
   m_Kind: 2
+  m_ScriptId: 
   m_Tags:
   - Obstacle
   m_Variables: []

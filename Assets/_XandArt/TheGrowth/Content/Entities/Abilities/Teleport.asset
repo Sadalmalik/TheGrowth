@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheGrowth.Core::TheGrowth.Core.Entities.EntityModel
   m_Id: Teleport
   m_Kind: 0
-  m_Script: Teleport
+  m_ScriptId: Teleport
   m_Tags: []
   m_Variables:
   - m_Name: charges

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheGrowth.Core::TheGrowth.Core.Entities.EntityModel
   m_Id: Revolver
   m_Kind: 0
-  m_Script: Revolver
+  m_ScriptId: Revolver
   m_Tags: []
   m_Variables:
   - m_Name: charges

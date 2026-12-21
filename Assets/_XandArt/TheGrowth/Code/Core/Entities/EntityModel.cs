@@ -18,9 +18,10 @@ namespace TheGrowth.Core.Entities
         [SerializeField]
         private EntityKind m_Kind;
 
+        // Не m_Script: это имя Unity занимает ссылкой на класс в YAML ассета
         [SerializeField]
         [Tooltip("Id of the script file '<asset name>.script' next to the asset. Written by the content registry build.")]
-        private string m_Script;
+        private string m_ScriptId;
 
         [SerializeField]
         [Tooltip("Tags from the tag registry. They don't change in the game.")]
@@ -36,7 +37,7 @@ namespace TheGrowth.Core.Entities
         public EntityKind Kind => m_Kind;
 
         // ID файла скрипта сущности (хуки, свойства); файла нет - пусто
-        public string ScriptId => m_Script;
+        public string ScriptId => m_ScriptId;
 
         public IReadOnlyList<string> Tags => TagList;
 
@@ -80,7 +81,7 @@ namespace TheGrowth.Core.Entities
         // Только редактор (сборка реестра контента) и тесты
         internal void SetScript(string scriptId)
         {
-            m_Script = string.IsNullOrEmpty(scriptId) ? null : scriptId;
+            m_ScriptId = string.IsNullOrEmpty(scriptId) ? null : scriptId;
         }
     }
 }

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheGrowth.Core::TheGrowth.Core.Entities.EntityModel
   m_Id: Lucia
   m_Kind: 0
-  m_Script: Lucia
+  m_ScriptId: Lucia
   m_Tags:
   - Hero
   m_Variables: []
