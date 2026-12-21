@@ -29,6 +29,7 @@ namespace TheGrowth.EditorTools.Graphs
 
         private const float FillAlpha = 0.12f;
         private const float DotSize = 0.05f;
+        private const float MechanicLinkWidth = 8f;
 
         private static readonly Vector3[] m_Corners = new Vector3[5];
         private static readonly Vector3[] m_Quad = new Vector3[4];
@@ -193,7 +194,7 @@ namespace TheGrowth.EditorTools.Graphs
                     }
 
                     using (new OnTopScope(MechanicLinkColor))
-                        Handles.DrawLine(a, b, 4f);
+                        Handles.DrawLine(a, b, MechanicLinkWidth);
                 }
 
                 var cardSize = GraphCardSize.Current;
@@ -278,6 +279,8 @@ namespace TheGrowth.EditorTools.Graphs
             FillCorners(graph, local, cardSize);
             if (fill)
             {
+                // Цвета заливки и контура умножаются на Handles.color: без сброса клетка красится цветом предыдущей
+                Handles.color = Color.white;
                 System.Array.Copy(m_Corners, m_Quad, m_Quad.Length);
                 Handles.DrawSolidRectangleWithOutline(m_Quad, new Color(color.r, color.g, color.b, FillAlpha), color);
                 return;
