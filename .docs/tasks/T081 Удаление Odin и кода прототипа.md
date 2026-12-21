@@ -1,6 +1,6 @@
 ---
 type: task
-status: review
+status: done
 kind: tech
 area: architecture
 priority: high
@@ -9,7 +9,7 @@ epic: "[[E04 Система команд]]"
 depends: "[[T080 Инспектор скриптов - текст файла]]"
 source: решение 2026-11-04 (удаление Odin сразу после инспектора скриптов); передача 2026-11-22, задача 5
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-12-19
 ---
 
 ## Описание
@@ -32,3 +32,4 @@ updated: 2026-11-22
 - Остатки на диске: `.pdb` Odin в `.gitignore` не удалялись `git rm` — папка `Assets/Plugins/Sirenix` удалена с диска.
 - Тесты: EditMode 933 → 931 (ушли 2 теста сборки прототипа `Tests`: 1 пройденный и пропущенный `SerializationTest`), 0 пропущенных; PlayMode 6/6.
 - Новый код и контент (`Content/`, сцены `Main`, `Scenes/Locations/`, код и тесты вне `_Legacy`) на удалённое не ссылались — проверено обходом ссылок.
+- Проверено автором 2026-12-19: ошибок компиляции и missing script нет, `PinTransform` на месте; оставленное (префабы без кода прототипа, `PinTransform`) пока остаётся.

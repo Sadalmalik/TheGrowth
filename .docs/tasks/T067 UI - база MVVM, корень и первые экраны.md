@@ -1,6 +1,6 @@
 ---
 type: task
-status: review
+status: done
 kind: tech
 area: ui
 priority: high
@@ -8,7 +8,7 @@ assignee: Claude
 epic: "[[E08 UI на MVVM]]"
 source: обсуждение 2026-10-20
 created: 2026-10-20
-updated: 2026-10-20
+updated: 2026-12-21
 ---
 
 ## Описание
@@ -28,3 +28,4 @@ updated: 2026-10-20
 - [x] Навигация геймпадом по всем экранам задачи.
 - [x] Экраны: главное меню, сохранение и загрузка, пауза, экран загрузки; `TemporaryMenu` удалён.
 - [x] Тесты EditMode и PlayMode проходят.
+- Проверено автором 2026-12-21: UI и код приняты.

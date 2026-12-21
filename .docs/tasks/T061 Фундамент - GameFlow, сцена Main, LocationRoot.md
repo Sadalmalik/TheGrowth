@@ -1,6 +1,6 @@
 ---
 type: task
-status: review
+status: done
 kind: tech
 area: architecture
 priority: high
@@ -8,7 +8,7 @@ assignee: Claude
 epic: "[[E01 Фундамент]]"
 source: обсуждение 2026-10-18
 created: 2026-10-18
-updated: 2026-10-18
+updated: 2026-12-21
 ---
 
 ## Описание
@@ -25,3 +25,4 @@ updated: 2026-10-18
 - [x] Сцена `Main` с точкой входа и временным меню; тестовая сцена локации.
 - [x] Play из сцены локации в редакторе: старт с `Main`, новая сессия, вход в эту локацию.
 - [x] Тесты EditMode и PlayMode проходят.
+- Проверено автором 2026-12-19: «Run as game» загружает `Main` и сцену локации.

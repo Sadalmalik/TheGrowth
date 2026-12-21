@@ -64,4 +64,4 @@
 | `EntityCardView` | `CardView` (3D) | переписать, анимации — из GeekyHouse |
 | `WidgetBase`, `UI/*` | MVVM (`View<TVM>`, `ViewModel`, слои) | переписать |
 | `NaniCommands/*` | — | не переносится: своя диалоговая система |
-| `Game/CameraController`, `CameraBorders`, команда `MoveCamera`, префаб `Prefabs/Expedition/CameraRoot` (ветка `main`) | камера Presentation (E06) | перенести, поведение сохранить (`CLAUDE.md`: «текущее управление камерой сохранить») |
+| `Game/CameraController`, `CameraBorders`, команда `MoveCamera`, префаб `Prefabs/Expedition/CameraRoot` (ветка `main`) | камера Presentation (E06) | перенести, поведение сохранить (`CLAUDE.md`: «текущее управление камерой сохранить»), кроме зума — пока отключён (2026-12-21) |

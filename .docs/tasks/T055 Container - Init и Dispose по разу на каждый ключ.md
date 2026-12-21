@@ -1,6 +1,6 @@
 ---
 type: task
-status: review
+status: done
 kind: bug
 area: architecture
 priority: medium
@@ -8,7 +8,7 @@ assignee: Claude
 epic: "[[E01 Фундамент]]"
 source: T054, 2026-10-17
 created: 2026-10-17
-updated: 2026-10-17
+updated: 2026-12-21
 ---
 
 ## Описание
@@ -19,3 +19,4 @@ updated: 2026-10-17
 
 - [x] `Init`, `Dispose` и инжект — один раз на экземпляр.
 - [x] Тест в EditMode.
+- Закрыто 2026-12-21: внутреннее, покрыто тестом.
