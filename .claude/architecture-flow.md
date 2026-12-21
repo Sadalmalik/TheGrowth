@@ -12,10 +12,7 @@
 
 ## Проблема прототипа
 
-Состояние распределено между `GameManager`, `GameState` (сам грузит локации), `LocationManager`, `ExpeditionManager` и статикой (`Game.Container`, `Game.BaseContext`, `PersistentState.Active`).
-Три разных пути старта (`StartNewGame`, `TryLoadLastGame`, `LoadGame`) с разным порядком
-действий. Переходы между локациями — `async void` с параллельными Unload/Load. Подробности —
-[prototype-review.md](prototype-review.md).
+Состояние распределено между `GameManager`, `GameState` (сам грузит локации), `LocationManager`, `ExpeditionManager` и статикой (`Game.Container`, `Game.BaseContext`, `PersistentState.Active`). Три разных пути старта (`StartNewGame`, `TryLoadLastGame`, `LoadGame`) с разным порядком действий. Переходы между локациями — `async void` с параллельными Unload/Load. Подробности — [prototype-review.md](prototype-review.md).
 
 ## Решение: явный автомат состояний + сессия
 
@@ -32,26 +29,17 @@ Boot ──► MainMenu ◄────────────────┐
 
 ### Сцены (решено 2026-10-17)
 
-- **`Main`** — постоянная стартовая сцена: `GameStarter` (точка входа, слой Game), корень UI,
-  EventSystem. Главное меню — UI-слой на ней (отдельная 3D-сцена меню — позже, если понадобится).
+- **`Main`** — постоянная стартовая сцена: `GameStarter` (точка входа, слой Game), корень UI, EventSystem. Главное меню — UI-слой на ней (отдельная 3D-сцена меню — позже, если понадобится).
 - Остальные сцены грузятся additive.
-- **Хаб** — одна сцена с комнатами. Хабов может быть несколько для разных периодов игры
-  (туторный хаб — с отключённой частью переходов); хаб — локация, как экспедиции.
-- **Экспедиции** — сцена на локацию (локации разнообразные). Вместо жёсткой сетки — множество
-  слотов, по умолчанию расставленных сеткой (переработка эвалуаторов и связей слотов — T057).
+- **Хаб** — одна сцена с комнатами. Хабов может быть несколько для разных периодов игры (туторный хаб — с отключённой частью переходов); хаб — локация, как экспедиции.
+- **Экспедиции** — сцена на локацию (локации разнообразные). Вместо жёсткой сетки — множество слотов, по умолчанию расставленных сеткой (переработка эвалуаторов и связей слотов — T057).
 
 ### Связь сцены с кодом: `LocationRoot` (решено 2026-10-17)
 
-- У каждой сцены локации ровно один корневой компонент `LocationRoot` на корневом объекте сцены
-  (вешать скрипты на сам ассет сцены Unity не умеет). В нём — ссылки на якоря слотов, камеру,
-  интерактивные объекты. Валидатор проверяет, что он есть и он один.
-- После загрузки сцены `GameFlow` берёт `LocationRoot` из корневых объектов сцены (без поиска по
-  всем сценам), создаёт `LocationScope` и передаёт ему.
-- Компоненты сцены, которым нужны зависимости, реализуют интерфейс (`ILocationBehaviour`). Корень
-  находит их под собой, включая неактивные, инжектит и инициализирует в определённом порядке.
-  Порядок явный, неактивные объекты инициализируются вместе со всеми, статики нет.
-- `WidgetBase` (инжект в `Awake` из статического контейнера) и `InjectedMonoBehaviour` из
-  GeekyHouse (контейнер по имени сцены) не используются.
+- У каждой сцены локации ровно один корневой компонент `LocationRoot` на корневом объекте сцены (вешать скрипты на сам ассет сцены Unity не умеет). В нём — ссылки на якоря слотов, камеру, интерактивные объекты. Валидатор проверяет, что он есть и он один.
+- После загрузки сцены `GameFlow` берёт `LocationRoot` из корневых объектов сцены (без поиска по всем сценам), создаёт `LocationScope` и передаёт ему.
+- Компоненты сцены, которым нужны зависимости, реализуют интерфейс (`ILocationBehaviour`). Корень находит их под собой, включая неактивные, инжектит и инициализирует в определённом порядке. Порядок явный, неактивные объекты инициализируются вместе со всеми, статики нет.
+- `WidgetBase` (инжект в `Awake` из статического контейнера) и `InjectedMonoBehaviour` из GeekyHouse (контейнер по имени сцены) не используются.
 
 ### Области жизни (scopes) и контейнеры
 
@@ -65,21 +53,16 @@ Boot ──► MainMenu ◄────────────────┐
 
 Правила:
 - Объект живёт в самом узком scope, где он нужен. Всё сессионное уничтожается вместе с сессией.
-- Нет статики для игрового состояния. `Game.Container`, `Game.BaseContext`,
-  `PersistentState.Active`, статические словари UI-групп — удаляются.
-- Каждый scope владеет `CancellationTokenSource`. Все асинхронные операции (анимации, загрузки)
-  берут токен своего scope. Выход из scope отменяет всё, что к нему относится.
+- Нет статики для игрового состояния. `Game.Container`, `Game.BaseContext`, `PersistentState.Active`, статические словари UI-групп — удаляются.
+- Каждый scope владеет `CancellationTokenSource`. Все асинхронные операции (анимации, загрузки) берут токен своего scope. Выход из scope отменяет всё, что к нему относится.
 
 ### GameFlow
 
-Единственный владелец переходов. Никто, кроме него, не грузит и не выгружает сцены, не создаёт и
-не уничтожает сессию, не меняет активную локацию. Команды (`GoToLocation`, кнопки хаба)
-отправляют запрос, а не выполняют переход.
+Единственный владелец переходов. Никто, кроме него, не грузит и не выгружает сцены, не создаёт и не уничтожает сессию, не меняет активную локацию. Команды (`GoToLocation`, кнопки хаба) отправляют запрос, а не выполняют переход.
 
 - Запросы (`IFlowRequest`) ставятся в очередь. Переходы выполняются строго по одному.
 - На время перехода ввод заблокирован, показывается экран загрузки.
-- Состояние (`FlowState`): `Boot`, `MainMenu`, `Loading`, `Hub`, `Expedition`.
-  Оверлеи: `IsDialogueActive`, `IsPaused` (флаги, не состояния автомата).
+- Состояние (`FlowState`): `Boot`, `MainMenu`, `Loading`, `Hub`, `Expedition`. Оверлеи: `IsDialogueActive`, `IsPaused` (флаги, не состояния автомата).
 
 Набор запросов:
 
@@ -93,9 +76,7 @@ Boot ──► MainMenu ◄────────────────┐
 | `ExitToMenuRequest` | Hub, Expedition | выгрузить локацию → уничтожить сессию → MainMenu |
 | `QuitRequest` | любое | как ExitToMenu, затем `Application.Quit` |
 
-Порядок выгрузки локации: отменить токен location scope (останавливает скрипты и анимации)
-→ `Dispose` location-контейнера (презентеры отписываются, вьюхи возвращаются в пулы) →
-`UnloadSceneAsync`. Порядок загрузки — обратный.
+Порядок выгрузки локации: отменить токен location scope (останавливает скрипты и анимации) → `Dispose` location-контейнера (презентеры отписываются, вьюхи возвращаются в пулы) → `UnloadSceneAsync`. Порядок загрузки — обратный.
 
 ### Session
 
@@ -112,57 +93,26 @@ CreateSession(SaveGame save)
 
 - Новая игра = `CreateSession(SaveGame.Empty)` + `StorySystem.Start(startStep)`.
 - Загрузка = `CreateSession(SaveService.Read(slot))`.
-- Сессия всегда одна (решено 2026-10-20): новая создаётся только после уничтожения старой.
-  Данные, нужные между сессиями, живут в области выше (Global).
-- Отличие только в источнике данных и одном вызове старта сюжета. Класс багов «в новой игре
-  работает, после загрузки нет» исключён конструкцией.
+- Сессия всегда одна (решено 2026-10-20): новая создаётся только после уничтожения старой. Данные, нужные между сессиями, живут в области выше (Global).
+- Отличие только в источнике данных и одном вызове старта сюжета. Класс багов «в новой игре работает, после загрузки нет» исключён конструкцией.
 - `SessionBuilder` живёт в сборке Model и используется и игрой, и headless-тестами.
-- Реализация (T060): `LifetimeScope` (Architecture) — контейнер + токен отмены, дочерние области
-  отменяются вместе с родителем; порядок `Dispose`: отмена токена → дочерние области →
-  контейнер. `Session : LifetimeScope` (Model, namespace `TheGrowth.Model`),
-  `Session.Create(parent, configure)`: `SessionBuilder.Register` → `configure` (заглушки в
-  тестах) → `Init` → `ISessionReady`. Чтение сейва (E02) встаёт между `Init` и `ISessionReady`.
-  Интерфейсы-хуки (`ISessionReady`, будущий `ISaveable`) не наследуют `ISharedInterface` —
-  иначе контейнер регистрировал бы их ключом. `LocationScope` строится так же, от сессии.
-- **`EventBus`** (T052, 2026-10-21) — экземпляр в глобальном контейнере, инжектится; статического
-  экземпляра и флагов нет (у прототипа своя копия шины). Событие без подписчиков никуда не уходит;
-  рассылка — по снимку подписчиков. Шина одна на игру: подписчики сессии отписываются сами (у VM —
-  через `AddTo`).
-- **`ILifetime`** (решено 2026-10-18): каждая область кладёт в свой контейнер объект с её токеном
-  отмены; система инжектит `ILifetime` и получает токен той области, где сама зарегистрирована.
-  Токены не передаются параметрами и область целиком не инжектится.
-- `Dispose` систем в контейнере — в порядке, обратном регистрации (решено 2026-10-18): поздние
-  системы обычно зависят от ранних.
+- Реализация (T060): `LifetimeScope` (Architecture) — контейнер + токен отмены, дочерние области отменяются вместе с родителем; порядок `Dispose`: отмена токена → дочерние области → контейнер. `Session : LifetimeScope` (Model, namespace `TheGrowth.Model`), `Session.Create(parent, configure)`: `SessionBuilder.Register` → `configure` (заглушки в тестах) → `Init` → `ISessionReady`. Чтение сейва (E02) встаёт между `Init` и `ISessionReady`. Интерфейсы-хуки (`ISessionReady`, будущий `ISaveable`) не наследуют `ISharedInterface` — иначе контейнер регистрировал бы их ключом. `LocationScope` строится так же, от сессии.
+- **`EventBus`** (T052, 2026-10-21) — экземпляр в глобальном контейнере, инжектится; статического экземпляра и флагов нет (у прототипа своя копия шины). Событие без подписчиков никуда не уходит; рассылка — по снимку подписчиков. Шина одна на игру: подписчики сессии отписываются сами (у VM — через `AddTo`).
+- **`ILifetime`** (решено 2026-10-18): каждая область кладёт в свой контейнер объект с её токеном отмены; система инжектит `ILifetime` и получает токен той области, где сама зарегистрирована. Токены не передаются параметрами и область целиком не инжектится.
+- `Dispose` систем в контейнере — в порядке, обратном регистрации (решено 2026-10-18): поздние системы обычно зависят от ранних.
 
 ### Сохранение — запрос к `GameFlow` (решено 2026-10-17)
 
-- Сохранение — `gameFlow.Request(new SaveGameRequest(slot))`, и для ручного сохранения, и для
-  автосейва, и для команды `autosave` в скрипте. Запрос ждёт ближайшей точки сохранения
-  (`CanSave`), затем сохраняет. Ввод на время ожидания не блокируется.
-- Автосейв при выходе в меню и из игры, если можно сохраниться. Выход из приложения откладывается
-  до конца записи (`Application.wantsToQuit`).
+- Сохранение — `gameFlow.Request(new SaveGameRequest(slot))`, и для ручного сохранения, и для автосейва, и для команды `autosave` в скрипте. Запрос ждёт ближайшей точки сохранения (`CanSave`), затем сохраняет. Ввод на время ожидания не блокируется.
+- Автосейв при выходе в меню и из игры, если можно сохраниться. Выход из приложения откладывается до конца записи (`Application.wantsToQuit`).
 
-- Реализация (T065, 2026-10-19): сохранения — отдельная очередь `GameFlow`, в очередь переходов не
-  попадают. Ждущее сохранение исполняется при `CanSave` в трёх случаях: сразу при запросе, после
-  конца очереди переходов, по событию `ScriptRunner.BecameIdle`. Снимок состояния — синхронно в
-  этот момент, запись — асинхронно. Переход, запрошенный скриптом, выполняется, пока
-  сохранение ждёт конца этого скрипта. Скрипт не может ждать собственного сохранения.
-  Сессия уничтожена до точки сохранения — ждущие сохранения завершаются без записи.
-- Действие игрока, которое запускает несколько скриптов подряд, должно само считаться
-  активностью — иначе сохранение встанет между скриптами (учесть в E03/E06).
-- Автосейвы: выход в меню и из игры — сразу, до выгрузки, если сессия в точке сохранения
-  (`IsAtSavePoint` = `CanSave` без условия перехода); вход в хаб через `EnterLocationRequest` —
-  после перехода (с T077 — скриптом `OnHubEntered: autosave` в `Game.script`, см. «Реализация (T077)»). После новой
-  игры и загрузки автосейва нет.
-- Выход из приложения: первое закрытие окна откладывается (`Application.wantsToQuit`) до
-  `QuitRequest` — автосейв, выгрузка, конец записи, `Application.Quit`; повторное не откладывается.
-- `LoadGameRequest`: сначала полное чтение и проверка архива (meta и все секции); ошибка — лог,
-  состояние не меняется. Ошибки после уничтожения старой сессии (версия секции новее кода, нет
-  шага миграции, сцена) — возврат в главное меню.
+- Реализация (T065, 2026-10-19): сохранения — отдельная очередь `GameFlow`, в очередь переходов не попадают. Ждущее сохранение исполняется при `CanSave` в трёх случаях: сразу при запросе, после конца очереди переходов, по событию `ScriptRunner.BecameIdle`. Снимок состояния — синхронно в этот момент, запись — асинхронно. Переход, запрошенный скриптом, выполняется, пока сохранение ждёт конца этого скрипта. Скрипт не может ждать собственного сохранения. Сессия уничтожена до точки сохранения — ждущие сохранения завершаются без записи.
+- Действие игрока, которое запускает несколько скриптов подряд, должно само считаться активностью — иначе сохранение встанет между скриптами (учесть в E03/E06).
+- Автосейвы: выход в меню и из игры — сразу, до выгрузки, если сессия в точке сохранения (`IsAtSavePoint` = `CanSave` без условия перехода); вход в хаб через `EnterLocationRequest` — после перехода (с T077 — скриптом `OnHubEntered: autosave` в `Game.script`, см. «Реализация (T077)»). После новой игры и загрузки автосейва нет.
+- Выход из приложения: первое закрытие окна откладывается (`Application.wantsToQuit`) до `QuitRequest` — автосейв, выгрузка, конец записи, `Application.Quit`; повторное не откладывается.
+- `LoadGameRequest`: сначала полное чтение и проверка архива (meta и все секции); ошибка — лог, состояние не меняется. Ошибки после уничтожения старой сессии (версия секции новее кода, нет шага миграции, сцена) — возврат в главное меню.
 - Точка расширения E12: `CanSave` учитывает `!IsDialogueActive || IsDialogueWaitingForPlayer`.
-- Ошибка загрузки (T067): `GameFlow.LoadFailed(LoadGameFailure { SlotId, Kind, ReturnedToMenu })` —
-  и до, и после уничтожения старой сессии; `UIFlowAdapter` показывает всплывающее окно.
-  `GameFlow.ConfigureSession` — хук `configure` для `Session.Create` (сессионный наблюдатель UI).
+- Ошибка загрузки (T067): `GameFlow.LoadFailed(LoadGameFailure { SlotId, Kind, ReturnedToMenu })` — и до, и после уничтожения старой сессии; `UIFlowAdapter` показывает всплывающее окно. `GameFlow.ConfigureSession` — хук `configure` для `Session.Create` (сессионный наблюдатель UI).
 
 ### Точки сохранения
 
@@ -170,107 +120,46 @@ CreateSession(SaveGame save)
 - нет активного перехода;
 - нет активных командных скриптов, кроме: диалог, который ждёт игрока (выведена реплика, открыт выбор или ввод текста) — см. architecture-dialogs.md.
 
-Автосейв (пересмотрено 2026-11-04, T077; таймер — 300 с в `GameConfig`, считает только в Hub и Expedition без паузы,
-любое сохранение сбрасывает). В коде — только системный: по таймеру (интервал в конфиге; запрос ждёт
-точки сохранения, поэтому таймер безопасен — в прототипе `AutosaveManager` сохранял посреди перехода) и при выходе
-в меню и из игры. Остальное (вход в хаб, смена шага, конец экспедиции, конец хода) — скриптами: игровое событие +
-команда `autosave` (architecture-scripting.md, «Игровые события в скриптах»); команда разрешена в любых скриптах.
-Слоты и ротация автосейвов — в [architecture-data.md](architecture-data.md).
+Автосейв (пересмотрено 2026-11-04, T077; таймер — 300 с в `GameConfig`, считает только в Hub и Expedition без паузы, любое сохранение сбрасывает). В коде — только системный: по таймеру (интервал в конфиге; запрос ждёт точки сохранения, поэтому таймер безопасен — в прототипе `AutosaveManager` сохранял посреди перехода) и при выходе в меню и из игры. Остальное (вход в хаб, смена шага, конец экспедиции, конец хода) — скриптами: игровое событие + команда `autosave` (architecture-scripting.md, «Игровые события в скриптах»); команда разрешена в любых скриптах. Слоты и ротация автосейвов — в [architecture-data.md](architecture-data.md).
 
 ### Запуск из любой сцены в редакторе (решено 2026-10-17, T058)
 
-- Переключатель «Run as game» в тулбаре рядом с Play (решено 2026-10-19, T064): включён — Play
-  начинается с `Main` (`EditorSceneManager.playModeStartScene`); выключен — обычный Play Unity
-  открытой сцены. Хранится в `UserSettings` проекта (не в VCS), по умолчанию включён.
+- Переключатель «Run as game» в тулбаре рядом с Play (решено 2026-10-19, T064): включён — Play начинается с `Main` (`EditorSceneManager.playModeStartScene`); выключен — обычный Play Unity открытой сцены. Хранится в `UserSettings` проекта (не в VCS), по умолчанию включён.
 - Сборка стартует с `Main` (первая сцена Build Settings).
-- Если была открыта сцена локации — создаётся новая сессия, к ней применяется пресет и игра
-  входит в эту локацию.
-- Пресет — отдельный конфиг `StoryStep`, настраивающий игру под локацию (карты, переменные, шаг
-  сюжета).
+- Если была открыта сцена локации — создаётся новая сессия, к ней применяется пресет и игра входит в эту локацию.
+- Пресет — отдельный конфиг `StoryStep`, настраивающий игру под локацию (карты, переменные, шаг сюжета).
 
 ## Реализация (T061, 2026-10-18)
 
-Код: `Code/Game/Flow/` (`GameFlow`, запросы), `Code/Game/Scenes/` (`ISceneService`),
-`Code/Game/Bootstrap/` (`GameStarter`), `Code/Model/Locations/` (`LocationModel`, `LocationScope`),
-`Code/Presentation/Locations/` (`LocationRoot`, `ILocationBehaviour`), `Code/Architecture/Input/`
-(`InputService`), `Code/UI/Loading/` (`ILoadingScreen`). Сцены: `Scenes/Main.unity`,
-`Scenes/Locations/TestLocation.unity`. Конфиги: `Content/Game/GameConfig.asset` (стартовая
-локация; вместо `RootConfig` прототипа), `Content/Locations/`.
+Код: `Code/Game/Flow/` (`GameFlow`, запросы), `Code/Game/Scenes/` (`ISceneService`), `Code/Game/Bootstrap/` (`GameStarter`), `Code/Model/Locations/` (`LocationModel`, `LocationScope`), `Code/Presentation/Locations/` (`LocationRoot`, `ILocationBehaviour`), `Code/Architecture/Input/` (`InputService`), `Code/UI/Loading/` (`ILoadingScreen`). Сцены: `Scenes/Main.unity`, `Scenes/Locations/TestLocation.unity`. Конфиги: `Content/Game/GameConfig.asset` (стартовая локация; вместо `RootConfig` прототипа), `Content/Locations/`.
 
-- `GameFlow(global, config)` — глобальная область передаётся конструктором: только он создаёт
-  дочерние области. `UniTask Request(IFlowRequest)` завершается после обработки и не бросает.
-- `IFlowRequest { bool IsAllowedIn(FlowState); UniTask ExecuteAsync(GameFlow, CancellationToken) }`.
-  Недопустимый в текущем состоянии запрос пропускается с предупреждением. `NewGameRequest`
-  разрешён и из Boot (для Play из сцены).
+- `GameFlow(global, config)` — глобальная область передаётся конструктором: только он создаёт дочерние области. `UniTask Request(IFlowRequest)` завершается после обработки и не бросает.
+- `IFlowRequest { bool IsAllowedIn(FlowState); UniTask ExecuteAsync(GameFlow, CancellationToken) }`. Недопустимый в текущем состоянии запрос пропускается с предупреждением. `NewGameRequest` разрешён и из Boot (для Play из сцены).
 - Блокировка ввода и экран загрузки — один раз на всю очередь запросов, не на каждый.
 - `ISceneService.LoadAdditiveAsync` возвращает корневые объекты сцены (в тестах — объекты в памяти).
-- `LocationRoot` регистрируется в контейнере локации; `Initialize` вызывается из `configure` в
-  `LocationScope.Create`; инжект и `OnLocationInit` — при `Init` контейнера, `OnLocationDispose` —
-  в обратном порядке через `Dispose` контейнера после отмены токена.
-- `InputService` — Architecture (понятий игры нет); `ILoadingScreen` — UI (Game использует сверху
-  вниз); `LocationModel`, `LocationScope` — Model; `GameConfig` — Game.
-- Play из любой сцены: `PlayModeStart` (редактор) пишет ID локации открытой сцены в `SessionState`
-  (при включённом «Run as game», `RunAsGameToolbar` — `MainToolbarToggle`);
-  `GameStarter` под `#if UNITY_EDITOR` вызывает делегат `EditorStartHook.CreateRequest`;
-  `EditorStartHook.SavesFolder` — папка сохранений вместо папки игрока (PlayMode-тесты, T068).
-  Несохранённая сцена и сцена PlayMode-тестов запускаются как есть. Пресет встанет между созданием
-  сессии и входом в локацию.
-- E02 (сделано в T065): `CreateSession(SaveGame)`; загрузка — в очереди переходов, сохранение —
-  в своей очереди, без блокировки ввода и экрана загрузки.
+- `LocationRoot` регистрируется в контейнере локации; `Initialize` вызывается из `configure` в `LocationScope.Create`; инжект и `OnLocationInit` — при `Init` контейнера, `OnLocationDispose` — в обратном порядке через `Dispose` контейнера после отмены токена.
+- `InputService` — Architecture (понятий игры нет); `ILoadingScreen` — UI (Game использует сверху вниз); `LocationModel`, `LocationScope` — Model; `GameConfig` — Game.
+- Play из любой сцены: `PlayModeStart` (редактор) пишет ID локации открытой сцены в `SessionState` (при включённом «Run as game», `RunAsGameToolbar` — `MainToolbarToggle`); `GameStarter` под `#if UNITY_EDITOR` вызывает делегат `EditorStartHook.CreateRequest`; `EditorStartHook.SavesFolder` — папка сохранений вместо папки игрока (PlayMode-тесты, T068). Несохранённая сцена и сцена PlayMode-тестов запускаются как есть. Пресет встанет между созданием сессии и входом в локацию.
+- E02 (сделано в T065): `CreateSession(SaveGame)`; загрузка — в очереди переходов, сохранение — в своей очереди, без блокировки ввода и экрана загрузки.
 
 ## Реализация (T077, 2026-11-14)
 
-Код: `Code/Game/Flow/Requests/` (`StartExpeditionRequest`, `LeaveExpeditionRequest`, изменены `EnterLocationRequest`,
-`NewGameRequest`), `Code/Game/Flow/GameFlow.cs` (операции экспедиции, `IAutosaveRequests`, событие `Saved`),
-`Code/Game/Flow/GameConfig.cs`, `Code/Game/Saves/AutosaveTimer.cs`, `Code/Game/Bootstrap/GameStarter.cs`. Выбор для экспедиции,
-последний хаб — architecture-data.md; игровые события, `autosave` — architecture-scripting.md. Контент:
-`Content/Locations/TestHub.asset` + `Scenes/Locations/TestHub.unity` (стартовый хаб, в Build Settings), `TestLocation` —
-экспедиция, `Content/Scripts/Game.script`. Тесты: `Tests/EditMode/Flow/ExpeditionFlowTests.cs`, `GameFlowSaveTests.cs`
-(команда `autosave`, таймер), `Tests/PlayMode/Flow/MainSceneTests.cs`.
+Код: `Code/Game/Flow/Requests/` (`StartExpeditionRequest`, `LeaveExpeditionRequest`, изменены `EnterLocationRequest`, `NewGameRequest`), `Code/Game/Flow/GameFlow.cs` (операции экспедиции, `IAutosaveRequests`, событие `Saved`), `Code/Game/Flow/GameConfig.cs`, `Code/Game/Saves/AutosaveTimer.cs`, `Code/Game/Bootstrap/GameStarter.cs`. Выбор для экспедиции, последний хаб — architecture-data.md; игровые события, `autosave` — architecture-scripting.md. Контент: `Content/Locations/TestHub.asset` + `Scenes/Locations/TestHub.unity` (стартовый хаб, в Build Settings), `TestLocation` — экспедиция, `Content/Scripts/Game.script`. Тесты: `Tests/EditMode/Flow/ExpeditionFlowTests.cs`, `GameFlowSaveTests.cs` (команда `autosave`, таймер), `Tests/PlayMode/Flow/MainSceneTests.cs`.
 
-- **`StartExpeditionRequest(locationId)`** — только из Hub. Проверки до любых изменений — в модели
-  (`LoadoutSystem.CanStartExpedition`): локация — экспедиция, выбор готов (герой выбран, герой и способности в инвентаре),
-  проверки `ExpeditionSystem.CanStart` (экспедиция не идёт и её слотов нет, герой — живая карта, у локации есть поле; ими же
-  проверяет `ExpeditionSystem.Start`). Нарушение — предупреждение `[Flow] ... refused: <причина>`, состояние
-  не меняется. Неизвестный ID локации — исключение, как у `EnterLocationRequest` (возврат в меню). Порядок: Loading →
-  выгрузить хаб → загрузить сцену экспедиции (`LoadLocationAsync`: `LocationSystem.Enter`, область локации, состояние
-  Expedition) → `LoadoutSystem.StartExpedition(location)` (`ExpeditionSystem.Start` с героем и способностями выбора) — раскладка и `OnExpeditionStarted` одним
-  запуском кода исполнителя. Хаб старта запоминать отдельно не нужно: `LocationSystem.Enter` хаба уже записал его в
-  `LastHub`. Ошибка раскладки после загрузки сцены (контент) — как любой переход: возврат в меню.
-- **`LeaveExpeditionRequest`** — только из Expedition и только при `ExpeditionSystem.IsActive == false`, иначе предупреждение
-  и отказ. Порядок: Loading → выгрузить экспедицию → войти в хаб возврата (`GameFlow.GetReturnHub`: `LocationSystem.LastHub`;
-  нет — `GameConfig.StartLocation`, лог) → `OnHubEntered` (если это хаб).
-- **`EnterLocationRequest`** — автосейв входа в хаб убран; после входа в хаб — игровое событие `OnHubEntered`. Вход в локацию
-  экспедиции экспедицию не начинает (состояние Expedition без активной экспедиции; выход — `LeaveExpeditionRequest`).
-- **Загрузка**: `GameFlow.GetSessionLocation` — текущая локация сейва — экспедиция, а экспедиция не идёт (сейв после конца,
-  до выхода; или вход через `EnterLocationRequest`) → хаб возврата. `OnHubEntered` при загрузке и новой игре не вызывается
-  (прежнее решение «после новой игры и загрузки автосейва нет»).
-- **`NewGameRequest` в локацию экспедиции** (Play из сцены экспедиции с «Run as game»): после создания сессии
-  `DebugExpeditionSetup` (Game) создаёт в инвентаре отладочного героя `GameConfig.DebugHero` и способности
-  `GameConfig.DebugAbilities` и назначает их в выбор (способность, которую нельзя создать или выбрать, — предупреждение,
-  карта уничтожается); после входа — тот же `LoadoutSystem.StartExpedition`, без хаба. Героя в конфиге нет, его нельзя
-  выбрать или `CanStartExpedition` отказал — предупреждение, созданные карты уничтожаются, вход без экспедиции. `LastHub`
-  пуст — выход ведёт в стартовую локацию.
-- **События скриптов из запросов** ждутся внутри перехода (как раскладка): экран загрузки виден до их конца. Диалог в событии
-  (E12) потребует решения — сейчас так же устроены хуки раскладки.
+- **`StartExpeditionRequest(locationId)`** — только из Hub. Проверки до любых изменений — в модели (`LoadoutSystem.CanStartExpedition`): локация — экспедиция, выбор готов (герой выбран, герой и способности в инвентаре), проверки `ExpeditionSystem.CanStart` (экспедиция не идёт и её слотов нет, герой — живая карта, у локации есть поле; ими же проверяет `ExpeditionSystem.Start`). Нарушение — предупреждение `[Flow] ... refused: <причина>`, состояние не меняется. Неизвестный ID локации — исключение, как у `EnterLocationRequest` (возврат в меню). Порядок: Loading → выгрузить хаб → загрузить сцену экспедиции (`LoadLocationAsync`: `LocationSystem.Enter`, область локации, состояние Expedition) → `LoadoutSystem.StartExpedition(location)` (`ExpeditionSystem.Start` с героем и способностями выбора) — раскладка и `OnExpeditionStarted` одним запуском кода исполнителя. Хаб старта запоминать отдельно не нужно: `LocationSystem.Enter` хаба уже записал его в `LastHub`. Ошибка раскладки после загрузки сцены (контент) — как любой переход: возврат в меню.
+- **`LeaveExpeditionRequest`** — только из Expedition и только при `ExpeditionSystem.IsActive == false`, иначе предупреждение и отказ. Порядок: Loading → выгрузить экспедицию → войти в хаб возврата (`GameFlow.GetReturnHub`: `LocationSystem.LastHub`; нет — `GameConfig.StartLocation`, лог) → `OnHubEntered` (если это хаб).
+- **`EnterLocationRequest`** — автосейв входа в хаб убран; после входа в хаб — игровое событие `OnHubEntered`. Вход в локацию экспедиции экспедицию не начинает (состояние Expedition без активной экспедиции; выход — `LeaveExpeditionRequest`).
+- **Загрузка**: `GameFlow.GetSessionLocation` — текущая локация сейва — экспедиция, а экспедиция не идёт (сейв после конца, до выхода; или вход через `EnterLocationRequest`) → хаб возврата. `OnHubEntered` при загрузке и новой игре не вызывается (прежнее решение «после новой игры и загрузки автосейва нет»).
+- **`NewGameRequest` в локацию экспедиции** (Play из сцены экспедиции с «Run as game»): после создания сессии `DebugExpeditionSetup` (Game) создаёт в инвентаре отладочного героя `GameConfig.DebugHero` и способности `GameConfig.DebugAbilities` и назначает их в выбор (способность, которую нельзя создать или выбрать, — предупреждение, карта уничтожается); после входа — тот же `LoadoutSystem.StartExpedition`, без хаба. Героя в конфиге нет, его нельзя выбрать или `CanStartExpedition` отказал — предупреждение, созданные карты уничтожаются, вход без экспедиции. `LastHub` пуст — выход ведёт в стартовую локацию.
+- **События скриптов из запросов** ждутся внутри перехода (как раскладка): экран загрузки виден до их конца. Диалог в событии (E12) потребует решения — сейчас так же устроены хуки раскладки.
 - **`autosave`**: `GameFlow` реализует `IAutosaveRequests` (Core) — `Request(SaveGameRequest.Autosave())` без ожидания.
-- **Таймер** — `AutosaveTimer` (Game, глобальная область, `GameStarter` тикает в `Update`): интервал `GameConfig.AutosaveInterval`
-  (300 с; 0 — выключен), часы — `Func<double>` конструктора (по умолчанию `Time.realtimeSinceStartupAsDouble`, в тестах —
-  подменные). Время копится только в Hub и Expedition при `!GameFlow.IsPaused`; по истечении — один
-  `SaveGameRequest.Autosave()`, пока он не исполнен — новых нет (`IsPending`). Любое успешное сохранение (`GameFlow.Saved`,
-  ручное и автосейв выхода тоже) обнуляет время; запрос таймера, завершившийся без записи, — тоже (следующая попытка — через
-  интервал); новая сессия (новая игра, загрузка — `GameFlow.SessionCreated`) — тоже (2026-11-22). `IsPaused` выставляет UI
-  (решено 2026-11-22): `SessionUIObserver` держит `IUIFlow.IsPaused` = «окно паузы открыто»; `GameFlow.DestroySession`
-  снимает паузу.
-- `GameConfig`: `StartLocation` — `TestHub`; `AutosaveInterval` — 300; `DebugHero` — Lucia, `DebugAbilities` — Vision,
-  Teleport, Talisman (`[ModelKind(Card)]`).
-- `FlowSceneSetup.CreateAll` создаёт и `TestHub` (сцена: корень с `LocationRoot`, камера, свет, земля; локация типа Hub) и
-  добавляет сцену в Build Settings; `TestLocation` создаётся типом Expedition.
+- **Таймер** — `AutosaveTimer` (Game, глобальная область, `GameStarter` тикает в `Update`): интервал `GameConfig.AutosaveInterval` (300 с; 0 — выключен), часы — `Func<double>` конструктора (по умолчанию `Time.realtimeSinceStartupAsDouble`, в тестах — подменные). Время копится только в Hub и Expedition при `!GameFlow.IsPaused`; по истечении — один `SaveGameRequest.Autosave()`, пока он не исполнен — новых нет (`IsPending`). Любое успешное сохранение (`GameFlow.Saved`, ручное и автосейв выхода тоже) обнуляет время; запрос таймера, завершившийся без записи, — тоже (следующая попытка — через интервал); новая сессия (новая игра, загрузка — `GameFlow.SessionCreated`) — тоже (2026-11-22). `IsPaused` выставляет UI (решено 2026-11-22): `SessionUIObserver` держит `IUIFlow.IsPaused` = «окно паузы открыто»; `GameFlow.DestroySession` снимает паузу.
+- `GameConfig`: `StartLocation` — `TestHub`; `AutosaveInterval` — 300; `DebugHero` — Lucia, `DebugAbilities` — Vision, Teleport, Talisman (`[ModelKind(Card)]`).
+- `FlowSceneSetup.CreateAll` создаёт и `TestHub` (сцена: корень с `LocationRoot`, камера, свет, земля; локация типа Hub) и добавляет сцену в Build Settings; `TestLocation` создаётся типом Expedition.
 
 ## Набросок кода
 
-Набросок, не финальный API. Стиль — по глобальным правилам (Allman, 4 пробела, guard-if,
-`#region` без отступа).
+Набросок, не финальный API. Стиль — по глобальным правилам (Allman, 4 пробела, guard-if, `#region` без отступа).
 
 ```csharp
 public sealed class GameFlow : SharedObject
@@ -427,7 +316,6 @@ public sealed class Session : IDisposable
 
 ## Связь с остальными частями
 
-- Логика игры (действия игрока, скрипты карт) не знает о `GameFlow`. Команда `GoToLocation`
-  вызывает `IFlowRequests.Request(new EnterLocationRequest(...))` через интерфейс из Model.
+- Логика игры (действия игрока, скрипты карт) не знает о `GameFlow`. Команда `GoToLocation` вызывает `IFlowRequests.Request(new EnterLocationRequest(...))` через интерфейс из Model.
 - Диалоги: диалоговая система (см. architecture-dialogs.md) выставляет `IsDialogueActive`.
 - UI-слои переключаются по смене `FlowState` (см. architecture-presentation.md).
