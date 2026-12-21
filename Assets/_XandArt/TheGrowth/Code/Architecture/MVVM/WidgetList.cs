@@ -32,11 +32,9 @@ namespace TheGrowth.Architecture.MVVM
         public ViewPool<TView> Pool { get; }
 
         // Вьюхи в порядке элементов
-        public IReadOnlyList<TView> Views
-            => m_Views;
+        public IReadOnlyList<TView> Views => m_Views;
 
-        public bool IsBound
-            => m_Source != null;
+        public bool IsBound => m_Source != null;
 
         // Привязать к списку (прежний отвязывается): вьюхи создаются для текущих элементов
         public void Bind(IReadOnlyObservableList<TData> source)

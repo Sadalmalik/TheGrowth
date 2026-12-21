@@ -29,11 +29,9 @@ namespace TheGrowth.Core.Content
         [NonSerialized]
         private Dictionary<string, ScriptFileEntry> m_ScriptsById;
 
-        public IReadOnlyList<ContentAsset> Assets
-            => m_Assets;
+        public IReadOnlyList<ContentAsset> Assets => m_Assets;
 
-        public IReadOnlyList<ScriptFileEntry> Scripts
-            => m_Scripts;
+        public IReadOnlyList<ScriptFileEntry> Scripts => m_Scripts;
 
 #region Lookup
 

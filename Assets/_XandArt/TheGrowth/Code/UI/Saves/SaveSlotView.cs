@@ -27,14 +27,11 @@ namespace TheGrowth.UI.Saves
         [SerializeField]
         private Button m_DeleteButton;
 
-        public Button LoadButton
-            => m_LoadButton;
+        public Button LoadButton => m_LoadButton;
 
-        public Button OverwriteButton
-            => m_OverwriteButton;
+        public Button OverwriteButton => m_OverwriteButton;
 
-        public Button DeleteButton
-            => m_DeleteButton;
+        public Button DeleteButton => m_DeleteButton;
 
         protected override void OnBind()
         {

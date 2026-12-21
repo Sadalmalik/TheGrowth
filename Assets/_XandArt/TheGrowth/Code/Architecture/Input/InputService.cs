@@ -14,12 +14,10 @@ namespace TheGrowth.Architecture.Input
     {
         private readonly List<object> m_Blockers = new List<object>();
 
-        public bool IsBlocked
-            => m_Blockers.Count > 0;
+        public bool IsBlocked => m_Blockers.Count > 0;
 
         // Текущие владельцы блокировки (для отладки); один владелец может блокировать несколько раз
-        public IReadOnlyList<object> Blockers
-            => m_Blockers;
+        public IReadOnlyList<object> Blockers => m_Blockers;
 
         // Заблокировать ввод до IDisposable.Dispose результата (повторный вызов - без эффекта)
         public IDisposable Block(object owner)

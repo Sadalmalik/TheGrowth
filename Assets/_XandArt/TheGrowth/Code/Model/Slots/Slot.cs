@@ -36,18 +36,14 @@ namespace TheGrowth.Model.Slots
         public GraphLink GraphLink { get; }
 
         // Сущности по порядку (0 - низ стопки)
-        public IReadOnlyList<Entity> Entities
-            => m_Entities;
+        public IReadOnlyList<Entity> Entities => m_Entities;
 
-        public int Count
-            => m_Entities.Count;
+        public int Count => m_Entities.Count;
 
-        public bool IsEmpty
-            => m_Entities.Count == 0;
+        public bool IsEmpty => m_Entities.Count == 0;
 
         // Емкость исчерпана (SlotRules.Capacity); слот без ограничения полным не бывает
-        public bool IsFull
-            => Rules.Capacity > 0 && m_Entities.Count >= Rules.Capacity;
+        public bool IsFull => Rules.Capacity > 0 && m_Entities.Count >= Rules.Capacity;
 
         // Тег клетки поля (из графа); у остальных слотов тегов нет
         public bool HasTag(string tag)

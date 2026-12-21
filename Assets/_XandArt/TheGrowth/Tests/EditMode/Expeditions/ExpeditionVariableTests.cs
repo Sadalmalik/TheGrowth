@@ -41,11 +41,9 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             m_Kit.Dispose();
         }
 
-        private ExpeditionSystem Expedition
-            => m_Cards.Expedition;
+        private ExpeditionSystem Expedition => m_Cards.Expedition;
 
-        private VariableDeclaration Clues
-            => m_Kit.Global.Get<VariableCatalog>().Get("clues");
+        private VariableDeclaration Clues => m_Kit.Global.Get<VariableCatalog>().Get("clues");
 
         // Колода - одна трава "не раскладывать"; сессия без слотов экспедиции
         private void Open()

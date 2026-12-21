@@ -49,30 +49,24 @@ namespace TheGrowth.Core.Entities
 
         public EntityModel Model { get; }
 
-        public EntityKind Kind
-            => Model.Kind;
+        public EntityKind Kind => Model.Kind;
 
         // Теги конфига
-        public IReadOnlyList<string> Tags
-            => Model.Tags;
+        public IReadOnlyList<string> Tags => Model.Tags;
 
         public VariableStore Variables { get; }
 
         // Поведения компонентов в порядке конфига
-        public IReadOnlyList<ComponentBehaviour> Components
-            => m_Components;
+        public IReadOnlyList<ComponentBehaviour> Components => m_Components;
 
         // Сущность уничтожена (или создана не реестром)
-        public bool IsDestroyed
-            => !m_Registry.Contains(this);
+        public bool IsDestroyed => !m_Registry.Contains(this);
 
         // Владелец модификатора; у карты и объекта механики - null
-        public Entity Owner
-            => m_Registry.GetOwner(this);
+        public Entity Owner => m_Registry.GetOwner(this);
 
         // Модификаторы сущности по порядку
-        public IReadOnlyList<Entity> Modifiers
-            => m_Registry.GetModifiers(this);
+        public IReadOnlyList<Entity> Modifiers => m_Registry.GetModifiers(this);
 
         public bool HasTag(string tag)
         {

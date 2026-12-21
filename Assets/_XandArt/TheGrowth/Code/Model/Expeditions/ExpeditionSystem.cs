@@ -87,22 +87,18 @@ namespace TheGrowth.Model.Expeditions
         private VariableStore m_Variables;
         private Turn m_Turn;
 
-        public override string SaveKey
-            => Key;
+        public override string SaveKey => Key;
 
-        public override int LoadOrder
-            => Order;
+        public override int LoadOrder => Order;
 
         // Экспедиция идет: начата Start (или загружена) и еще не закончилась
         public bool IsActive { get; private set; }
 
         // Слоты идущей экспедиции; экспедиции нет - null
-        public ExpeditionSlots Slots
-            => IsActive ? m_Slots.Expedition : null;
+        public ExpeditionSlots Slots => IsActive ? m_Slots.Expedition : null;
 
         // Локация идущей экспедиции; экспедиции нет - null
-        public LocationModel Location
-            => Slots?.Location;
+        public LocationModel Location => Slots?.Location;
 
         /// <summary>
         /// Встроенный счётчик ходов (<c>turns left</c>): меняют только скрипты (тратит ли действие ход, решает его скрипт), конец
@@ -114,16 +110,13 @@ namespace TheGrowth.Model.Expeditions
         public int TurnNumber { get; private set; }
 
         // Идет действие игрока или пропуск хода (вместе с концом хода)
-        public bool IsActing
-            => m_Turn != null;
+        public bool IsActing => m_Turn != null;
 
         // Действие игрока принимается: экспедиция идет, нет действия и активных скриптов
-        public bool CanAct
-            => Slots != null && m_Turn == null && m_Runner.ActiveCount == 0;
+        public bool CanAct => Slots != null && m_Turn == null && m_Runner.ActiveCount == 0;
 
         // Переменные области "экспедиция"; экспедиции нет - null
-        public VariableStore Variables
-            => IsActive ? m_Variables : null;
+        public VariableStore Variables => IsActive ? m_Variables : null;
 
         // Экспедиция закончилась (итоги подведены); вызывается до события в шине
         public event Action<ExpeditionEnded> Ended;

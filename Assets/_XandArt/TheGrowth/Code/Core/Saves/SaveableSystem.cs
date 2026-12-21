@@ -10,11 +10,9 @@ namespace TheGrowth.Core.Saves
     {
         public abstract string SaveKey { get; }
 
-        public virtual int SaveVersion
-            => 1;
+        public virtual int SaveVersion => 1;
 
-        public virtual int LoadOrder
-            => 0;
+        public virtual int LoadOrder => 0;
 
         object ISaveable.Write()
         {

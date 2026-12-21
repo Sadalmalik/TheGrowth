@@ -29,18 +29,14 @@ namespace TheGrowth.Model.Locations
         [Tooltip("Expedition deck: dealt on the field at the start of the expedition.")]
         private DeckModel m_Deck;
 
-        public string SceneName
-            => m_SceneName;
+        public string SceneName => m_SceneName;
 
-        public LocationType Type
-            => m_Type;
+        public LocationType Type => m_Type;
 
         // Поле локации; null - у локации нет поля
-        public GraphModel Graph
-            => m_Graph;
+        public GraphModel Graph => m_Graph;
 
         // Колода экспедиции; null - колоды нет (раскладывается только герой)
-        public DeckModel Deck
-            => m_Deck;
+        public DeckModel Deck => m_Deck;
     }
 }

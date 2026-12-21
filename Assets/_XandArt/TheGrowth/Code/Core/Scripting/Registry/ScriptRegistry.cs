@@ -35,15 +35,12 @@ namespace TheGrowth.Core.Scripting
         private readonly Dictionary<Type, ScriptValueType> m_OwnerTypes = new Dictionary<Type, ScriptValueType>();
 
         // Все шаблоны; у класса с несколькими атрибутами - несколько
-        public IReadOnlyList<ScriptTemplate> Templates
-            => m_Templates;
+        public IReadOnlyList<ScriptTemplate> Templates => m_Templates;
 
-        public IReadOnlyList<ScriptTemplate> Commands
-            => m_Commands;
+        public IReadOnlyList<ScriptTemplate> Commands => m_Commands;
 
         // Свойства файлов из расширений, по имени
-        public IReadOnlyList<ScriptPropertyDeclaration> Properties
-            => m_Properties;
+        public IReadOnlyList<ScriptPropertyDeclaration> Properties => m_Properties;
 
         private ScriptRegistry()
         {

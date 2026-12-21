@@ -41,11 +41,9 @@ namespace TheGrowth.Model.Heroes
     public sealed class AbilityCard : ComponentBehaviour<AbilityCardSettings>
     {
         // Персонаж-владелец; null - способность игрока
-        public CharacterModel Owner
-            => Settings.Owner;
+        public CharacterModel Owner => Settings.Owner;
 
-        public bool IsPlayerAbility
-            => Settings.Owner == null;
+        public bool IsPlayerAbility => Settings.Owner == null;
 
         /// <summary>
         /// Способность подходит карте героя: владельца нет или он совпадает с персонажем героя (<see cref="HeroCard"/>). У карты

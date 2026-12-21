@@ -9,11 +9,9 @@ namespace TheGrowth.Core.Scripting
 
         public string Message { get; }
 
-        public string FileId
-            => Location.FileId;
+        public string FileId => Location.FileId;
 
-        public int Line
-            => Location.Line;
+        public int Line => Location.Line;
 
         public ScriptError(ScriptLocation location, int column, string message)
         {

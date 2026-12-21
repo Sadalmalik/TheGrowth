@@ -117,17 +117,13 @@ namespace TheGrowth.Tests.EditMode.Flow
 
 #region Helpers
 
-        private Session Session
-            => m_Flow.Session;
+        private Session Session => m_Flow.Session;
 
-        private SlotSystem Slots
-            => Session.Get<SlotSystem>();
+        private SlotSystem Slots => Session.Get<SlotSystem>();
 
-        private LoadoutSystem Loadout
-            => Session.Get<LoadoutSystem>();
+        private LoadoutSystem Loadout => Session.Get<LoadoutSystem>();
 
-        private ExpeditionSystem Expedition
-            => Session.Get<ExpeditionSystem>();
+        private ExpeditionSystem Expedition => Session.Get<ExpeditionSystem>();
 
         private int AutosaveCount
             => m_Storage.Slots.Keys.Count(id => id.StartsWith(SaveService.AutosavePrefix, StringComparison.Ordinal));

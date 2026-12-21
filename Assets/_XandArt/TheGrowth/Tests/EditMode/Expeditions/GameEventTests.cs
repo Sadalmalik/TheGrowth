@@ -56,11 +56,9 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             m_Kit.Dispose();
         }
 
-        private ExpeditionSystem Expedition
-            => m_Cards.Expedition;
+        private ExpeditionSystem Expedition => m_Cards.Expedition;
 
-        private List<string> Trace
-            => m_Cards.Trace.Entries;
+        private List<string> Trace => m_Cards.Trace.Entries;
 
         // Файл событий Game и колода локации, затем сессия; простои исполнителя - в m_Idle (с журналом на тот момент)
         private void Open(string gameScript, params DeckEntry[] entries)

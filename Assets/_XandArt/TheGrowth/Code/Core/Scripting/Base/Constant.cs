@@ -18,11 +18,9 @@ namespace TheGrowth.Core.Scripting
     {
         public T Value;
 
-        public Type ValueType
-            => typeof(T);
+        public Type ValueType => typeof(T);
 
-        object IConstant.Value
-            => Value;
+        object IConstant.Value => Value;
 
         public Constant()
         {

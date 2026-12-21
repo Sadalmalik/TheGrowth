@@ -28,17 +28,13 @@ namespace TheGrowth.EditorTools.Scripting
         private ScriptFileKind m_Kind;
         private Vector2 m_Scroll;
 
-        public override bool showImportedObject
-            => false;
+        public override bool showImportedObject => false;
 
-        protected override bool needsApplyRevert
-            => true;
+        protected override bool needsApplyRevert => true;
 
-        private string AssetPath
-            => ((AssetImporter)target).assetPath;
+        private string AssetPath => ((AssetImporter)target).assetPath;
 
-        private bool IsAsset
-            => !string.IsNullOrEmpty(AssetPath) && File.Exists(AssetPath);
+        private bool IsAsset => !string.IsNullOrEmpty(AssetPath) && File.Exists(AssetPath);
 
         // Моноширинный стиль; шрифт ОС не сохраняется в сцене и пересоздается, если редактор его выгрузил
         private static GUIStyle TextStyle

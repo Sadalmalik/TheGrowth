@@ -47,23 +47,18 @@ namespace TheGrowth.Model.Entities
         private readonly Dictionary<EntityModel, EntityVariableSchema> m_Schemas = new Dictionary<EntityModel, EntityVariableSchema>();
         private int m_NextId = 1;
 
-        public override string SaveKey
-            => Key;
+        public override string SaveKey => Key;
 
-        public override int LoadOrder
-            => Order;
+        public override int LoadOrder => Order;
 
         // Сколько сущностей живо (с модификаторами)
-        public int Count
-            => m_Entities.Count;
+        public int Count => m_Entities.Count;
 
         // Живые сущности (с модификаторами), без порядка
-        public IEnumerable<Entity> Entities
-            => m_Entities.Values;
+        public IEnumerable<Entity> Entities => m_Entities.Values;
 
         // ID следующей созданной сущности
-        public int NextInstanceId
-            => m_NextId;
+        public int NextInstanceId => m_NextId;
 
         public event Action<EntityCreated> Created;
 

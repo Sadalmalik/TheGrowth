@@ -31,14 +31,11 @@ namespace TheGrowth.UI.Saves
         private WidgetList<SaveSlotViewModel, SaveSlotView> m_Slots;
 
         // Строки в порядке слотов (тесты)
-        public WidgetList<SaveSlotViewModel, SaveSlotView> Slots
-            => m_Slots;
+        public WidgetList<SaveSlotViewModel, SaveSlotView> Slots => m_Slots;
 
-        public Button NewSaveButton
-            => m_NewSaveButton;
+        public Button NewSaveButton => m_NewSaveButton;
 
-        public Button BackButton
-            => m_BackButton;
+        public Button BackButton => m_BackButton;
 
         public override Selectable FirstSelected
         {

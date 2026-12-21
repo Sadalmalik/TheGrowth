@@ -21,20 +21,15 @@ namespace TheGrowth.UI.MainMenu
         [SerializeField]
         private Button m_QuitButton;
 
-        public Button ContinueButton
-            => m_ContinueButton;
+        public Button ContinueButton => m_ContinueButton;
 
-        public Button NewGameButton
-            => m_NewGameButton;
+        public Button NewGameButton => m_NewGameButton;
 
-        public Button LoadButton
-            => m_LoadButton;
+        public Button LoadButton => m_LoadButton;
 
-        public Button QuitButton
-            => m_QuitButton;
+        public Button QuitButton => m_QuitButton;
 
-        public override Selectable FirstSelected
-            => IsSelectable(m_ContinueButton) ? m_ContinueButton : m_NewGameButton;
+        public override Selectable FirstSelected => IsSelectable(m_ContinueButton) ? m_ContinueButton : m_NewGameButton;
 
         protected override void OnBind()
         {

@@ -36,11 +36,9 @@ namespace TheGrowth.UI.Root
         public event Action<UILayer, WindowViewModel> Closed;
 
         // Пауза (Esc, Start) без открытых окон, которые ее принимают как отмену
-        public Observable<Unit> PauseRequested
-            => m_PauseRequested;
+        public Observable<Unit> PauseRequested => m_PauseRequested;
 
-        public UIRootViewModel Root
-            => m_Root;
+        public UIRootViewModel Root => m_Root;
 
         // Верхний слой с окном или null
         public UILayer? TopLayer

@@ -44,19 +44,15 @@ namespace TheGrowth.Model.Graphs
             internal set => m_Position = value;
         }
 
-        public IReadOnlyList<string> Tags
-            => TagList;
+        public IReadOnlyList<string> Tags => TagList;
 
         // ID сетки-группы; пусто - одиночный слот
-        public string GridId
-            => m_Grid;
+        public string GridId => m_Grid;
 
-        public bool IsInGrid
-            => !string.IsNullOrEmpty(m_Grid);
+        public bool IsInGrid => !string.IsNullOrEmpty(m_Grid);
 
         // Только редактор поля
-        internal List<string> TagList
-            => m_Tags ??= new List<string>();
+        internal List<string> TagList => m_Tags ??= new List<string>();
 
         public bool HasTag(string tag)
         {

@@ -35,15 +35,12 @@ namespace TheGrowth.Model.Decks
             m_KeepInDeck = keepInDeck;
         }
 
-        public EntityModel Model
-            => m_Model;
+        public EntityModel Model => m_Model;
 
-        public int Count
-            => m_Count;
+        public int Count => m_Count;
 
         // Не раскладывать: карты остаются в колоде экспедиции
-        public bool KeepInDeck
-            => m_KeepInDeck;
+        public bool KeepInDeck => m_KeepInDeck;
 
         public override string ToString()
         {

@@ -42,8 +42,10 @@ namespace TheGrowth.Core.Variables
     public sealed class VariableCatalog : SharedObject
     {
         private readonly List<VariableDeclaration> m_Declarations = new List<VariableDeclaration>();
-        private readonly Dictionary<string, VariableDeclaration> m_ByName = new Dictionary<string, VariableDeclaration>(StringComparer.Ordinal);
-        private readonly Dictionary<string, VariableDeclaration> m_ByPreviousName = new Dictionary<string, VariableDeclaration>(StringComparer.Ordinal);
+        private readonly Dictionary<string, VariableDeclaration> m_ByName = new Dictionary<string, VariableDeclaration>(
+            StringComparer.Ordinal);
+        private readonly Dictionary<string, VariableDeclaration> m_ByPreviousName = new Dictionary<string, VariableDeclaration>(
+            StringComparer.Ordinal);
         private readonly List<VariableError> m_Errors = new List<VariableError>();
 
         public VariableCatalog(IEnumerable<VariableDeclarations> sources)
@@ -79,11 +81,9 @@ namespace TheGrowth.Core.Variables
         }
 
         // Объявления без ошибок, в порядке конфигов
-        public IReadOnlyList<VariableDeclaration> Declarations
-            => m_Declarations;
+        public IReadOnlyList<VariableDeclaration> Declarations => m_Declarations;
 
-        public IReadOnlyList<VariableError> Errors
-            => m_Errors;
+        public IReadOnlyList<VariableError> Errors => m_Errors;
 
         public override void Init()
         {

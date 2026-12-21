@@ -29,30 +29,22 @@ namespace TheGrowth.Model.Graphs
         private GraphEditorSettings m_EditorSettings = new GraphEditorSettings();
 
         // Сцена графа: по ней валидатор сверяет граф с локацией, не открывая сцен
-        public string SceneName
-            => m_SceneName;
+        public string SceneName => m_SceneName;
 
-        public IReadOnlyList<GraphSlot> Slots
-            => SlotList;
+        public IReadOnlyList<GraphSlot> Slots => SlotList;
 
-        public IReadOnlyList<GraphLink> Links
-            => LinkList;
+        public IReadOnlyList<GraphLink> Links => LinkList;
 
-        public IReadOnlyList<GraphGrid> Grids
-            => GridList;
+        public IReadOnlyList<GraphGrid> Grids => GridList;
 
         // Настройки инструментов редактора; на игру не влияют
-        public GraphEditorSettings EditorSettings
-            => m_EditorSettings ??= new GraphEditorSettings();
+        public GraphEditorSettings EditorSettings => m_EditorSettings ??= new GraphEditorSettings();
 
-        internal List<GraphSlot> SlotList
-            => m_Slots ??= new List<GraphSlot>();
+        internal List<GraphSlot> SlotList => m_Slots ??= new List<GraphSlot>();
 
-        internal List<GraphLink> LinkList
-            => m_Links ??= new List<GraphLink>();
+        internal List<GraphLink> LinkList => m_Links ??= new List<GraphLink>();
 
-        internal List<GraphGrid> GridList
-            => m_Grids ??= new List<GraphGrid>();
+        internal List<GraphGrid> GridList => m_Grids ??= new List<GraphGrid>();
 
 #region Lookup
 

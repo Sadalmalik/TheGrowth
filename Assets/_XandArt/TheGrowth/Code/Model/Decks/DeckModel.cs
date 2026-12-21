@@ -15,11 +15,9 @@ namespace TheGrowth.Model.Decks
         [SerializeField]
         private List<DeckEntry> m_Entries = new List<DeckEntry>();
 
-        public IReadOnlyList<DeckEntry> Entries
-            => EntryList;
+        public IReadOnlyList<DeckEntry> Entries => EntryList;
 
         // Только редактор и тесты
-        internal List<DeckEntry> EntryList
-            => m_Entries ??= new List<DeckEntry>();
+        internal List<DeckEntry> EntryList => m_Entries ??= new List<DeckEntry>();
     }
 }

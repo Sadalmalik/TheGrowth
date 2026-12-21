@@ -21,11 +21,9 @@ namespace TheGrowth.UI.Popups
         private bool m_IsDisposed;
 
         // Ждут показа (без текущего)
-        public int QueueCount
-            => m_Queue.Count;
+        public int QueueCount => m_Queue.Count;
 
-        public PopupViewModel Current
-            => m_Root.Popup.Value;
+        public PopupViewModel Current => m_Root.Popup.Value;
 
         // Поставить окно в очередь; слой свободен - показать сразу
         public PopupViewModel Show(PopupViewModel popup)

@@ -54,11 +54,9 @@ namespace TheGrowth.EditorTools.Graphs
             }
         }
 
-        public static bool IsToolActive
-            => ToolManager.activeToolType == typeof(GraphTool);
+        public static bool IsToolActive => ToolManager.activeToolType == typeof(GraphTool);
 
-        public static GraphToolMode Mode
-            => IsToolActive ? m_Mode : GraphToolMode.None;
+        public static GraphToolMode Mode => IsToolActive ? m_Mode : GraphToolMode.None;
 
         // Начало натягивания сетки (локальные координаты графа) или null
         public static Vector3? GridStart

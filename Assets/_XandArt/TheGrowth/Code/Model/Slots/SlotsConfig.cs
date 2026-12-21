@@ -29,12 +29,10 @@ namespace TheGrowth.Model.Slots
         private int m_HandCapacity = DefaultHandCapacity;
 
         // Емкость инвентаря; 0 - без ограничения
-        public int InventoryCapacity
-            => Mathf.Max(0, m_InventoryCapacity);
+        public int InventoryCapacity => Mathf.Max(0, m_InventoryCapacity);
 
         // Емкость руки экспедиции; 0 - без ограничения
-        public int HandCapacity
-            => Mathf.Max(0, m_HandCapacity);
+        public int HandCapacity => Mathf.Max(0, m_HandCapacity);
 
         // Только тесты
         internal void SetCapacities(int inventory, int hand)

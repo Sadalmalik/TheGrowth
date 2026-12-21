@@ -49,15 +49,12 @@ namespace TheGrowth.Core.Scripting.Text
         private string m_EndName;
         private int m_Furthest;
 
-        public IReadOnlyList<LineMatch> Matches
-            => m_Matches;
+        public IReadOnlyList<LineMatch> Matches => m_Matches;
 
         // Индекс токена, дальше которого не продвинулся ни один вариант; -1 - попыток не было
-        public int Furthest
-            => m_Furthest;
+        public int Furthest => m_Furthest;
 
-        public IReadOnlyList<string> Expected
-            => m_Expected;
+        public IReadOnlyList<string> Expected => m_Expected;
 
         public void Reset(IReadOnlyList<Token> tokens, int end, string endName)
         {

@@ -25,14 +25,11 @@ namespace TheGrowth.Model.Slots
             }
         }
 
-        public int Count
-            => m_Items.Count;
+        public int Count => m_Items.Count;
 
-        public bool IsEmpty
-            => m_Items.Count == 0;
+        public bool IsEmpty => m_Items.Count == 0;
 
-        public T this[int index]
-            => m_Items[index];
+        public T this[int index] => m_Items[index];
 
         public bool Contains(T item)
         {

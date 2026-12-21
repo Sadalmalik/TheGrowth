@@ -69,8 +69,7 @@ namespace TheGrowth.Core.Scripting
         // Шаблоны вложенных узлов, присваиваемых параметру (кондишен, эвалуатор, значение, владелец)
         public IReadOnlyList<ScriptTemplate> Candidates { get; internal set; } = Array.Empty<ScriptTemplate>();
 
-        public bool IsNode
-            => Kind is ScriptValueKind.Condition or ScriptValueKind.Evaluator or ScriptValueKind.Value;
+        public bool IsNode => Kind is ScriptValueKind.Condition or ScriptValueKind.Evaluator or ScriptValueKind.Value;
 
         public bool IsNumber
             => Kind is ScriptValueKind.Integer or ScriptValueKind.Long or ScriptValueKind.Float or ScriptValueKind.Double;

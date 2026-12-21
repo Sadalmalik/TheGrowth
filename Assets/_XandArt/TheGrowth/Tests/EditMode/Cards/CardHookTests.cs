@@ -51,11 +51,9 @@ namespace TheGrowth.Tests.EditMode.Cards
             m_Kit.Dispose();
         }
 
-        private CardSystem Cards
-            => m_Cards.Cards;
+        private CardSystem Cards => m_Cards.Cards;
 
-        private string[] Trace
-            => m_Cards.Trace.Entries.ToArray();
+        private string[] Trace => m_Cards.Trace.Entries.ToArray();
 
         private string[] Do(Func<UniTask> action)
         {

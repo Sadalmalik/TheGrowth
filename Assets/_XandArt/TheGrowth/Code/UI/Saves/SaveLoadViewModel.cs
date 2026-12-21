@@ -45,22 +45,17 @@ namespace TheGrowth.UI.Saves
 
         public SaveLoadMode Mode { get; }
 
-        public string Title
-            => UITexts.Get(Mode == SaveLoadMode.Save ? UITexts.SavesTitleSave : UITexts.SavesTitleLoad);
+        public string Title => UITexts.Get(Mode == SaveLoadMode.Save ? UITexts.SavesTitleSave : UITexts.SavesTitleLoad);
 
         // Кнопка "Новое сохранение"
-        public bool CanSave
-            => Mode == SaveLoadMode.Save;
+        public bool CanSave => Mode == SaveLoadMode.Save;
 
-        public IReadOnlyObservableList<SaveSlotViewModel> Slots
-            => m_Slots;
+        public IReadOnlyObservableList<SaveSlotViewModel> Slots => m_Slots;
 
-        public ReadOnlyReactiveProperty<bool> IsBusy
-            => m_IsBusy;
+        public ReadOnlyReactiveProperty<bool> IsBusy => m_IsBusy;
 
         // Список прочитан и пуст
-        public ReadOnlyReactiveProperty<bool> IsEmpty
-            => m_IsEmpty;
+        public ReadOnlyReactiveProperty<bool> IsEmpty => m_IsEmpty;
 
         // Перечитать список слотов
         public async UniTask RefreshAsync()

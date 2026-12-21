@@ -66,15 +66,12 @@ namespace TheGrowth.Model.Slots
         private readonly Dictionary<Entity, Slot> m_Places = new Dictionary<Entity, Slot>();
         private SlotsSave m_Pending;
 
-        public override string SaveKey
-            => Key;
+        public override string SaveKey => Key;
 
-        public override int LoadOrder
-            => Order;
+        public override int LoadOrder => Order;
 
         // Все слоты в порядке создания
-        public IReadOnlyList<Slot> Slots
-            => m_Slots;
+        public IReadOnlyList<Slot> Slots => m_Slots;
 
         // Инвентарь игрока (SlotIds.Inventory)
         public Slot Inventory { get; private set; }

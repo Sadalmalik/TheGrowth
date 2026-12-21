@@ -37,14 +37,11 @@ namespace TheGrowth.Model.Graphs
             m_SlotB = slotB;
         }
 
-        public string Id
-            => m_Id;
+        public string Id => m_Id;
 
-        public string SlotA
-            => m_SlotA;
+        public string SlotA => m_SlotA;
 
-        public string SlotB
-            => m_SlotB;
+        public string SlotB => m_SlotB;
 
         // Конфиг объекта механики на связи при старте экспедиции; null - нет
         public EntityModel Mechanic

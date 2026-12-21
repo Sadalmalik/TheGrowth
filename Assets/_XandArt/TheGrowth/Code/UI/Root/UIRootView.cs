@@ -42,14 +42,11 @@ namespace TheGrowth.UI.Root
         private InputAction m_CancelAction;
         private InputAction m_PauseAction;
 
-        public bool IsInitialized
-            => m_Manager != null;
+        public bool IsInitialized => m_Manager != null;
 
-        public UIViewFactory Factory
-            => m_Factory;
+        public UIViewFactory Factory => m_Factory;
 
-        public EventSystem EventSystem
-            => m_EventSystem;
+        public EventSystem EventSystem => m_EventSystem;
 
         // Вьюха открытого окна VM (показ или видимое состояние; скрываемые не учитываются) или null
         public IWindowView GetView(WindowViewModel viewModel)

@@ -58,12 +58,10 @@ namespace TheGrowth.Model.Slots
             m_AnyTags = (anyTags ?? Array.Empty<string>()).Distinct().ToArray();
         }
 
-        public IReadOnlyList<EntityKind> Kinds
-            => m_Kinds;
+        public IReadOnlyList<EntityKind> Kinds => m_Kinds;
 
         // Сущность должна иметь хотя бы один из тегов; пусто - любые теги
-        public IReadOnlyList<string> AnyTags
-            => m_AnyTags;
+        public IReadOnlyList<string> AnyTags => m_AnyTags;
 
         // Сколько сущностей помещается; 0 - без ограничения
         public int Capacity { get; }

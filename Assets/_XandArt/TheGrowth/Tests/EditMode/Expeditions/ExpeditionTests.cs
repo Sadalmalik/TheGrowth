@@ -67,11 +67,9 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             m_Kit.Dispose();
         }
 
-        private ExpeditionSystem Expedition
-            => m_Cards.Expedition;
+        private ExpeditionSystem Expedition => m_Cards.Expedition;
 
-        private SlotSystem Slots
-            => m_Cards.Slots;
+        private SlotSystem Slots => m_Cards.Slots;
 
         // Сессия без слотов экспедиции; колода локации - строки (нет строк - одна трава "не раскладывать")
         private void Open(params DeckEntry[] entries)

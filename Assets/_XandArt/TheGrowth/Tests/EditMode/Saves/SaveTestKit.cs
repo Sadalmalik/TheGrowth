@@ -103,11 +103,9 @@ namespace TheGrowth.Tests.EditMode.Saves
 
         public readonly List<string> Steps = new List<string>();
 
-        public override string SaveKey
-            => Key;
+        public override string SaveKey => Key;
 
-        public override int SaveVersion
-            => Version;
+        public override int SaveVersion => Version;
 
         public int Value { get; set; }
 

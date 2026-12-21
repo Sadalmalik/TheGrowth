@@ -24,20 +24,15 @@ namespace TheGrowth.UI.Pause
         [SerializeField]
         private Button m_QuitButton;
 
-        public Button ResumeButton
-            => m_ResumeButton;
+        public Button ResumeButton => m_ResumeButton;
 
-        public Button SaveButton
-            => m_SaveButton;
+        public Button SaveButton => m_SaveButton;
 
-        public Button LoadButton
-            => m_LoadButton;
+        public Button LoadButton => m_LoadButton;
 
-        public Button ExitToMenuButton
-            => m_ExitToMenuButton;
+        public Button ExitToMenuButton => m_ExitToMenuButton;
 
-        public Button QuitButton
-            => m_QuitButton;
+        public Button QuitButton => m_QuitButton;
 
         protected override void OnBind()
         {

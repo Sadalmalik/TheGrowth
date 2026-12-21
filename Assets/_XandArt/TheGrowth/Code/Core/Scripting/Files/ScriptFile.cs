@@ -16,12 +16,10 @@ namespace TheGrowth.Core.Scripting
         public string Id { get; }
 
         // Секции в порядке объявления
-        public IReadOnlyList<ScriptSection> Sections
-            => m_Sections;
+        public IReadOnlyList<ScriptSection> Sections => m_Sections;
 
         // Свойства в порядке объявления
-        public IReadOnlyList<ScriptProperty> Properties
-            => m_Properties;
+        public IReadOnlyList<ScriptProperty> Properties => m_Properties;
 
         public ScriptFile(string id, IEnumerable<ScriptSection> sections, IEnumerable<ScriptProperty> properties = null)
         {

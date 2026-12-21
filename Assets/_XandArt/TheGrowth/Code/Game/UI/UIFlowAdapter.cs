@@ -28,11 +28,9 @@ namespace TheGrowth.Game.UI
 
         private readonly ReactiveProperty<UIFlowState> m_State = new ReactiveProperty<UIFlowState>(UIFlowState.Boot);
 
-        public ReadOnlyReactiveProperty<UIFlowState> State
-            => m_State;
+        public ReadOnlyReactiveProperty<UIFlowState> State => m_State;
 
-        public bool CanSave
-            => m_Flow.CanSave;
+        public bool CanSave => m_Flow.CanSave;
 
         public bool IsPaused
         {

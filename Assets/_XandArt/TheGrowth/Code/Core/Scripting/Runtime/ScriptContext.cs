@@ -21,12 +21,10 @@ namespace TheGrowth.Core.Scripting
         // Запуск, к которому относится контекст; null - вне запуска (корневой контекст)
         public ScriptExecution Execution { get; }
 
-        public CancellationToken Cancellation
-            => Execution?.Cancellation ?? CancellationToken.None;
+        public CancellationToken Cancellation => Execution?.Cancellation ?? CancellationToken.None;
 
         // Файл команды, которая сейчас выполняется в ветке этого контекста
-        public ScriptFile CurrentFile
-            => Run?.CurrentFile;
+        public ScriptFile CurrentFile => Run?.CurrentFile;
 
         // Ветка исполнения (стек кадров), в которой выполняются команды с этим контекстом
         internal ScriptRun Run { get; }

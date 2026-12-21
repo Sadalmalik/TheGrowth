@@ -70,11 +70,9 @@ namespace TheGrowth.Core.Tags
         }
 
         // Объявления без ошибок, в порядке конфигов
-        public IReadOnlyList<TagDeclaration> Tags
-            => m_Tags;
+        public IReadOnlyList<TagDeclaration> Tags => m_Tags;
 
-        public IReadOnlyList<TagError> Errors
-            => m_Errors;
+        public IReadOnlyList<TagError> Errors => m_Errors;
 
         public override void Init()
         {

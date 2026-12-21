@@ -29,11 +29,9 @@ namespace TheGrowth.Core.Tags
             m_Description = description;
         }
 
-        public string Name
-            => m_Name;
+        public string Name => m_Name;
 
-        public string Description
-            => m_Description;
+        public string Description => m_Description;
 
         public override string ToString()
         {

@@ -57,11 +57,9 @@ namespace TheGrowth.Model.Expeditions
         private readonly List<Entity> m_Hand = new List<Entity>();
         private LoadoutSave m_Pending;
 
-        public override string SaveKey
-            => Key;
+        public override string SaveKey => Key;
 
-        public override int LoadOrder
-            => Order;
+        public override int LoadOrder => Order;
 
         // Выбранная карта героя; null - герой не выбран
         public Entity Hero { get; private set; }
@@ -70,12 +68,10 @@ namespace TheGrowth.Model.Expeditions
         /// Позиции руки по порядку, пустая - null: с ограничением ёмкости - ровно <see cref="HandCapacity"/> позиций, без
         /// ограничения - до последней заданной.
         /// </summary>
-        public IReadOnlyList<Entity> Hand
-            => m_Hand;
+        public IReadOnlyList<Entity> Hand => m_Hand;
 
         // Число позиций руки - емкость руки экспедиции (SlotSystem.HandRules); 0 - без ограничения
-        public int HandCapacity
-            => m_Slots.HandRules.Capacity;
+        public int HandCapacity => m_Slots.HandRules.Capacity;
 
         // Выбранные карты способностей по порядку позиций, без пустых
         public IReadOnlyList<Entity> Abilities

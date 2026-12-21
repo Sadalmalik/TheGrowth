@@ -53,11 +53,9 @@ namespace TheGrowth.Tests.EditMode.Heroes
             m_Kit.Dispose();
         }
 
-        private CardSystem Cards
-            => m_Cards.Cards;
+        private CardSystem Cards => m_Cards.Cards;
 
-        private Slot Hand
-            => m_Cards.Slots.Expedition.Hand;
+        private Slot Hand => m_Cards.Slots.Expedition.Hand;
 
         private Entity PlaceHero(EntityModel model, string cell = "c3")
         {

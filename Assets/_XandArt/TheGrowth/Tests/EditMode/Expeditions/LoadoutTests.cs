@@ -59,11 +59,9 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             m_Kit.Dispose();
         }
 
-        private LoadoutSystem Loadout
-            => m_Cards.Session.Get<LoadoutSystem>();
+        private LoadoutSystem Loadout => m_Cards.Session.Get<LoadoutSystem>();
 
-        private SlotSystem Slots
-            => m_Cards.Slots;
+        private SlotSystem Slots => m_Cards.Slots;
 
         private Entity Card(EntityModel model)
         {

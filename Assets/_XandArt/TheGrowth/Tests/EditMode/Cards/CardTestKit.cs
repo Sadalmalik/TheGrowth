@@ -559,20 +559,15 @@ namespace TheGrowth.Tests.EditMode.Cards
 
         public CardTrace Trace { get; }
 
-        public CardGate Gate
-            => Session.Get<CardGate>();
+        public CardGate Gate => Session.Get<CardGate>();
 
-        public ScriptRunner Runner
-            => Session.Scripts;
+        public ScriptRunner Runner => Session.Scripts;
 
-        public RngSystem Rng
-            => Session.Get<RngSystem>();
+        public RngSystem Rng => Session.Get<RngSystem>();
 
-        public DealSystem Dealer
-            => Session.Get<DealSystem>();
+        public DealSystem Dealer => Session.Get<DealSystem>();
 
-        public ExpeditionSystem Expedition
-            => Session.Get<ExpeditionSystem>();
+        public ExpeditionSystem Expedition => Session.Get<ExpeditionSystem>();
 
         public Slot Cell(string id)
         {

@@ -48,14 +48,11 @@ namespace TheGrowth.EditorTools.Graphs
         }
 
         // Внутренний HandleUtility.IntersectRayMesh найден в этой версии Unity
-        public static bool HasNativeIntersect
-            => m_NativeIntersect != null;
+        public static bool HasNativeIntersect => m_NativeIntersect != null;
 
-        public Graph Graph
-            => m_Graph;
+        public Graph Graph => m_Graph;
 
-        public bool UsesNative
-            => m_UsesNative;
+        public bool UsesNative => m_UsesNative;
 
         // См. GroundRaycast
         public float? Raycast(Vector3 origin)

@@ -21,12 +21,10 @@ namespace TheGrowth.Presentation.Locations
         private int m_InitializedCount;
 
         // Область, к которой привязан корень; null - не привязан или уже уничтожен
-        public LocationScope Scope
-            => m_Scope;
+        public LocationScope Scope => m_Scope;
 
         // Поведения сцены в порядке инициализации (порядок иерархии)
-        public IReadOnlyList<ILocationBehaviour> Behaviours
-            => m_Behaviours;
+        public IReadOnlyList<ILocationBehaviour> Behaviours => m_Behaviours;
 
         /// <summary>
         /// Привязать к области: регистрация в её контейнере. Вызывается из <c>configure</c> в

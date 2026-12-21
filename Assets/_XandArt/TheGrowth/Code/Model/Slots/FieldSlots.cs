@@ -50,12 +50,10 @@ namespace TheGrowth.Model.Slots
         public GraphModel Graph { get; }
 
         // Клетки в порядке слотов графа
-        public IReadOnlyList<Slot> Cells
-            => m_Cells;
+        public IReadOnlyList<Slot> Cells => m_Cells;
 
         // Слоты связей в порядке связей графа
-        public IReadOnlyList<Slot> Links
-            => m_Links;
+        public IReadOnlyList<Slot> Links => m_Links;
 
         // Клетка по ID слота графа; нет - null
         public Slot GetCell(string graphSlotId)

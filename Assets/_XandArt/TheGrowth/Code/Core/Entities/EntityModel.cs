@@ -33,34 +33,26 @@ namespace TheGrowth.Core.Entities
         [SerializeReference]
         private List<ComponentSettings> m_Components = new List<ComponentSettings>();
 
-        public EntityKind Kind
-            => m_Kind;
+        public EntityKind Kind => m_Kind;
 
         // ID файла скрипта сущности (хуки, свойства); файла нет - пусто
-        public string ScriptId
-            => m_Script;
+        public string ScriptId => m_Script;
 
-        public IReadOnlyList<string> Tags
-            => TagList;
+        public IReadOnlyList<string> Tags => TagList;
 
-        public IReadOnlyList<EntityVariable> Variables
-            => VariableList;
+        public IReadOnlyList<EntityVariable> Variables => VariableList;
 
         // Настройки компонентов в порядке конфига; пустой элемент или пропавший тип - null
-        public IReadOnlyList<ComponentSettings> Components
-            => ComponentList;
+        public IReadOnlyList<ComponentSettings> Components => ComponentList;
 
         // Только редактор и тесты
-        internal List<string> TagList
-            => m_Tags ??= new List<string>();
+        internal List<string> TagList => m_Tags ??= new List<string>();
 
         // Только редактор и тесты
-        internal List<EntityVariable> VariableList
-            => m_Variables ??= new List<EntityVariable>();
+        internal List<EntityVariable> VariableList => m_Variables ??= new List<EntityVariable>();
 
         // Только редактор и тесты
-        internal List<ComponentSettings> ComponentList
-            => m_Components ??= new List<ComponentSettings>();
+        internal List<ComponentSettings> ComponentList => m_Components ??= new List<ComponentSettings>();
 
         public bool HasTag(string tag)
         {

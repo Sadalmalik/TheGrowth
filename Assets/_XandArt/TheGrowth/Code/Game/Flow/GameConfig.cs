@@ -38,19 +38,15 @@ namespace TheGrowth.Game.Flow
         [Tooltip("Play from an expedition scene: ability cards created in the inventory and selected into the hand, in this order.")]
         private List<EntityModel> m_DebugAbilities = new List<EntityModel>();
 
-        public LocationModel StartLocation
-            => m_StartLocation;
+        public LocationModel StartLocation => m_StartLocation;
 
         // Интервал таймера автосейва, секунды; 0 - таймер выключен
-        public float AutosaveInterval
-            => m_AutosaveInterval;
+        public float AutosaveInterval => m_AutosaveInterval;
 
         // Карта отладочного героя (Play из сцены экспедиции); null - экспедиция при таком старте не начинается
-        public EntityModel DebugHero
-            => m_DebugHero;
+        public EntityModel DebugHero => m_DebugHero;
 
         // Карты отладочных способностей по позициям руки
-        public IReadOnlyList<EntityModel> DebugAbilities
-            => m_DebugAbilities;
+        public IReadOnlyList<EntityModel> DebugAbilities => m_DebugAbilities;
     }
 }

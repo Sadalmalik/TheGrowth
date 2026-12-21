@@ -83,41 +83,31 @@ namespace TheGrowth.Model.Graphs
             m_RaycastHeight = raycastHeight;
         }
 
-        public string Id
-            => m_Id;
+        public string Id => m_Id;
 
-        public GridType Type
-            => m_Type;
+        public GridType Type => m_Type;
 
         // Шаг в размерах карты: 1 - карты встык
-        public float Step
-            => m_Step;
+        public float Step => m_Step;
 
-        public Vector3 From
-            => m_From;
+        public Vector3 From => m_From;
 
-        public Vector3 To
-            => m_To;
+        public Vector3 To => m_To;
 
         // Только для GridType.Hex
-        public HexOrientation HexOrientation
-            => m_HexOrientation;
+        public HexOrientation HexOrientation => m_HexOrientation;
 
         // Только для GridType.Square: связи и по диагоналям (8 соседей)
-        public bool Diagonals
-            => m_Diagonals;
+        public bool Diagonals => m_Diagonals;
 
         // Смещение начала луча над высотой From, в локальных единицах графа
-        public float RaycastHeight
-            => m_RaycastHeight;
+        public float RaycastHeight => m_RaycastHeight;
 
         // Поворот вокруг Center по оси Y графа, градусы в [-180, 180)
-        public float Angle
-            => m_Angle;
+        public float Angle => m_Angle;
 
         // Центр прямоугольника натягивания на высоте From: ось поворота сетки
-        public Vector3 Center
-            => new Vector3((m_From.x + m_To.x) * 0.5f, m_From.y, (m_From.z + m_To.z) * 0.5f);
+        public Vector3 Center => new Vector3((m_From.x + m_To.x) * 0.5f, m_From.y, (m_From.z + m_To.z) * 0.5f);
 
         // Углы прямоугольника натягивания с учетом поворота, на высоте From, по порядку обхода
         public Vector3[] GetCorners()

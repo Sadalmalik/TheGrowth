@@ -35,11 +35,9 @@ namespace TheGrowth.Core.Scripting
         // Корневой контекст сессии: системы контейнера, без данных и без запуска
         public ScriptContext RootContext { get; private set; }
 
-        public IReadOnlyList<ScriptExecution> ActiveExecutions
-            => m_Executions;
+        public IReadOnlyList<ScriptExecution> ActiveExecutions => m_Executions;
 
-        public int ActiveCount
-            => m_Executions.Count;
+        public int ActiveCount => m_Executions.Count;
 
         // Активных запусков нет или все ждут игрока
         public bool IsIdle

@@ -27,14 +27,11 @@ namespace TheGrowth.Tests.Support
         public bool ThrowOnInit;
         public bool ThrowOnDispose;
 
-        public CancellationToken Token
-            => m_Lifetime?.Token ?? CancellationToken.None;
+        public CancellationToken Token => m_Lifetime?.Token ?? CancellationToken.None;
 
-        public ScriptRunner Runner
-            => m_Runner;
+        public ScriptRunner Runner => m_Runner;
 
-        public LocationRoot Root
-            => m_Root;
+        public LocationRoot Root => m_Root;
 
         public void OnLocationInit()
         {

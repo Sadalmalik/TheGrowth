@@ -134,8 +134,7 @@ namespace TheGrowth.Game.Flow
                 : TimeSpan.FromSeconds(m_PlayTimeBefore + Math.Max(0d, m_Clock() - m_SessionStartedAt));
 
         // Точка сохранения: нет перехода и сессия в точке сохранения (IsAtSavePoint)
-        public bool CanSave
-            => !m_IsProcessing && IsAtSavePoint;
+        public bool CanSave => !m_IsProcessing && IsAtSavePoint;
 
         /// <summary>
         /// Состояние сессии допускает сохранение (без учёта перехода - по нему автосейв выхода пишется до выгрузки):
@@ -149,8 +148,7 @@ namespace TheGrowth.Game.Flow
                                        && Session is { IsDisposed: false, Scripts: { IsIdle: true } }
                                        && (!IsDialogueActive || IsDialogueWaitingForPlayer);
 
-        internal SaveService Saves
-            => m_Saves;
+        internal SaveService Saves => m_Saves;
 
         /// <summary>
         /// Поставить запрос в очередь. Задача завершается, когда запрос обработан (исполнен, пропущен или завершился

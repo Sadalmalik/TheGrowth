@@ -69,28 +69,21 @@ namespace TheGrowth.Core.Variables
             m_PreviousNames = new List<string>(previousNames ?? Array.Empty<string>());
         }
 
-        public string Name
-            => m_Name;
+        public string Name => m_Name;
 
-        public VariableScope Scope
-            => m_Scope;
+        public VariableScope Scope => m_Scope;
 
-        public VariableType Type
-            => m_Type;
+        public VariableType Type => m_Type;
 
         // Тип значения в коде: bool, int, string
-        public Type ValueType
-            => m_Type.ToClrType();
+        public Type ValueType => m_Type.ToClrType();
 
         // Значение по умолчанию текстом, как в конфиге
-        public string DefaultText
-            => m_Default;
+        public string DefaultText => m_Default;
 
-        public string Description
-            => m_Description;
+        public string Description => m_Description;
 
-        public IReadOnlyList<string> PreviousNames
-            => m_PreviousNames ?? (IReadOnlyList<string>)Array.Empty<string>();
+        public IReadOnlyList<string> PreviousNames => m_PreviousNames ?? (IReadOnlyList<string>)Array.Empty<string>();
 
         // Значение по умолчанию; текст не разбирается (ошибка конфига, ее показывает валидатор) - нулевое значение типа
         public object DefaultValue

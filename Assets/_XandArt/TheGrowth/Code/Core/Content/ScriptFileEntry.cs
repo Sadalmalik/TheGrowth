@@ -20,14 +20,11 @@ namespace TheGrowth.Core.Content
         [SerializeField]
         private TextAsset m_Text;
 
-        public string Id
-            => m_Id;
+        public string Id => m_Id;
 
-        public ScriptFileKind Kind
-            => m_Kind;
+        public ScriptFileKind Kind => m_Kind;
 
-        public TextAsset Text
-            => m_Text;
+        public TextAsset Text => m_Text;
 
         public ScriptFileEntry(string id, ScriptFileKind kind, TextAsset text)
         {

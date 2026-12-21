@@ -36,15 +36,12 @@ namespace TheGrowth.UI.MainMenu
             RefreshAsync().Forget();
         }
 
-        public override bool IsModal
-            => false;
+        public override bool IsModal => false;
 
-        public ReadOnlyReactiveProperty<bool> CanContinue
-            => m_CanContinue;
+        public ReadOnlyReactiveProperty<bool> CanContinue => m_CanContinue;
 
         // Слот для "Продолжить" или null
-        public SaveSlotInfo Latest
-            => m_Latest;
+        public SaveSlotInfo Latest => m_Latest;
 
         public override bool Cancel()
         {

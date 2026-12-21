@@ -36,11 +36,9 @@ namespace TheGrowth.Core.Scripting
             Target = target;
         }
 
-        public static ControlStep Continue
-            => default;
+        public static ControlStep Continue => default;
 
-        public static ControlStep Return
-            => new ControlStep(ControlStepKind.Return, null, default);
+        public static ControlStep Return => new ControlStep(ControlStepKind.Return, null, default);
 
         /// <summary>
         /// Блок должен быть одним из блоков команды (<see cref="ControlCommand.GetBlock"/>).

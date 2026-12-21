@@ -70,17 +70,13 @@ namespace TheGrowth.Tests.EditMode.Saves
 
         public long BytesRead { get; private set; }
 
-        public override bool CanRead
-            => m_Inner.CanRead;
+        public override bool CanRead => m_Inner.CanRead;
 
-        public override bool CanSeek
-            => m_Inner.CanSeek;
+        public override bool CanSeek => m_Inner.CanSeek;
 
-        public override bool CanWrite
-            => false;
+        public override bool CanWrite => false;
 
-        public override long Length
-            => m_Inner.Length;
+        public override long Length => m_Inner.Length;
 
         public override long Position
         {

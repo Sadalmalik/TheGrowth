@@ -30,12 +30,10 @@ namespace TheGrowth.Core.Entities
             m_Value = value;
         }
 
-        public string Name
-            => m_Name;
+        public string Name => m_Name;
 
         // Значение по умолчанию текстом; пусто - из объявления
-        public string Value
-            => m_Value;
+        public string Value => m_Value;
 
         public override string ToString()
         {
