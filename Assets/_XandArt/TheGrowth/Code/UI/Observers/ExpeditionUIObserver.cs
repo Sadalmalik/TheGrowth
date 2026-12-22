@@ -11,7 +11,8 @@ namespace TheGrowth.UI.Observers
 {
     /// <summary>
     /// Окна экспедиции (область сессии): карты розданы или экспедиция загружена - открыт интерфейс поля, экспедиция
-    /// закончилась - его сменяет экран итогов. Выход из локации закрывает оба.
+    /// закончилась - его сменяет экран итогов; загружен сейв с неподтверждённым итогом
+    /// (<see cref="ExpeditionSystem.PendingEnd"/>) - снова экран итогов. Выход из локации закрывает оба.
     /// </summary>
     public sealed class ExpeditionUIObserver : SharedObject
     {
@@ -41,6 +42,8 @@ namespace TheGrowth.UI.Observers
                 CloseWindows();
             else if (m_Expedition.IsActive)
                 OpenField();
+            else if (m_Expedition.PendingEnd is { } ended)
+                OpenResult(ended);
         }
 
         private void OpenField()
@@ -56,6 +59,11 @@ namespace TheGrowth.UI.Observers
                 return;
 
             m_Root.Expedition.Close();
+            OpenResult(ended);
+        }
+
+        private void OpenResult(ExpeditionEnded ended)
+        {
             m_Root.ExpeditionResult.Open(new ExpeditionResultViewModel(ended.Result, m_Flow));
         }
 

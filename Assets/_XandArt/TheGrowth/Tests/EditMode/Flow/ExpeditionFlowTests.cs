@@ -33,7 +33,8 @@ namespace TheGrowth.Tests.EditMode.Flow
     /// Старт и конец экспедиции через <see cref="GameFlow"/> без сцен: контент карт <see cref="CardTestKit"/> (локация экспедиции
     /// <c>Field</c> - поле 3 * 3 с шагом 1,5 * 2, a1 - <c>PlayerSpawn</c>; Lucia, Vision, Talisman, Revolver контента), хабы
     /// <c>hub</c> (стартовая локация) и <c>hub2</c>; "сцены" - объекты в памяти. <c>Game.script</c>: <c>OnHubEntered</c> и
-    /// <c>OnExpeditionEnded</c> - <c>autosave</c>, <c>OnExpeditionStarted</c> - запись в журнал. Seed ГСЧ фиксирован.
+    /// <c>OnExpeditionEnded</c> - <c>autosave</c>, <c>OnExpeditionStarted</c> и <c>OnExpeditionEnded</c> - запись в журнал
+    /// <see cref="CardTrace"/>. Seed ГСЧ фиксирован.
     /// </summary>
     public sealed class ExpeditionFlowTests
     {
@@ -45,7 +46,14 @@ namespace TheGrowth.Tests.EditMode.Flow
             "    trace [hero] started\n" +
             "\n" +
             "OnExpeditionEnded:\n" +
-            "    autosave\n";
+            "    autosave\n" +
+            "    if [expedition won]\n" +
+            "        trace [hero] won\n" +
+            "    else\n" +
+            "        trace [hero] lost\n";
+
+        // Без CardGate в сессии wait for gate - ошибка исполнения
+        private const string WaitingScript = "OnExpeditionEnded:\n    trace [hero] ended\n    wait for gate\n";
 
         private CardTestKit m_Kit;
         private LocationTestKit m_Objects;
@@ -64,6 +72,11 @@ namespace TheGrowth.Tests.EditMode.Flow
         [SetUp]
         public void SetUp()
         {
+            Build(GameScript);
+        }
+
+        private void Build(string gameScript)
+        {
             m_Kit = new CardTestKit(3, 1.5f, 2f);
             m_Objects = new LocationTestKit();
             m_Journal = new List<string>();
@@ -72,7 +85,7 @@ namespace TheGrowth.Tests.EditMode.Flow
             m_Talisman = m_Kit.ContentModel("Entities/Abilities/Talisman.asset");
             m_Revolver = m_Kit.ContentModel("Entities/Abilities/Revolver.asset");
             m_Kit.Deck(new DeckEntry(m_Kit.Herb, 1, true));
-            m_Kit.Script(GameEvents.ScriptId, GameScript);
+            m_Kit.Script(GameEvents.ScriptId, gameScript);
             var hub = m_Kit.Add(LocationTestKit.Location(m_Kit.Content, "hub", "HubScene"));
             m_Kit.Add(LocationTestKit.Location(m_Kit.Content, "hub2", "Hub2Scene"));
             var expedition = new SerializedObject(m_Kit.Location);
@@ -119,6 +132,8 @@ namespace TheGrowth.Tests.EditMode.Flow
 
         private Session Session => m_Flow.Session;
 
+        private List<string> Trace => Session.Get<CardTrace>().Entries;
+
         private SlotSystem Slots => Session.Get<SlotSystem>();
 
         private LoadoutSystem Loadout => Session.Get<LoadoutSystem>();
@@ -127,6 +142,12 @@ namespace TheGrowth.Tests.EditMode.Flow
 
         private int AutosaveCount
             => m_Storage.Slots.Keys.Count(id => id.StartsWith(SaveService.AutosavePrefix, StringComparison.Ordinal));
+
+        private void Rebuild(string gameScript)
+        {
+            TearDown();
+            Build(gameScript);
+        }
 
         private void Completed(IFlowRequest request)
         {
@@ -164,6 +185,36 @@ namespace TheGrowth.Tests.EditMode.Flow
             Assert.IsTrue(awaiter.IsCompleted, "the action is completed synchronously");
             Assert.IsTrue(awaiter.GetResult(), "the action is accepted");
             Assert.IsFalse(Expedition.IsActive, "the expedition is over");
+        }
+
+        private void AddGate()
+        {
+            var configure = m_Flow.ConfigureSession;
+            m_Flow.ConfigureSession = session =>
+            {
+                configure(session);
+                session.Container.Add(new CardGate());
+            };
+        }
+
+        // Новая игра, хаб hub2, экспедиция Field закончена победой и ждет подтверждения; журналы очищены
+        private Entity WinFromHub2()
+        {
+            NewGame();
+            Completed(new EnterLocationRequest("hub2"));
+            var hero = SelectHero();
+            Completed(new StartExpeditionRequest("Field"));
+            Win(hero);
+            Trace.Clear();
+            m_Journal.Clear();
+            return hero;
+        }
+
+        private void AssertInHub2()
+        {
+            Assert.AreEqual(FlowState.Hub, m_Flow.State);
+            Assert.AreEqual("hub2", m_Flow.Location.Model.Id);
+            Assert.IsNull(Expedition.PendingEnd);
         }
 
         private void SetDebug(EntityModel hero, params EntityModel[] abilities)
@@ -277,38 +328,134 @@ namespace TheGrowth.Tests.EditMode.Flow
 
             Win(hero);
 
-            Assert.AreEqual(2, AutosaveCount, "OnExpeditionEnded: autosave after the action");
-            Assert.IsTrue(
-                SaveTestKit.Sync(m_Saves.ListAsync()).Any(slot => slot.Meta.Location == "Field"),
-                "saved in the expedition after the end");
+            Assert.AreEqual(1, AutosaveCount, "OnExpeditionEnded waits for the player");
+            Assert.IsNotNull(Expedition.PendingEnd);
+            Assert.IsTrue(m_Flow.CanSave, "a save point while the result is shown");
             Assert.AreEqual(FlowState.Expedition, m_Flow.State, "the player stays on the scene until leaving");
+            Trace.Clear();
             m_Journal.Clear();
+            Session.Scripts.BecameIdle += () => m_Journal.Add("script:" + string.Join(",", Trace));
 
             Completed(new LeaveExpeditionRequest());
 
             Assert.That(
                 m_Journal,
-                Is.EqualTo(new[] { "field:dispose:cancelled", "unload:Field", "load:Hub2Scene", "hub2:init" }),
-                "the hub of the start, not the start location");
+                Is.EqualTo(
+                    new[]
+                    {
+                        "script:none: won",
+                        "field:dispose:cancelled",
+                        "unload:Field",
+                        "load:Hub2Scene",
+                        "hub2:init",
+                        "script:none: won",
+                    }),
+                "OnExpeditionEnded once, before unloading; then the hub of the start and OnHubEntered");
             Assert.AreEqual(FlowState.Hub, m_Flow.State);
             Assert.AreEqual("hub2", m_Flow.Location.Model.Id);
-            Assert.AreEqual(3, AutosaveCount, "OnHubEntered: autosave");
+            Assert.AreEqual(2, AutosaveCount, "one autosave for OnExpeditionEnded and OnHubEntered");
+            Assert.That(
+                SaveTestKit.Sync(m_Saves.ListAsync()).Select(slot => slot.Meta.Location),
+                Has.All.EqualTo("hub2"),
+                "the autosave of OnExpeditionEnded is written in the hub");
             Assert.AreSame(hero, Loadout.Hero);
             Assert.That(Loadout.Abilities, Is.EqualTo(abilities));
             Assert.That(new[] { hero }.Concat(abilities).Select(Slots.GetSlot), Has.All.SameAs(Slots.Inventory));
         }
 
         [Test]
-        public void Load_AfterEnd_BeforeLeave_EntersLastHub()
+        public void Leave_WaitsForEndScript_RepeatedRequestIgnored()
         {
-            NewGame();
+            Rebuild(WaitingScript);
+            AddGate();
+            WinFromHub2();
+
+            var leave = Probe.Watch(m_Flow.Request(new LeaveExpeditionRequest()));
+            var repeated = Probe.Watch(m_Flow.Request(new LeaveExpeditionRequest()));
+
+            Assert.IsFalse(leave.IsCompleted);
+            Assert.IsEmpty(m_Journal, "the location is not unloaded until the script ends");
+
+            LogAssert.Expect(LogType.Warning, new Regex("LeaveExpeditionRequest is not allowed in state Hub, ignored"));
+            Session.Get<CardGate>().Open();
+
+            Assert.IsTrue(leave.IsCompleted && repeated.IsCompleted);
+            Assert.That(Trace, Is.EqualTo(new[] { "none: ended" }));
+            AssertInHub2();
+        }
+
+        [Test]
+        public void Leave_GameClosedDuringEndScript_TransitionStops()
+        {
+            Rebuild(WaitingScript);
+            AddGate();
+            WinFromHub2();
+            var leave = Probe.Watch(m_Flow.Request(new LeaveExpeditionRequest()));
+
+            m_Global.Dispose();
+
+            Assert.IsTrue(leave.IsCompleted);
+            Assert.That(m_Journal, Is.EqualTo(new[] { "field:dispose:cancelled" }), "nothing is unloaded or loaded");
+        }
+
+        [Test]
+        public void Leave_EndScriptFails_ReturnsToHub()
+        {
+            Rebuild(WaitingScript);
+            WinFromHub2();
+
+            LogAssert.Expect(LogType.Error, new Regex("Script error in 'test_wait_gate' at Game:3"));
+            Completed(new LeaveExpeditionRequest());
+
+            Assert.That(Trace, Is.EqualTo(new[] { "none: ended" }));
+            AssertInHub2();
+        }
+
+        [Test]
+        public void EnterLocation_WithResultShown_ConfirmsIt()
+        {
+            WinFromHub2();
+
             Completed(new EnterLocationRequest("hub2"));
-            var hero = SelectHero();
-            Completed(new StartExpeditionRequest("Field"));
-            Win(hero);
+
+            Assert.That(Trace, Is.EqualTo(new[] { "none: won" }));
+            AssertInHub2();
+        }
+
+        [Test]
+        public void Load_WithResultShown_ReturnsToIt_ThenEventAndHub()
+        {
+            WinFromHub2();
             var slot = SaveManual();
             Assert.AreEqual("Field", slot.Meta.Location);
+            var autosaves = AutosaveCount;
             Completed(new ExitToMenuRequest());
+            Assert.AreEqual(autosaves + 1, AutosaveCount, "the exit autosave with the result shown");
+
+            Completed(new LoadGameRequest(slot.SlotId));
+
+            Assert.AreEqual(FlowState.Expedition, m_Flow.State);
+            Assert.AreEqual("Field", m_Flow.Location.Model.Id);
+            Assert.IsFalse(Expedition.IsActive);
+            Assert.AreEqual(ExpeditionResult.Victory, Expedition.PendingEnd.Result);
+            Assert.IsEmpty(Trace, "loading does not invoke the event");
+
+            Completed(new LeaveExpeditionRequest());
+
+            Assert.That(Trace, Is.EqualTo(new[] { "none: won" }));
+            AssertInHub2();
+        }
+
+        // Сейв старше поля pendingResult: OnExpeditionEnded уже вызван до сохранения
+        [Test]
+        public void Load_AfterEnd_WithoutPendingResult_EntersLastHub()
+        {
+            var hero = WinFromHub2();
+            var slot = SaveManual();
+            Completed(new ExitToMenuRequest());
+            var save = SaveTestKit.Unpack(m_Storage.Slots[slot.SlotId]);
+            Assert.IsTrue(save.GetSection(ExpeditionSystem.Key).Data.Remove("pendingResult"));
+            m_Storage.Slots[slot.SlotId] = SaveTestKit.Pack(save);
             m_Journal.Clear();
             var slots = m_Storage.Slots.Count;
 
@@ -318,6 +465,8 @@ namespace TheGrowth.Tests.EditMode.Flow
             Assert.AreEqual(FlowState.Hub, m_Flow.State);
             Assert.AreEqual("hub2", m_Flow.Location.Model.Id);
             Assert.IsFalse(Expedition.IsActive);
+            Assert.IsNull(Expedition.PendingEnd);
+            Assert.IsEmpty(Trace);
             Assert.AreEqual(slots, m_Storage.Slots.Count, "loading does not invoke OnHubEntered");
             Assert.AreEqual(hero.InstanceId, Loadout.Hero.InstanceId, "the selection is loaded");
             Assert.AreSame(Slots.Inventory, Slots.GetSlot(Loadout.Hero));

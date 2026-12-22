@@ -8,6 +8,7 @@ using TheGrowth.Core.Saves;
 using TheGrowth.Model.Decks;
 using TheGrowth.Model.Expeditions;
 using TheGrowth.Model.GameScripts;
+using TheGrowth.Model.Locations;
 using TheGrowth.Tests.EditMode.Cards;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -17,7 +18,8 @@ namespace TheGrowth.Tests.EditMode.Expeditions
     /// <summary>
     /// Игровые события экспедиции в <c>Game.script</c> (<see cref="GameEventSystem"/>) без сцены: <c>OnExpeditionStarted</c> после
     /// раскладки, <c>OnTurnSkipped</c> внутри пропуска хода до хода монстров (счётчик ходов - скриптом), <c>OnExpeditionEnded</c>
-    /// после итогов с <c>expedition won</c>; события - в той же активности исполнителя, что действие (исполнитель становится
+    /// с <c>expedition won</c> - только после подтверждения итогов (<see cref="ExpeditionSystem.ConfirmEnd"/>), один раз, в том
+    /// числе после загрузки; старт и пропуск - в той же активности исполнителя, что действие (исполнитель становится
     /// простаивающим один раз, в конце); пропуск хода в <c>Game.script</c> контента (последний ход - поражение). Поле 3 * 3 с
     /// шагом 1,5 * 2, герой - Lucia контента (25 ходов).
     /// </summary>
@@ -168,11 +170,15 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             Assert.IsFalse(Expedition.IsActive);
             Assert.That(results, Is.EqualTo(new[] { ExpeditionResult.Defeat }));
             Assert.IsEmpty(Trace, "no OnStep after the last turn");
+            Assert.AreEqual(0, m_Autosaves.Count, "OnExpeditionEnded waits for the player");
+
+            CardSession.Complete(Expedition.ConfirmEnd());
+
             Assert.AreEqual(1, m_Autosaves.Count, "OnExpeditionEnded: autosave");
         }
 
         [Test]
-        public void Ended_Victory_AfterResults_ExpeditionWon_OneActivity()
+        public void Ended_Victory_EventAfterConfirm_Once_ExpeditionWon()
         {
             Open(TraceScript);
             var hero = Start();
@@ -182,12 +188,18 @@ namespace TheGrowth.Tests.EditMode.Expeditions
 
             Accepted(Expedition.Play(hero, m_Cards.Cell("a2")));
 
-            Assert.That(
-                Trace,
-                Is.EqualTo(new[] { "ended: Victory", "none: won" }),
-                "after the results: the hero is back in the inventory");
-            Assert.That(m_Idle, Is.EqualTo(new[] { "ended: Victory | none: won" }), "one activity");
+            Assert.That(Trace, Is.EqualTo(new[] { "ended: Victory" }), "no event until the player confirms");
+            Assert.That(m_Idle, Is.EqualTo(new[] { "ended: Victory" }), "the action is over: a save point");
             Assert.AreSame(m_Cards.Slots.Inventory, m_Cards.Slots.GetSlot(hero));
+
+            CardSession.Complete(Expedition.ConfirmEnd());
+
+            Assert.That(Trace, Is.EqualTo(new[] { "ended: Victory", "none: won" }));
+            Assert.IsNull(Expedition.PendingEnd);
+
+            CardSession.Complete(Expedition.ConfirmEnd());
+
+            Assert.AreEqual(2, Trace.Count, "the repeated confirmation does nothing");
         }
 
         [Test]
@@ -202,7 +214,39 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             Accepted(Expedition.Play(hero, m_Cards.Cell("a2")));
 
             Assert.IsFalse(Expedition.IsActive);
+            CardSession.Complete(Expedition.ConfirmEnd());
             Assert.That(Trace, Is.EqualTo(new[] { "none: lost" }));
+        }
+
+        [Test]
+        public void ConfirmEnd_NoResult_NothingHappens()
+        {
+            Open(TraceScript);
+            CardSession.Complete(Expedition.ConfirmEnd());
+            Start();
+            ClearJournals();
+
+            CardSession.Complete(Expedition.ConfirmEnd());
+
+            Assert.IsEmpty(Trace);
+            Assert.IsTrue(Expedition.IsActive);
+        }
+
+        [Test]
+        public void Ended_SavedBeforeConfirm_EventAfterLoad()
+        {
+            Open(TraceScript);
+            m_Cards.Session.Get<LocationSystem>().Enter(m_Kit.Location);
+            var hero = Start();
+            m_Cards.Place(m_Kit.Exit, "a2");
+            Accepted(Expedition.Play(hero, m_Cards.Cell("a2")));
+
+            using var loaded = new CardSession(m_Kit, m_Kit.Reload(m_Cards.Session));
+            Assert.IsEmpty(loaded.Trace.Entries, "loading does not invoke the event");
+            CardSession.Complete(loaded.Expedition.ConfirmEnd());
+            CardSession.Complete(loaded.Expedition.ConfirmEnd());
+
+            Assert.That(loaded.Trace.Entries, Is.EqualTo(new[] { "none: won" }));
         }
 
         [Test]

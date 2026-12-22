@@ -15,8 +15,9 @@ namespace TheGrowth.Model.Expeditions
 
     /// <summary>
     /// Экспедиция закончилась (<see cref="ExpeditionSystem.Ended"/> и <c>EventBus</c>): итоги уже подведены - герой, способности и
-    /// (при победе) рюкзак в инвентаре, слоты экспедиции уничтожены. Для сюжета и UI; в контексте скриптов события
-    /// <c>OnExpeditionEnded</c> - данные для условия <c>expedition won</c>.
+    /// (при победе) рюкзак в инвентаре, слоты экспедиции уничтожены. Для сюжета и UI. Ждёт игрока на экране итогов
+    /// (<see cref="ExpeditionSystem.PendingEnd"/>), затем в контексте скриптов события <c>OnExpeditionEnded</c> - данные для
+    /// условия <c>expedition won</c>.
     /// </summary>
     public sealed class ExpeditionEnded : IContextData
     {

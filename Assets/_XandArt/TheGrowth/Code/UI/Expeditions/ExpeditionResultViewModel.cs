@@ -6,7 +6,7 @@ using TheGrowth.UI.Texts;
 
 namespace TheGrowth.UI.Expeditions
 {
-    // Экран итогов экспедиции: победа или поражение, затем возврат в хаб. Отмена его не закрывает
+    // Экран итогов экспедиции: победа или поражение, затем скрипт конца экспедиции и хаб. Отмена его не закрывает
     public sealed class ExpeditionResultViewModel : WindowViewModel
     {
         private readonly IUIFlow m_Flow;

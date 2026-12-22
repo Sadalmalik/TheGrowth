@@ -16,7 +16,7 @@ namespace TheGrowth.Model.GameScripts
         // Экспедиция началась: после раскладки (OnPlacedFirstTime карт)
         public const string OnExpeditionStarted = "OnExpeditionStarted";
 
-        // Экспедиция закончилась: после итогов; expedition won - победа
+        // Экспедиция закончилась: после экрана итогов, до возврата в хаб; expedition won - победа
         public const string OnExpeditionEnded = "OnExpeditionEnded";
 
         // Вход в хаб сменой локации (не новая игра и не загрузка)

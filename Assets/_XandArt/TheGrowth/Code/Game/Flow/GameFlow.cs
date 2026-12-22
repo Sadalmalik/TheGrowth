@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using TheGrowth.Architecture.Input;
@@ -188,10 +189,14 @@ namespace TheGrowth.Game.Flow
 
         /// <summary>
         /// Автосейв из скрипта (команда <c>autosave</c>): запрос встаёт в очередь сохранений и исполнится в ближайшей точке
-        /// сохранения, после скриптов; не ждём его.
+        /// сохранения, после скриптов; не ждём его. Автосейв уже ждёт в очереди - он запишет то же состояние, второй не ставится;
+        /// уже пишется - ставится.
         /// </summary>
         void IAutosaveRequests.RequestAutosave()
         {
+            if (m_SaveRequests.Any(pending => pending.Request is SaveGameRequest { Kind: SaveSlotKind.Auto }))
+                return;
+
             Request(SaveGameRequest.Autosave()).Forget();
         }
 
@@ -455,14 +460,15 @@ namespace TheGrowth.Game.Flow
 
         /// <summary>
         /// Локация сессии (из сейва); её нет или нет в контенте - стартовая локация игры с предупреждением. Локация - экспедиция,
-        /// а экспедиция не идёт (сейв после её конца, до выхода) - хаб возврата (<see cref="GetReturnHub"/>).
+        /// а экспедиция не идёт и её итог не ждёт игрока - хаб возврата (<see cref="GetReturnHub"/>). Итог ждёт
+        /// (<see cref="ExpeditionSystem.PendingEnd"/>, сейв при открытом экране итогов) - локация экспедиции.
         /// </summary>
         internal LocationModel GetSessionLocation()
         {
             var location = Session.Get<LocationSystem>().Current;
             if (location != null
                 && location.Type == LocationType.Expedition
-                && !Session.Get<ExpeditionSystem>().IsActive)
+                && Session.Get<ExpeditionSystem>() is { IsActive: false, PendingEnd: null })
             {
                 Debug.Log($"[Flow] The expedition in '{location.Id}' is over: entering the hub");
                 return GetReturnHub();
@@ -503,10 +509,22 @@ namespace TheGrowth.Game.Flow
             m_LoadingScreen.Hide();
         }
 
-        // Игровое событие OnHubEntered: после входа в хаб сменой локации (новая игра и загрузка его не вызывают)
-        internal UniTask InvokeHubEnteredAsync()
+        /// <summary>
+        /// Смена локации в сессии: Loading -> <c>OnExpeditionEnded</c>, если итог экспедиции ждёт игрока
+        /// (<see cref="ExpeditionSystem.ConfirmEnd"/>) -> выгрузить текущую -> загрузить новую -> <c>OnHubEntered</c>, если это
+        /// хаб. Скрипты событий переход ждёт, их ошибки его не прерывают; <c>autosave</c> из них пишется в новой локации.
+        /// </summary>
+        internal async UniTask ChangeLocationAsync(LocationModel location, CancellationToken token)
         {
-            return Session.Get<GameEventSystem>().Invoke(GameEvents.OnHubEntered);
+            SetState(FlowState.Loading);
+            await Session.Get<ExpeditionSystem>().ConfirmEnd();
+
+            // Приложение закрыто во время скрипта: сессия уничтожается, дальше не идем
+            token.ThrowIfCancellationRequested();
+            await UnloadLocationAsync();
+            await LoadLocationAsync(location, token);
+            if (location.Type == LocationType.Hub)
+                await Session.Get<GameEventSystem>().Invoke(GameEvents.OnHubEntered);
         }
 
         /// <summary>

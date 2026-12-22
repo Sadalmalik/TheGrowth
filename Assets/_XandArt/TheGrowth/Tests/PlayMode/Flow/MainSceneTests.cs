@@ -28,9 +28,9 @@ namespace TheGrowth.Tests.PlayMode.Flow
     /// <summary>
     /// Сцена Main целиком: точка входа -> главное меню -> новая игра в тестовой экспедиции (отладочный герой из
     /// <c>GameConfig</c>) -> выход в меню; сохранение и загрузка в стартовом хабе <c>TestHub</c>; экспедиция из хаба (выбор ->
-    /// старт -> ход -> конец -> выход в хаб) и загрузка сейва после конца экспедиции. Main грузится additive (сцена запуска
-    /// тестов остаётся), сцены должны быть в Build Settings. Сохранения и профиль пишутся настоящими файлами во временные
-    /// папки теста (<see cref="TestSavesFolder"/>); папку сохранений и профиль игрока тест не трогает.
+    /// старт -> ход -> конец -> выход в хаб) и загрузка сейва при неподтверждённых итогах экспедиции. Main грузится additive
+    /// (сцена запуска тестов остаётся), сцены должны быть в Build Settings. Сохранения и профиль пишутся настоящими файлами во
+    /// временные папки теста (<see cref="TestSavesFolder"/>); папку сохранений и профиль игрока тест не трогает.
     /// </summary>
     public sealed class MainSceneTests
     {
@@ -222,12 +222,12 @@ namespace TheGrowth.Tests.PlayMode.Flow
             var loadout = session.Get<LoadoutSystem>();
 
             yield return EndExpedition();
-            Assert.AreEqual(SaveSlotKind.Auto, m_LastSaved.Meta.Kind, "OnExpeditionEnded: autosave");
-            Assert.AreEqual(TestLocationId, m_LastSaved.Meta.Location);
+            Assert.IsNull(m_LastSaved, "OnExpeditionEnded waits for the player");
             Assert.AreEqual(FlowState.Expedition, flow.State, "the player stays on the scene until leaving");
             Assert.IsTrue(SceneManager.GetSceneByName(TestLocationScene).isLoaded);
 
-            m_LastSaved = null;
+            var saved = new List<SaveSlotInfo>();
+            flow.Saved += saved.Add;
             flow.Request(new LeaveExpeditionRequest()).Forget();
             yield return WaitUntil(() => flow is { State: FlowState.Hub, IsTransitioning: false }, "back in the hub");
 
@@ -241,16 +241,17 @@ namespace TheGrowth.Tests.PlayMode.Flow
                 Has.All.SameAs(slots.Inventory),
                 "the hero and the abilities are back in the inventory");
 
-            yield return WaitUntil(() => m_LastSaved != null, "OnHubEntered: autosave");
-            Assert.AreEqual(SaveSlotKind.Auto, m_LastSaved.Meta.Kind);
-            Assert.AreEqual(TestHubId, m_LastSaved.Meta.Location);
+            yield return WaitUntil(() => saved.Count > 0, "OnExpeditionEnded and OnHubEntered: autosave");
+            Assert.AreEqual(1, saved.Count, "one autosave for both events");
+            Assert.AreEqual(SaveSlotKind.Auto, saved[0].Meta.Kind);
+            Assert.AreEqual(TestHubId, saved[0].Meta.Location);
 
             flow.Request(new ExitToMenuRequest()).Forget();
             yield return WaitUntil(() => flow is { State: FlowState.MainMenu, IsTransitioning: false }, "exit to menu");
         }
 
         [UnityTest]
-        public IEnumerator Load_SavedAfterExpeditionEnd_EntersHub()
+        public IEnumerator Load_SavedAfterExpeditionEnd_ReturnsToResult_ThenHub()
         {
             yield return StartExpeditionFromHub();
             var flow = m_Starter.Flow;
@@ -266,17 +267,22 @@ namespace TheGrowth.Tests.PlayMode.Flow
 
             flow.Request(new LoadGameRequest(request.Saved.SlotId)).Forget();
             yield return WaitUntil(
-                () => flow is { State: FlowState.Hub, IsTransitioning: false },
-                "loaded into the hub");
+                () => flow is { State: FlowState.Expedition, IsTransitioning: false },
+                "loaded into the ended expedition");
 
-            Assert.AreEqual(TestHubId, flow.Location.Model.Id, "the hub of the start");
-            Assert.IsTrue(SceneManager.GetSceneByName(TestHubScene).isLoaded);
-            Assert.IsFalse(SceneManager.GetSceneByName(TestLocationScene).isLoaded);
+            Assert.IsTrue(SceneManager.GetSceneByName(TestLocationScene).isLoaded);
             var session = flow.Session;
-            Assert.IsFalse(session.Get<ExpeditionSystem>().IsActive);
+            var expedition = session.Get<ExpeditionSystem>();
+            Assert.IsFalse(expedition.IsActive);
+            Assert.AreEqual(ExpeditionResult.Defeat, expedition.PendingEnd.Result);
             var hero = session.Get<LoadoutSystem>().Hero;
             Assert.AreEqual(m_Hero.InstanceId, hero.InstanceId, "the selection is loaded");
             Assert.AreSame(session.Get<SlotSystem>().Inventory, session.Get<SlotSystem>().GetSlot(hero));
+
+            flow.Request(new LeaveExpeditionRequest()).Forget();
+            yield return WaitUntil(() => flow is { State: FlowState.Hub, IsTransitioning: false }, "back in the hub");
+            Assert.AreEqual(TestHubId, flow.Location.Model.Id, "the hub of the start");
+            Assert.IsNull(expedition.PendingEnd);
 
             flow.Request(new ExitToMenuRequest()).Forget();
             yield return WaitUntil(
@@ -345,8 +351,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
 
         /// <summary>
         /// Ход - пропуск хода (<c>OnTurnSkipped: add -1 to turns left</c>; монстры первые ходы только тратят заряды); конец -
-        /// счётчик 0 и ход героя (или телепорт к нему): <c>Cards.HeroStep</c> объявляет поражение. Ждёт автосейв
-        /// <c>OnExpeditionEnded</c>.
+        /// счётчик 0 и ход героя (или телепорт к нему): <c>Cards.HeroStep</c> объявляет поражение. Итог ждёт подтверждения.
         /// </summary>
         private IEnumerator EndExpedition()
         {
@@ -371,7 +376,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
 
             Assert.IsTrue(played, $"{card} to {target} is accepted");
             Assert.IsFalse(expedition.IsActive, "no turns left: defeat");
-            yield return WaitUntil(() => m_LastSaved != null, "OnExpeditionEnded: autosave");
+            Assert.IsNotNull(expedition.PendingEnd);
         }
 
 #endregion

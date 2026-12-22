@@ -37,16 +37,20 @@ namespace TheGrowth.Model.Expeditions
     /// которая к своей очереди ушла с поля, уничтожена или лежит рубашкой вверх, пропускается, каждая - один раз; затем номер
     /// хода +1. Счётчик ходов меняют только скрипты.</item>
     /// <item><c>end expedition with ...</c> отмечает итог (повторный - первый остаётся). Текущий скрипт дорабатывает, остаток хода
-    /// (оставшиеся <c>OnStep</c>, номер хода) пропускается, затем итоги (<see cref="Finish"/>), <see cref="ExpeditionEnded"/> и
-    /// игровое событие <c>OnExpeditionEnded</c> (<see cref="ExpeditionEnded"/> - в контексте).</item>
-    /// <item>Действие вместе с концом хода, итогами и игровыми событиями - один запуск <see cref="ScriptRunner.RunCode"/>: точки
+    /// (оставшиеся <c>OnStep</c>, номер хода) пропускается, затем итоги (<see cref="Finish"/>) и <see cref="ExpeditionEnded"/>.
+    /// Итог ждёт игрока (<see cref="PendingEnd"/>, экран итогов), скрипты при этом не идут - сохраниться можно.</item>
+    /// <item>Игрок закрыл экран итогов (<see cref="ConfirmEnd"/>) - игровое событие <c>OnExpeditionEnded</c>
+    /// (<see cref="ExpeditionEnded"/> - в контексте), один раз.</item>
+    /// <item>Действие вместе с концом хода и итогами - один запуск <see cref="ScriptRunner.RunCode"/>: точки
     /// сохранения между его скриптами нет. Хук каждой карты и секция события - отдельный запуск: ошибка в одном не прерывает
     /// действие.</item>
     /// <item>Запросы конца хода и экспедиции вне действия игрока (в том числе при раскладке) и вне экспедиции не принимаются -
     /// команда пишет предупреждение.</item>
     /// </list>
-    /// Сейв: идёт ли экспедиция, счётчик, номер хода, явно заданные переменные экспедиции; слоты и герой - секция <c>slots</c>
-    /// (читается раньше). Экспедиция в сейве идёт, а слоты не восстановлены - предупреждение, экспедиции нет.
+    /// Сейв: идёт ли экспедиция, счётчик, номер хода, явно заданные переменные экспедиции, итог, который ждёт игрока; слоты и
+    /// герой - секция <c>slots</c> (читается раньше). Экспедиция в сейве идёт, а слоты не восстановлены - предупреждение,
+    /// экспедиции нет. Локация итога - текущая локация сессии (секция <c>locations</c>, читается раньше); её нет - итога
+    /// нет.
     /// </summary>
     public sealed class ExpeditionSystem : SaveableSystem<ExpeditionSave>, IExpeditionVariables
     {
@@ -117,6 +121,9 @@ namespace TheGrowth.Model.Expeditions
 
         // Действие игрока принимается: экспедиция идет, нет действия и активных скриптов
         public bool CanAct => Slots != null && m_Turn == null && m_Runner.ActiveCount == 0;
+
+        // Итог закончившейся экспедиции, который игрок еще не подтвердил (открыт экран итогов); нет - null
+        public ExpeditionEnded PendingEnd { get; private set; }
 
         // Переменные области "экспедиция"; экспедиции нет - null
         public VariableStore Variables => IsActive ? m_Variables : null;
@@ -363,18 +370,15 @@ namespace TheGrowth.Model.Expeditions
 
         /// <summary>
         /// После действия: итог не запрошен, а конец хода запрошен - <c>OnStep</c> открытых верхних карт и номер хода; итог
-        /// запрошен - итоги, затем игровое событие <see cref="GameEvents.OnExpeditionEnded"/> (в той же активности).
+        /// запрошен - итоги (в той же активности).
         /// </summary>
         private async UniTask CompleteTurn(Turn turn, ScriptContext context)
         {
             if (turn.Result == null && turn.EndRequested)
                 await EndTurn(turn, context);
 
-            if (turn.Result is not { } result)
-                return;
-
-            var ended = Finish(result);
-            await m_GameEvents.Invoke(GameEvents.OnExpeditionEnded, ended);
+            if (turn.Result is { } result)
+                Finish(result);
         }
 
         private async UniTask EndTurn(Turn turn, ScriptContext context)
@@ -413,13 +417,27 @@ namespace TheGrowth.Model.Expeditions
 #region End
 
         /// <summary>
+        /// Игрок подтвердил итоги (выход с экрана итогов): игровое событие <see cref="GameEvents.OnExpeditionEnded"/> с итогом
+        /// <see cref="PendingEnd"/>, ожидание сбрасывается до события. Повторный вызов и вызов без ожидающего итога ничего не
+        /// делают. Ошибка в скрипте события - в лог, задача завершается без исключения.
+        /// </summary>
+        public UniTask ConfirmEnd()
+        {
+            if (PendingEnd is not { } ended)
+                return UniTask.CompletedTask;
+
+            PendingEnd = null;
+            return m_GameEvents.Invoke(GameEvents.OnExpeditionEnded, ended);
+        }
+
+        /// <summary>
         /// Итоги: герой и карты способностей (<see cref="AbilityCard"/>) из любых слотов экспедиции, в том числе из рюкзака, - в
         /// инвентарь (заряды не восстанавливаются); победа - и остальное содержимое рюкзака. Остальные карты уничтожаются вместе
         /// со слотами экспедиции (<see cref="SlotSystem.DestroyExpedition"/>), ссылка на героя сбрасывается, переменные
-        /// экспедиции удаляются; затем <see cref="ExpeditionEnded"/>. Карта, которую инвентарь не принимает, теряется с
-        /// предупреждением.
+        /// экспедиции удаляются; итог ждёт подтверждения (<see cref="PendingEnd"/>), затем <see cref="ExpeditionEnded"/>. Карта,
+        /// которую инвентарь не принимает, теряется с предупреждением.
         /// </summary>
-        private ExpeditionEnded Finish(ExpeditionResult result)
+        private void Finish(ExpeditionResult result)
         {
             var expedition = m_Slots.Expedition;
             var location = expedition.Location;
@@ -453,9 +471,9 @@ namespace TheGrowth.Model.Expeditions
             Reset();
 
             var ended = new ExpeditionEnded(location, result);
+            PendingEnd = ended;
             Ended?.Invoke(ended);
             m_Events.Invoke(ended);
-            return ended;
         }
 
 #endregion
@@ -471,6 +489,7 @@ namespace TheGrowth.Model.Expeditions
                 TurnsLeft = TurnsLeft,
                 TurnNumber = TurnNumber,
                 Variables = VariableValues.Write(m_Variables),
+                PendingResult = PendingEnd?.Result,
             };
         }
 
@@ -478,7 +497,12 @@ namespace TheGrowth.Model.Expeditions
         {
             Reset();
             if (!save.Active)
+            {
+                if (save.PendingResult is { } result && m_Locations.Current != null)
+                    PendingEnd = new ExpeditionEnded(m_Locations.Current, result);
+
                 return;
+            }
 
             if (m_Slots.Expedition == null)
             {
@@ -500,16 +524,18 @@ namespace TheGrowth.Model.Expeditions
             IsActive = true;
             TurnNumber = turnNumber;
             TurnsLeft = turnsLeft;
+            PendingEnd = null;
             m_Turn = null;
             m_Variables.Clear();
         }
 
-        // Экспедиции нет: счетчики - 0, переменных экспедиции нет
+        // Экспедиции нет: счетчики - 0, переменных экспедиции и ожидающего итога нет
         private void Reset()
         {
             IsActive = false;
             TurnNumber = 0;
             TurnsLeft = 0;
+            PendingEnd = null;
             m_Turn = null;
             m_Variables.Clear();
         }

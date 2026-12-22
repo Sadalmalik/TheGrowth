@@ -520,6 +520,54 @@ namespace TheGrowth.Tests.EditMode.Flow
             Assert.AreEqual(SaveSlotKind.Auto, Slots()[0].Meta.Kind);
         }
 
+        [Test]
+        public void AutosaveCommand_WhileAutosaveWaits_OneAutosave_ManualIsKept()
+        {
+            NewGame();
+            var gate = new Gate();
+            var manual = SaveGameRequest.Manual();
+
+            RunCommands(new AutosaveCommand(), new WaitCommand { Name = "w", Gate = gate }, new AutosaveCommand());
+            var save = Request(manual);
+            gate.Open();
+
+            Assert.IsTrue(save.IsCompleted);
+            Assert.IsNotNull(manual.Saved);
+            Assert.AreEqual(1, AutosaveCount);
+            Assert.AreEqual(2, m_Storage.WriteCount, "one autosave and the manual save");
+        }
+
+        [Test]
+        public void AutosaveCommand_WhileManualSaveWaits_Added()
+        {
+            NewGame();
+            var gate = new Gate();
+            RunScript(gate, new AutosaveCommand());
+            Request(SaveGameRequest.Manual());
+
+            gate.Open();
+
+            Assert.AreEqual(1, AutosaveCount);
+            Assert.AreEqual(2, m_Storage.WriteCount);
+        }
+
+        [Test]
+        public void RequestAutosave_WhileAutosaveIsWritten_Added()
+        {
+            NewGame();
+            var requests = (IAutosaveRequests)m_Flow;
+            var gate = new Gate();
+            m_Storage.WriteGate = gate;
+            requests.RequestAutosave();
+            requests.RequestAutosave();
+            requests.RequestAutosave();
+
+            m_Storage.WriteGate = null;
+            gate.Open();
+
+            Assert.AreEqual(2, AutosaveCount, "the written one and one waiting");
+        }
+
 #endregion
 
 
@@ -596,6 +644,22 @@ namespace TheGrowth.Tests.EditMode.Flow
             Assert.IsTrue(script.IsCompleted);
             Assert.AreEqual(1, m_Storage.WriteCount, "one autosave for all the ticks");
             Assert.AreEqual(1, AutosaveCount);
+            Assert.IsFalse(m_Timer.IsPending);
+            Assert.AreEqual(0d, m_Timer.Elapsed);
+        }
+
+        [Test]
+        public void Timer_WaitingRequest_AutosaveCommandMerged()
+        {
+            NewGame();
+            var gate = new Gate();
+            RunScript(gate, new AutosaveCommand());
+            Tick(300d);
+            Assert.IsTrue(m_Timer.IsPending);
+
+            gate.Open();
+
+            Assert.AreEqual(1, m_Storage.WriteCount);
             Assert.IsFalse(m_Timer.IsPending);
             Assert.AreEqual(0d, m_Timer.Elapsed);
         }

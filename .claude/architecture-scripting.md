@@ -288,10 +288,10 @@ if [$trust_lucia > 3]
   |---|---|---|
   | `OnExpeditionStarted` | `ExpeditionSystem.Start` | после раскладки (после `OnPlacedFirstTime` всех карт), в одном запуске кода с ней |
   | `OnTurnSkipped` | `ExpeditionSystem.SkipTurn` | как действие пропуска: внутри действия, до хода монстров; `Cards.SpendTurn`, `end expedition` принимаются |
-  | `OnExpeditionEnded` | `ExpeditionSystem` после итогов | после `Ended` и `ExpeditionEnded` в шине; экспедиция уже не идёт, герой и способности в инвентаре |
+  | `OnExpeditionEnded` | `ExpeditionSystem.ConfirmEnd` из `GameFlow.ChangeLocationAsync` | после «Продолжить» на экране итогов, до выгрузки локации, один раз; сохранились при открытом экране — после загрузки и «Продолжить». Герой и способности в инвентаре (T106) |
   | `OnHubEntered` | `EnterLocationRequest` в хаб, `LeaveExpeditionRequest` | после входа в хаб; новая игра и загрузка не вызывают |
 
-- Одна активность: события экспедиции вызываются внутри `ScriptRunner.RunCode` действия (или старта) — исполнитель не простаивает между скриптами действия, конца хода и события, сохранение встаёт только после всего. `ExpeditionSystem.Start` теперь сам — запуск кода (`expedition <локация>: start`), раскладка — вложенный.
+- Одна активность: `OnExpeditionStarted` и `OnTurnSkipped` вызываются внутри `ScriptRunner.RunCode` действия (или старта) — исполнитель не простаивает между скриптами действия, конца хода и события, сохранение встаёт только после всего. `OnExpeditionEnded` — отдельный запуск внутри перехода. `ExpeditionSystem.Start` теперь сам — запуск кода (`expedition <локация>: start`), раскладка — вложенный.
 
 | Узел | Класс | Шаблон | Контекст | Смысл |
 |---|---|---|---|---|

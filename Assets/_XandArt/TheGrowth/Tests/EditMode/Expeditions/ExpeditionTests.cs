@@ -167,6 +167,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
                 Is.EqualTo(new[] { result }),
                 "the event is in the bus too");
             Assert.AreSame(m_Kit.Location, m_Ended[0].Location);
+            Assert.AreSame(m_Ended[0], Expedition.PendingEnd, "the result waits for the player");
             Assert.IsFalse(Expedition.IsActive);
             Assert.IsNull(Expedition.Slots);
             Assert.IsNull(Slots.Expedition, "the expedition slots are destroyed");
@@ -888,9 +889,10 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         }
 
         [Test]
-        public void SaveAndLoad_AfterEnd_NoExpedition()
+        public void SaveAndLoad_AfterEnd_NoExpedition_ResultStillWaits()
         {
             Open();
+            m_Cards.Session.Get<LocationSystem>().Enter(m_Kit.Location);
             var hero = Start();
             Place(m_Kit.Exit, "a2");
             Assert.IsTrue(Play(hero, "a2"));
@@ -900,7 +902,28 @@ namespace TheGrowth.Tests.EditMode.Expeditions
 
             Assert.IsFalse(loaded.Expedition.IsActive);
             Assert.IsNull(loaded.Slots.Expedition);
+            Assert.AreSame(m_Kit.Location, loaded.Expedition.PendingEnd.Location);
+            Assert.AreEqual(ExpeditionResult.Victory, loaded.Expedition.PendingEnd.Result);
             Assert.That(loaded.Slots.Inventory.Entities.Select(card => card.Model.Id), Is.EqualTo(new[] { "Lucia" }));
+
+            CardSession.Complete(loaded.Expedition.ConfirmEnd());
+            var confirmed = new CardSession(m_Kit, m_Kit.Reload(loaded.Session));
+            m_Others.Add(confirmed);
+            Assert.IsNull(confirmed.Expedition.PendingEnd, "the confirmed result is not in the save");
+        }
+
+        [Test]
+        public void Load_ResultWithoutLocation_NoResult()
+        {
+            Open();
+            var save = new SaveGame();
+            save.AddSection(
+                SaveSection.FromObject(ExpeditionSystem.Key, 1, new ExpeditionSave { PendingResult = ExpeditionResult.Defeat }));
+
+            var loaded = new CardSession(m_Kit, m_Kit.Load(save));
+            m_Others.Add(loaded);
+
+            Assert.IsNull(loaded.Expedition.PendingEnd);
         }
 
 #endregion

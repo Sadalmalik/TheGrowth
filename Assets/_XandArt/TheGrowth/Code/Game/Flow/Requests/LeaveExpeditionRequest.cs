@@ -1,16 +1,15 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using TheGrowth.Model.Expeditions;
-using TheGrowth.Model.Locations;
 using UnityEngine;
 
 namespace TheGrowth.Game.Flow
 {
     /// <summary>
     /// Выход из закончившейся экспедиции (кнопка экрана итогов, E06): только когда экспедиция не идёт
-    /// (<c>ExpeditionSystem.IsActive == false</c>), иначе отказ с предупреждением. Порядок: выгрузить экспедицию -> войти в хаб
-    /// возврата (<see cref="GameFlow.GetReturnHub"/>: последний хаб сессии, его нет - стартовая локация) ->
-    /// <c>OnHubEntered</c>.
+    /// (<c>ExpeditionSystem.IsActive == false</c>), иначе отказ с предупреждением. Смена локации
+    /// (<see cref="GameFlow.ChangeLocationAsync"/>: <c>OnExpeditionEnded</c>, выгрузка, вход, <c>OnHubEntered</c>) на хаб
+    /// возврата (<see cref="GameFlow.GetReturnHub"/>: последний хаб сессии, его нет - стартовая локация).
     /// </summary>
     public sealed class LeaveExpeditionRequest : IFlowRequest
     {
@@ -28,12 +27,7 @@ namespace TheGrowth.Game.Flow
                 return;
             }
 
-            var hub = flow.GetReturnHub();
-            flow.SetState(FlowState.Loading);
-            await flow.UnloadLocationAsync();
-            await flow.LoadLocationAsync(hub, token);
-            if (hub.Type == LocationType.Hub)
-                await flow.InvokeHubEnteredAsync();
+            await flow.ChangeLocationAsync(flow.GetReturnHub(), token);
         }
 
         public override string ToString()
