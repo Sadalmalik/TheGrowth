@@ -12,8 +12,8 @@ using TheGrowth.UI.Root;
 namespace TheGrowth.UI.Observers
 {
     /// <summary>
-    /// Наблюдатель области сессии: пауза по запросу (<see cref="UIManager.PauseRequested"/>) в хабе и экспедиции; позже -
-    /// HUD. Регистрируется в контейнере сессии (Game, <c>configure</c> в <c>Session.Create</c>) и уничтожается вместе с
+    /// Наблюдатель области сессии: пауза по запросу (<see cref="UIManager.PauseRequested"/>) в хабе и экспедиции.
+    /// Регистрируется в контейнере сессии (Game, <c>configure</c> в <c>Session.Create</c>) и уничтожается вместе с
     /// сессией, закрывая свои окна (пауза закрывает и открытое из неё окно слотов). Выход из локации (переход)
     /// закрывает паузу. Пока окно паузы открыто, игра на паузе (<see cref="IUIFlow.IsPaused"/>).
     /// </summary>

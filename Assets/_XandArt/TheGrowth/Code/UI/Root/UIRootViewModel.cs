@@ -1,7 +1,7 @@
-using System;
 using R3;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Architecture.MVVM;
+using TheGrowth.UI.Expeditions;
 using TheGrowth.UI.Loading;
 using TheGrowth.UI.MainMenu;
 using TheGrowth.UI.Pause;
@@ -18,6 +18,11 @@ namespace TheGrowth.UI.Root
     /// </summary>
     public sealed class UIRootViewModel : ViewModel, IShared
     {
+        public ReactiveProperty<ExpeditionViewModel> Expedition { get; } = new ReactiveProperty<ExpeditionViewModel>();
+
+        public ReactiveProperty<ExpeditionResultViewModel> ExpeditionResult { get; } =
+            new ReactiveProperty<ExpeditionResultViewModel>();
+
         public ReactiveProperty<MainMenuViewModel> MainMenu { get; } = new ReactiveProperty<MainMenuViewModel>();
 
         public ReactiveProperty<PauseViewModel> Pause { get; } = new ReactiveProperty<PauseViewModel>();
@@ -27,20 +32,6 @@ namespace TheGrowth.UI.Root
         public ReactiveProperty<PopupViewModel> Popup { get; } = new ReactiveProperty<PopupViewModel>();
 
         public ReactiveProperty<LoadingViewModel> Loading { get; } = new ReactiveProperty<LoadingViewModel>();
-
-        // Окно слоя или null
-        public WindowViewModel Get(UILayer layer)
-        {
-            return layer switch
-            {
-                UILayer.MainMenu => MainMenu.Value,
-                UILayer.Pause => Pause.Value,
-                UILayer.SaveLoad => SaveLoad.Value,
-                UILayer.Popup => Popup.Value,
-                UILayer.Loading => Loading.Value,
-                _ => throw new ArgumentOutOfRangeException(nameof(layer), layer, null),
-            };
-        }
 
         void IShared.Init()
         {
@@ -54,12 +45,16 @@ namespace TheGrowth.UI.Root
             SaveLoad.Close();
             Pause.Close();
             MainMenu.Close();
+            ExpeditionResult.Close();
+            Expedition.Close();
 
             Loading.Dispose();
             Popup.Dispose();
             SaveLoad.Dispose();
             Pause.Dispose();
             MainMenu.Dispose();
+            ExpeditionResult.Dispose();
+            Expedition.Dispose();
         }
     }
 }

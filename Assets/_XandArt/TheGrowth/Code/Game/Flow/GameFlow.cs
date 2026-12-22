@@ -121,7 +121,7 @@ namespace TheGrowth.Game.Flow
 
         /// <summary>
         /// Дополнительные системы каждой новой сессии (<c>configure</c> в <see cref="Session.Create"/>, до <c>Init</c>
-        /// контейнера): сессионный наблюдатель UI. Задаёт <c>GameStarter</c>; не задано - только системы модели.
+        /// контейнера): сессионные наблюдатели UI. Задаёт <c>GameStarter</c>; не задано - только системы модели.
         /// </summary>
         public Action<Session> ConfigureSession { get; set; }
 

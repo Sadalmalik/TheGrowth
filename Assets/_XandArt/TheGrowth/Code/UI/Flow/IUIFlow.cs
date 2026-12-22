@@ -50,6 +50,9 @@ namespace TheGrowth.UI.Flow
         /// </summary>
         UniTask<SaveSlotInfo> SaveAsync(string slotId);
 
+        // Из закончившейся экспедиции в хаб
+        void LeaveExpedition();
+
         void ExitToMenu();
 
         void Quit();

@@ -69,6 +69,11 @@ namespace TheGrowth.Game.UI
             return request.Saved;
         }
 
+        public void LeaveExpedition()
+        {
+            m_Flow.Request(new LeaveExpeditionRequest()).Forget();
+        }
+
         public void ExitToMenu()
         {
             m_Flow.Request(new ExitToMenuRequest()).Forget();

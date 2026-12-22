@@ -46,6 +46,10 @@ namespace TheGrowth.UI.Texts
         public const string ErrorSave = "error.save";
         public const string ErrorDelete = "error.delete";
         public const string Loading = "loading";
+        public const string ExpeditionSkipTurn = "expedition.skip_turn";
+        public const string ExpeditionVictory = "expedition.victory";
+        public const string ExpeditionDefeat = "expedition.defeat";
+        public const string ExpeditionContinue = "expedition.continue";
 
 #endregion
 
@@ -84,6 +88,10 @@ namespace TheGrowth.UI.Texts
             [ErrorSave] = "Не удалось сохранить игру.",
             [ErrorDelete] = "Не удалось удалить сохранение.",
             [Loading] = "Загрузка…",
+            [ExpeditionSkipTurn] = "Пропустить ход",
+            [ExpeditionVictory] = "Победа",
+            [ExpeditionDefeat] = "Поражение",
+            [ExpeditionContinue] = "Продолжить",
         };
 
         public static IEnumerable<string> Keys

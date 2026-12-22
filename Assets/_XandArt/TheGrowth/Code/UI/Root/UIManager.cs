@@ -66,6 +66,8 @@ namespace TheGrowth.UI.Root
 
         public override void Init()
         {
+            Watch(UILayer.Expedition, m_Root.Expedition);
+            Watch(UILayer.ExpeditionResult, m_Root.ExpeditionResult);
             Watch(UILayer.MainMenu, m_Root.MainMenu);
             Watch(UILayer.Pause, m_Root.Pause);
             Watch(UILayer.SaveLoad, m_Root.SaveLoad);

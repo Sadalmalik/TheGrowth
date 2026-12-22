@@ -68,6 +68,11 @@ namespace TheGrowth.Tests.EditMode.UI
             return await m_Saves.SaveAsync(save, SaveSlotKind.Manual, slotId);
         }
 
+        public void LeaveExpedition()
+        {
+            Journal.Add("leave");
+        }
+
         public void ExitToMenu()
         {
             Journal.Add("exit");

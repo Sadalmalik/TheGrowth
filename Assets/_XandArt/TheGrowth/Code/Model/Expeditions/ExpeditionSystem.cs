@@ -121,6 +121,9 @@ namespace TheGrowth.Model.Expeditions
         // Переменные области "экспедиция"; экспедиции нет - null
         public VariableStore Variables => IsActive ? m_Variables : null;
 
+        // Раскладка закончена, счетчик ходов задан; загрузка сейва события не вызывает
+        public event Action Started;
+
         // Экспедиция закончилась (итоги подведены); вызывается до события в шине
         public event Action<ExpeditionEnded> Ended;
 
@@ -169,6 +172,7 @@ namespace TheGrowth.Model.Expeditions
             }
 
             await deal;
+            Started?.Invoke();
             await m_GameEvents.Invoke(GameEvents.OnExpeditionStarted);
         }
 

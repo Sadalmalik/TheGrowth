@@ -24,7 +24,7 @@ namespace TheGrowth.Game.Bootstrap
     /// <summary>
     /// Точка входа (сцена Main, постоянная): собирает глобальную область (шина событий, объявления переменных; сохранения
     /// и профиль игрока: хранилища файлов - интеграция, подключается только здесь; UI: корневая VM, слои, экран загрузки,
-    /// всплывающие окна, адаптер <see cref="UIFlowAdapter"/>, глобальный наблюдатель; сессионный наблюдатель - в каждую
+    /// всплывающие окна, адаптер <see cref="UIFlowAdapter"/>, глобальный наблюдатель; сессионные наблюдатели - в каждую
     /// сессию через <see cref="GameFlow.ConfigureSession"/>; таймер автосейва <see cref="AutosaveTimer"/> - интервал из
     /// <see cref="GameConfig"/>, тикает в <c>Update</c>), связывает корневую вьюху UI, затем отправляет первый запрос
     /// <see cref="GameFlow"/> - главное меню или (в редакторе) новую игру в открытой локации. Закрытие окна откладывает
@@ -126,10 +126,11 @@ namespace TheGrowth.Game.Bootstrap
             UI = null;
         }
 
-        // Сессионный наблюдатель UI - в контейнер каждой новой сессии; уничтожается вместе с ней
+        // Сессионные наблюдатели UI - в контейнер каждой новой сессии; уничтожаются вместе с ней
         private static void ConfigureSession(Session session)
         {
             session.Container.Add(new SessionUIObserver());
+            session.Container.Add(new ExpeditionUIObserver());
         }
 
         // Папка игрока; в редакторе - подмена из EditorStartHook.SavesFolder (PlayMode-тесты)

@@ -86,6 +86,13 @@ namespace TheGrowth.EditorTools.UI
                 AssetDatabase.CreateAsset(config, ConfigPath);
             }
 
+            // Окна, собранные вручную, остаются в таблице
+            foreach (var view in config.Views)
+            {
+                if (view != null && views.TrueForAll(built => built.SourceType != view.SourceType))
+                    views.Add(view);
+            }
+
             config.SetViews(views);
             EditorUtility.SetDirty(config);
             AssetDatabase.SaveAssetIfDirty(config);

@@ -11,7 +11,8 @@ namespace TheGrowth.Presentation.Cards
     /// <summary>
     /// Указатель (мышь или касание) над картами: наведение, нажатие берёт карту, отпускание кладёт, правая кнопка мыши
     /// отменяет. Взятую карту ведёт только устройство, которым она взята; прерванный ввод (потеря фокуса, отменённое касание,
-    /// отключение устройства) возвращает карту. Стоит рядом с камерой локации. Указатель над UI карт не трогает.
+    /// отключение устройства) возвращает карту. Стоит рядом с камерой локации. Указатель над UI карт не
+    /// трогает, карта, отпущенная над UI, возвращается.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(LocationCamera))]
@@ -80,12 +81,18 @@ namespace TheGrowth.Presentation.Cards
 
         private void TickHeld()
         {
-            if (IsCancelled(m_Holder))
+            bool isReleased = !m_Holder.press.isPressed;
+            if (IsCancelled(m_Holder) || isReleased && IsOverUI())
                 Cancel();
-            else if (m_Holder.press.isPressed)
-                m_Interaction.Update(GetRay(m_Holder), Time.deltaTime);
-            else
+            else if (isReleased)
                 m_Interaction.Drop(GetRay(m_Holder));
+            else
+                m_Interaction.Update(GetRay(m_Holder), Time.deltaTime);
+        }
+
+        private static bool IsOverUI()
+        {
+            return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
         }
 
         private static bool IsCancelled(Pointer pointer)
@@ -102,7 +109,7 @@ namespace TheGrowth.Presentation.Cards
 
         private static Entity FindCard(Ray ray)
         {
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            if (IsOverUI())
                 return null;
 
             // Рука движется вместе с камерой, а физика сама обновляет коллайдеры только в FixedUpdate

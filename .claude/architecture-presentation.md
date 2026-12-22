@@ -99,13 +99,14 @@ Odin удалён (T081); в демо-ассетах `ProceduralAnim/Tests` ос
 
 ### Реализация (T067, 2026-10-20)
 
-Код: `Code/Architecture/MVVM/`, `Code/UI/` (`Root/`, `Flow/`, `Popups/`, `Loading/`, `MainMenu/`, `Pause/`, `Saves/`, `Observers/`, `Texts/`, `Controls/`), `Code/Game/UI/UIFlowAdapter.cs`, `Code/Editor/UI/UIPrefabBuilder.cs`. Префабы — `Prefabs/UI/`, таблица — `Content/UI/UIViewConfig.asset`. Пересборка префабов и UI сцены `Main` — меню `[TheGrowth]/Flow/Rebuild Main UI` (перезаписывает префабы).
+Код: `Code/Architecture/MVVM/`, `Code/UI/` (`Root/`, `Flow/`, `Popups/`, `Loading/`, `MainMenu/`, `Pause/`, `Saves/`, `Observers/`, `Texts/`, `Controls/`), `Code/Game/UI/UIFlowAdapter.cs`, `Code/Editor/UI/UIPrefabBuilder.cs`. Префабы — `Prefabs/UI/`, таблица — `Content/UI/UIViewConfig.asset`. Пересборка префабов и UI сцены `Main` — меню `[TheGrowth]/Flow/Rebuild Main UI` (перезаписывает префабы этого сборщика; окна, собранные вручную, остаются в таблице).
 
 - Architecture: `ViewModel` (набор подписок, токен `Lifetime`, событие `Disposing`), `ViewBase` / `View<T>`, `AddTo(view)` / `AddTo(vm)`, `Open` / `Close` для свойств окон, `ViewPool<T>`, `WidgetList<TData, TView>` (по событиям `IReadOnlyObservableList`), `EventBusObservable.Observe<T>()`.
-- Стык UI ↔ Game: `IUIFlow` (UI) — состояние `ReadOnlyReactiveProperty<UIFlowState>`, `CanSave`, `NewGame`, `Load(slot)`, `SaveAsync(slot | null)`, `ExitToMenu`, `Quit`; реализация — `UIFlowAdapter` (Game), действия → запросы `GameFlow`. Список слотов и превью UI читает из `SaveService` напрямую.
+- Стык UI ↔ Game: `IUIFlow` (UI) — состояние `ReadOnlyReactiveProperty<UIFlowState>`, `CanSave`, `NewGame`, `Load(slot)`, `SaveAsync(slot | null)`, `LeaveExpedition`, `ExitToMenu`, `Quit`; реализация — `UIFlowAdapter` (Game), действия → запросы `GameFlow`. Список слотов и превью UI читает из `SaveService` напрямую.
 - Корень: `UIRootViewModel` — `ReactiveProperty` на слой; `UIManager` подписан явным списком, события `Opened` / `Closed`. `UIRootView` берёт вьюху из фабрики по типу VM (с базовыми типами); тип VM задаёт сам префаб (`ViewBase.SourceType`) — таблица хранит просто список префабов.
 - Закрытие окна — `vm.Close()` / `Dispose`; дочерние окна (слоты из меню или паузы) уничтожаются вместе с родительским.
-- Слои снизу вверх: MainMenu, Pause, SaveLoad, Popup, Loading. Модальны Pause, SaveLoad, Popup (`InputService.Block(vm)`).
+- Слои снизу вверх: Expedition, ExpeditionResult, MainMenu, Pause, SaveLoad, Popup, Loading. Модальны ExpeditionResult, Pause, SaveLoad, Popup (`InputService.Block(vm)`).
+- Экспедиция (T098): `ExpeditionUIObserver` (сессия) открывает интерфейс поля (`ExpeditionViewModel`: ходы, пропуск хода; не модальный, фокус не берёт), когда карты розданы (`ExpeditionSystem.Started`) или загружена идущая экспедиция; `ExpeditionSystem.Ended` — его сменяет экран итогов, «Продолжить» — `IUIFlow.LeaveExpedition`.
 - Фокус: мышь и навигация — только у верхнего окна (`CanvasGroup.interactable`); окно запоминает выбранный элемент и получает его обратно, когда снова становится верхним; во время экрана загрузки ввод UI не обрабатывается. Назад — Esc / B, пауза — Esc / Start (`InputAction` в `UIRootView`; без открытого окна — `PauseRequested`, обрабатывает `SessionUIObserver`).
 - Всплывающие окна — очередь в `PopupService`; закрытие без выбора = кнопка отмены, фокус по умолчанию на ней. Ошибки загрузки, перезаписи и удаления слота — всплывающим окном, текст — `UITexts.LoadFailed(kind)`.
 - Анимации окон — DOTween, альфа `CanvasGroup`, время без масштаба, прерываемые; экран загрузки появляется сразу, скрывается за 0,3 с.
@@ -116,7 +117,7 @@ Odin удалён (T081); в демо-ассетах `ProceduralAnim/Tests` ос
 
 - Главное меню, пауза.
 - Сохранение/загрузка: список слотов с превью (`thumbnail.png`), датой, шагом сюжета; ручные слоты без ограничения, 3 автосейва.
-- HUD экспедиции: ходы, трекер квестов.
+- HUD экспедиции: ходы — сделано (T098); трекер квестов.
 - Подсказка/детали карты (увеличенная карта с описанием).
 - Оверлей диалога — диалоговая система (см. architecture-dialogs.md).
 - Экран загрузки (управляется `GameFlow`).
