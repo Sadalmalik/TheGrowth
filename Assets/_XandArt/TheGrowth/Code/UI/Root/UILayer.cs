@@ -7,12 +7,13 @@ namespace TheGrowth.UI.Root
     public enum UILayer
     {
         Expedition = 0,
-        ExpeditionResult = 1,
-        MainMenu = 2,
-        Pause = 3,
-        SaveLoad = 4,
-        Popup = 5,
-        Loading = 6,
+        CardInspect = 1,
+        ExpeditionResult = 2,
+        MainMenu = 3,
+        Pause = 4,
+        SaveLoad = 5,
+        Popup = 6,
+        Loading = 7,
     }
 
     public static class UILayers

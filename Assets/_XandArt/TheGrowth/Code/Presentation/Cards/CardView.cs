@@ -289,6 +289,24 @@ namespace TheGrowth.Presentation.Cards
             m_Tilt.localRotation = tilt;
         }
 
+        // Перемещение к месту в мировых координатах; родитель прежний
+        public void MoveToWorld(Pose pose, AnimationProfile profile)
+        {
+            var parent = transform.parent;
+            MoveTo(
+                new Pose(
+                    parent.InverseTransformPoint(pose.position),
+                    Quaternion.Inverse(parent.rotation) * pose.rotation),
+                profile);
+        }
+
+        // Наклон без анимации; снимает его следующее перемещение
+        public void SetTilt(Quaternion tilt)
+        {
+            TiltAnimator.Stop();
+            m_Tilt.localRotation = tilt;
+        }
+
         // Приподнять карту под указателем или опустить; профиля наведения нет - карта не реагирует
         public void SetHovered(bool isHovered)
         {

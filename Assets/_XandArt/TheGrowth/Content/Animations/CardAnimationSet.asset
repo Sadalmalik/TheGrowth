@@ -34,3 +34,9 @@ MonoBehaviour:
     m_TiltPerSpeed: 1.5
     m_MaxTilt: 25
     m_TiltLag: 0.08
+  m_InspectIn: {fileID: 11400000, guid: 721a01f40d4a4184783d516cd1970098, type: 2}
+  m_Inspect:
+    m_Height: 0.75
+    m_Center: {x: 0.36, y: 0.5}
+    m_RotationSpeed: 270
+    m_MaxPitch: 60

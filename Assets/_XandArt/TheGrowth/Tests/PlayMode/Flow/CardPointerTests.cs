@@ -3,21 +3,24 @@ using System.Linq;
 using NUnit.Framework;
 using TheGrowth.Core.Entities;
 using TheGrowth.Core.Variables;
+using TheGrowth.Model.Cards;
 using TheGrowth.Model.Expeditions;
 using TheGrowth.Presentation.Cards;
 using TheGrowth.Presentation.Locations;
 using TheGrowth.Presentation.Slots;
+using TheGrowth.UI.Cards;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace TheGrowth.Tests.PlayMode.Flow
 {
     /// <summary>
-    /// Карты под мышью в настоящей сцене экспедиции: наведение, перетаскивание способности на поле, возврат правой кнопкой.
-    /// Мышь - виртуальное устройство.
+    /// Карты под мышью в настоящей сцене экспедиции: наведение, перетаскивание способности на поле, возврат правой кнопкой,
+    /// осмотр. Мышь и тачскрин - виртуальные устройства.
     /// </summary>
     public sealed class CardPointerTests : ExpeditionSceneFixture
     {
@@ -27,6 +30,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
         private InputDevice[] m_Disabled;
 
         private CardInteraction Interaction => Flow.Location.Get<CardInteraction>();
+        private CardInspection Inspection => Flow.Session.Get<CardInspection>();
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -134,6 +138,60 @@ namespace TheGrowth.Tests.PlayMode.Flow
             InputSystem.RemoveDevice(other);
 
             Assert.AreSame(card, held);
+        }
+
+        [UnityTest]
+        public IEnumerator Inspect_RotatesAndClosesByTap()
+        {
+            var hero = Slots.Expedition.Hero;
+            var center = new Vector2(Screen.width, Screen.height) * 0.5f;
+            var side = center + Vector2.right * (Screen.height * 0.2f);
+            yield return Send(new MouseState { position = GetScreenPoint(hero) }.WithButton(MouseButton.Right));
+            Assert.AreSame(hero, Inspection.Card);
+            Assert.IsNotNull(Object.FindFirstObjectByType<CardInspectView>());
+
+            yield return Point(center);
+            yield return Press(center);
+            yield return Press(side);
+            yield return Point(side);
+            Assert.AreNotEqual(Quaternion.identity, Presenter.FindCard(hero).Tilt.localRotation);
+            Assert.AreSame(hero, Inspection.Card, "a drag does not close");
+
+            yield return Press(side);
+            yield return Point(side);
+            Assert.IsNull(Inspection.Card);
+            Assert.IsNull(Interaction.Held);
+        }
+
+        [UnityTest]
+        public IEnumerator Touch_LongPressInspects_ReleaseDoesNotClose()
+        {
+            var card = Slots.Expedition.Hand.Entities[0];
+            var position = GetScreenPoint(card);
+            var screen = InputSystem.AddDevice<Touchscreen>("Test Screen");
+            try
+            {
+                InputSystem.QueueStateEvent(
+                    screen,
+                    new TouchState { touchId = 1, phase = TouchPhase.Began, position = position });
+                yield return null;
+                yield return null;
+                Assert.AreSame(card, Interaction.Held);
+
+                yield return WaitUntil(() => Inspection.Card == card);
+                Assert.IsNull(Interaction.Held);
+
+                InputSystem.QueueStateEvent(
+                    screen,
+                    new TouchState { touchId = 1, phase = TouchPhase.Ended, position = position });
+                yield return null;
+                yield return null;
+                Assert.AreSame(card, Inspection.Card);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(screen);
+            }
         }
 
         private int GetCharges(Entity card)

@@ -75,6 +75,14 @@ namespace TheGrowth.Presentation.Cards
         [SerializeField]
         private CardDragSettings m_Drag = new CardDragSettings();
 
+        [Header("Inspect")]
+        [SerializeField]
+        [Tooltip("The card flies to the camera; back - as a dragged card returns")]
+        private AnimationProfile m_InspectIn;
+
+        [SerializeField]
+        private CardInspectSettings m_Inspect = new CardInspectSettings();
+
         public float MoveTime => m_MoveTime;
         public AnimationProfile Move => m_Move;
         public AnimationProfile Land => m_Land;
@@ -90,6 +98,8 @@ namespace TheGrowth.Presentation.Cards
         public AnimationProfile HoverOut => m_HoverOut;
         public AnimationProfile Target => m_Target;
         public CardDragSettings Drag => m_Drag;
+        public AnimationProfile InspectIn => m_InspectIn;
+        public CardInspectSettings Inspect => m_Inspect;
 
         // Только тесты: без длительностей
         internal void SetInstant()

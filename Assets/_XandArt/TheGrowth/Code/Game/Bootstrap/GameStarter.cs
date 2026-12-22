@@ -131,6 +131,7 @@ namespace TheGrowth.Game.Bootstrap
         {
             session.Container.Add(new SessionUIObserver());
             session.Container.Add(new ExpeditionUIObserver());
+            session.Container.Add(new CardInspectUIObserver());
         }
 
         // Папка игрока; в редакторе - подмена из EditorStartHook.SavesFolder (PlayMode-тесты)

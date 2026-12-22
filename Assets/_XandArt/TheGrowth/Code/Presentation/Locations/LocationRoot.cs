@@ -55,6 +55,7 @@ namespace TheGrowth.Presentation.Locations
             scope.Container.Add(new SlotPresenter());
             scope.Container.Add(new CardAnimator());
             scope.Container.Add(new CardInteraction());
+            scope.Container.Add(new CardInspector());
         }
 
 #region IShared

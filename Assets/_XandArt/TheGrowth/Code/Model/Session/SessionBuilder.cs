@@ -31,6 +31,7 @@ namespace TheGrowth.Model
             container.Add(new SlotSystem());
             container.Add(new CardAnimationSystem());
             container.Add(new CardSystem());
+            container.Add(new CardInspection());
             container.Add(new DealSystem());
             container.Add(new GameEventSystem());
             container.Add(new ExpeditionSystem());
