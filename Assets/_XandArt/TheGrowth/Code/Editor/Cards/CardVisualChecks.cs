@@ -8,8 +8,8 @@ namespace TheGrowth.EditorTools.Cards
 {
     /// <summary>
     /// Проверки вида карты (<see cref="CardVisualSettings"/>) для валидатора контента: вид - только у карты, переменная числа
-    /// есть у карты, в своём префабе заданы узлы (ошибки); у карты нет вида, картинки или рамки (предупреждения: карта
-    /// показывается заглушкой или без слоя).
+    /// есть у карты, в своём префабе заданы узлы (ошибки); у карты нет вида, картинки или рамки (карта
+    /// показывается заглушкой или без слоя), фона окна нет или его размер не как у рамки (предупреждения).
     /// </summary>
     public static class CardVisualChecks
     {
@@ -40,6 +40,9 @@ namespace TheGrowth.EditorTools.Cards
                 if (!visual.Prefab.HasNodes)
                     problems.Add(($"the view prefab '{visual.Prefab.name}' has empty animation nodes", false));
 
+                if (visual.ShowAsWindow && visual.Prefab.WindowMaterial == null)
+                    problems.Add(($"the view prefab '{visual.Prefab.name}' has no window material", false));
+
                 return problems;
             }
 
@@ -48,6 +51,14 @@ namespace TheGrowth.EditorTools.Cards
 
             if (visual.Frame == null)
                 problems.Add(("the card visual has no frame", true));
+
+            if (!visual.ShowAsWindow)
+                return problems;
+
+            if (visual.Background == null)
+                problems.Add(("the window card has no background", true));
+            else if (visual.Frame != null && visual.Background.bounds.size != visual.Frame.bounds.size)
+                problems.Add(($"the window background '{visual.Background.name}' and the frame have different sizes", true));
 
             return problems;
         }

@@ -52,6 +52,14 @@ namespace TheGrowth.Presentation.Cards
         [Tooltip("Text of a card without the visual component: its id.")]
         private TMP_Text m_Stub;
 
+        [SerializeField]
+        [Tooltip("Material of the background of a window card, with the mask and the proportions of this prefab.")]
+        private Material m_WindowMaterial;
+
+        // Значения префаба на время показа карты
+        private Material m_BackgroundMaterial;
+        private int m_FrameOrder;
+
         private VariableDeclaration m_NumberVariable;
         private CardBrain m_Brain;
         private CardAnimationSet m_Animations;
@@ -64,6 +72,7 @@ namespace TheGrowth.Presentation.Cards
         public Transform Tilt => m_Tilt;
         public Transform Flip => m_Flip;
         public bool HasNodes => m_Reaction != null && m_Tilt != null && m_Flip != null;
+        public Material WindowMaterial => m_WindowMaterial;
 
         // Один аниматор на узел
         private NodeAnimator m_MovementAnimator;
@@ -93,6 +102,7 @@ namespace TheGrowth.Presentation.Cards
             SetSprite(m_Background, background != null ? background : config.DefaultBackground);
             SetSprite(m_Picture, visual?.Picture);
             SetSprite(m_Frame, visual?.Frame);
+            ApplyLayerOverrides(visual);
             SetText(m_Stub, visual == null ? entity.Model.Id : null);
 
             m_NumberVariable = FindNumberVariable(entity, visual, variables);
@@ -145,6 +155,33 @@ namespace TheGrowth.Presentation.Cards
             layer.enabled = sprite != null;
         }
 
+        // Слоев в своем префабе карты может не быть
+        private void ApplyLayerOverrides(CardVisualSettings visual)
+        {
+            if (m_Background != null)
+            {
+                m_BackgroundMaterial = m_Background.sharedMaterial;
+                if (visual is { ShowAsWindow: true })
+                    m_Background.sharedMaterial = m_WindowMaterial;
+            }
+
+            if (m_Frame == null)
+                return;
+
+            m_FrameOrder = m_Frame.sortingOrder;
+            if (visual is { ShowPictureOverFrame: true } && m_Picture != null)
+                m_Frame.sortingOrder = m_Picture.sortingOrder - 1;
+        }
+
+        private void ResetLayerOverrides()
+        {
+            if (m_Background != null)
+                m_Background.sharedMaterial = m_BackgroundMaterial;
+
+            if (m_Frame != null)
+                m_Frame.sortingOrder = m_FrameOrder;
+        }
+
         private static void SetText(TMP_Text label, string text)
         {
             if (label == null)
@@ -171,6 +208,7 @@ namespace TheGrowth.Presentation.Cards
             TiltAnimator.Stop();
             FlipAnimator.Stop();
             m_Animations = null;
+            ResetLayerOverrides();
             ResetNode(transform);
             ResetNode(m_Reaction);
             ResetNode(m_Tilt);

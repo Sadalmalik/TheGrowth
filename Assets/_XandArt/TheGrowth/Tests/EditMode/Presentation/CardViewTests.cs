@@ -13,6 +13,7 @@ using TheGrowth.Tests.EditMode.Cards;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace TheGrowth.Tests.EditMode.Presentation
 {
@@ -69,6 +70,134 @@ namespace TheGrowth.Tests.EditMode.Presentation
             Assert.IsFalse(Layer(view, "Frame").enabled, "an empty layer is hidden");
             Assert.IsFalse(Text(view, "Stub").gameObject.activeSelf);
             Assert.IsFalse(Text(view, "Number").gameObject.activeSelf);
+        }
+
+        [Test]
+        public void Window_MaterialAndOrder_UntilReleased()
+        {
+            var settings = new CardVisualSettings(null, m_Sprite, m_Sprite, showAsWindow: true, showPictureOverFrame: true);
+            var card = Place(Visual("Window", settings));
+            var pool = CreatePool();
+            var view = pool.Get(card, m_Root.transform);
+            var background = Layer(view, "Background");
+            var picture = Layer(view, "Picture");
+            var frame = Layer(view, "Frame");
+            Assert.AreSame(m_Prefab.WindowMaterial, background.sharedMaterial);
+            Assert.Greater(picture.sortingOrder, frame.sortingOrder);
+
+            pool.Release(view);
+            Assert.AreSame(Layer(m_Prefab, "Background").sharedMaterial, background.sharedMaterial);
+            Assert.Less(picture.sortingOrder, frame.sortingOrder);
+        }
+
+        // Фон лежит за плоскостью карты, поэтому в окне он сдвигается в сторону камеры
+        [TestCase(-2f)]
+        [TestCase(2f)]
+        public void Window_BackgroundShiftsWithCamera_AnyNodeScale(float cameraX)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("no graphics device");
+
+            var shift = RenderShift(cameraX, 1f);
+
+            Assert.AreEqual(Mathf.Sign(cameraX), Mathf.Sign(shift));
+            Assert.Greater(Mathf.Abs(shift), 5f);
+            Assert.That(RenderShift(cameraX, 0.4f), Is.EqualTo(shift).Within(1f), "the depth doesn't depend on the node scale");
+        }
+
+        // Сдвиг полосы от середины кадра в точках; размер карты от масштаба узла не зависит
+        private float RenderShift(float cameraX, float scale)
+        {
+            var stripe = CreateStripe(35f * scale);
+            var material = new Material(m_Prefab.WindowMaterial);
+            var target = new RenderTexture(400, 400, 24);
+            var camera = new GameObject("Camera").AddComponent<Camera>();
+            var layer = new GameObject("Window").AddComponent<SpriteRenderer>();
+            try
+            {
+                material.SetFloat("_Depth", 0.35f);
+                material.SetFloat("_Zoom", 1.35f);
+                layer.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                layer.transform.localScale = new Vector3(scale, scale, 1f);
+                layer.sharedMaterial = material;
+                layer.sprite = stripe;
+
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = Color.black;
+                camera.targetTexture = target;
+                camera.transform.position = new Vector3(cameraX, 5f, 0f);
+                camera.transform.LookAt(Vector3.zero, Vector3.forward);
+                camera.Render();
+                return FindRed(target) - (target.width - 1) * 0.5f;
+            }
+            finally
+            {
+                Object.DestroyImmediate(camera.gameObject);
+                Object.DestroyImmediate(layer.gameObject);
+                Object.DestroyImmediate(target);
+                Object.DestroyImmediate(material);
+                Object.DestroyImmediate(stripe.texture);
+                Object.DestroyImmediate(stripe);
+            }
+        }
+
+        // Красная полоса посередине зеленой карты
+        private static Sprite CreateStripe(float pixelsPerUnit)
+        {
+            var texture = new Texture2D(70, 100);
+            for (var x = 0; x < texture.width; x++)
+            {
+                for (var y = 0; y < texture.height; y++)
+                    texture.SetPixel(x, y, x is > 31 and < 38 ? Color.red : Color.green);
+            }
+
+            texture.Apply();
+            return Sprite.Create(
+                texture,
+                new Rect(0f, 0f, 70f, 100f),
+                Vector2.one * 0.5f,
+                pixelsPerUnit,
+                0,
+                SpriteMeshType.FullRect);
+        }
+
+        // Средний столбец красных точек в средней строке
+        private static float FindRed(RenderTexture target)
+        {
+            var image = new Texture2D(target.width, target.height);
+            RenderTexture.active = target;
+            image.ReadPixels(new Rect(0f, 0f, target.width, target.height), 0, 0);
+            RenderTexture.active = null;
+
+            var center = (float)Enumerable.Range(0, image.width)
+                .Where(x => image.GetPixel(x, image.height / 2) is { r: > 0.5f, g: < 0.5f })
+                .Average();
+
+            Object.DestroyImmediate(image);
+            return center;
+        }
+
+        [Test]
+        public void Window_ChecksBackground()
+        {
+            Assert.AreEqual("the window card has no background", GetWindowWarning(null));
+            StringAssert.Contains("different sizes", GetWindowWarning(m_DefaultBackground));
+            Assert.IsNull(GetWindowWarning(m_Sprite));
+
+            // Удаленный ассет - не null для C#
+            var deleted = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 1f, 1f), Vector2.zero);
+            Object.DestroyImmediate(deleted);
+            Assert.AreEqual("the window card has no background", GetWindowWarning(deleted));
+        }
+
+        private string GetWindowWarning(Sprite background)
+        {
+            var model = m_Kit.Content.Track(ScriptableObject.CreateInstance<EntityModel>());
+            model.ComponentList.Add(new CardVisualSettings(background, m_Sprite, m_Sprite, showAsWindow: true));
+            return CardVisualChecks.Check(model)
+                .Where(problem => problem.IsWarning)
+                .Select(problem => problem.Message)
+                .FirstOrDefault();
         }
 
         [Test]
@@ -188,6 +317,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
 
             Assert.IsTrue(config.Prefab.HasNodes);
             Assert.IsNotNull(config.DefaultBackground);
+            Assert.IsNotNull(config.Prefab.WindowMaterial);
         }
 
         private EntityModel Visual(string id, CardVisualSettings settings)

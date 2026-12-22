@@ -17,8 +17,16 @@ namespace TheGrowth.Presentation.Cards
         private Sprite m_Background;
 
         [SerializeField]
+        [Tooltip("The background is a space behind the card: it shifts with the angle of view.")]
+        private bool m_ShowAsWindow;
+
+        [SerializeField]
         [Tooltip("Middle layer of the face.")]
         private Sprite m_Picture;
+
+        [SerializeField]
+        [Tooltip("The picture is drawn over the frame and may stick out of the card.")]
+        private bool m_ShowPictureOverFrame;
 
         [SerializeField]
         [Tooltip("Upper layer of the face.")]
@@ -33,7 +41,9 @@ namespace TheGrowth.Presentation.Cards
         private CardView m_Prefab;
 
         public Sprite Background => m_Background;
+        public bool ShowAsWindow => m_ShowAsWindow;
         public Sprite Picture => m_Picture;
+        public bool ShowPictureOverFrame => m_ShowPictureOverFrame;
         public Sprite Frame => m_Frame;
         public string NumberVariable => m_NumberVariable;
         public CardView Prefab => m_Prefab;
@@ -48,13 +58,17 @@ namespace TheGrowth.Presentation.Cards
             Sprite picture,
             Sprite frame,
             string numberVariable = null,
-            CardView prefab = null)
+            CardView prefab = null,
+            bool showAsWindow = false,
+            bool showPictureOverFrame = false)
         {
             m_Background = background;
             m_Picture = picture;
             m_Frame = frame;
             m_NumberVariable = numberVariable;
             m_Prefab = prefab;
+            m_ShowAsWindow = showAsWindow;
+            m_ShowPictureOverFrame = showPictureOverFrame;
         }
     }
 
