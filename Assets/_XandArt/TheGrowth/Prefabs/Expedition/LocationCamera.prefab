@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7180356223110393378}
   - component: {fileID: 6051539872308850363}
   - component: {fileID: 7420607766033785364}
+  - component: {fileID: 5128846370219934417}
   m_Layer: 0
   m_Name: LocationCamera
   m_TagString: Untagged
@@ -65,6 +66,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 92071f8de837f1b4fadb3701bce30523, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TheGrowth.Presentation::TheGrowth.Presentation.Cards.CardPointer
+--- !u!114 &5128846370219934417
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1128550327541121565}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6be090a8c1b4b7f87102889dadf0ba2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TheGrowth.Presentation::TheGrowth.Presentation.Cards.CardGamepad
+  m_StepInterval: 0.3
+  m_LeadSpeed: 0.9
+  m_RotationSpeed: 0.7
 --- !u!1 &6881660069401925427
 GameObject:
   m_ObjectHideFlags: 0

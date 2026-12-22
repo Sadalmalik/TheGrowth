@@ -6,7 +6,8 @@ using UnityEngine.InputSystem;
 namespace TheGrowth.Presentation.Locations
 {
     /// <summary>
-    /// Камера локации: движется над полем в плоскости XZ, когда указатель у края экрана, и с клавиатуры; не выходит за границы.
+    /// Камера локации: движется над полем в плоскости XZ, когда указатель или точка геймпада (<see cref="GamepadCursor"/>) у
+    /// края экрана, и с клавиатуры; не выходит за границы.
     /// Компонент - на корне камеры: рука и всё, что стоит на экране, - его дочерние объекты. Ввод заблокирован
     /// (<see cref="InputService"/>) - камера останавливается.
     /// </summary>
@@ -48,6 +49,9 @@ namespace TheGrowth.Presentation.Locations
 #pragma warning disable CS0649 // заполняется контейнером через [Inject]
         [Inject]
         private InputService m_Input;
+
+        [Inject]
+        private GamepadCursor m_Cursor;
 #pragma warning restore CS0649
 
         private InputAction m_MoveAction;
@@ -104,6 +108,11 @@ namespace TheGrowth.Presentation.Locations
             if (keys != Vector2.zero)
                 return keys;
 
+            var screen = new Vector2(Screen.width, Screen.height);
+            var padding = m_EdgePadding * (screen.y / 1080f);
+            if (m_Cursor.Position is { } position)
+                return m_Cursor.IsFollowed ? GetEdgeDirection(position, screen, padding) : Vector2.zero;
+
             // Касание двигает камеру, только пока палец на экране
             var pointer = Pointer.current;
             if (pointer == null
@@ -111,8 +120,7 @@ namespace TheGrowth.Presentation.Locations
                 || pointer is Touchscreen && !pointer.press.isPressed)
                 return Vector2.zero;
 
-            var screen = new Vector2(Screen.width, Screen.height);
-            return GetEdgeDirection(pointer.position.ReadValue(), screen, m_EdgePadding * (screen.y / 1080f));
+            return GetEdgeDirection(pointer.position.ReadValue(), screen, padding);
         }
 
         // Направление от края экрана: 0 вне полосы padding, 1 у самого края; указатель вне экрана - ноль

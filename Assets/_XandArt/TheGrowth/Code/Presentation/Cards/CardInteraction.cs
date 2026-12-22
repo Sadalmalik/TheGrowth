@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Cysharp.Threading.Tasks;
 using TheGrowth.Architecture.Input;
 using TheGrowth.Architecture.IOC;
@@ -99,6 +100,17 @@ namespace TheGrowth.Presentation.Cards
         private bool CanTake(Entity card)
         {
             return card != null && !m_Expedition.GetAllowedMoves(card).IsEmpty;
+        }
+
+        public IEnumerable<Entity> GetTakeableCards()
+        {
+            return IsActive ? m_Expedition.GetTakeableCards() : Enumerable.Empty<Entity>();
+        }
+
+        public void SkipTurn()
+        {
+            if (IsActive && Held == null)
+                m_Expedition.SkipTurn().Forget();
         }
 
         // false - карту взять нельзя

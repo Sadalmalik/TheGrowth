@@ -24,10 +24,8 @@ namespace TheGrowth.Tests.PlayMode.Flow
     /// </summary>
     public sealed class CardPointerTests : ExpeditionSceneFixture
     {
-        private InputSettings.BackgroundBehavior m_Background;
-        private InputSettings.EditorInputBehaviorInPlayMode m_EditorBehavior;
+        private VirtualInput m_Input;
         private Mouse m_Mouse;
-        private InputDevice[] m_Disabled;
 
         private CardInteraction Interaction => Flow.Location.Get<CardInteraction>();
         private CardInspection Inspection => Flow.Session.Get<CardInspection>();
@@ -35,18 +33,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            // Окно теста может быть без фокуса
-            var settings = InputSystem.settings;
-            m_Background = settings.backgroundBehavior;
-            m_EditorBehavior = settings.editorInputBehaviorInPlayMode;
-            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            settings.editorInputBehaviorInPlayMode =
-                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-            // Настоящая мышь не должна вмешиваться
-            m_Disabled = InputSystem.devices.Where(device => device is Pointer && device.enabled).ToArray();
-            foreach (var device in m_Disabled)
-                InputSystem.DisableDevice(device);
-
+            m_Input = new VirtualInput();
             m_Mouse = InputSystem.AddDevice<Mouse>("Test Mouse");
 
             yield return EnterExpedition();
@@ -56,11 +43,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
         public void TearDown()
         {
             InputSystem.RemoveDevice(m_Mouse);
-            foreach (var device in m_Disabled)
-                InputSystem.EnableDevice(device);
-
-            InputSystem.settings.backgroundBehavior = m_Background;
-            InputSystem.settings.editorInputBehaviorInPlayMode = m_EditorBehavior;
+            m_Input.Dispose();
         }
 
         [UnityTest]

@@ -35,6 +35,9 @@ namespace TheGrowth.Presentation.Cards
 
         [Inject]
         private CardInspector m_Inspector;
+
+        [Inject]
+        private GamepadCursor m_Cursor;
 #pragma warning restore CS0649
 
         private Camera m_Camera;
@@ -89,6 +92,9 @@ namespace TheGrowth.Presentation.Cards
                 TickFree(Pointer.current);
             else if (m_Holder != null)
                 TickHeld();
+            else if (pointer != null && (pointer.press.wasPressedThisFrame || IsRightPressed(pointer)))
+                // Карту держит геймпад: нажатие возвращает ее, дальше управляет указатель
+                m_Interaction.Cancel();
         }
 
         private void TickPress(Pointer pointer)
@@ -129,9 +135,10 @@ namespace TheGrowth.Presentation.Cards
         private void TickFree(Pointer pointer)
         {
             m_Holder = null;
-            if (pointer == null)
+            if (pointer == null || m_Cursor.Position != null && !IsUsed(pointer))
                 return;
 
+            m_Cursor.Clear();
             var ray = GetRay(pointer);
 
             // У касания наведения нет: карта под пальцем - только пока он на экране
@@ -143,6 +150,12 @@ namespace TheGrowth.Presentation.Cards
             m_Interaction.Point(card);
             if (pointer.press.wasPressedThisFrame && m_Interaction.TryTake(card))
                 m_Holder = pointer;
+        }
+
+        // Стоящий указатель выбору с геймпада не мешает
+        private bool IsUsed(Pointer pointer)
+        {
+            return m_Delta != Vector2.zero || pointer.press.isPressed || IsRightPressed(pointer);
         }
 
         private void TickHeld()

@@ -216,6 +216,14 @@ namespace TheGrowth.Model.Expeditions
             return new SlotSet(moves.Where(slot => slot != from && m_Slots.CanMove(card, slot, out _)));
         }
 
+        // Карты, которые игрок может взять: у них есть куда пойти
+        public IEnumerable<Entity> GetTakeableCards()
+        {
+            return Slots == null
+                ? Enumerable.Empty<Entity>()
+                : Slots.Hand.Entities.Append(Slots.Hero).Where(card => !GetAllowedMoves(card).IsEmpty);
+        }
+
         /// <summary>
         /// Действие игрока: положить карту на слот из <see cref="GetAllowedMoves"/> - перемещение с хуками размещения, затем конец
         /// хода и итоги, если их запросил скрипт. Одна активность исполнителя. false - действие не принято, ничего не
