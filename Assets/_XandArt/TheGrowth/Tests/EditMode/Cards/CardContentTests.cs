@@ -9,14 +9,17 @@ namespace TheGrowth.Tests.EditMode.Cards
     /// <summary>
     /// Скрипты примеров контента (<c>Content/Entities/*.script</c>, <c>Content/Scripts/Monsters.script</c>) на поле 3 * 3 с шагом
     /// 1,5 * 2 (как карта) без старта экспедиции, герой - карта контента Lucia (<c>Content/Entities/Heroes/Lucia</c>): монстр
-    /// (заряды, шаг к герою в обход монстров и выхода, шаг на героя), ресурс (герой накрыл - в рюкзак), герой (открывает карты
-    /// вокруг квадратом 1 и под собой, <c>AllowedMoves</c> крестом на 1), выход (<c>SpawnSlot</c>). Ход экспедиции в скриптах
-    /// (<c>end turn</c>, итоги, счётчик) вне экспедиции ничего не делает - он проверяется в <c>ExpeditionTests</c>.
+    /// (заряды, шаг к герою в обход монстров и выхода, шаг на героя), ресурс (герой накрыл - в рюкзак), пустая карта (герой
+    /// накрыл - в колоду), герой (открывает карты вокруг квадратом 1 и под собой, <c>AllowedMoves</c> крестом на 1), выход
+    /// (<c>SpawnSlot</c>). Ход экспедиции в скриптах (<c>end turn</c>, итоги, счётчик) вне экспедиции ничего не делает - он
+    /// проверяется в <c>ExpeditionTests</c>.
     /// </summary>
     public sealed class CardContentTests
     {
         private CardTestKit m_Kit;
         private EntityModel m_Lucia;
+        private EntityModel m_Empty;
+        private EntityModel m_Ability;
         private CardSession m_Cards;
 
         [SetUp]
@@ -24,6 +27,8 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             m_Kit = new CardTestKit(3, 1.5f, 2f);
             m_Lucia = m_Kit.ContentModel("Entities/Heroes/Lucia.asset");
+            m_Empty = m_Kit.ContentModel("Entities/Empty.asset");
+            m_Ability = m_Kit.AbilityModel("Ability", null);
             m_Cards = new CardSession(m_Kit);
         }
 
@@ -164,6 +169,47 @@ namespace TheGrowth.Tests.EditMode.Cards
             CardSession.Complete(Cards.InvokeHook(monster, CardHooks.OnStep));
 
             Assert.That(m_Cards.Cell("b3").Entities, Is.EqualTo(new[] { herb, monster }));
+        }
+
+#endregion
+
+
+#region Empty
+
+        [Test]
+        public void Empty_CoveredByHero_GoesToDeck()
+        {
+            var hero = m_Cards.PlaceHero(m_Lucia, "a1");
+            var empty = m_Cards.Place(m_Empty, "a2");
+
+            CardSession.Complete(Cards.Move(hero, m_Cards.Cell("a2")));
+
+            Assert.AreSame(m_Cards.Slots.Expedition.Deck, m_Cards.Slots.GetSlot(empty));
+            Assert.AreEqual("deck:[Empty] a2:[Lucia]", m_Cards.Describe());
+        }
+
+        [Test]
+        public void Empty_CoveredByMonster_Stays()
+        {
+            m_Cards.PlaceHero(m_Lucia, "a2");
+            var empty = m_Cards.Place(m_Empty, "b3");
+            var monster = m_Cards.Place(m_Kit.Monster, "c3");
+            m_Cards.Run(monster, "set [active card].charges to 0");
+
+            CardSession.Complete(Cards.InvokeHook(monster, CardHooks.OnStep));
+
+            Assert.That(m_Cards.Cell("b3").Entities, Is.EqualTo(new[] { empty, monster }));
+        }
+
+        [Test]
+        public void Empty_CoveredByAbility_Stays()
+        {
+            var empty = m_Cards.Place(m_Empty, "b2");
+            var ability = m_Cards.Place(m_Ability, m_Cards.Slots.Expedition.Hand);
+
+            CardSession.Complete(Cards.Move(ability, m_Cards.Cell("b2")));
+
+            Assert.That(m_Cards.Cell("b2").Entities, Is.EqualTo(new[] { empty, ability }));
         }
 
 #endregion

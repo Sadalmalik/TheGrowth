@@ -15,6 +15,7 @@ MonoBehaviour:
   m_Assets:
   - {fileID: 11400000, guid: 576c768e44734be999a174ab9321c0ca, type: 2}
   - {fileID: 11400000, guid: b40fce962e19472b99b6b22dc7e8196a, type: 2}
+  - {fileID: 11400000, guid: d1c4778253ad40b99a8b22c42feff166, type: 2}
   - {fileID: 11400000, guid: d4d72eaf1ea3d984aa732850fdc55494, type: 2}
   - {fileID: 11400000, guid: d96f1576b4c51444b9be42ee5191e956, type: 2}
   - {fileID: 11400000, guid: f1440ab46e124900b52cbb50434ac525, type: 2}
@@ -54,6 +55,10 @@ MonoBehaviour:
   - m_Id: Confuse
     m_Kind: 0
     m_Text: {fileID: 2811297602134710623, guid: 9c7cdfbfd30d4a2f8b3f8171fd977bd0,
+      type: 3}
+  - m_Id: Empty
+    m_Kind: 0
+    m_Text: {fileID: 2811297602134710623, guid: 1c6a991d5b364024a5245a044102a108,
       type: 3}
   - m_Id: Exit
     m_Kind: 0

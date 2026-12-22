@@ -2,8 +2,6 @@ using System.Collections;
 using System.Linq;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
-using TheGrowth.Core.Content;
-using TheGrowth.Core.Entities;
 using TheGrowth.Game.Flow;
 using TheGrowth.Model.Expeditions;
 using TheGrowth.UI.Expeditions;
@@ -27,11 +25,6 @@ namespace TheGrowth.Tests.PlayMode.Flow
 
             window.SkipButton.onClick.Invoke();
             yield return WaitUntil(() => window.Turns.text == "24" && window.SkipButton.interactable);
-
-            // Раскладка случайная: на пустых клетках - карты, на которые герой может пойти
-            var herb = Flow.Session.Get<IContentRegistry>().Get<EntityModel>("Herb");
-            foreach (var cell in Slots.Expedition.Field.Cells.Where(cell => cell.IsEmpty))
-                Slots.Create(herb, cell);
 
             // Ходов нет: следующий ход героя - поражение
             Expedition.SetTurnsLeft(0);

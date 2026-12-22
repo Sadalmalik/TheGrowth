@@ -35,9 +35,11 @@ namespace TheGrowth.Tests.PlayMode.Flow
         {
             yield return EnterExpedition();
             var cards = Flow.Session.Get<CardSystem>();
-            var cells = Slots.Expedition.Field.Cells;
-            var card = cells.First(cell => cell.Count > 0 && cell.Entities[0] != Slots.Expedition.Hero).Entities[0];
-            var target = cells.First(cell => cell.IsEmpty);
+            var heroCell = Slots.GetSlot(Slots.Expedition.Hero);
+            var cells = Slots.Expedition.Field.Cells.Where(cell => cell != heroCell).ToArray();
+            var from = cells.First(cell => !cell.IsEmpty);
+            var card = from.Entities[0];
+            var target = cells.First(cell => cell != from);
 
             var move = cards.MoveWithoutHooks(card, target).Preserve();
             Assert.AreSame(target, Slots.GetSlot(card));
