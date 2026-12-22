@@ -59,12 +59,19 @@ namespace TheGrowth.Presentation.Cards
             if (card == null)
                 throw new ArgumentNullException(nameof(card));
 
+            var config = Config;
             var prefab = card.Get<CardVisual>()?.Settings?.Prefab;
-            var pool = GetPool(prefab != null ? prefab : Config.Prefab);
+            if (prefab == null)
+                prefab = config.Prefab;
+
+            if (!prefab.HasNodes)
+                throw new InvalidOperationException($"{card}: the view prefab '{prefab.name}' has empty animation nodes");
+
+            var pool = GetPool(prefab);
             var view = pool.Get(parent);
             m_Active.Add(view, pool);
             view.name = $"Card {card.InstanceId} {card.Model.Id}";
-            view.Bind(card, Config, m_Variables);
+            view.Bind(card, config, m_Variables);
             return view;
         }
 

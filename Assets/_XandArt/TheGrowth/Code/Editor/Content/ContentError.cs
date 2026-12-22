@@ -34,8 +34,8 @@ namespace TheGrowth.EditorTools.Content
         // Вьюхи карт (CardViewConfig): в реестре проекта нет ни одного или их несколько
         InvalidCardViewConfig,
 
-        // Вид карты (CardVisualChecks); предупреждение - у карты нет вида, картинки или рамки
-        InvalidCardVisual,
+        // Вид карты (CardVisualChecks) или объекта механики (MechanicVisualChecks); предупреждение - вида нет или он неполный
+        InvalidVisual,
 
         // Конфиг сущности: вид, компоненты (пустые, пропавшие типы, ключи), обязательные компоненты, теги, переменные
         InvalidEntity,

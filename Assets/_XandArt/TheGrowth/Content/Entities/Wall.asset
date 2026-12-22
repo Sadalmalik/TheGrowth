@@ -18,7 +18,14 @@ MonoBehaviour:
   m_Tags:
   - Obstacle
   m_Variables: []
-  m_Components: []
+  m_Components:
+  - rid: 6360560927733710848
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 6360560927733710848
+      type: {class: MechanicVisualSettings, ns: TheGrowth.Presentation.Mechanics,
+        asm: TheGrowth.Presentation}
+      data:
+        m_Prefab: {fileID: 5523831811892115616, guid: a1a0ffe8a6a14c849821657113884e4e,
+          type: 3}

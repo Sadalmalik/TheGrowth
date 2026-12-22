@@ -17,3 +17,4 @@ MonoBehaviour:
     type: 3}
   m_DefaultBackground: {fileID: 21300000, guid: f3712286af941a740bd607b573cac1b3,
     type: 3}
+  m_Thickness: 0.04

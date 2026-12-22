@@ -4,6 +4,7 @@ using TheGrowth.Core.Variables;
 using TheGrowth.Model.Entities;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace TheGrowth.Presentation.Cards
 {
@@ -15,6 +16,7 @@ namespace TheGrowth.Presentation.Cards
     /// могут быть не заданы.
     /// </summary>
     [DisallowMultipleComponent]
+    [RequireComponent(typeof(SortingGroup))]
     public sealed class CardView : MonoBehaviour
     {
         // Вокруг длинной оси карты
@@ -48,6 +50,7 @@ namespace TheGrowth.Presentation.Cards
         private TMP_Text m_Stub;
 
         private VariableDeclaration m_NumberVariable;
+        private CardBrain m_Brain;
 
         public Transform Reaction => m_Reaction;
         public Transform Tilt => m_Tilt;
@@ -74,7 +77,16 @@ namespace TheGrowth.Presentation.Cards
             UpdateNumber();
             entity.Variables.Changed += HandleVariableChanged;
 
-            SetFaceUp(!entity.TryGet<CardBrain>(out CardBrain brain) || brain.IsFaceUp);
+            m_Brain = entity.Get<CardBrain>();
+            if (m_Brain != null)
+                m_Brain.FaceChanged += HandleFaceChanged;
+
+            SetFaceUp(m_Brain?.IsFaceUp ?? true);
+        }
+
+        private void HandleFaceChanged(CardBrain brain)
+        {
+            SetFaceUp(brain.IsFaceUp);
         }
 
         private void HandleVariableChanged(VariableChanged change)
@@ -126,6 +138,10 @@ namespace TheGrowth.Presentation.Cards
                 return;
 
             Entity.Variables.Changed -= HandleVariableChanged;
+            if (m_Brain != null)
+                m_Brain.FaceChanged -= HandleFaceChanged;
+
+            m_Brain = null;
             Entity = null;
             m_NumberVariable = null;
             ResetNode(transform);
@@ -149,6 +165,12 @@ namespace TheGrowth.Presentation.Cards
         public static Quaternion GetFlipRotation(bool isFaceUp)
         {
             return Quaternion.Euler(0f, 0f, isFaceUp ? 0f : FaceDownAngle);
+        }
+
+        // Порядок рисования карты целиком; 0 - по расстоянию до камеры
+        public void SetSortingOrder(int order)
+        {
+            GetComponent<SortingGroup>().sortingOrder = order;
         }
     }
 }

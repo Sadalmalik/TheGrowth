@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Model.Locations;
 using TheGrowth.Presentation.Cards;
+using TheGrowth.Presentation.Slots;
 using UnityEngine;
 
 namespace TheGrowth.Presentation.Locations
@@ -49,6 +50,9 @@ namespace TheGrowth.Presentation.Locations
             // Системы уничтожаются в обратном порядке: пул нужен поведениям сцены до конца
             scope.Container.Add(new CardViewPool());
             scope.Container.Add(this);
+
+            // После поведений сцены: вьюхи клеток уже созданы
+            scope.Container.Add(new SlotPresenter());
         }
 
 #region IShared

@@ -19,8 +19,14 @@ namespace TheGrowth.Presentation.Cards
         [Tooltip("Lower layer of the face for cards without their own background.")]
         private Sprite m_DefaultBackground;
 
+        [SerializeField]
+        [Min(0f)]
+        [Tooltip("Step between cards of a stack.")]
+        private float m_Thickness = 0.04f;
+
         public CardView Prefab => m_Prefab;
         public Sprite DefaultBackground => m_DefaultBackground;
+        public float Thickness => m_Thickness;
 
         public static CardViewConfig Get(IContentRegistry content)
         {

@@ -11,6 +11,8 @@ namespace TheGrowth.Presentation.Locations
     {
         void OnLocationInit();
 
-        void OnLocationDispose();
+        void OnLocationDispose()
+        {
+        }
     }
 }

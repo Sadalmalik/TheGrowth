@@ -225,11 +225,11 @@ namespace TheGrowth.Model.Slots
             from.RemoveAt(fromIndex);
             m_Places.Remove(entity);
             Place(entity, to, toIndex);
-            if (from != to)
-                ApplyFacing(entity, to.Rules);
-
             if (Expedition != null && Expedition.Hero == entity && !Expedition.Contains(to))
                 Expedition.Hero = null;
+
+            if (from != to)
+                ApplyFacing(entity, to.Rules);
 
             var moved = new EntityMoved(entity, from, fromIndex, to, toIndex);
             Moved?.Invoke(moved);

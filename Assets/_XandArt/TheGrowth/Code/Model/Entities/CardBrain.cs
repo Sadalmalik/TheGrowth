@@ -26,6 +26,9 @@ namespace TheGrowth.Model.Entities
     {
         public bool IsFaceUp { get; private set; }
 
+        // При перемещении и создании в слоте - до SlotSystem.Moved и EntityRegistry.Created; при загрузке события нет
+        public event Action<CardBrain> FaceChanged;
+
         // Повернуть лицом вверх или рубашкой; true - состояние изменилось
         public bool SetFaceUp(bool faceUp)
         {
@@ -33,6 +36,7 @@ namespace TheGrowth.Model.Entities
                 return false;
 
             IsFaceUp = faceUp;
+            FaceChanged?.Invoke(this);
             return true;
         }
 

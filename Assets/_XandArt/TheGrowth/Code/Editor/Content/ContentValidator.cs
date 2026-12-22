@@ -83,7 +83,7 @@ namespace TheGrowth.EditorTools.Content
                 errors);
             ValidateEntities(assets, tags, variables, errors);
             ValidateHeroes(assets, errors);
-            ValidateCardVisuals(assets, isComplete, errors);
+            ValidateVisuals(assets, isComplete, errors);
             ValidateEntityScripts(assets, scripts ?? Array.Empty<ScriptFileEntry>(), errors);
             ValidateGameScript(scripts ?? Array.Empty<ScriptFileEntry>(), errors);
             ValidateModelKinds(assets, errors);
@@ -387,19 +387,18 @@ namespace TheGrowth.EditorTools.Content
             }
         }
 
-        // Предупреждения - только в реестре проекта: тестовые карты обычно без вида
-        private static void ValidateCardVisuals(
+        // Предупреждения - только в реестре проекта: тестовые сущности обычно без вида
+        private static void ValidateVisuals(
             IReadOnlyList<ContentAsset> assets,
             bool isComplete,
             List<ContentError> errors)
         {
             foreach (var model in assets.OfType<EntityModel>())
             {
-                foreach (var (message, isWarning) in CardVisualChecks.Check(model))
+                foreach (var (message, isWarning) in CardVisualChecks.Check(model).Concat(MechanicVisualChecks.Check(model)))
                 {
                     if (!isWarning || isComplete)
-                        errors.Add(
-                            new ContentError(ContentErrorKind.InvalidCardVisual, GetPath(model), message, model, isWarning));
+                        errors.Add(new ContentError(ContentErrorKind.InvalidVisual, GetPath(model), message, model, isWarning));
                 }
             }
         }
