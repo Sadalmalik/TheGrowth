@@ -82,6 +82,9 @@ namespace TheGrowth.Model.Expeditions
 
         [Inject]
         private GameEventSystem m_GameEvents;
+
+        [Inject]
+        private LocationSystem m_Locations;
 #pragma warning restore CS0649
 
         private VariableStore m_Variables;
@@ -335,13 +338,15 @@ namespace TheGrowth.Model.Expeditions
                     if (action != null)
                         await action();
 
+                    // Отмененный хук - отдельный запуск и завершается без исключения: остаток хода не выполняется
+                    context.Execution.ThrowIfCancelled();
                     await CompleteTurn(turn, context);
                 }
                 finally
                 {
                     m_Turn = null;
                 }
-            });
+            }, token: m_Locations.Scope);
         }
 
         /// <summary>
@@ -375,9 +380,10 @@ namespace TheGrowth.Model.Expeditions
                 if (turn.Result != null)
                     return;
 
-                context.Cancellation.ThrowIfCancellationRequested();
                 if (m_Entities.Contains(card) && IsCell(expedition, m_Slots.GetSlot(card)))
                     await m_Cards.InvokeHook(card, CardHooks.OnStep);
+
+                context.Execution.ThrowIfCancelled();
             }
 
             if (turn.Result != null)

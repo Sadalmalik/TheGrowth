@@ -7,7 +7,8 @@ namespace TheGrowth.Model.Locations
     /// Область загруженной локации: дочерняя область сессии (презентеры сцены, корень сцены). Живёт, пока загружена
     /// сцена локации. Создаётся так же, как <see cref="Session"/>, - одним путём <see cref="Create"/>. Уничтожение
     /// (<see cref="LifetimeScope.Dispose"/>): отмена токена -> Dispose систем в обратном порядке; выгрузка сцены - после
-    /// (<c>GameFlow</c>). Сцены не знает: связь со сценой - у корня сцены, который регистрируется в контейнере.
+    /// (<c>GameFlow</c>). Токен области останавливает и хуки карт (<see cref="LocationSystem.Scope"/>). Сцены не знает:
+    /// связь со сценой - у корня сцены, который регистрируется в контейнере.
     /// </summary>
     public sealed class LocationScope : LifetimeScope
     {
@@ -34,6 +35,7 @@ namespace TheGrowth.Model.Locations
                 throw new ArgumentNullException(nameof(model));
 
             var scope = new LocationScope(session, model);
+            session.Get<LocationSystem>().SetScope(scope.Lifetime);
             try
             {
                 configure?.Invoke(scope);

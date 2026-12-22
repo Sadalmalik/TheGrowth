@@ -54,6 +54,11 @@ namespace TheGrowth.Presentation.Cards
 
         private VariableDeclaration m_NumberVariable;
         private CardBrain m_Brain;
+        private CardAnimationSet m_Animations;
+
+        // Идущие анимации, которых ждет модель (наведение и повтор реакции к ним не относятся)
+        private int m_AnimationCount;
+        private UniTaskCompletionSource m_Idle;
 
         public Transform Reaction => m_Reaction;
         public Transform Tilt => m_Tilt;
@@ -70,6 +75,9 @@ namespace TheGrowth.Presentation.Cards
         private NodeAnimator m_TiltAnimator;
         private NodeAnimator TiltAnimator => m_TiltAnimator ??= new NodeAnimator(m_Tilt);
 
+        private NodeAnimator m_FlipAnimator;
+        private NodeAnimator FlipAnimator => m_FlipAnimator ??= new NodeAnimator(m_Flip);
+
         // Показываемая карта; вьюха свободна - null
         public Entity Entity { get; private set; }
 
@@ -79,6 +87,7 @@ namespace TheGrowth.Presentation.Cards
                 throw new InvalidOperationException($"{name} already shows {Entity}");
 
             Entity = entity ?? throw new ArgumentNullException(nameof(entity));
+            m_Animations = config.Animations;
             var visual = entity.Get<CardVisual>()?.Settings;
             var background = visual?.Background;
             SetSprite(m_Background, background != null ? background : config.DefaultBackground);
@@ -99,7 +108,7 @@ namespace TheGrowth.Presentation.Cards
 
         private void HandleFaceChanged(CardBrain brain)
         {
-            SetFaceUp(brain.IsFaceUp);
+            FlipAsync(brain.IsFaceUp).Forget();
         }
 
         private void HandleVariableChanged(VariableChanged change)
@@ -160,6 +169,8 @@ namespace TheGrowth.Presentation.Cards
             MovementAnimator.Stop();
             ReactionAnimator.Stop();
             TiltAnimator.Stop();
+            FlipAnimator.Stop();
+            m_Animations = null;
             ResetNode(transform);
             ResetNode(m_Reaction);
             ResetNode(m_Tilt);
@@ -172,17 +183,101 @@ namespace TheGrowth.Presentation.Cards
             node.localScale = Vector3.one;
         }
 
-        // Место - в координатах родителя, наклон после перетаскивания убирается; профиль не задан - линейно за defaultTime
-        public void MoveTo(Pose pose, AnimationProfile profile, float defaultTime)
+        // Завершено, когда анимаций, которых ждет модель, не осталось. Прерванную сменяет новая: ожидание продолжается
+        public UniTask WaitIdle()
         {
-            MovementAnimator
-                .MoveTo(profile, pose.position, pose.rotation, defaultTime, CancellationToken.None)
-                .Forget();
+            return m_AnimationCount > 0
+                ? (m_Idle ??= new UniTaskCompletionSource()).Task
+                : UniTask.CompletedTask;
+        }
 
+        private void BeginAnimation()
+        {
+            m_AnimationCount++;
+        }
+
+        private void EndAnimation()
+        {
+            if (--m_AnimationCount > 0)
+                return;
+
+            var idle = m_Idle;
+            m_Idle = null;
+            idle?.TrySetResult();
+        }
+
+        // Место в координатах родителя, без анимации
+        public void PlaceAt(Pose pose)
+        {
+            MovementAnimator.Stop();
+            TiltAnimator.Stop();
+            transform.SetLocalPositionAndRotation(pose.position, pose.rotation);
+            m_Tilt.localRotation = Quaternion.identity;
+        }
+
+        // Наклон после перетаскивания убирается, доехала - реакция land; профиль не задан - линейно за MoveTime
+        public void MoveTo(Pose pose, AnimationProfile profile, AnimationProfile land = null)
+        {
             if (m_Tilt.localRotation != Quaternion.identity)
                 TiltAnimator
-                    .MoveTo(null, Vector3.zero, Quaternion.identity, defaultTime, CancellationToken.None)
+                    .MoveTo(null, Vector3.zero, Quaternion.identity, m_Animations.MoveTime, CancellationToken.None)
                     .Forget();
+
+            MoveAsync(pose, profile, land).Forget();
+        }
+
+        private async UniTaskVoid MoveAsync(Pose pose, AnimationProfile profile, AnimationProfile land)
+        {
+            BeginAnimation();
+            try
+            {
+                bool isCompleted = await MovementAnimator.MoveTo(
+                    profile,
+                    pose.position,
+                    pose.rotation,
+                    m_Animations.MoveTime,
+                    CancellationToken.None);
+
+                if (isCompleted)
+                    await ReactionAnimator.React(land, CancellationToken.None);
+            }
+            finally
+            {
+                EndAnimation();
+            }
+        }
+
+        // Подъем на месте и поворот - один профиль
+        private async UniTaskVoid FlipAsync(bool isFaceUp)
+        {
+            BeginAnimation();
+            try
+            {
+                await FlipAnimator.MoveTo(
+                    m_Animations.Flip,
+                    Vector3.zero,
+                    GetFlipRotation(isFaceUp),
+                    m_Animations.MoveTime,
+                    CancellationToken.None);
+            }
+            finally
+            {
+                EndAnimation();
+            }
+        }
+
+        // Реакция, которую ждет модель; прервана - тоже завершено
+        public async UniTask Play(AnimationProfile profile)
+        {
+            BeginAnimation();
+            try
+            {
+                await ReactionAnimator.React(profile, CancellationToken.None);
+            }
+            finally
+            {
+                EndAnimation();
+            }
         }
 
         // Мировые координаты: карту ведет указатель, анимации перемещения прерываются
@@ -195,17 +290,17 @@ namespace TheGrowth.Presentation.Cards
         }
 
         // Приподнять карту под указателем или опустить; профиля наведения нет - карта не реагирует
-        public void SetHovered(bool isHovered, CardAnimationSet animations)
+        public void SetHovered(bool isHovered)
         {
-            if (animations.HoverIn == null)
+            if (m_Animations.HoverIn == null)
                 return;
 
             ReactionAnimator
                 .MoveTo(
-                    isHovered ? animations.HoverIn : animations.HoverOut,
-                    isHovered ? animations.HoverOffset : Vector3.zero,
+                    isHovered ? m_Animations.HoverIn : m_Animations.HoverOut,
+                    isHovered ? m_Animations.HoverOffset : Vector3.zero,
                     Quaternion.identity,
-                    animations.MoveTime,
+                    m_Animations.MoveTime,
                     CancellationToken.None)
                 .Forget();
         }

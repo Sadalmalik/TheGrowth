@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Architecture.ProceduralAnim;
 using TheGrowth.Architecture.Utils;
@@ -27,6 +28,9 @@ namespace TheGrowth.Presentation.Slots
 
         private readonly Dictionary<string, SlotView> m_Slots = new Dictionary<string, SlotView>();
         private readonly Dictionary<Entity, EntityPlace> m_Places = new Dictionary<Entity, EntityPlace>();
+
+        // Убраны из слотов, доигрывают исчезновение
+        private readonly List<CardView> m_Leaving = new List<CardView>();
 
 #pragma warning disable CS0649 // заполняется контейнером через [Inject]
         [Inject]
@@ -75,8 +79,25 @@ namespace TheGrowth.Presentation.Slots
             }
 
             Arrange(moved.From.Id);
-            if (FindSlot(moved.To.Id) != null)
-                Arrange(moved.To.Id, moved.Entity, Animations.Move);
+            if (FindSlot(moved.To.Id) == null)
+                return;
+
+            bool isDealt = moved.From.Id == SlotIds.Deck;
+            if (isDealt)
+                RaiseToTop(moved.Entity, moved.From);
+
+            Arrange(moved.To.Id, moved.Entity, isDealt ? Animations.Deal : Animations.Move, Animations.Land);
+        }
+
+        // Карта взята из середины колоды, а вылетает с ее верха
+        private void RaiseToTop(Entity entity, Slot deck)
+        {
+            var view = FindSlot(deck.Id);
+            if (view == null || !m_Places.TryGetValue(entity, out EntityPlace place))
+                return;
+
+            var top = view.Layout.GetPose(deck.Count, deck.Count + 1, m_Cards.Config.Thickness);
+            place.Node.position = view.transform.TransformPoint(top.position);
         }
 
         private void HandleCreated(EntityCreated created)
@@ -86,7 +107,7 @@ namespace TheGrowth.Presentation.Slots
                 return;
 
             Show(created.Entity, slot);
-            Arrange(slot.Id);
+            Arrange(slot.Id, created.Entity);
         }
 
         private void HandleDestroyed(EntityDestroyed destroyed)
@@ -94,7 +115,7 @@ namespace TheGrowth.Presentation.Slots
             if (!m_Places.Remove(destroyed.Entity, out EntityPlace place))
                 return;
 
-            ReleaseView(place);
+            Remove(place);
             Arrange(place.Slot.SlotId);
         }
 
@@ -108,7 +129,7 @@ namespace TheGrowth.Presentation.Slots
                 if (place != null)
                 {
                     m_Places.Remove(entity);
-                    ReleaseView(place);
+                    Remove(place);
                 }
 
                 return;
@@ -131,8 +152,13 @@ namespace TheGrowth.Presentation.Slots
             place.Node.SetParent(view.transform, worldPositionStays: true);
         }
 
-        // Карта main едет по profile, остальные - по профилю сдвига, впервые показанные встают сразу; взятая места не занимает
-        private void Arrange(string slotId, Entity main = null, AnimationProfile profile = null, bool isInstant = false)
+        // Карта main едет по profile и приземляется по land, остальные - по профилю сдвига; впервые показанные встают сразу
+        private void Arrange(
+            string slotId,
+            Entity main = null,
+            AnimationProfile profile = null,
+            AnimationProfile land = null,
+            bool isInstant = false)
         {
             var view = FindSlot(slotId);
             if (view == null || !m_SlotSystem.TryGet(slotId, out Slot slot))
@@ -158,21 +184,37 @@ namespace TheGrowth.Presentation.Slots
 
                 place.Pose = pose;
                 if (place.Card == null)
-                {
                     place.Node.SetLocalPositionAndRotation(pose.position, pose.rotation);
-                }
-                else if (isInstant || place.IsNew)
-                {
-                    place.Card.MoveTo(pose, null, 0f);
-                }
                 else
-                {
-                    var cardProfile = place.Card.Entity == main ? profile : Animations.Shift;
-                    place.Card.MoveTo(pose, cardProfile, Animations.MoveTime);
-                }
+                    Place(place, pose, place.Card.Entity == main, profile, land, isInstant);
 
                 place.IsNew = false;
             }
+        }
+
+        private void Place(
+            EntityPlace place,
+            Pose pose,
+            bool isMain,
+            AnimationProfile profile,
+            AnimationProfile land,
+            bool isInstant)
+        {
+            if (!isInstant && !place.IsNew)
+            {
+                if (isMain)
+                    place.Card.MoveTo(pose, profile, land);
+                else
+                    place.Card.MoveTo(pose, Animations.Shift);
+
+                return;
+            }
+
+            place.Card.PlaceAt(pose);
+
+            // Колода наполняется до раздачи: ее карты появляются сразу
+            if (isMain && place.IsNew && place.Slot.SlotId != SlotIds.Deck)
+                place.Card.Play(Animations.Appear).Forget();
         }
 
         // Ошибка вьюхи не должна прерывать операцию модели, из события которой она создается
@@ -207,6 +249,30 @@ namespace TheGrowth.Presentation.Slots
             return new EntityPlace(node, null);
         }
 
+        // Карта исчезает по профилю, потом ее вьюха освобождается
+        private void Remove(EntityPlace place)
+        {
+            if (place.Card != null)
+                LeaveAsync(place.Card).Forget();
+            else
+                ReleaseView(place);
+        }
+
+        private async UniTaskVoid LeaveAsync(CardView card)
+        {
+            m_Leaving.Add(card);
+            try
+            {
+                await card.Play(Animations.Disappear);
+            }
+            finally
+            {
+                // Локация закрыта раньше - вьюха уже освобождена
+                if (m_Leaving.Remove(card))
+                    m_Cards.Release(card);
+            }
+        }
+
         private void ReleaseView(EntityPlace place)
         {
             if (place.Card != null)
@@ -225,6 +291,13 @@ namespace TheGrowth.Presentation.Slots
         public CardView FindCard(Entity card)
         {
             return m_Places.TryGetValue(card, out EntityPlace place) ? place.Card : null;
+        }
+
+        // Вьюха карты, в том числе исчезающей; нет - null
+        public CardView FindAnimatedCard(Entity card)
+        {
+            var view = FindCard(card);
+            return view != null ? view : m_Leaving.Find(leaving => leaving.Entity == card);
         }
 
         // Карта взята и не перемещена с тех пор моделью
@@ -267,6 +340,12 @@ namespace TheGrowth.Presentation.Slots
             m_Entities.Destroyed -= HandleDestroyed;
             foreach (var place in m_Places.Values)
                 ReleaseView(place);
+
+            // Освобождение завершает исчезновение, а оно меняет список
+            var leaving = m_Leaving.ToArray();
+            m_Leaving.Clear();
+            foreach (var card in leaving)
+                m_Cards.Release(card);
 
             m_Places.Clear();
             m_Slots.Clear();

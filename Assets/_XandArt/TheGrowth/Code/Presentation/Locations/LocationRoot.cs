@@ -53,6 +53,7 @@ namespace TheGrowth.Presentation.Locations
 
             // После поведений сцены: вьюхи клеток уже созданы
             scope.Container.Add(new SlotPresenter());
+            scope.Container.Add(new CardAnimator());
             scope.Container.Add(new CardInteraction());
         }
 

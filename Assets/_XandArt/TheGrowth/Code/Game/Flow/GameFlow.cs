@@ -20,7 +20,8 @@ namespace TheGrowth.Game.Flow
     /// <summary>
     /// Единственный владелец переходов (глобальная область): никто, кроме него, не грузит и не выгружает сцены, не
     /// создаёт и не уничтожает сессию, не меняет локацию. Остальные отправляют запрос (<see cref="Request"/>).
-    /// Переходы исполняются строго по одному; пока очередь обрабатывается, ввод заблокирован и показан экран загрузки.
+    /// Переходы исполняются строго по одному; пока очередь обрабатывается, ввод заблокирован и показан экран загрузки
+    /// (раздача карт экспедиции видна: <see cref="RevealLocation"/>).
     /// Исключение внутри перехода - лог и возврат в главное меню (локация выгружается, сессия уничтожается).
     /// Сохранения (<see cref="ISavePointRequest"/>) - своя очередь вне переходов: исполняются в точке сохранения
     /// (<see cref="CanSave"/>) - сразу, после очереди переходов или когда скрипты сессии становятся простаивающими. Запрос
@@ -216,7 +217,6 @@ namespace TheGrowth.Game.Flow
             m_IsProcessing = true;
             var token = m_Lifetime.Token;
             var inputBlock = m_Input.Block(this);
-            m_LoadingScreen.Show();
             try
             {
                 while (m_Requests.Count > 0 && !token.IsCancellationRequested)
@@ -224,6 +224,8 @@ namespace TheGrowth.Game.Flow
                     var pending = m_Requests.Dequeue();
                     try
                     {
+                        // Предыдущий запрос мог показать локацию (RevealLocation)
+                        m_LoadingScreen.Show();
                         await ExecuteAsync(pending.Request, token);
                     }
                     finally
@@ -276,6 +278,7 @@ namespace TheGrowth.Game.Flow
 
         private async UniTask RecoverToMainMenuAsync()
         {
+            m_LoadingScreen.Show();
             try
             {
                 await UnloadLocationAsync();
@@ -492,6 +495,12 @@ namespace TheGrowth.Game.Flow
                 throw new InvalidOperationException($"{Config} has no start location");
 
             return start;
+        }
+
+        // Показать загруженную локацию до конца перехода: раздача карт видна игроку. Ввод остается заблокированным
+        internal void RevealLocation()
+        {
+            m_LoadingScreen.Hide();
         }
 
         // Игровое событие OnHubEntered: после входа в хаб сменой локации (новая игра и загрузка его не вызывают)

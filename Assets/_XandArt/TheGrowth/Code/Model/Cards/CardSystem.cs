@@ -4,6 +4,7 @@ using TheGrowth.Architecture.IOC;
 using TheGrowth.Core.Entities;
 using TheGrowth.Core.Scripting;
 using TheGrowth.Model.Entities;
+using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using UnityEngine;
 
@@ -24,8 +25,8 @@ namespace TheGrowth.Model.Cards
     /// <item>Зацикливание реакций ловит лимит шагов исполнителя; глубина вложенных реакций ограничена
     /// <see cref="MaxReactionDepth"/>, чтобы рекурсия не переполнила стек раньше лимита шагов.</item>
     /// </list>
-    /// <see cref="SlotSystem"/> хуков не вызывает: раскладка двигает карты через неё напрямую. Методы асинхронные: анимации
-    /// (позже) будут ожидаться здесь.
+    /// <see cref="SlotSystem"/> хуков не вызывает: раскладка двигает карты через неё напрямую. Порядок каждого действия:
+    /// модель изменилась, анимация (<see cref="CardAnimationSystem"/>), хуки.
     /// </summary>
     public sealed class CardSystem : SharedObject
     {
@@ -44,6 +45,12 @@ namespace TheGrowth.Model.Cards
 
         [Inject]
         private IScriptLibrary m_Library;
+
+        [Inject]
+        private CardAnimationSystem m_Animations;
+
+        [Inject]
+        private LocationSystem m_Locations;
 #pragma warning restore CS0649
 
 #region Scripts
@@ -95,7 +102,11 @@ namespace TheGrowth.Model.Cards
                 return UniTask.CompletedTask;
 
             if (context?.Execution == null)
-                return m_Runner.Run(file, hook, m_Runner.RootContext.With(CreateData(card, covering, 1)));
+                return m_Runner.Run(
+                    file,
+                    hook,
+                    m_Runner.RootContext.With(CreateData(card, covering, 1)),
+                    m_Locations.Scope);
 
             var depth = (context.GetOptional<ReactionDepth>()?.Depth ?? 0) + 1;
             if (depth > MaxReactionDepth)
@@ -130,26 +141,26 @@ namespace TheGrowth.Model.Cards
             if (from == to)
                 return;
 
+            // За время анимации и хуков параллельный скрипт может положить карту сверху или увести эту
+            bool isCovering = covered != null && GetTop(to) == entity;
+            await m_Animations.Wait(entity);
             if (uncovered != null && from.Rules.InvokePlaceEvent)
                 await InvokeHook(uncovered, CardHooks.OnUnCovered, context, entity);
 
             if (!to.Rules.InvokePlaceEvent)
                 return;
 
-            if (covered != null && GetTop(to) == entity)
-                await InvokeHook(covered, CardHooks.OnCovered, context, entity);
-
-            await InvokeHook(entity, CardHooks.OnPlaced, context);
+            await InvokePlaced(entity, to, isCovering ? covered : null, context);
         }
 
         /// <summary>
         /// Переместить сущность в слот без хуков размещения (<c>OnUnCovered</c>, <c>OnCovered</c>, <c>OnPlaced</c>) -
-        /// <see cref="SlotSystem.Move"/>: правила, атомарно; нарушение - исключение без изменений. Асинхронно: анимация (позже).
+        /// <see cref="SlotSystem.Move"/>: правила, атомарно; нарушение - исключение без изменений.
         /// </summary>
         public UniTask MoveWithoutHooks(Entity entity, Slot to, int index = -1)
         {
             m_Slots.Move(entity, to, index);
-            return UniTask.CompletedTask;
+            return m_Animations.Wait(entity);
         }
 
         /// <summary>
@@ -160,13 +171,10 @@ namespace TheGrowth.Model.Cards
         {
             var covered = GetTop(slot);
             var entity = m_Slots.Create(model, slot);
-            if (!slot.Rules.InvokePlaceEvent)
-                return entity;
+            await m_Animations.Wait(entity);
+            if (slot.Rules.InvokePlaceEvent)
+                await InvokePlaced(entity, slot, covered, context);
 
-            if (covered != null)
-                await InvokeHook(covered, CardHooks.OnCovered, context, entity);
-
-            await InvokeHook(entity, CardHooks.OnPlaced, context);
             return entity;
         }
 
@@ -179,6 +187,7 @@ namespace TheGrowth.Model.Cards
             var slot = m_Slots.GetSlot(entity);
             var uncovered = GetUncovered(slot, entity);
             m_Entities.Destroy(entity);
+            await m_Animations.Wait(entity);
             if (uncovered != null && slot.Rules.InvokePlaceEvent)
                 await InvokeHook(uncovered, CardHooks.OnUnCovered, context, entity);
         }
@@ -193,8 +202,11 @@ namespace TheGrowth.Model.Cards
                 throw new InvalidOperationException(
                     $"Can't turn {card?.ToString() ?? "null"}: it is destroyed or not from this session");
 
-            if (card.TryGet<CardBrain>(out var brain) && brain.SetFaceUp(faceUp))
-                await InvokeHook(card, CardHooks.OnFlipped, context);
+            if (!card.TryGet<CardBrain>(out CardBrain brain) || !brain.SetFaceUp(faceUp))
+                return;
+
+            await m_Animations.Wait(card);
+            await InvokeHook(card, CardHooks.OnFlipped, context);
         }
 
         // Перевернуть карту на другую сторону (SetFaceUp)
@@ -202,6 +214,16 @@ namespace TheGrowth.Model.Cards
         {
             var brain = card?.Get<CardBrain>();
             return SetFaceUp(card, brain is not { IsFaceUp: true }, context);
+        }
+
+        // Хуки размещения; карту уже увели из слота - не вызываются
+        private async UniTask InvokePlaced(Entity entity, Slot slot, Entity covered, ScriptContext context)
+        {
+            if (covered != null && m_Slots.GetSlot(entity) == slot)
+                await InvokeHook(covered, CardHooks.OnCovered, context, entity);
+
+            if (m_Slots.GetSlot(entity) == slot)
+                await InvokeHook(entity, CardHooks.OnPlaced, context);
         }
 
         // Верхняя сущность слота; пусто - null

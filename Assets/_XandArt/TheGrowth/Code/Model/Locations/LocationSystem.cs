@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Core.Content;
 using TheGrowth.Core.Saves;
@@ -33,6 +34,14 @@ namespace TheGrowth.Model.Locations
         /// null - сессия ещё не входила в хаб или его нет в контенте.
         /// </summary>
         public LocationModel LastHub { get; private set; }
+
+        // Токен области загруженной локации: ее выгрузка останавливает хуки карт и ход экспедиции; без области не отменяется
+        public CancellationToken Scope { get; private set; }
+
+        internal void SetScope(CancellationToken scope)
+        {
+            Scope = scope;
+        }
 
         // Вход в локацию; хаб становится LastHub
         public void Enter(LocationModel location)

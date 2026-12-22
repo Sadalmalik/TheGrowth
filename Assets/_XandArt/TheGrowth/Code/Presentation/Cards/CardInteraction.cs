@@ -93,7 +93,7 @@ namespace TheGrowth.Presentation.Cards
         {
             var view = card != null ? m_Presenter.FindCard(card) : null;
             if (view != null)
-                view.SetHovered(isHovered, Animations);
+                view.SetHovered(isHovered);
         }
 
         private bool CanTake(Entity card)

@@ -14,8 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheGrowth.Presentation::TheGrowth.Presentation.Cards.CardAnimationSet
   m_MoveTime: 0.25
   m_Move: {fileID: 11400000, guid: 017d0eaa1ffbd0a42b7fbf7723d0f751, type: 2}
+  m_Land: {fileID: 11400000, guid: ab53d02a73d044e4e94fd6d6e45bbadb, type: 2}
   m_Return: {fileID: 11400000, guid: d19987966ea51ad42b9a176c2eadad72, type: 2}
   m_Shift: {fileID: 11400000, guid: 38acd036059a8344cb6e26b6f3164f02, type: 2}
+  m_Deal: {fileID: 11400000, guid: 6f9164ad25fd05c4a962de4c1587a0d1, type: 2}
+  m_DealInterval: 0.06
+  m_Flip: {fileID: 11400000, guid: a8f9c7ab1a946f943b924f56ad11d3ca, type: 2}
+  m_Appear: {fileID: 11400000, guid: f01ac605ab1b06b43920fcf2d190ce79, type: 2}
+  m_Disappear: {fileID: 11400000, guid: 002448ca20e4cdf4f8174814fc93f3aa, type: 2}
   m_HoverOffset: {x: 0, y: 0.3, z: 0.3}
   m_HoverIn: {fileID: 11400000, guid: 6b48b394bbad62e4d81dbad210261ec6, type: 2}
   m_HoverOut: {fileID: 11400000, guid: 1d54ec47142989b4fb6ead51603f057e, type: 2}

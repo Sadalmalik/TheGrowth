@@ -12,6 +12,7 @@ namespace TheGrowth.Core.Scripting
         // Не linked CTS: подписки на токены scope и исполнителя снимаются в Finish, а сам CTS
         // остается рабочим для команд, которые еще держат токен. Dispose ему не нужен (нет таймера).
         private readonly CancellationTokenSource m_Cancellation = new CancellationTokenSource();
+        private readonly CancellationToken m_Lifetime;
         private CancellationTokenRegistration m_ScopeRegistration;
         private CancellationTokenRegistration m_LifetimeRegistration;
         private int m_WaitDepth;
@@ -45,6 +46,7 @@ namespace TheGrowth.Core.Scripting
             Id = id;
             Name = name;
             Scope = scope;
+            m_Lifetime = lifetime;
             Cancellation = m_Cancellation.Token;
             Root = new ScriptRun(this, true);
 
@@ -56,6 +58,14 @@ namespace TheGrowth.Core.Scripting
         {
             if (!m_Cancellation.IsCancellationRequested)
                 m_Cancellation.Cancel();
+        }
+
+        // Область отменяет запуски по одному: вложенный завершается раньше, чем отменен этот, поэтому проверяется и она сама
+        public void ThrowIfCancelled()
+        {
+            Scope.ThrowIfCancellationRequested();
+            m_Lifetime.ThrowIfCancellationRequested();
+            Cancellation.ThrowIfCancellationRequested();
         }
 
         /// <summary>

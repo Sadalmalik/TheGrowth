@@ -45,8 +45,11 @@ namespace TheGrowth.Game.Flow
             bool expedition = location.Type == LocationType.Expedition
                 && new DebugExpeditionSetup(session, flow.Config).TryApply(location);
             await flow.LoadLocationAsync(location, token);
-            if (expedition)
-                await session.Get<LoadoutSystem>().StartExpedition(location);
+            if (!expedition)
+                return;
+
+            flow.RevealLocation();
+            await session.Get<LoadoutSystem>().StartExpedition(location);
         }
 
         public override string ToString()

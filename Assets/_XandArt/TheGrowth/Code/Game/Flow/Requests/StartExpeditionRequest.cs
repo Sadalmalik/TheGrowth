@@ -40,6 +40,7 @@ namespace TheGrowth.Game.Flow
             flow.SetState(FlowState.Loading);
             await flow.UnloadLocationAsync();
             await flow.LoadLocationAsync(location, token);
+            flow.RevealLocation();
             await loadout.StartExpedition(location);
         }
 

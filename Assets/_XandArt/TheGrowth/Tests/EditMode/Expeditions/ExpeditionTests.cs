@@ -9,8 +9,10 @@ using TheGrowth.Core.Entities;
 using TheGrowth.Core.Saves;
 using TheGrowth.Core.Variables;
 using TheGrowth.Model;
+using TheGrowth.Model.Cards;
 using TheGrowth.Model.Decks;
 using TheGrowth.Model.Expeditions;
+using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using TheGrowth.Tests.EditMode.Cards;
 using TheGrowth.Tests.EditMode.Scripting;
@@ -365,6 +367,33 @@ namespace TheGrowth.Tests.EditMode.Expeditions
                 "the end of the turn does not change the counter, only scripts do");
             Assert.AreEqual(2, Expedition.TurnNumber);
             AssertOneSlotEach();
+        }
+
+        [Test]
+        public void LocationClosed_DuringStep_RestOfTurnIsNotRun()
+        {
+            var waiter = m_Kit.Model(
+                "Waiter",
+                "OnStep:\n    trace [active card] step\n    wait for gate\n    end expedition with defeat\n");
+            Open();
+            Start();
+            Place(waiter, "a2");
+            Place(m_Kit.Alpha, "b1");
+            m_Cards.Trace.Clear();
+            var scope = LocationScope.Create(m_Cards.Session, m_Kit.Location);
+            var turn = Probe.Watch(Expedition.SkipTurn());
+
+            scope.Dispose();
+
+            Assert.IsInstanceOf<OperationCanceledException>(turn.Exception);
+            Assert.That(m_Cards.Trace.Entries, Is.EqualTo(new[] { "Waiter: step" }));
+            Assert.AreEqual(1, Expedition.TurnNumber);
+            Assert.IsTrue(Expedition.IsActive);
+
+            // Локация закрыта: новые хуки не выполняются
+            var hook = m_Cards.Cards.InvokeHook(Place(m_Kit.Beta, "b2"), CardHooks.OnStep);
+            Assert.IsTrue(Probe.Watch(hook).IsCompleted);
+            Assert.AreEqual(1, m_Cards.Trace.Entries.Count);
         }
 
         [Test]

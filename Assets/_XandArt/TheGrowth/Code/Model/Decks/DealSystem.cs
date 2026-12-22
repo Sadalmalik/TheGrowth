@@ -36,8 +36,9 @@ namespace TheGrowth.Model.Decks
     /// <item><c>OnPlacedFirstTime</c> (<see cref="CardSystem.InvokeHook"/>) - отдельным циклом в порядке раздачи, у героя
     /// последним. Хук каждой карты - отдельный запуск: ошибка в хуке одной карты не прерывает раскладку.</item>
     /// </list>
-    /// Карты двигаются через <see cref="SlotSystem"/> напрямую - без хуков размещения и анимаций. Вся раскладка - один запуск
-    /// <see cref="ScriptRunner.RunCode"/>: пока она идёт, точки сохранения нет.
+    /// Карты двигаются через <see cref="SlotSystem"/> напрямую - без хуков размещения, с паузой между картами
+    /// (<see cref="CardAnimationSystem"/>). Вся раскладка - один запуск <see cref="ScriptRunner.RunCode"/>: пока она идёт,
+    /// точки сохранения нет.
     /// </summary>
     public sealed class DealSystem : SharedObject
     {
@@ -61,6 +62,9 @@ namespace TheGrowth.Model.Decks
 
         [Inject]
         private ScriptRunner m_Runner;
+
+        [Inject]
+        private CardAnimationSystem m_Animations;
 #pragma warning restore CS0649
 
         /// <summary>
@@ -137,6 +141,7 @@ namespace TheGrowth.Model.Decks
 
                 m_Slots.Move(card, free[m_Rng.Index(free.Count)]);
                 dealt.Add(card);
+                await WaitInterval(card, context);
             }
 
             var open = expedition.Field.Cells.Where(cell => cell.IsEmpty && !cell.HasTag(PlayerSpawnTag)).ToList();
@@ -149,6 +154,7 @@ namespace TheGrowth.Model.Decks
                 m_Slots.Move(card, open[index]);
                 open.RemoveAt(index);
                 dealt.Add(card);
+                await WaitInterval(card, context);
             }
 
             m_Slots.Move(hero, heroCell);
@@ -159,6 +165,9 @@ namespace TheGrowth.Model.Decks
             foreach (var ability in abilities)
                 m_Slots.Move(ability, expedition.Hand);
 
+            foreach (var card in dealt.Append(hero).Concat(abilities))
+                await m_Animations.Wait(card);
+
             foreach (var card in dealt)
             {
                 context.Cancellation.ThrowIfCancellationRequested();
@@ -167,6 +176,12 @@ namespace TheGrowth.Model.Decks
 
             context.Cancellation.ThrowIfCancellationRequested();
             await m_Cards.InvokeHook(hero, CardHooks.OnPlacedFirstTime);
+        }
+
+        private async UniTask WaitInterval(Entity card, ScriptContext context)
+        {
+            await m_Animations.WaitDealInterval(card);
+            context.Cancellation.ThrowIfCancellationRequested();
         }
 
         /// <summary>

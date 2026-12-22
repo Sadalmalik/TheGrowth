@@ -1,21 +1,15 @@
-using System;
 using System.Collections;
 using System.Linq;
-using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TheGrowth.Core.Entities;
 using TheGrowth.Core.Variables;
-using TheGrowth.Game.Bootstrap;
-using TheGrowth.Game.Flow;
 using TheGrowth.Model.Expeditions;
-using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Cards;
 using TheGrowth.Presentation.Locations;
 using TheGrowth.Presentation.Slots;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -25,28 +19,18 @@ namespace TheGrowth.Tests.PlayMode.Flow
     /// Карты под мышью в настоящей сцене экспедиции: наведение, перетаскивание способности на поле, возврат правой кнопкой.
     /// Мышь - виртуальное устройство.
     /// </summary>
-    public sealed class CardPointerTests
+    public sealed class CardPointerTests : ExpeditionSceneFixture
     {
-        private const string MainScene = "Main";
-        private const string LocationName = "TestLocation";
-        private const float Timeout = 30f;
-
-        private readonly TestSavesFolder m_Saves = new TestSavesFolder();
         private InputSettings.BackgroundBehavior m_Background;
         private InputSettings.EditorInputBehaviorInPlayMode m_EditorBehavior;
         private Mouse m_Mouse;
         private InputDevice[] m_Disabled;
-        private GameFlow m_Flow;
 
-        private SlotSystem Slots => m_Flow.Session.Get<SlotSystem>();
-        private SlotPresenter Presenter => m_Flow.Location.Get<SlotPresenter>();
-        private CardInteraction Interaction => m_Flow.Location.Get<CardInteraction>();
+        private CardInteraction Interaction => Flow.Location.Get<CardInteraction>();
 
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            m_Saves.Create();
-
             // Окно теста может быть без фокуса
             var settings = InputSystem.settings;
             m_Background = settings.backgroundBehavior;
@@ -61,32 +45,18 @@ namespace TheGrowth.Tests.PlayMode.Flow
 
             m_Mouse = InputSystem.AddDevice<Mouse>("Test Mouse");
 
-            yield return SceneManager.LoadSceneAsync(MainScene, LoadSceneMode.Additive);
-            var starter = Object.FindObjectsByType<GameStarter>(FindObjectsSortMode.None).Single();
-            yield return WaitUntil(() => starter.Flow is { State: FlowState.MainMenu, IsTransitioning: false });
-
-            m_Flow = starter.Flow;
-            m_Flow.Request(new NewGameRequest(LocationName)).Forget();
-            yield return WaitUntil(() => m_Flow is { State: FlowState.Expedition, IsTransitioning: false });
+            yield return EnterExpedition();
         }
 
-        [UnityTearDown]
-        public IEnumerator TearDown()
+        [TearDown]
+        public void TearDown()
         {
-            if (m_Flow != null)
-            {
-                m_Flow.Request(new ExitToMenuRequest()).Forget();
-                yield return WaitUntil(() => m_Flow is { State: FlowState.MainMenu, IsTransitioning: false });
-            }
-
-            yield return SceneManager.UnloadSceneAsync(MainScene);
             InputSystem.RemoveDevice(m_Mouse);
             foreach (var device in m_Disabled)
                 InputSystem.EnableDevice(device);
 
             InputSystem.settings.backgroundBehavior = m_Background;
             InputSystem.settings.editorInputBehaviorInPlayMode = m_EditorBehavior;
-            m_Saves.Delete();
         }
 
         [UnityTest]
@@ -105,7 +75,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
             yield return Point(target);
 
             Assert.IsNull(Interaction.Held);
-            yield return WaitUntil(() => m_Flow.Session.Get<ExpeditionSystem>().CanAct);
+            yield return WaitUntil(() => Flow.Session.Get<ExpeditionSystem>().CanAct);
             Assert.AreEqual(charges - 1, GetCharges(card), "the ability is used");
         }
 
@@ -168,14 +138,14 @@ namespace TheGrowth.Tests.PlayMode.Flow
 
         private int GetCharges(Entity card)
         {
-            Assert.IsTrue(m_Flow.Session.Get<VariableCatalog>().TryGet("charges", out VariableDeclaration charges));
+            Assert.IsTrue(Flow.Session.Get<VariableCatalog>().TryGet("charges", out VariableDeclaration charges));
             return card.Variables.Get<int>(charges);
         }
 
         private SlotView GetNearestTarget(Entity card)
         {
             var center = Object.FindFirstObjectByType<LocationCamera>().transform.position;
-            return m_Flow.Session.Get<ExpeditionSystem>()
+            return Flow.Session.Get<ExpeditionSystem>()
                 .GetAllowedMoves(card)
                 .Select(slot => Presenter.FindSlot(slot.Id))
                 .OrderBy(view => Vector3.Distance(view.transform.position, center))
@@ -209,16 +179,6 @@ namespace TheGrowth.Tests.PlayMode.Flow
             InputSystem.QueueStateEvent(m_Mouse, state);
             yield return null;
             yield return null;
-        }
-
-        private static IEnumerator WaitUntil(Func<bool> condition)
-        {
-            var end = Time.realtimeSinceStartup + Timeout;
-            while (!condition())
-            {
-                Assert.Less(Time.realtimeSinceStartup, end, "timeout");
-                yield return null;
-            }
         }
     }
 }

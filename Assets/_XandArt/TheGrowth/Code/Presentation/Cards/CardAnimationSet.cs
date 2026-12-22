@@ -21,12 +21,39 @@ namespace TheGrowth.Presentation.Cards
         private AnimationProfile m_Move;
 
         [SerializeField]
+        [Tooltip("Reaction of the card after it has come to another slot")]
+        private AnimationProfile m_Land;
+
+        [SerializeField]
         [Tooltip("The dragged card returns to its slot")]
         private AnimationProfile m_Return;
 
         [SerializeField]
         [Tooltip("Cards of the slot give place to a card or close the gap")]
         private AnimationProfile m_Shift;
+
+        [Header("Deal")]
+        [SerializeField]
+        [Tooltip("The card flies from the top of the deck")]
+        private AnimationProfile m_Deal;
+
+        [SerializeField]
+        [Min(0f)]
+        [Tooltip("Pause in seconds between dealt cards")]
+        private float m_DealInterval = 0.06f;
+
+        [Header("In place")]
+        [SerializeField]
+        [Tooltip("The card turns over; the position is a shift from its place")]
+        private AnimationProfile m_Flip;
+
+        [SerializeField]
+        [Tooltip("Reaction of a card created in a slot")]
+        private AnimationProfile m_Appear;
+
+        [SerializeField]
+        [Tooltip("Reaction of a destroyed card, then its view is removed")]
+        private AnimationProfile m_Disappear;
 
         [Header("Hover")]
         [SerializeField]
@@ -50,18 +77,25 @@ namespace TheGrowth.Presentation.Cards
 
         public float MoveTime => m_MoveTime;
         public AnimationProfile Move => m_Move;
+        public AnimationProfile Land => m_Land;
         public AnimationProfile Return => m_Return;
         public AnimationProfile Shift => m_Shift;
+        public AnimationProfile Deal => m_Deal;
+        public float DealInterval => m_DealInterval;
+        public AnimationProfile Flip => m_Flip;
+        public AnimationProfile Appear => m_Appear;
+        public AnimationProfile Disappear => m_Disappear;
         public Vector3 HoverOffset => m_HoverOffset;
         public AnimationProfile HoverIn => m_HoverIn;
         public AnimationProfile HoverOut => m_HoverOut;
         public AnimationProfile Target => m_Target;
         public CardDragSettings Drag => m_Drag;
 
-        // Только тесты: перемещения без длительности
+        // Только тесты: без длительностей
         internal void SetInstant()
         {
             m_MoveTime = 0f;
+            m_DealInterval = 0f;
         }
     }
 }

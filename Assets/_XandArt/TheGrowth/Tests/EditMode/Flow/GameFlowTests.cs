@@ -202,7 +202,7 @@ namespace TheGrowth.Tests.EditMode.Flow
             Assert.IsTrue(second.IsCompleted);
             Assert.AreEqual(FlowState.Expedition, m_Flow.State);
             Assert.AreEqual("expedition:init", m_Journal[m_Journal.Count - 1]);
-            Assert.AreEqual(2, m_Loading.ShowCount, "one show for the menu, one for the queue of two requests");
+            Assert.AreEqual(3, m_Loading.ShowCount, "one show per request");
             AssertNotTransitioning();
         }
 
