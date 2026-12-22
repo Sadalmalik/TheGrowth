@@ -1,8 +1,8 @@
 using System;
 using DG.Tweening;
+using DG.Tweening.Core;
 using UnityEngine;
 using UnityEngine.UI;
-using TheGrowth.Architecture.Utils;
 
 namespace TheGrowth.Architecture.ProceduralAnim
 {
@@ -38,9 +38,8 @@ namespace TheGrowth.Architecture.ProceduralAnim
             if (sprite != null)
                 Insert(GetColorTween(sprite));
 
-            if (sprite != null)
+            if (image != null)
                 Insert(GetColorTween(image));
-                
 
             void Insert(Tween tween)
             {
@@ -72,18 +71,10 @@ namespace TheGrowth.Architecture.ProceduralAnim
             switch (scaleType)
             {
                 case ScaleCurveType.Uniform:
-                    return DOTween.To(
-                        () => 0.0f,
-                        value => { transform.localScale = startScale * scaleCurveX.Evaluate(value); },
-                        1.0f,
-                        time);
+                    return CreateTween(value => { transform.localScale = startScale * scaleCurveX.Evaluate(value); });
 
                 case ScaleCurveType.Separate:
-                    return DOTween.To(
-                        () => 0.0f,
-                        value => { transform.localScale = Vector3.Scale(startScale, EvaluateScales(value)); },
-                        1.0f,
-                        time);
+                    return CreateTween(value => { transform.localScale = Vector3.Scale(startScale, EvaluateScales(value)); });
             }
 
             return null;
@@ -99,18 +90,11 @@ namespace TheGrowth.Architecture.ProceduralAnim
             switch (scaleType)
             {
                 case ScaleCurveType.Uniform:
-                    return DOTween.To(
-                        () => 0.0f,
-                        value => { transform.localScale = startScale + delta * scaleCurveX.Evaluate(value); },
-                        1.0f,
-                        time);
+                    return CreateTween(value => { transform.localScale = startScale + delta * scaleCurveX.Evaluate(value); });
 
                 case ScaleCurveType.Separate:
-                    return DOTween.To(
-                        () => 0.0f,
-                        value => { transform.localScale = startScale + Vector3.Scale(delta, EvaluateScales(value)); },
-                        1.0f,
-                        time);
+                    return CreateTween(
+                        value => { transform.localScale = startScale + Vector3.Scale(delta, EvaluateScales(value)); });
             }
 
             return null;
@@ -121,7 +105,7 @@ namespace TheGrowth.Architecture.ProceduralAnim
 
 #region Position Tweens
 
-        public Tween GetPositionTween(Transform transform, Vector3? target)
+        public Tween GetPositionTween(Transform transform, Vector3? target, Space space = Space.World)
         {
             if (transform == null)
             {
@@ -139,36 +123,37 @@ namespace TheGrowth.Architecture.ProceduralAnim
                         Debug.LogWarning($"AnimationProfile '{name}': Static position tween does not requires target transform! It will be ignored");
                     return CreateStaticCurve(transform);
                 }
-                case PositionCurveType.Linear:
-                {
-                    if (!target.HasValue)
-                    {
-                        Debug.LogWarning($"AnimationProfile '{name}': Linear tween requires target! Tween will not be created!");
-                        return null;
-                    }
-                    return CreateLinearCurve(transform, target.Value);
-                }
-                case PositionCurveType.Quadratic:
-                {
-                    if (!target.HasValue)
-                    {
-                        Debug.LogWarning($"AnimationProfile '{name}': Quadratic tween requires target! Tween will not be created!");
-                        return null;
-                    }
-                    return CreateQuadraticCurve(transform, target.Value);
-                }
-                case PositionCurveType.Cubic:
-                {
-                    if (!target.HasValue)
-                    {
-                        Debug.LogWarning($"AnimationProfile '{name}': Cubic tween requires target! Tween will not be created!");
-                        return null;
-                    }
-                    return CreateCubicCurve(transform, target.Value);
-                }
             }
 
-            return null;
+            if (!target.HasValue)
+            {
+                Debug.LogWarning($"{nameof(AnimationProfile)} '{name}': {positionType} tween requires target");
+                return null;
+            }
+
+            return CreatePathCurve(transform, target.Value, space);
+        }
+
+        // Без учета positionCurve; None и Static - прямая
+        public MotionPath GetPath(Vector3 start, Vector3 end)
+        {
+            var delta = end - start;
+            switch (positionType)
+            {
+                case PositionCurveType.Quadratic:
+                    return MotionPath.Quadratic(
+                        start,
+                        end,
+                        (pivotRelativeToStart ? start : end) + ModifyPivot(delta, bezierPivot1));
+                case PositionCurveType.Cubic:
+                    return MotionPath.Cubic(
+                        start,
+                        end,
+                        start + ModifyPivot(delta, bezierPivot1),
+                        end + ModifyPivot(delta, bezierPivot2));
+                default:
+                    return MotionPath.Linear(start, end);
+            }
         }
 
         private Tween CreateStaticCurve(Transform transform)
@@ -176,37 +161,34 @@ namespace TheGrowth.Architecture.ProceduralAnim
             var startPosition = transform.localPosition;
             var endPosition   = startPosition + positionShift;
 
-            return DOTween.To(
-                () => 0.0f,
+            return CreateTween(
                 value => transform.localPosition = Vector3.LerpUnclamped(
                     startPosition,
                     endPosition,
-                    positionCurve.Evaluate(value)),
-                1.0f,
-                time);
+                    positionCurve.Evaluate(value)));
         }
 
-        private Tween CreateLinearCurve(Transform transform, Vector3 endPosition)
+        private Tween CreatePathCurve(Transform transform, Vector3 target, Space space)
         {
-            var startPosition = transform.position;
+            if (space == Space.Self)
+            {
+                var localPath = GetPath(transform.localPosition, target);
+                return CreateTween(value => transform.localPosition = localPath.Evaluate(positionCurve.Evaluate(value)));
+            }
 
-            return DOTween.To(
-                () => 0.0f,
-                value => transform.position = BezierUtils.EvaluateLinear(
-                    startPosition,
-                    endPosition,
-                    positionCurve.Evaluate(value)),
-                1.0f,
-                time);
+            var path = GetPath(transform.position, target);
+            return CreateTween(value => transform.position = path.Evaluate(positionCurve.Evaluate(value)));
         }
 
-        private Tween CreateQuadraticCurve(Transform transform, Vector3 endPosition)
+        private Vector3 ModifyPivot(Vector3 delta, Vector3 pivot)
         {
-            var startPosition = transform.position;
+            if (pivotSpace == PositionCurveSpace.Movement)
+            {
+                if (positionScaleType == PositionCurveScaleType.Distance)
+                    pivot *= delta.magnitude;
 
-            var pivot = bezierPivot1;
-
-            var delta = endPosition - startPosition;
+                return GetMovementRotation(delta) * pivot;
+            }
 
             ApplyDistanceModification(delta, ref pivot);
 
@@ -219,65 +201,20 @@ namespace TheGrowth.Architecture.ProceduralAnim
                     ApplyCurveVerticalAspect(delta, ref pivot);
                     break;
             }
-            
+
             ApplyMirrorModification(delta, ref pivot);
-
-            pivot += pivotRelativeToStart ? startPosition : endPosition;
-
-            Debug.DrawLine(startPosition, pivot, Color.black, 5);
-            Debug.DrawLine(pivot, endPosition, Color.black, 5);
-
-            return DOTween.To(
-                () => 0.0f,
-                value => transform.position = BezierUtils.EvaluateQuadratic(
-                    startPosition,
-                    endPosition,
-                    pivot,
-                    positionCurve.Evaluate(value)),
-                1.0f,
-                time);
+            return pivot;
         }
 
-        private Tween CreateCubicCurve(Transform transform, Vector3 endPosition)
+        private const float MinMovement = 0.0001f;
+
+        // Движение вертикальное или на месте - опорные точки остаются в осях мира
+        private static Quaternion GetMovementRotation(Vector3 delta)
         {
-            var startPosition = transform.position;
-
-            var pivot1 = bezierPivot1;
-            var pivot2 = bezierPivot2;
-
-            var delta = endPosition - startPosition;
-
-            ApplyDistanceModification(delta, ref pivot1, ref pivot2);
-
-            switch (positionAspectType)
-            {
-                case PositionCurveAspectType.HorizontalAspect:
-                    ApplyCurveHorizontalAspect(delta, ref pivot1, ref pivot2);
-                    break;
-                case PositionCurveAspectType.VerticalAspect:
-                    ApplyCurveVerticalAspect(delta, ref pivot1, ref pivot2);
-                    break;
-            }
-            
-            ApplyMirrorModification(delta, ref pivot1, ref pivot2);
-
-            pivot1 += startPosition;
-            pivot2 += endPosition;
-
-            Debug.DrawLine(startPosition, pivot1, Color.black, 5);
-            Debug.DrawLine(pivot1, pivot2, Color.black, 5);
-            Debug.DrawLine(pivot2, endPosition, Color.black, 5);
-            
-            return DOTween.To(
-                () => 0.0f,
-                value => transform.position = BezierUtils.EvaluateCubic(
-                    startPosition,
-                    endPosition,
-                    pivot1,
-                    pivot2,
-                    positionCurve.Evaluate(value)),
-                1.0f,
-                time);
+            delta.y = 0f;
+            return delta.sqrMagnitude > MinMovement * MinMovement
+                ? Quaternion.LookRotation(delta, Vector3.up)
+                : Quaternion.identity;
         }
 
         private void ApplyMirrorModification(Vector3 delta, ref Vector3 pivot)
@@ -293,39 +230,6 @@ namespace TheGrowth.Architecture.ProceduralAnim
                 case PositionCurveMirrorType.MirrorBoth:
                     if (delta.x < 0) pivot.x = -pivot.x;
                     if (delta.y < 0) pivot.y = -pivot.y;
-                    break;
-            }
-        }
-
-        private void ApplyMirrorModification(Vector3 delta, ref Vector3 pivot1, ref Vector3 pivot2)
-        {
-            switch (positionMirrorType)
-            {
-                case PositionCurveMirrorType.MirrorX:
-                    if (delta.x < 0)
-                    {
-                        pivot1.x = -pivot1.x;
-                        pivot2.x = -pivot2.x;
-                    }
-                    break;
-                case PositionCurveMirrorType.MirrorY:
-                    if (delta.y < 0)
-                    {
-                        pivot1.y = -pivot1.y;
-                        pivot2.y = -pivot2.y;
-                    }
-                    break;
-                case PositionCurveMirrorType.MirrorBoth:
-                    if (delta.x < 0)
-                    {
-                        pivot1.x = -pivot1.x;
-                        pivot2.x = -pivot2.x;
-                    }
-                    if (delta.y < 0)
-                    {
-                        pivot1.y = -pivot1.y;
-                        pivot2.y = -pivot2.y;
-                    }
                     break;
             }
         }
@@ -350,44 +254,6 @@ namespace TheGrowth.Architecture.ProceduralAnim
             }
         }
 
-        private void ApplyDistanceModification(Vector3 delta, ref Vector3 pivot1, ref Vector3 pivot2)
-        {
-            switch (positionScaleType)
-            {
-                case PositionCurveScaleType.AxisX:
-                {
-                    var xScale = Mathf.Abs(delta.x);
-                    pivot1.x *= xScale;
-                    pivot2.x *= xScale;
-                    break;
-                }
-                case PositionCurveScaleType.AxisY:
-                {
-                    var yScale = Mathf.Abs(delta.x);
-                    pivot1.y *= yScale;
-                    pivot2.y *= yScale;
-                    break;
-                }
-                case PositionCurveScaleType.AxisBoth:
-                {
-                    var xScale = Mathf.Abs(delta.x);
-                    pivot1.x *= xScale;
-                    pivot2.x *= xScale;
-                    var yScale = Mathf.Abs(delta.x);
-                    pivot1.y *= yScale;
-                    pivot2.y *= yScale;
-                    break;
-                }
-                case PositionCurveScaleType.Distance:
-                {
-                    var dist = delta.magnitude;
-                    pivot1 *= dist;
-                    pivot2 *= dist;
-                    break;
-                }
-            }
-        }
-
         private void ApplyCurveHorizontalAspect(Vector3 delta, ref Vector3 pivot)
         {
             float dx  = delta.x;
@@ -398,20 +264,6 @@ namespace TheGrowth.Architecture.ProceduralAnim
             {
                 float k = dy / adx;
                 pivot.y += k * pivot.x;
-            }
-        }
-
-        private void ApplyCurveHorizontalAspect(Vector3 delta, ref Vector3 pivot1, ref Vector3 pivot2)
-        {
-            float dx  = delta.x;
-            float dy  = delta.y;
-            float adx = Mathf.Abs(dx);
-
-            if (adx > 0)
-            {
-                float k = dy / adx;
-                pivot1.y += k * pivot1.x;
-                pivot2.y += k * pivot2.x;
             }
         }
 
@@ -427,19 +279,6 @@ namespace TheGrowth.Architecture.ProceduralAnim
             }
         }
 
-        private void ApplyCurveVerticalAspect(Vector3 delta, ref Vector3 pivot1, ref Vector3 pivot2)
-        {
-            float dx  = delta.x;
-            float dy  = delta.y;
-            float ady = Mathf.Abs(dy);
-            if (ady > 0)
-            {
-                float k = dx / ady;
-                pivot1.x += k * pivot1.y;
-                pivot2.x += k * pivot2.y;
-            }
-        }
-
 #endregion
 
 
@@ -452,20 +291,10 @@ namespace TheGrowth.Architecture.ProceduralAnim
                 case ColorCurveType.None:
                     return null;
                 case ColorCurveType.Colors:
-                    return DOTween.To(
-                        () => 0.0f,
-                        value =>
-                        {
-                            sprite.color = Color.LerpUnclamped(startColor, endColor, colorCurve.Evaluate(value));
-                        },
-                        1.0f,
-                        time);
+                    return CreateTween(
+                        value => sprite.color = Color.LerpUnclamped(startColor, endColor, colorCurve.Evaluate(value)));
                 case ColorCurveType.Gradient:
-                    return DOTween.To(
-                        () => 0.0f,
-                        value => { sprite.color = gradient.Evaluate(colorCurve.Evaluate(value)); },
-                        1.0f,
-                        time);
+                    return CreateTween(value => { sprite.color = gradient.Evaluate(colorCurve.Evaluate(value)); });
             }
 
             return null;
@@ -478,20 +307,10 @@ namespace TheGrowth.Architecture.ProceduralAnim
                 case ColorCurveType.None:
                     return null;
                 case ColorCurveType.Colors:
-                    return DOTween.To(
-                        () => 0.0f,
-                        value =>
-                        {
-                            image.color = Color.LerpUnclamped(startColor, endColor, colorCurve.Evaluate(value));
-                        },
-                        1.0f,
-                        time);
+                    return CreateTween(
+                        value => image.color = Color.LerpUnclamped(startColor, endColor, colorCurve.Evaluate(value)));
                 case ColorCurveType.Gradient:
-                    return DOTween.To(
-                        () => 0.0f,
-                        value => { image.color = gradient.Evaluate(colorCurve.Evaluate(value)); },
-                        1.0f,
-                        time);
+                    return CreateTween(value => { image.color = gradient.Evaluate(colorCurve.Evaluate(value)); });
             }
 
             return null;
@@ -502,67 +321,69 @@ namespace TheGrowth.Architecture.ProceduralAnim
 
 #region Rotation Tween
 
-        public Tween GetRotationTween(Transform transform)
+        // target - локальный поворот цели для ToTarget; не задан - поворота нет
+        public Tween GetRotationTween(Transform transform, Quaternion? target = null)
         {
+            var start = transform.localRotation;
             switch (rotationType)
             {
-                case RotationCurveType.None:
-                    return null;
                 case RotationCurveType.RotateX:
-                    return DOTween.To(
-                        () => 0.0f,
-                        value =>
-                        {
-                            var angle = transform.localRotation.eulerAngles;
-                            angle.x = Mathf.LerpUnclamped(
-                                startAngle,
-                                endAngle,
-                                angleCurve.Evaluate(value));
-                            transform.localRotation = Quaternion.Euler(angle);
-                        },
-                        1.0f,
-                        time);
+                    return CreateAxisRotation(transform, start, Vector3.right);
                 case RotationCurveType.RotateY:
-                    return DOTween.To(
-                        () => 0.0f,
-                        value =>
-                        {
-                            var angle = transform.localRotation.eulerAngles;
-                            angle.y = Mathf.LerpUnclamped(
-                                startAngle,
-                                endAngle,
-                                angleCurve.Evaluate(value));
-                            transform.localRotation = Quaternion.Euler(angle);
-                        },
-                        1.0f,
-                        time);
+                    return CreateAxisRotation(transform, start, Vector3.up);
                 case RotationCurveType.RotateZ:
-                    return DOTween.To(
-                        () => 0.0f,
-                        value =>
-                        {
-                            var angle = transform.localRotation.eulerAngles;
-                            angle.z = Mathf.LerpUnclamped(
-                                startAngle,
-                                endAngle,
-                                angleCurve.Evaluate(value));
-                            transform.localRotation = Quaternion.Euler(angle);
-                        },
-                        1.0f,
-                        time);
+                    return CreateAxisRotation(transform, start, Vector3.forward);
                 case RotationCurveType.RotateWorld:
-                    return DOTween.To(
-                        () => 0.0f,
+                {
+                    var origin = rotationRelative ? start : Quaternion.identity;
+                    return CreateTween(
                         value =>
                         {
                             var angle = Vector3.LerpUnclamped(startAngleFull, endAngleFull, angleCurve.Evaluate(value));
-                            transform.localRotation = Quaternion.Euler(angle);
-                        },
-                        1.0f,
-                        time);
-            }
+                            transform.localRotation = origin * Quaternion.Euler(angle);
+                        });
+                }
+                case RotationCurveType.ToTarget:
+                {
+                    if (!target.HasValue)
+                        return null;
 
-            return null;
+                    var end = target.Value;
+                    return CreateTween(
+                        value => transform.localRotation = Quaternion.SlerpUnclamped(
+                            start,
+                            end,
+                            angleCurve.Evaluate(value)));
+                }
+                default:
+                    return null;
+            }
+        }
+
+        // Без rotationRelative углы двух других осей остаются начальными
+        private Tween CreateAxisRotation(Transform transform, Quaternion start, Vector3 axis)
+        {
+            var origin = start.eulerAngles;
+            origin -= Vector3.Scale(origin, axis);
+            return CreateTween(
+                value =>
+                {
+                    var angle = Mathf.LerpUnclamped(startAngle, endAngle, angleCurve.Evaluate(value));
+                    transform.localRotation = rotationRelative
+                        ? start * Quaternion.AngleAxis(angle, axis)
+                        : Quaternion.Euler(origin + axis * angle);
+                });
+        }
+
+#endregion
+
+
+#region Internal stuff
+
+        // Ease по умолчанию из настроек DOTween исказил бы кривые профиля
+        private Tween CreateTween(DOSetter<float> setter)
+        {
+            return DOTween.To(() => 0f, setter, 1f, time).SetEase(Ease.Linear);
         }
 
 #endregion

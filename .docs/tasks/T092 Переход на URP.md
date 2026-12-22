@@ -1,6 +1,6 @@
 ---
 type: task
-status: review
+status: done
 kind: tech
 area: architecture
 priority: high
@@ -21,7 +21,7 @@ updated: 2026-12-22
 - [x] Пакет URP 17.3.0 (версия, встроенная в Unity 6000.3.17f1).
 - [x] Пресеты `Settings/Rendering/URP_PC` и `URP_Mobile`; привязаны к уровням качества: Very Low — Medium (Android, iOS) — мобильный, High и выше (Web, ПК) — ПК.
 - [x] Материалы проекта переведены на шейдеры URP, встроенный материал в сценах заменён на `Lit`.
-- [ ] Вид сцен в редакторе проверен автором.
+- [x] Вид сцен в редакторе проверен автором.
 
 ## Заметки
 

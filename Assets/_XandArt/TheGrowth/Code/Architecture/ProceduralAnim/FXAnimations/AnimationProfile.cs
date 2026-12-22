@@ -48,6 +48,9 @@ namespace TheGrowth.Architecture.ProceduralAnim
 
         public Vector3 bezierPivot2 = Vector3.zero;
 
+        [Tooltip("Movement: x - sideways, y - up, z - forward; mirror, aspect and axis scale are ignored")]
+        public PositionCurveSpace pivotSpace = PositionCurveSpace.World;
+
         public PositionCurveMirrorType positionMirrorType = PositionCurveMirrorType.None;
 
         public PositionCurveScaleType positionScaleType = PositionCurveScaleType.None;
@@ -80,6 +83,9 @@ namespace TheGrowth.Architecture.ProceduralAnim
         [Header("Rotation")]
         public RotationCurveType rotationType = RotationCurveType.None;
 
+        [Tooltip("Angles are added to the rotation at the start of the animation.")]
+        public bool rotationRelative = false;
+
         public float startAngle = 0.0f;
 
         public float endAngle = 0.0f;
@@ -88,7 +94,7 @@ namespace TheGrowth.Architecture.ProceduralAnim
 
         public Vector3 endAngleFull = Vector3.zero;
 
-        public AnimationCurve angleCurve = AnimationCurve.Linear(0.0f, 1.0f, 1.0f, 1.0f);
+        public AnimationCurve angleCurve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
 
 #endregion
     }

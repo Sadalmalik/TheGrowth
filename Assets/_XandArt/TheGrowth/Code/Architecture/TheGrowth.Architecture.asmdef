@@ -2,7 +2,8 @@
     "name": "TheGrowth.Architecture",
     "rootNamespace": "TheGrowth.Architecture",
     "references": [
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "UniTask"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

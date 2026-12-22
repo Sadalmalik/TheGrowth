@@ -14,6 +14,13 @@ namespace TheGrowth.Architecture.ProceduralAnim
         Cubic     = 4
     }
 
+    // Номера явные: хранятся числом в ассетах профилей
+    public enum PositionCurveSpace
+    {
+        World = 0,
+        Movement = 1
+    }
+
     public enum PositionCurveMirrorType
     {
         None = 0,
@@ -51,6 +58,7 @@ namespace TheGrowth.Architecture.ProceduralAnim
         RotateX = 1,
         RotateY = 2,
         RotateZ = 3,
-        RotateWorld = 4
+        RotateWorld = 4,
+        ToTarget = 5
     }
 }
