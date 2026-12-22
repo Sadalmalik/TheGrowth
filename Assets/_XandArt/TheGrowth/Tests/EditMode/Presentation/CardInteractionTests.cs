@@ -95,6 +95,21 @@ namespace TheGrowth.Tests.EditMode.Presentation
             Assert.AreEqual(home, HeroView.transform.position);
         }
 
+        // Без длительностей долета нет
+        [Test]
+        public void Held_ExactlyUnderPointer()
+        {
+            var height = Vector3.up * new CardDragSettings().Height;
+            m_Interaction.TryTake(m_Hero);
+            foreach (var cell in new[] { "b1", "c3" })
+            {
+                m_Interaction.Update(Above(cell), Step);
+
+                var expected = View(cell).transform.position + height;
+                Assert.Less(Vector3.Distance(expected, HeroView.transform.position), 0.001f, cell);
+            }
+        }
+
         [Test]
         public void Drop_OnAllowedSlot_Plays()
         {

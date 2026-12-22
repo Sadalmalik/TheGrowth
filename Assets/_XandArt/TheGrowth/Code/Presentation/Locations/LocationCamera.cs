@@ -11,6 +11,8 @@ namespace TheGrowth.Presentation.Locations
     /// Компонент - на корне камеры: рука и всё, что стоит на экране, - его дочерние объекты. Ввод заблокирован
     /// (<see cref="InputService"/>) - камера останавливается.
     /// </summary>
+    // До CardPointer и CardGamepad - взятая карта не отстает от указателя на кадр
+    [DefaultExecutionOrder(-10)]
     [DisallowMultipleComponent]
     public sealed class LocationCamera : MonoBehaviour, ILocationBehaviour
     {

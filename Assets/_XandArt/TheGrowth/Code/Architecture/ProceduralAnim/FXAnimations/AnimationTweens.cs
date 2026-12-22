@@ -156,6 +156,13 @@ namespace TheGrowth.Architecture.ProceduralAnim
             }
         }
 
+        // t - доля времени; None и Static - равномерно по прямой
+        public Vector3 EvaluatePosition(Vector3 start, Vector3 end, float t)
+        {
+            bool hasPath = positionType is not (PositionCurveType.None or PositionCurveType.Static);
+            return GetPath(start, end).Evaluate(hasPath ? positionCurve.Evaluate(t) : t);
+        }
+
         private Tween CreateStaticCurve(Transform transform)
         {
             var startPosition = transform.localPosition;
@@ -172,12 +179,12 @@ namespace TheGrowth.Architecture.ProceduralAnim
         {
             if (space == Space.Self)
             {
-                var localPath = GetPath(transform.localPosition, target);
-                return CreateTween(value => transform.localPosition = localPath.Evaluate(positionCurve.Evaluate(value)));
+                var localStart = transform.localPosition;
+                return CreateTween(value => transform.localPosition = EvaluatePosition(localStart, target, value));
             }
 
-            var path = GetPath(transform.position, target);
-            return CreateTween(value => transform.position = path.Evaluate(positionCurve.Evaluate(value)));
+            var start = transform.position;
+            return CreateTween(value => transform.position = EvaluatePosition(start, target, value));
         }
 
         private Vector3 ModifyPivot(Vector3 delta, Vector3 pivot)
@@ -349,15 +356,18 @@ namespace TheGrowth.Architecture.ProceduralAnim
                         return null;
 
                     var end = target.Value;
-                    return CreateTween(
-                        value => transform.localRotation = Quaternion.SlerpUnclamped(
-                            start,
-                            end,
-                            angleCurve.Evaluate(value)));
+                    return CreateTween(value => transform.localRotation = EvaluateRotation(start, end, value));
                 }
                 default:
                     return null;
             }
+        }
+
+        // t - доля времени; тип не ToTarget - поворот равномерный
+        public Quaternion EvaluateRotation(Quaternion start, Quaternion end, float t)
+        {
+            var value = rotationType == RotationCurveType.ToTarget ? angleCurve.Evaluate(t) : t;
+            return Quaternion.SlerpUnclamped(start, end, value);
         }
 
         // Без rotationRelative углы двух других осей остаются начальными

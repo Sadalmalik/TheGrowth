@@ -128,7 +128,7 @@ namespace TheGrowth.Presentation.Cards
 
             SetHovered(null);
             Held = card;
-            m_Motion = new CardDragMotion(Animations.Drag, m_Presenter.Hold(card));
+            m_Motion = new CardDragMotion(Animations.Drag, Animations.Take, Animations.MoveTime, m_Presenter.Hold(card));
             foreach (var slot in m_Allowed)
                 SetTarget(slot);
 

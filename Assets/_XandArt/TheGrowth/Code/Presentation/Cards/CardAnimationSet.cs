@@ -69,6 +69,10 @@ namespace TheGrowth.Presentation.Cards
 
         [Header("Drag")]
         [SerializeField]
+        [Tooltip("The taken card flies to the moving pointer, then stays exactly under it; scale and color are ignored")]
+        private AnimationProfile m_Take;
+
+        [SerializeField]
         [Tooltip("Looped reaction of cards on the slots where the dragged card can be placed")]
         private AnimationProfile m_Target;
 
@@ -96,6 +100,7 @@ namespace TheGrowth.Presentation.Cards
         public Vector3 HoverOffset => m_HoverOffset;
         public AnimationProfile HoverIn => m_HoverIn;
         public AnimationProfile HoverOut => m_HoverOut;
+        public AnimationProfile Take => m_Take;
         public AnimationProfile Target => m_Target;
         public CardDragSettings Drag => m_Drag;
         public AnimationProfile InspectIn => m_InspectIn;
