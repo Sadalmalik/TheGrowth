@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7180356223110393378}
   - component: {fileID: 6051539872308850363}
+  - component: {fileID: 7420607766033785364}
   m_Layer: 0
   m_Name: LocationCamera
   m_TagString: Untagged
@@ -52,6 +53,18 @@ MonoBehaviour:
   m_Damping: 0.03
   m_BordersCenter: {x: 0, y: 0}
   m_BordersSize: {x: 24, y: 20}
+--- !u!114 &7420607766033785364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1128550327541121565}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92071f8de837f1b4fadb3701bce30523, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TheGrowth.Presentation::TheGrowth.Presentation.Cards.CardPointer
 --- !u!1 &6881660069401925427
 GameObject:
   m_ObjectHideFlags: 0
@@ -200,3 +213,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TheGrowth.Presentation::TheGrowth.Presentation.Slots.SlotView
   m_SlotId: exp/hand
+  m_Highlight: {fileID: 0}

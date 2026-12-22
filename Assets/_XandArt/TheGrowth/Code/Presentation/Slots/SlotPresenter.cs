@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using TheGrowth.Architecture.IOC;
+using TheGrowth.Architecture.ProceduralAnim;
 using TheGrowth.Architecture.Utils;
-using TheGrowth.Core.Content;
 using TheGrowth.Core.Entities;
 using TheGrowth.Model.Entities;
 using TheGrowth.Model.Slots;
@@ -22,6 +22,9 @@ namespace TheGrowth.Presentation.Slots
     /// </summary>
     public sealed class SlotPresenter : SharedObject
     {
+        // Взятая карта - поверх руки
+        private const int HeldSortingOrder = 1000;
+
         private readonly Dictionary<string, SlotView> m_Slots = new Dictionary<string, SlotView>();
         private readonly Dictionary<Entity, EntityPlace> m_Places = new Dictionary<Entity, EntityPlace>();
 
@@ -37,10 +40,9 @@ namespace TheGrowth.Presentation.Slots
 
         [Inject]
         private EntityRegistry m_Entities;
-
-        [Inject]
-        private IContentRegistry m_Content;
 #pragma warning restore CS0649
+
+        private CardAnimationSet Animations => m_Cards.Config.Animations;
 
         public override void Init()
         {
@@ -66,9 +68,15 @@ namespace TheGrowth.Presentation.Slots
         private void HandleMoved(EntityMoved moved)
         {
             Show(moved.Entity, moved.To);
+            if (moved.To == moved.From)
+            {
+                Arrange(moved.To.Id, isInstant: true);
+                return;
+            }
+
             Arrange(moved.From.Id);
-            if (moved.To != moved.From)
-                Arrange(moved.To.Id);
+            if (FindSlot(moved.To.Id) != null)
+                Arrange(moved.To.Id, moved.Entity, Animations.Move);
         }
 
         private void HandleCreated(EntityCreated created)
@@ -86,7 +94,7 @@ namespace TheGrowth.Presentation.Slots
             if (!m_Places.Remove(destroyed.Entity, out EntityPlace place))
                 return;
 
-            Release(place);
+            ReleaseView(place);
             Arrange(place.Slot.SlotId);
         }
 
@@ -100,7 +108,7 @@ namespace TheGrowth.Presentation.Slots
                 if (place != null)
                 {
                     m_Places.Remove(entity);
-                    Release(place);
+                    ReleaseView(place);
                 }
 
                 return;
@@ -114,30 +122,56 @@ namespace TheGrowth.Presentation.Slots
                 m_Places.Add(entity, place);
             }
 
+            place.IsHeld = false;
+            if (place.Slot == view)
+                return;
+
             place.Slot = view;
-            place.Node.SetParent(view.transform, worldPositionStays: false);
+            place.Pose = null;
+            place.Node.SetParent(view.transform, worldPositionStays: true);
         }
 
-        private void Arrange(string slotId)
+        // Карта main едет по profile, остальные - по профилю сдвига, впервые показанные встают сразу; взятая места не занимает
+        private void Arrange(string slotId, Entity main = null, AnimationProfile profile = null, bool isInstant = false)
         {
             var view = FindSlot(slotId);
             if (view == null || !m_SlotSystem.TryGet(slotId, out Slot slot))
                 return;
 
-            if (slot.IsEmpty)
-                return;
-
-            var thickness = CardViewConfig.Get(m_Content).Thickness;
-            for (var i = 0; i < slot.Count; i++)
+            // Вьюхи может не быть: ошибка контента, уже в логе
+            var places = new List<EntityPlace>();
+            foreach (var entity in slot.Entities)
             {
-                // Вьюха не создалась: ошибка контента, уже в логе
-                if (!m_Places.TryGetValue(slot.Entities[i], out EntityPlace place))
-                    continue;
+                if (m_Places.TryGetValue(entity, out EntityPlace place) && !place.IsHeld)
+                    places.Add(place);
+            }
 
-                var pose = view.Layout.GetPose(i, slot.Count, thickness);
-                place.Node.SetLocalPositionAndRotation(pose.position, pose.rotation);
+            for (var i = 0; i < places.Count; i++)
+            {
+                var place = places[i];
+                var pose = view.Layout.GetPose(i, places.Count, m_Cards.Config.Thickness);
                 if (place.Card != null)
                     place.Card.SetSortingOrder(view.Layout.GetSortingOrder(i));
+
+                if (place.Pose == pose)
+                    continue;
+
+                place.Pose = pose;
+                if (place.Card == null)
+                {
+                    place.Node.SetLocalPositionAndRotation(pose.position, pose.rotation);
+                }
+                else if (isInstant || place.IsNew)
+                {
+                    place.Card.MoveTo(pose, null, 0f);
+                }
+                else
+                {
+                    var cardProfile = place.Card.Entity == main ? profile : Animations.Shift;
+                    place.Card.MoveTo(pose, cardProfile, Animations.MoveTime);
+                }
+
+                place.IsNew = false;
             }
         }
 
@@ -173,7 +207,7 @@ namespace TheGrowth.Presentation.Slots
             return new EntityPlace(node, null);
         }
 
-        private void Release(EntityPlace place)
+        private void ReleaseView(EntityPlace place)
         {
             if (place.Card != null)
                 m_Cards.Release(place.Card);
@@ -193,6 +227,35 @@ namespace TheGrowth.Presentation.Slots
             return m_Places.TryGetValue(card, out EntityPlace place) ? place.Card : null;
         }
 
+        // Карта взята и не перемещена с тех пор моделью
+        public bool IsHeld(Entity card)
+        {
+            return m_Places.TryGetValue(card, out EntityPlace place) && place.IsHeld;
+        }
+
+        // Дальше карту ведет указатель, остальные карты слота смыкаются; результат - мировые координаты карты
+        public Pose Hold(Entity card)
+        {
+            var place = m_Places[card];
+            place.IsHeld = true;
+            place.Pose = null;
+            place.Card.SetSortingOrder(HeldSortingOrder);
+            Arrange(place.Slot.SlotId);
+            return new Pose(place.Node.position, place.Node.rotation);
+        }
+
+        // Вернуть взятую карту в слот; false - карта уже не взята: ее переместила модель
+        public bool Release(Entity card)
+        {
+            if (!IsHeld(card))
+                return false;
+
+            var place = m_Places[card];
+            place.IsHeld = false;
+            Arrange(place.Slot.SlotId, card, Animations.Return);
+            return true;
+        }
+
         public override void Dispose()
         {
             // Инжект области не удался: Dispose вызывается без Init
@@ -203,13 +266,13 @@ namespace TheGrowth.Presentation.Slots
             m_Entities.Created -= HandleCreated;
             m_Entities.Destroyed -= HandleDestroyed;
             foreach (var place in m_Places.Values)
-                Release(place);
+                ReleaseView(place);
 
             m_Places.Clear();
             m_Slots.Clear();
         }
 
-        // Card - только у карты
+        // Card - только у карты; Pose - место в слоте, куда сущность поставлена или едет, null - места еще нет
         private sealed class EntityPlace
         {
             public Transform Node { get; }
@@ -217,6 +280,13 @@ namespace TheGrowth.Presentation.Slots
             public CardView Card { get; }
 
             public SlotView Slot { get; set; }
+
+            public Pose? Pose { get; set; }
+
+            // Еще не ставилась: встает на место без анимации
+            public bool IsNew { get; set; } = true;
+
+            public bool IsHeld { get; set; }
 
             public EntityPlace(Transform node, CardView card)
             {

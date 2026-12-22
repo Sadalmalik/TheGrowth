@@ -104,12 +104,15 @@ namespace TheGrowth.Presentation.Locations
             if (keys != Vector2.zero)
                 return keys;
 
-            var mouse = Mouse.current;
-            if (mouse == null || !Application.isFocused)
+            // Касание двигает камеру, только пока палец на экране
+            var pointer = Pointer.current;
+            if (pointer == null
+                || !Application.isFocused
+                || pointer is Touchscreen && !pointer.press.isPressed)
                 return Vector2.zero;
 
             var screen = new Vector2(Screen.width, Screen.height);
-            return GetEdgeDirection(mouse.position.ReadValue(), screen, m_EdgePadding * (screen.y / 1080f));
+            return GetEdgeDirection(pointer.position.ReadValue(), screen, m_EdgePadding * (screen.y / 1080f));
         }
 
         // Направление от края экрана: 0 вне полосы padding, 1 у самого края; указатель вне экрана - ноль

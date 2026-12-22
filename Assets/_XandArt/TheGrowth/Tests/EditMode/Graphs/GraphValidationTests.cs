@@ -243,6 +243,9 @@ namespace TheGrowth.Tests.EditMode.Graphs
             var config = m_Content.Asset<FieldConfig>("FieldConfig");
             var slots = m_Content.Asset<SlotsConfig>("SlotsConfig");
             var cards = m_Content.Asset<CardViewConfig>("CardViewConfig");
+            cards.Set(
+                AssetDatabase.LoadAssetAtPath<CardView>("Assets/_XandArt/TheGrowth/Prefabs/Cards/CardView.prefab"),
+                m_Content.Track(ScriptableObject.CreateInstance<CardAnimationSet>()));
 
             Assert.IsEmpty(
                 ContentValidator.Validate(new ContentAsset[] { config, slots, cards }, null, true),

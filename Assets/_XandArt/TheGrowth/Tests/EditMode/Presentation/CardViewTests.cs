@@ -39,7 +39,8 @@ namespace TheGrowth.Tests.EditMode.Presentation
             m_Prefab = AssetDatabase.LoadAssetAtPath<CardView>(PrefabPath);
             m_Sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 1f, 1f), Vector2.zero);
             m_DefaultBackground = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 2f, 2f), Vector2.zero);
-            m_Kit.Add(m_Kit.Content.Asset<CardViewConfig>("CardViewConfig")).Set(m_Prefab, m_DefaultBackground);
+            m_Kit.Add(m_Kit.Content.Asset<CardViewConfig>("CardViewConfig"))
+                .Set(m_Prefab, defaultBackground: m_DefaultBackground);
         }
 
         [TearDown]

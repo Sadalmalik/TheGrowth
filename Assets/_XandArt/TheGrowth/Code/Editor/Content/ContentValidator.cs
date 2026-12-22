@@ -81,6 +81,7 @@ namespace TheGrowth.EditorTools.Content
                 ContentErrorKind.InvalidCardViewConfig,
                 "[Game]/Card View Config",
                 errors);
+            ValidateCardViewConfigs(assets, isComplete, errors);
             ValidateEntities(assets, tags, variables, errors);
             ValidateHeroes(assets, errors);
             ValidateVisuals(assets, isComplete, errors);
@@ -359,6 +360,25 @@ namespace TheGrowth.EditorTools.Content
                         kind,
                         config,
                         $"more than one {typeof(T).Name} in the project, one is allowed (also: {others})"));
+            }
+        }
+
+        // Без префаба или набора анимаций карты не показываются
+        private static void ValidateCardViewConfigs(
+            IReadOnlyList<ContentAsset> assets,
+            bool isComplete,
+            List<ContentError> errors)
+        {
+            if (!isComplete)
+                return;
+
+            foreach (var config in assets.OfType<CardViewConfig>())
+            {
+                if (config.Prefab == null)
+                    errors.Add(Error(ContentErrorKind.InvalidCardViewConfig, config, "no card view prefab"));
+
+                if (config.Animations == null)
+                    errors.Add(Error(ContentErrorKind.InvalidCardViewConfig, config, "no card animation set"));
             }
         }
 

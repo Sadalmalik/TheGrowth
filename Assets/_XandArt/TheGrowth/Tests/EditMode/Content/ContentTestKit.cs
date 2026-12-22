@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TheGrowth.Architecture.Events;
+using TheGrowth.Architecture.Input;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Core.Content;
 using TheGrowth.Core.Scripting;
@@ -92,6 +93,7 @@ namespace TheGrowth.Tests.EditMode.Content
         {
             var global = new LifetimeScope("Global");
             global.Container.Add(registry);
+            global.Container.Add(new InputService());
             AddLanguage(global.Container, registry);
             global.Container.Init();
             return global;
@@ -116,7 +118,7 @@ namespace TheGrowth.Tests.EditMode.Content
             m_Objects.Clear();
         }
 
-        private T Track<T>(T item) where T : Object
+        public T Track<T>(T item) where T : Object
         {
             m_Objects.Add(item);
             return item;

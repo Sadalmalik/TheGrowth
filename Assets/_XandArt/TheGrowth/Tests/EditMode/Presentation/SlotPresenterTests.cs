@@ -4,13 +4,10 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TheGrowth.Core.Entities;
 using TheGrowth.Model.Entities;
-using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Cards;
-using TheGrowth.Presentation.Locations;
 using TheGrowth.Presentation.Slots;
 using TheGrowth.Tests.EditMode.Cards;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -22,20 +19,17 @@ namespace TheGrowth.Tests.EditMode.Presentation
     /// </summary>
     public sealed class SlotPresenterTests
     {
-        private const string PrefabPath = "Assets/_XandArt/TheGrowth/Prefabs/Cards/CardView.prefab";
         private const float Thickness = 0.04f;
 
         private CardTestKit m_Kit;
         private CardSession m_Cards;
-        private LocationScope m_Scope;
-        private LocationRoot m_Root;
+        private LocationTestScene m_Scene;
 
         [SetUp]
         public void SetUp()
         {
             m_Kit = new CardTestKit();
-            m_Kit.Add(m_Kit.Content.Asset<CardViewConfig>("CardViewConfig"))
-                .Set(AssetDatabase.LoadAssetAtPath<CardView>(PrefabPath));
+            LocationTestScene.AddConfig(m_Kit);
             m_Cards = new CardSession(m_Kit);
         }
 
@@ -115,7 +109,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
             m_Cards.Entities.Destroy(card);
 
             Assert.IsNull(presenter.FindCard(card));
-            Assert.AreEqual(0, m_Scope.Get<CardViewPool>().CountActive);
+            Assert.AreEqual(0, m_Scene.Scope.Get<CardViewPool>().CountActive);
         }
 
         // Ошибка вида карты не прерывает операции модели и показ остальных
@@ -169,9 +163,9 @@ namespace TheGrowth.Tests.EditMode.Presentation
         {
             var card = m_Cards.Place(m_Kit.Plain, "b2");
             OpenLocation();
-            var pool = m_Scope.Get<CardViewPool>();
+            var pool = m_Scene.Scope.Get<CardViewPool>();
 
-            m_Scope.Dispose();
+            CloseLocation();
 
             Assert.AreEqual(0, pool.CountActive, "the views are back in the pool");
             Assert.DoesNotThrow(() => m_Cards.Slots.Move(card, m_Cards.Cell("a1")));
@@ -216,31 +210,14 @@ namespace TheGrowth.Tests.EditMode.Presentation
 
         private SlotPresenter OpenLocation()
         {
-            m_Root = new GameObject("Location").AddComponent<LocationRoot>();
-            var expedition = m_Cards.Slots.Expedition;
-            foreach (var cell in expedition.Field.Cells)
-                AddSlot<StackLayout>(cell.Id);
-
-            AddSlot<StackLayout>(SlotIds.Deck);
-            AddSlot<CurveLayout>(SlotIds.Hand);
-            m_Scope = LocationScope.Create(m_Cards.Session, m_Kit.Location, m_Root.Initialize);
-            return m_Scope.Get<SlotPresenter>();
-        }
-
-        private void AddSlot<TLayout>(string id) where TLayout : SlotLayout
-        {
-            var slot = new GameObject(id);
-            slot.transform.SetParent(m_Root.transform, worldPositionStays: false);
-            slot.AddComponent<TLayout>();
-            slot.AddComponent<SlotView>().Initialize(id);
+            m_Scene = new LocationTestScene(m_Cards);
+            return m_Scene.Presenter;
         }
 
         private void CloseLocation()
         {
-            m_Scope?.Dispose();
-            m_Scope = null;
-            if (m_Root != null)
-                Object.DestroyImmediate(m_Root.gameObject);
+            m_Scene?.Dispose();
+            m_Scene = null;
         }
     }
 }

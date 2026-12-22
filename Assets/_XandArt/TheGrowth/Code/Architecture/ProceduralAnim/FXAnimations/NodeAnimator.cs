@@ -39,17 +39,17 @@ namespace TheGrowth.Architecture.ProceduralAnim
             // Пустой профиль - нулевая длительность: повторять нечего
             tween.SetLoops(loop && tween.Duration(includeLoops: false) > 0f ? -1 : 1);
 
-            Action restore = () => Restore(position, rotation, scale);
+            Action restore = () => SetPose(position, rotation, scale);
             return await Play(tween, restore, restore, interrupted, token);
         }
 
-        private void Restore(Vector3 position, Quaternion rotation, Vector3 scale)
+        private void SetPose(Vector3 position, Quaternion rotation, Vector3 scale)
         {
             m_Node.SetLocalPositionAndRotation(position, rotation);
             m_Node.localScale = scale;
         }
 
-        // Цель - в координатах родителя; масштаб по кривой профиля - абсолютный, без кривой возвращается к 1
+        // Цель - в координатах родителя; масштаб по кривой профиля - абсолютный, без кривой - 1; длительность 0 - сразу на место
         public async UniTask<bool> MoveTo(
             AnimationProfile profile,
             Vector3 position,
@@ -61,6 +61,13 @@ namespace TheGrowth.Architecture.ProceduralAnim
             var interrupted = Detach();
 
             var time = profile != null ? profile.time : defaultTime;
+            if (time <= 0f)
+            {
+                SetPose(position, rotation, Vector3.one);
+                interrupted?.TrySetResult(false);
+                return true;
+            }
+
             var move = GetMove(profile, position);
             var turn = profile != null ? profile.GetRotationTween(m_Node, rotation) : null;
             var scale = profile != null ? profile.GetScaleCurve(m_Node, Vector3.one) : null;

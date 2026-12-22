@@ -24,9 +24,13 @@ namespace TheGrowth.Presentation.Cards
         [Tooltip("Step between cards of a stack.")]
         private float m_Thickness = 0.04f;
 
+        [SerializeField]
+        private CardAnimationSet m_Animations;
+
         public CardView Prefab => m_Prefab;
         public Sprite DefaultBackground => m_DefaultBackground;
         public float Thickness => m_Thickness;
+        public CardAnimationSet Animations => m_Animations;
 
         public static CardViewConfig Get(IContentRegistry content)
         {
@@ -40,9 +44,10 @@ namespace TheGrowth.Presentation.Cards
         }
 
         // Только тесты
-        internal void Set(CardView prefab, Sprite defaultBackground = null)
+        internal void Set(CardView prefab, CardAnimationSet animations = null, Sprite defaultBackground = null)
         {
             m_Prefab = prefab;
+            m_Animations = animations;
             m_DefaultBackground = defaultBackground;
         }
     }

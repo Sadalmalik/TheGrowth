@@ -6,6 +6,7 @@ using System.Linq;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TheGrowth.Architecture.Events;
+using TheGrowth.Architecture.Input;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Core.Content;
 using TheGrowth.Core.Entities;
@@ -350,6 +351,7 @@ namespace TheGrowth.Tests.EditMode.Cards
                 container.Add(Registry);
                 container.Add(new ScriptLanguage(Language));
                 container.Add(new EventBus());
+                container.Add(new InputService());
                 container.Add(VariableCatalog.FromContent(Registry));
                 container.Init();
                 return m_Global;

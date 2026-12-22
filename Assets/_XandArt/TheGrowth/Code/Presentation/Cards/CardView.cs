@@ -1,4 +1,7 @@
 using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using TheGrowth.Architecture.ProceduralAnim;
 using TheGrowth.Core.Entities;
 using TheGrowth.Core.Variables;
 using TheGrowth.Model.Entities;
@@ -56,6 +59,16 @@ namespace TheGrowth.Presentation.Cards
         public Transform Tilt => m_Tilt;
         public Transform Flip => m_Flip;
         public bool HasNodes => m_Reaction != null && m_Tilt != null && m_Flip != null;
+
+        // Один аниматор на узел
+        private NodeAnimator m_MovementAnimator;
+        private NodeAnimator MovementAnimator => m_MovementAnimator ??= new NodeAnimator(transform);
+
+        private NodeAnimator m_ReactionAnimator;
+        private NodeAnimator ReactionAnimator => m_ReactionAnimator ??= new NodeAnimator(m_Reaction);
+
+        private NodeAnimator m_TiltAnimator;
+        private NodeAnimator TiltAnimator => m_TiltAnimator ??= new NodeAnimator(m_Tilt);
 
         // Показываемая карта; вьюха свободна - null
         public Entity Entity { get; private set; }
@@ -144,6 +157,9 @@ namespace TheGrowth.Presentation.Cards
             m_Brain = null;
             Entity = null;
             m_NumberVariable = null;
+            MovementAnimator.Stop();
+            ReactionAnimator.Stop();
+            TiltAnimator.Stop();
             ResetNode(transform);
             ResetNode(m_Reaction);
             ResetNode(m_Tilt);
@@ -154,6 +170,57 @@ namespace TheGrowth.Presentation.Cards
         {
             node.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             node.localScale = Vector3.one;
+        }
+
+        // Место - в координатах родителя, наклон после перетаскивания убирается; профиль не задан - линейно за defaultTime
+        public void MoveTo(Pose pose, AnimationProfile profile, float defaultTime)
+        {
+            MovementAnimator
+                .MoveTo(profile, pose.position, pose.rotation, defaultTime, CancellationToken.None)
+                .Forget();
+
+            if (m_Tilt.localRotation != Quaternion.identity)
+                TiltAnimator
+                    .MoveTo(null, Vector3.zero, Quaternion.identity, defaultTime, CancellationToken.None)
+                    .Forget();
+        }
+
+        // Мировые координаты: карту ведет указатель, анимации перемещения прерываются
+        public void Drag(Pose pose, Quaternion tilt)
+        {
+            MovementAnimator.Stop();
+            TiltAnimator.Stop();
+            transform.SetPositionAndRotation(pose.position, pose.rotation);
+            m_Tilt.localRotation = tilt;
+        }
+
+        // Приподнять карту под указателем или опустить; профиля наведения нет - карта не реагирует
+        public void SetHovered(bool isHovered, CardAnimationSet animations)
+        {
+            if (animations.HoverIn == null)
+                return;
+
+            ReactionAnimator
+                .MoveTo(
+                    isHovered ? animations.HoverIn : animations.HoverOut,
+                    isHovered ? animations.HoverOffset : Vector3.zero,
+                    Quaternion.identity,
+                    animations.MoveTime,
+                    CancellationToken.None)
+                .Forget();
+        }
+
+        // Реакция на месте; loop - до StopReaction
+        public void React(AnimationProfile profile, bool loop = false)
+        {
+            StopReaction();
+            ReactionAnimator.React(profile, CancellationToken.None, loop).Forget();
+        }
+
+        public void StopReaction()
+        {
+            ReactionAnimator.Stop();
+            ResetNode(m_Reaction);
         }
 
         // Без анимации

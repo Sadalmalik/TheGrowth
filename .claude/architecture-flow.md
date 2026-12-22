@@ -49,7 +49,7 @@ Boot ──► MainMenu ◄────────────────┐
 |---|---|---|
 | Global | всё время работы приложения | `GameFlow`, `SceneService`, `SaveService` (IO, слоты), `SettingsService`, `AudioService`, `UIRoot`/`UIManager`, `InputService` |
 | Session | от NewGame/LoadGame до ExitToMenu | системы модели: `CardRegistry`, `SlotSystem`, `StorySystem`, `QuestSystem`, `VariablesSystem`, `CraftSystem`, `ExpeditionSystem`, `ScriptRunner`, `Rng` |
-| Location | пока загружена сцена локации | презентеры сцены: привязка `SlotView`, `CardViewFactory`, `CardInteractionController`, камера локации |
+| Location | пока загружена сцена локации | презентеры сцены: привязка `SlotView`, `CardViewPool`, `CardInteraction`, камера локации |
 
 Правила:
 - Объект живёт в самом узком scope, где он нужен. Всё сессионное уничтожается вместе с сессией.

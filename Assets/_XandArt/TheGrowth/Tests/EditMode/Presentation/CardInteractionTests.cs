@@ -1,0 +1,225 @@
+using System.Linq;
+using NUnit.Framework;
+using TheGrowth.Architecture.Input;
+using TheGrowth.Core.Entities;
+using TheGrowth.Model.Decks;
+using TheGrowth.Model.Slots;
+using TheGrowth.Presentation.Cards;
+using TheGrowth.Presentation.Slots;
+using TheGrowth.Tests.EditMode.Cards;
+using UnityEngine;
+
+namespace TheGrowth.Tests.EditMode.Presentation
+{
+    /// <summary>
+    /// Действия игрока с картами на сцене (<see cref="CardInteraction"/>): наведение, взять, вести, положить, отмена,
+    /// недоступность.
+    /// </summary>
+    public sealed class CardInteractionTests
+    {
+        private const float Step = 1f / 60f;
+
+        private CardTestKit m_Kit;
+        private CardSession m_Cards;
+        private LocationTestScene m_Scene;
+        private CardInteraction m_Interaction;
+        private Entity m_Hero;
+        private Entity m_Vision;
+
+        private CardView HeroView => m_Scene.Presenter.FindCard(m_Hero);
+
+        // Экспедиция идет: герой на a1, рядом с ним карты, на остальном поле пусто, в руке Vision
+        [SetUp]
+        public void SetUp()
+        {
+            m_Kit = new CardTestKit(3, 1.5f, 2f);
+            LocationTestScene.AddConfig(m_Kit);
+            var lucia = m_Kit.ContentModel("Entities/Heroes/Lucia.asset");
+            var vision = m_Kit.ContentModel("Entities/Abilities/Vision.asset");
+            m_Kit.Deck(new DeckEntry(m_Kit.Herb, 1, keepInDeck: true));
+            m_Cards = new CardSession(m_Kit, m_Kit.NewSession(expeditionSlots: false));
+            var inventory = m_Cards.Slots.Inventory;
+            m_Hero = m_Cards.Slots.Create(lucia, inventory);
+            m_Vision = m_Cards.Slots.Create(vision, inventory);
+            CardSession.Complete(m_Cards.Expedition.Start(m_Kit.Location, m_Hero, new[] { m_Vision }));
+            m_Cards.Place(m_Kit.Plain, "a2");
+            m_Cards.Place(m_Kit.Plain, "b1");
+            m_Scene = new LocationTestScene(m_Cards);
+            m_Interaction = m_Scene.Scope.Get<CardInteraction>();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            m_Scene.Dispose();
+            m_Cards.Dispose();
+            m_Kit.Dispose();
+        }
+
+        [Test]
+        public void Point_OnlyCardsThatCanBeTaken()
+        {
+            m_Interaction.Point(m_Hero);
+            Assert.AreSame(m_Hero, m_Interaction.Hovered);
+
+            m_Interaction.Point(m_Cards.Cell("a2").Entities.Single());
+            Assert.IsNull(m_Interaction.Hovered);
+        }
+
+        [Test]
+        public void Take_EmptyAllowedSlotsHighlighted_UntilCancel()
+        {
+            var empty = View("b2");
+
+            Assert.IsTrue(m_Interaction.TryTake(m_Vision));
+            Assert.IsTrue(empty.IsHighlighted);
+            Assert.IsFalse(View("a2").IsHighlighted, "a card of the slot reacts instead");
+
+            m_Interaction.Cancel();
+
+            Assert.IsFalse(empty.IsHighlighted);
+        }
+
+        [Test]
+        public void Cancel_CardReturns_ModelUnchanged()
+        {
+            var home = HeroView.transform.position;
+            m_Interaction.TryTake(m_Hero);
+            m_Interaction.Update(Above("b1"), Step);
+            Assert.AreNotEqual(home, HeroView.transform.position);
+
+            m_Interaction.Cancel();
+
+            Assert.IsNull(m_Interaction.Held);
+            AssertHeroAt("a1");
+            Assert.AreEqual(home, HeroView.transform.position);
+        }
+
+        [Test]
+        public void Drop_OnAllowedSlot_Plays()
+        {
+            m_Interaction.TryTake(m_Hero);
+
+            Assert.IsTrue(m_Interaction.Drop(Above("b1")));
+
+            Assert.IsNull(m_Interaction.Held);
+            AssertHeroAt("b1");
+        }
+
+        [Test]
+        public void Drop_Elsewhere_CardReturns()
+        {
+            m_Interaction.TryTake(m_Hero);
+
+            Assert.IsFalse(m_Interaction.Drop(Above("c3")), "not an allowed slot");
+
+            AssertHeroAt("a1");
+        }
+
+        // Взятая карта из веера уходит, остальные смыкаются
+        [Test]
+        public void TakeFromHand_OthersCloseGap()
+        {
+            var other = m_Cards.Place(m_Kit.Plain, m_Cards.Slots.Expedition.Hand);
+            var view = m_Scene.Presenter.FindCard(other);
+            Assert.Greater(view.transform.localPosition.x, 0.1f);
+
+            m_Interaction.TryTake(m_Vision);
+            Assert.AreEqual(0f, view.transform.localPosition.x, 0.001f);
+
+            m_Interaction.Cancel();
+            Assert.Greater(view.transform.localPosition.x, 0.1f);
+        }
+
+        [Test]
+        public void InputBlocked_HeldCardReturns_CannotTake()
+        {
+            m_Interaction.TryTake(m_Hero);
+            using (m_Scene.Scope.Get<InputService>().Block(this))
+            {
+                m_Interaction.Update(Above("b1"), Step);
+
+                Assert.IsNull(m_Interaction.Held);
+                Assert.IsFalse(m_Interaction.TryTake(m_Hero));
+            }
+
+            Assert.IsTrue(m_Interaction.TryTake(m_Hero));
+        }
+
+        [Test]
+        public void HeldCardMoved_LetGo_StaysAtNewSlot()
+        {
+            m_Interaction.TryTake(m_Hero);
+
+            m_Cards.Slots.Move(m_Hero, m_Cards.Cell("c3"));
+            m_Interaction.Update(Above("b1"), Step);
+
+            Assert.IsNull(m_Interaction.Held);
+            AssertHeroAt("c3");
+            Assert.Less(HeroView.transform.localPosition.magnitude, 0.1f, "not above the field");
+        }
+
+        [Test]
+        public void HeldCardMoved_Drop_NotAccepted()
+        {
+            m_Interaction.TryTake(m_Hero);
+
+            m_Cards.Slots.Move(m_Hero, m_Cards.Cell("c3"));
+
+            Assert.IsFalse(m_Interaction.Drop(Above("b1")));
+            AssertHeroAt("c3");
+        }
+
+        [Test]
+        public void HeldCardReordered_LetGo()
+        {
+            var hand = m_Cards.Slots.Expedition.Hand;
+            m_Cards.Place(m_Kit.Plain, hand);
+            m_Interaction.TryTake(m_Vision);
+
+            m_Cards.Slots.Move(m_Vision, hand, 1);
+            m_Interaction.Update(Above("b1"), Step);
+
+            Assert.IsNull(m_Interaction.Held);
+            Assert.Greater(m_Scene.Presenter.FindCard(m_Vision).transform.localPosition.x, 0.1f);
+        }
+
+        [Test]
+        public void HeldCardDestroyed_Drop_NotAccepted()
+        {
+            m_Interaction.TryTake(m_Vision);
+
+            m_Cards.Entities.Destroy(m_Vision);
+
+            Assert.IsFalse(m_Interaction.Drop(Above("b2")));
+            Assert.IsNull(m_Interaction.Held);
+            Assert.IsFalse(View("b2").IsHighlighted);
+        }
+
+        [Test]
+        public void LocationClosed_WhileHeld()
+        {
+            m_Interaction.TryTake(m_Hero);
+
+            Assert.DoesNotThrow(() => m_Scene.Scope.Dispose());
+
+            Assert.IsNull(m_Interaction.Held);
+        }
+
+        private SlotView View(string cell)
+        {
+            return m_Scene.Presenter.FindSlot(SlotIds.Field(cell));
+        }
+
+        private Ray Above(string cell)
+        {
+            return new Ray(View(cell).transform.position + Vector3.up * 10f, Vector3.down);
+        }
+
+        private void AssertHeroAt(string cell)
+        {
+            Assert.AreSame(m_Cards.Cell(cell), m_Cards.Slots.GetSlot(m_Hero));
+            Assert.AreSame(View(cell).transform, HeroView.transform.parent);
+        }
+    }
+}

@@ -36,7 +36,7 @@ namespace TheGrowth.Presentation.Cards
         private CardViewConfig m_Config;
 
         // Локации без карт конфиг не нужен
-        private CardViewConfig Config => m_Config != null ? m_Config : m_Config = CardViewConfig.Get(m_Content);
+        public CardViewConfig Config => m_Config != null ? m_Config : m_Config = CardViewConfig.Get(m_Content);
 
         public int CountActive => m_Active.Count;
 

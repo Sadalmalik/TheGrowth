@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 394cec2ed3cbdbc4883371749b8248e9, type: 3}
+  m_Name: CardAnimationSet
+  m_EditorClassIdentifier: TheGrowth.Presentation::TheGrowth.Presentation.Cards.CardAnimationSet
+  m_MoveTime: 0.25
+  m_Move: {fileID: 11400000, guid: 017d0eaa1ffbd0a42b7fbf7723d0f751, type: 2}
+  m_Return: {fileID: 11400000, guid: d19987966ea51ad42b9a176c2eadad72, type: 2}
+  m_Shift: {fileID: 11400000, guid: 38acd036059a8344cb6e26b6f3164f02, type: 2}
+  m_HoverOffset: {x: 0, y: 0.3, z: 0.3}
+  m_HoverIn: {fileID: 11400000, guid: 6b48b394bbad62e4d81dbad210261ec6, type: 2}
+  m_HoverOut: {fileID: 11400000, guid: 1d54ec47142989b4fb6ead51603f057e, type: 2}
+  m_Target: {fileID: 11400000, guid: c30b9346546fcc54790db427614884b3, type: 2}
+  m_Drag:
+    m_Height: 1.5
+    m_StartLag: 0.2
+    m_Lag: 0.04
+    m_CatchUpTime: 0.3
+    m_TiltPerSpeed: 1.5
+    m_MaxTilt: 25
+    m_TiltLag: 0.08

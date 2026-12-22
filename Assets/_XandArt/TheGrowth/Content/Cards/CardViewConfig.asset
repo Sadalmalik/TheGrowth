@@ -18,3 +18,4 @@ MonoBehaviour:
   m_DefaultBackground: {fileID: 21300000, guid: f3712286af941a740bd607b573cac1b3,
     type: 3}
   m_Thickness: 0.04
+  m_Animations: {fileID: 11400000, guid: b2a1af4de7f5481429b4bcaca4272cf0, type: 2}
