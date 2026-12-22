@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Model.Locations;
+using TheGrowth.Presentation.Cards;
 using UnityEngine;
 
 namespace TheGrowth.Presentation.Locations
@@ -44,6 +45,9 @@ namespace TheGrowth.Presentation.Locations
                     $"Location root '{name}': {scope} is already initialized, bind the root in {nameof(LocationScope)}.{nameof(LocationScope.Create)}");
 
             m_Scope = scope;
+
+            // Системы уничтожаются в обратном порядке: пул нужен поведениям сцены до конца
+            scope.Container.Add(new CardViewPool());
             scope.Container.Add(this);
         }
 

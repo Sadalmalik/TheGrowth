@@ -6,6 +6,7 @@ using TheGrowth.Core.Entities;
 using TheGrowth.Core.Scripting;
 using TheGrowth.Core.Tags;
 using TheGrowth.Core.Variables;
+using TheGrowth.EditorTools.Cards;
 using TheGrowth.EditorTools.Decks;
 using TheGrowth.EditorTools.Entities;
 using TheGrowth.EditorTools.Graphs;
@@ -16,6 +17,7 @@ using TheGrowth.Model.GameScripts;
 using TheGrowth.Model.Graphs;
 using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
+using TheGrowth.Presentation.Cards;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -73,8 +75,15 @@ namespace TheGrowth.EditorTools.Content
                 ContentErrorKind.InvalidSlotsConfig,
                 "[Game]/Slots Config",
                 errors);
+            ValidateSingle<CardViewConfig>(
+                assets,
+                isComplete,
+                ContentErrorKind.InvalidCardViewConfig,
+                "[Game]/Card View Config",
+                errors);
             ValidateEntities(assets, tags, variables, errors);
             ValidateHeroes(assets, errors);
+            ValidateCardVisuals(assets, isComplete, errors);
             ValidateEntityScripts(assets, scripts ?? Array.Empty<ScriptFileEntry>(), errors);
             ValidateGameScript(scripts ?? Array.Empty<ScriptFileEntry>(), errors);
             ValidateModelKinds(assets, errors);
@@ -375,6 +384,23 @@ namespace TheGrowth.EditorTools.Content
                 foreach (var (message, isWarning) in HeroChecks.Check(model))
                     errors.Add(
                         new ContentError(ContentErrorKind.InvalidHero, GetPath(model), message, model, isWarning));
+            }
+        }
+
+        // Предупреждения - только в реестре проекта: тестовые карты обычно без вида
+        private static void ValidateCardVisuals(
+            IReadOnlyList<ContentAsset> assets,
+            bool isComplete,
+            List<ContentError> errors)
+        {
+            foreach (var model in assets.OfType<EntityModel>())
+            {
+                foreach (var (message, isWarning) in CardVisualChecks.Check(model))
+                {
+                    if (!isWarning || isComplete)
+                        errors.Add(
+                            new ContentError(ContentErrorKind.InvalidCardVisual, GetPath(model), message, model, isWarning));
+                }
             }
         }
 

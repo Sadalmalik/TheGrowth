@@ -9,6 +9,7 @@ using TheGrowth.EditorTools.Graphs;
 using TheGrowth.Model.Graphs;
 using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
+using TheGrowth.Presentation.Cards;
 using TheGrowth.Tests.EditMode.Content;
 using UnityEditor;
 using UnityEngine;
@@ -241,10 +242,11 @@ namespace TheGrowth.Tests.EditMode.Graphs
         {
             var config = m_Content.Asset<FieldConfig>("FieldConfig");
             var slots = m_Content.Asset<SlotsConfig>("SlotsConfig");
+            var cards = m_Content.Asset<CardViewConfig>("CardViewConfig");
 
             Assert.IsEmpty(
-                ContentValidator.Validate(new ContentAsset[] { config, slots }, null, true),
-                "the complete content also needs one SlotsConfig");
+                ContentValidator.Validate(new ContentAsset[] { config, slots, cards }, null, true),
+                "the complete content also needs one SlotsConfig and one CardViewConfig");
             Assert.AreEqual(FieldConfig.DefaultCardSize, config.CardSize, "1.5 x 2 by default");
         }
 

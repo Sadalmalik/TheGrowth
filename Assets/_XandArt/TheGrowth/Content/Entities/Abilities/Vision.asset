@@ -22,9 +22,20 @@ MonoBehaviour:
   m_Components:
   - rid: 7411699558765830030
   - rid: 7411699558765830031
+  - rid: 6360560927484411907
   references:
     version: 2
     RefIds:
+    - rid: 6360560927484411907
+      type: {class: CardVisualSettings, ns: TheGrowth.Presentation.Cards, asm: TheGrowth.Presentation}
+      data:
+        m_Title: 
+        m_Description: 
+        m_Background: {fileID: 0}
+        m_Picture: {fileID: 21300000, guid: b618c73dd970572438147f116f754ff0, type: 3}
+        m_Frame: {fileID: 21300000, guid: 1a13a3121ab1db44faa347b66c95cf02, type: 3}
+        m_NumberVariable: charges
+        m_Prefab: {fileID: 0}
     - rid: 7411699558765830030
       type: {class: CardBrainSettings, ns: TheGrowth.Model.Entities, asm: TheGrowth.Model}
       data:

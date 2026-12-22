@@ -31,6 +31,12 @@ namespace TheGrowth.EditorTools.Content
         // Емкость слотов (SlotsConfig): в реестре проекта нет ни одного или их несколько
         InvalidSlotsConfig,
 
+        // Вьюхи карт (CardViewConfig): в реестре проекта нет ни одного или их несколько
+        InvalidCardViewConfig,
+
+        // Вид карты (CardVisualChecks); предупреждение - у карты нет вида, картинки или рамки
+        InvalidCardVisual,
+
         // Конфиг сущности: вид, компоненты (пустые, пропавшие типы, ключи), обязательные компоненты, теги, переменные
         InvalidEntity,
 

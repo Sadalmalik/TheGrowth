@@ -37,6 +37,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9ab4f59fcd9eb104388ebd2c2a544ac9, type: 2}
   - {fileID: 11400000, guid: 1150708eb789eda468d12ec8067bbd99, type: 2}
   - {fileID: 11400000, guid: eb3bc6a501344b03acd57f2e87c65bdf, type: 2}
+  - {fileID: 11400000, guid: 44dd0fa9793c358489200331212735b8, type: 2}
   m_Scripts:
   - m_Id: Abilities
     m_Kind: 0

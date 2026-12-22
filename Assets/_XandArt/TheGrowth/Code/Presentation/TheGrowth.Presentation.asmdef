@@ -5,7 +5,8 @@
         "TheGrowth.Model",
         "TheGrowth.Core",
         "TheGrowth.Architecture",
-        "UniTask"
+        "UniTask",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

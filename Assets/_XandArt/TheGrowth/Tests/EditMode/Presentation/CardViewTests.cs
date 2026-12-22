@@ -1,0 +1,220 @@
+using System.Linq;
+using NUnit.Framework;
+using TheGrowth.Core.Content;
+using TheGrowth.Core.Entities;
+using TheGrowth.Core.Variables;
+using TheGrowth.EditorTools.Cards;
+using TheGrowth.EditorTools.Content;
+using TheGrowth.Model.Entities;
+using TheGrowth.Model.Locations;
+using TheGrowth.Presentation.Cards;
+using TheGrowth.Presentation.Locations;
+using TheGrowth.Tests.EditMode.Cards;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+
+namespace TheGrowth.Tests.EditMode.Presentation
+{
+    /// <summary>
+    /// Вьюха карты (<see cref="CardView"/>) и пул локации (<see cref="CardViewPool"/>) на префабе проекта: слои, заглушка без
+    /// вида, число, сторона, повторное использование, свой префаб, снятие подписок; вид карт контента.
+    /// </summary>
+    public sealed class CardViewTests
+    {
+        private const string PrefabPath = "Assets/_XandArt/TheGrowth/Prefabs/Cards/CardView.prefab";
+
+        private CardTestKit m_Kit;
+        private CardView m_Prefab;
+        private Sprite m_Sprite;
+        private Sprite m_DefaultBackground;
+        private CardSession m_Cards;
+        private LocationScope m_Scope;
+        private LocationRoot m_Root;
+
+        [SetUp]
+        public void SetUp()
+        {
+            m_Kit = new CardTestKit();
+            m_Prefab = AssetDatabase.LoadAssetAtPath<CardView>(PrefabPath);
+            m_Sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 1f, 1f), Vector2.zero);
+            m_DefaultBackground = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 2f, 2f), Vector2.zero);
+            m_Kit.Add(m_Kit.Content.Asset<CardViewConfig>("CardViewConfig")).Set(m_Prefab, m_DefaultBackground);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            m_Scope?.Dispose();
+            m_Cards?.Dispose();
+            m_Kit.Dispose();
+            if (m_Root != null)
+                Object.DestroyImmediate(m_Root.gameObject);
+
+            Object.DestroyImmediate(m_Sprite);
+            Object.DestroyImmediate(m_DefaultBackground);
+        }
+
+        [Test]
+        public void Layers_FromVisual_DefaultBackground()
+        {
+            var model = Visual("Pic", new CardVisualSettings(null, m_Sprite, null));
+            var view = CreatePool().Get(Place(model), m_Root.transform);
+
+            Assert.AreSame(m_DefaultBackground, Layer(view, "Background").sprite);
+            Assert.AreSame(m_Sprite, Layer(view, "Picture").sprite);
+            Assert.IsFalse(Layer(view, "Frame").enabled, "an empty layer is hidden");
+            Assert.IsFalse(Text(view, "Stub").gameObject.activeSelf);
+            Assert.IsFalse(Text(view, "Number").gameObject.activeSelf);
+        }
+
+        [Test]
+        public void NoVisual_StubWithId()
+        {
+            var view = CreatePool().Get(Place(m_Kit.Plain), m_Root.transform);
+
+            Assert.AreEqual(m_Kit.Plain.Id, Text(view, "Stub").text);
+            Assert.IsTrue(Text(view, "Stub").gameObject.activeSelf);
+        }
+
+        [Test]
+        public void Number_FollowsVariable_UntilReleased()
+        {
+            var model = Visual("Num", new CardVisualSettings(null, null, null, "charges"));
+            model.VariableList.Add(new EntityVariable("charges", "3"));
+            var pool = CreatePool();
+            var card = Place(model);
+            var charges = m_Kit.Global.Get<VariableCatalog>().Get("charges");
+            var view = pool.Get(card, m_Root.transform);
+            var number = Text(view, "Number");
+
+            Assert.AreEqual("3", number.text);
+            card.Variables.Set(charges, 2);
+            Assert.AreEqual("2", number.text);
+
+            pool.Release(view);
+            card.Variables.Set(charges, 1);
+            Assert.AreEqual("2", number.text, "a released view doesn't listen to the card");
+        }
+
+        // charges объявлена, но у карты ее нет
+        [TestCase("charges")]
+        [TestCase("nothing")]
+        public void Number_NotVariableOfCard_NoNumber(string variable)
+        {
+            var model = Visual("Num", new CardVisualSettings(null, null, null, variable));
+            var view = CreatePool().Get(Place(model), m_Root.transform);
+
+            Assert.IsFalse(Text(view, "Number").gameObject.activeSelf);
+            StringAssert.Contains(
+                $"shows '{variable}'",
+                CardVisualChecks.Check(model).First(problem => !problem.IsWarning).Message);
+        }
+
+        [Test]
+        public void Side_FromCard()
+        {
+            var pool = CreatePool();
+            var card = Place(m_Kit.Plain);
+
+            card.GetRequired<CardBrain>().SetFaceUp(false);
+            var view = pool.Get(card, m_Root.transform);
+
+            Assert.Less(Vector3.Dot(view.Flip.up, Vector3.up), -0.99f, "face down");
+        }
+
+        [Test]
+        public void Release_ReusesView_InInitialState()
+        {
+            var pool = CreatePool();
+            var first = pool.Get(Place(m_Kit.Plain), m_Root.transform);
+            first.Tilt.localRotation = Quaternion.Euler(10f, 0f, 0f);
+            first.Reaction.localScale = Vector3.one * 2f;
+            first.transform.localScale = Vector3.zero;
+
+            pool.Release(first);
+            pool.Release(first);
+            Assert.IsNull(first.Entity);
+            Assert.IsFalse(first.gameObject.activeSelf);
+            Assert.AreEqual(0, pool.CountActive);
+
+            var other = Place(m_Kit.Alpha);
+            Assert.AreSame(first, pool.Get(other, m_Root.transform));
+            Assert.AreSame(other, first.Entity);
+            Assert.AreEqual(Quaternion.identity, first.Tilt.localRotation);
+            Assert.AreEqual(Vector3.one, first.Reaction.localScale);
+            Assert.AreEqual(Vector3.one, first.transform.localScale);
+        }
+
+        [Test]
+        public void OwnPrefab_OwnPool()
+        {
+            var own = Object.Instantiate(m_Prefab);
+            own.name = "Own";
+            try
+            {
+                var model = Visual("Unique", new CardVisualSettings(null, null, null, null, own));
+                var pool = CreatePool();
+                var common = pool.Get(Place(m_Kit.Plain), m_Root.transform);
+                pool.Release(common);
+                var unique = pool.Get(Place(model), m_Root.transform);
+
+                Assert.AreNotSame(common, unique);
+            }
+            finally
+            {
+                Object.DestroyImmediate(own.gameObject);
+            }
+        }
+
+        [Test]
+        public void LocationDisposed_ViewsUnbound()
+        {
+            var view = CreatePool().Get(Place(m_Kit.Plain), m_Root.transform);
+
+            m_Scope.Dispose();
+
+            Assert.IsNull(view.Entity);
+        }
+
+        [Test]
+        public void ProjectConfig_HasPrefabAndBackground()
+        {
+            var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
+            var config = CardViewConfig.Get(registry);
+
+            Assert.IsTrue(config.Prefab.HasNodes);
+            Assert.IsNotNull(config.DefaultBackground);
+        }
+
+        private EntityModel Visual(string id, CardVisualSettings settings)
+        {
+            var model = m_Kit.Model(id, null);
+            model.ComponentList.Add(settings);
+            return model;
+        }
+
+        private CardViewPool CreatePool()
+        {
+            m_Cards = new CardSession(m_Kit);
+            m_Root = new GameObject("Location").AddComponent<LocationRoot>();
+            m_Scope = LocationScope.Create(m_Cards.Session, m_Kit.Location, m_Root.Initialize);
+            return m_Scope.Get<CardViewPool>();
+        }
+
+        private Entity Place(EntityModel model)
+        {
+            return m_Cards.Place(model, "b2");
+        }
+
+        private static SpriteRenderer Layer(CardView view, string name)
+        {
+            return view.GetComponentsInChildren<SpriteRenderer>(includeInactive: true).Single(layer => layer.name == name);
+        }
+
+        private static TMP_Text Text(CardView view, string name)
+        {
+            return view.GetComponentsInChildren<TMP_Text>(includeInactive: true).Single(text => text.name == name);
+        }
+    }
+}
