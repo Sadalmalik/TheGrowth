@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using TheGrowth.Architecture.IOC;
 using TheGrowth.Core.Entities;
+using TheGrowth.Core.Saves;
 using TheGrowth.Model.Decks;
 using TheGrowth.Model.Expeditions;
 using TheGrowth.Model.GameScripts;
@@ -16,7 +18,8 @@ namespace TheGrowth.Tests.EditMode.Expeditions
     /// Игровые события экспедиции в <c>Game.script</c> (<see cref="GameEventSystem"/>) без сцены: <c>OnExpeditionStarted</c> после
     /// раскладки, <c>OnTurnSkipped</c> внутри пропуска хода до хода монстров (счётчик ходов - скриптом), <c>OnExpeditionEnded</c>
     /// после итогов с <c>expedition won</c>; события - в той же активности исполнителя, что действие (исполнитель становится
-    /// простаивающим один раз, в конце). Поле 3 * 3 с шагом 1,5 * 2, герой - Lucia контента (25 ходов).
+    /// простаивающим один раз, в конце); пропуск хода в <c>Game.script</c> контента (последний ход - поражение). Поле 3 * 3 с
+    /// шагом 1,5 * 2, герой - Lucia контента (25 ходов).
     /// </summary>
     public sealed class GameEventTests
     {
@@ -38,6 +41,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         private CardTestKit m_Kit;
         private EntityModel m_Lucia;
         private CardSession m_Cards;
+        private AutosaveCounter m_Autosaves;
         private readonly List<string> m_Idle = new List<string>();
 
         [SetUp]
@@ -65,6 +69,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         {
             m_Kit.Script(GameEvents.ScriptId, gameScript);
             m_Kit.Deck(entries.Length > 0 ? entries : new[] { new DeckEntry(m_Kit.Herb, 1, true) });
+            m_Autosaves = m_Kit.Global.Container.Add(new AutosaveCounter());
             m_Cards = new CardSession(m_Kit, m_Kit.NewSession(CardTestKit.DefaultSeed, false));
             m_Cards.Runner.BecameIdle += () => m_Idle.Add(string.Join(" | ", Trace));
         }
@@ -141,6 +146,32 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         }
 
         [Test]
+        public void TurnSkipped_ContentScript_SpendsTurn_LastTurn_Defeat_MonstersSkipped()
+        {
+            Open(CardTestKit.ReadContent("Scripts/Game.script"));
+            Start();
+            var results = new List<ExpeditionResult>();
+            Expedition.Ended += ended => results.Add(ended.Result);
+            m_Cards.Place(m_Kit.Alpha, "b2");
+            Expedition.SetTurnsLeft(2);
+            ClearJournals();
+
+            Accepted(Expedition.SkipTurn());
+
+            Assert.AreEqual(1, Expedition.TurnsLeft);
+            Assert.That(Trace, Is.EqualTo(new[] { "Alpha: OnStep" }));
+            Assert.IsTrue(Expedition.IsActive);
+            ClearJournals();
+
+            Accepted(Expedition.SkipTurn());
+
+            Assert.IsFalse(Expedition.IsActive);
+            Assert.That(results, Is.EqualTo(new[] { ExpeditionResult.Defeat }));
+            Assert.IsEmpty(Trace, "no OnStep after the last turn");
+            Assert.AreEqual(1, m_Autosaves.Count, "OnExpeditionEnded: autosave");
+        }
+
+        [Test]
         public void Ended_Victory_AfterResults_ExpeditionWon_OneActivity()
         {
             Open(TraceScript);
@@ -201,6 +232,16 @@ namespace TheGrowth.Tests.EditMode.Expeditions
 
             Assert.IsEmpty(Trace);
             Assert.AreEqual(25, Expedition.TurnsLeft, "without OnTurnSkipped the skip does not spend a turn");
+        }
+
+        private sealed class AutosaveCounter : SharedObject, IAutosaveRequests
+        {
+            public int Count { get; private set; }
+
+            public void RequestAutosave()
+            {
+                Count++;
+            }
         }
     }
 }

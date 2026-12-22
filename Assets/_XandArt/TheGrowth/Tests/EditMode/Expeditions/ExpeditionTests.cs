@@ -23,17 +23,21 @@ namespace TheGrowth.Tests.EditMode.Expeditions
 {
     /// <summary>
     /// Ход экспедиции без сцены (<see cref="ExpeditionSystem"/>) на поле 3 * 3 с шагом 1,5 * 2 (как карта; клетки a1..c3 и x без
-    /// связей, a1 - <c>PlayerSpawn</c>, c3 - <c>Exit</c>) с героями и способностями контента (Lucia, Stefan, Vision, Talisman,
-    /// Teleport, Revolver), монстром, травой и выходом контента: старт (раскладка, ошибки до изменений), действие игрока, ход
-    /// монстров, конец хода (порядок <c>OnStep</c>, пропуски, повторный <c>end turn</c>), пропуск хода, конец экспедиции (победа,
-    /// поражение, итоги), отказ действий, сейв секции <c>expedition</c>. После каждого шага - инвариант "карта ровно в одном
-    /// слоте". Колода по умолчанию - одна трава "не раскладывать": на поле только герой, карты кладутся тестом без хуков.
+    /// связей, a1 - <c>PlayerSpawn</c>, c3 - <c>Exit</c>) с героями и способностями контента (Lucia, Stefan, Alfredo, Vision,
+    /// Talisman, Teleport, Revolver), монстром, травой и выходом контента: старт (раскладка, ошибки до изменений), действие
+    /// игрока, ход монстров, конец хода (порядок <c>OnStep</c>, пропуски, карты рубашкой вверх, повторный <c>end turn</c>),
+    /// пропуск хода, конец экспедиции (победа, поражение, последний ход, итоги), отказ действий, сейв секции
+    /// <c>expedition</c>. После каждого шага - инвариант "карта ровно в одном слоте". Колода по умолчанию - одна трава "не
+    /// раскладывать": на поле только герой, карты кладутся тестом без хуков.
     /// </summary>
     public sealed class ExpeditionTests
     {
+        private const string StepScript = "OnStep:\n    trace [active card] step\n";
+
         private CardTestKit m_Kit;
         private EntityModel m_Lucia;
         private EntityModel m_Stefan;
+        private EntityModel m_Alfredo;
         private EntityModel m_Vision;
         private EntityModel m_Talisman;
         private EntityModel m_Teleport;
@@ -49,6 +53,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             m_Kit = new CardTestKit(3, 1.5f, 2f);
             m_Lucia = m_Kit.ContentModel("Entities/Heroes/Lucia.asset");
             m_Stefan = m_Kit.ContentModel("Entities/Heroes/Stefan.asset");
+            m_Alfredo = m_Kit.ContentModel("Entities/Heroes/Alfredo.asset");
             m_Vision = m_Kit.ContentModel("Entities/Abilities/Vision.asset");
             m_Talisman = m_Kit.ContentModel("Entities/Abilities/Talisman.asset");
             m_Teleport = m_Kit.ContentModel("Entities/Abilities/Teleport.asset");
@@ -339,8 +344,8 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             var walkerModel = m_Kit.Model(
                 "Walker",
                 "OnStep:\n    trace [active card] step\n    move [active card] to [random slot of [slots tagged Exit]]\n");
-            var leafModel = m_Kit.Model("Leaf", "OnStep:\n    trace [active card] step\n", "Resource");
-            var stoneModel = m_Kit.Model("Stone", "OnStep:\n    trace [active card] step\n", "Obstacle");
+            var leafModel = m_Kit.Model("Leaf", StepScript, "Resource");
+            var stoneModel = m_Kit.Model("Stone", StepScript, "Obstacle");
             Open();
             var hero = Start();
             Place(kicker, "a2");
@@ -367,6 +372,56 @@ namespace TheGrowth.Tests.EditMode.Expeditions
                 "the end of the turn does not change the counter, only scripts do");
             Assert.AreEqual(2, Expedition.TurnNumber);
             AssertOneSlotEach();
+        }
+
+        [Test]
+        public void EndTurn_FaceDownCard_DoesNotStep()
+        {
+            Open();
+            Start();
+            var closed = Place(m_Kit.Monster, "a3", faceUp: false);
+            var opened = Place(m_Kit.Monster, "c1");
+            Place(m_Kit.Alpha, "b3", faceUp: false);
+            Place(m_Kit.Beta, "c2");
+            m_Cards.Trace.Clear();
+
+            Assert.IsTrue(Done(Expedition.SkipTurn()));
+
+            Assert.AreEqual(3, m_Cards.Charges(closed), "the monster face down does not step");
+            Assert.AreEqual(2, m_Cards.Charges(opened));
+            Assert.That(m_Cards.Trace.Entries, Is.EqualTo(new[] { "Beta: OnStep" }));
+            Assert.AreEqual(2, Expedition.TurnNumber);
+        }
+
+        [Test]
+        public void EndTurn_FaceIsCheckedWhenCardTurnComes()
+        {
+            var turnerModel = m_Kit.Model("Turner", string.Join(
+                "\n",
+                "OnStep:",
+                "    trace [active card] step",
+                "    for each card in [cards tagged Resource]",
+                "        reveal [iterating card]",
+                "    for each card in [cards tagged Obstacle]",
+                "        hide [iterating card]",
+                ""));
+            var leafModel = m_Kit.Model("Leaf", StepScript, "Resource");
+            var stoneModel = m_Kit.Model("Stone", StepScript, "Obstacle");
+            Open();
+            Start();
+            Place(turnerModel, "a2");
+            var leaf = Place(leafModel, "b1", faceUp: false);
+            var stone = Place(stoneModel, "b2");
+            m_Cards.Trace.Clear();
+
+            Assert.IsTrue(Done(Expedition.SkipTurn()));
+
+            Assert.That(
+                m_Cards.Trace.Entries,
+                Is.EqualTo(new[] { "Turner: step", "Leaf: step" }),
+                "revealed before its turn - steps, hidden before its turn - does not");
+            Assert.IsTrue(CardSession.IsFaceUp(leaf));
+            Assert.IsFalse(CardSession.IsFaceUp(stone));
         }
 
         [Test]
@@ -574,6 +629,50 @@ namespace TheGrowth.Tests.EditMode.Expeditions
 
             AssertEnded(ExpeditionResult.Defeat);
             Assert.That(Slots.Inventory.Entities, Is.EqualTo(new[] { hero }));
+        }
+
+        [TestCase("Lucia")]
+        [TestCase("Stefan")]
+        [TestCase("Alfredo")]
+        public void LastTurn_Defeat_MonstersDoNotStep(string heroId)
+        {
+            Open();
+            var hero = Start(HeroModel(heroId));
+            Place(m_Kit.Herb, "a2");
+            Place(m_Kit.Alpha, "c3");
+            Expedition.SetTurnsLeft(1);
+            m_Cards.Trace.Clear();
+
+            Assert.IsTrue(Play(hero, "a2"));
+
+            AssertEnded(ExpeditionResult.Defeat);
+            Assert.That(Slots.Inventory.Entities, Is.EqualTo(new[] { hero }));
+            Assert.IsEmpty(m_Cards.Trace.Entries, "no OnStep after the last turn");
+        }
+
+        private EntityModel HeroModel(string id)
+        {
+            return new[] { m_Lucia, m_Stefan, m_Alfredo }.Single(model => model.Id == id);
+        }
+
+        // Выход проверяется раньше счетчика: победа и при нуле
+        [TestCase("Lucia", 1)]
+        [TestCase("Stefan", 1)]
+        [TestCase("Alfredo", 1)]
+        [TestCase("Lucia", 0)]
+        public void LastTurn_OnExit_Victory(string heroId, int turnsLeft)
+        {
+            Open();
+            var hero = Start(HeroModel(heroId));
+            Place(m_Kit.Exit, "a2");
+            Place(m_Kit.Alpha, "c3");
+            Expedition.SetTurnsLeft(turnsLeft);
+            m_Cards.Trace.Clear();
+
+            Assert.IsTrue(Play(hero, "a2"));
+
+            AssertEnded(ExpeditionResult.Victory);
+            Assert.IsEmpty(m_Cards.Trace.Entries, "no OnStep after the victory");
         }
 
         [Test]

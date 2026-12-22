@@ -253,7 +253,7 @@ if [$trust_lucia > 3]
 | команда | `end turn`, `end expedition with victory`, `end expedition with defeat`, `set turns left to [N]`, `add [N] to turns left`, `move [Card] to [Slot] without hooks` |
 | эвалуатор | `turns left`, `turn number` |
 
-- `end turn` и `end expedition` только отмечают запрос; обрабатывает их `ExpeditionSystem` после действия игрока (architecture-data.md, «Ход экспедиции»). `end turn` — ход монстров и номер хода; счётчик ходов меняют только скрипты (ход героя — `Cards.HeroStep`).
+- `end turn` и `end expedition` только отмечают запрос; обрабатывает их `ExpeditionSystem` после действия игрока (architecture-data.md, «Ход экспедиции»). `end turn` — ход монстров и номер хода; счётчик ходов меняют только скрипты (ход героя — `Cards.HeroStep`, трата хода — `Cards.SpendTurn`).
 - `move ... without hooks` не вызывает хуки размещения (`OnUnCovered`, `OnCovered`, `OnPlaced`); перетаскивание игроком — всегда с хуками.
 
 ##### Реализация (T076)
@@ -287,7 +287,7 @@ if [$trust_lucia > 3]
   | Событие | Где | Момент |
   |---|---|---|
   | `OnExpeditionStarted` | `ExpeditionSystem.Start` | после раскладки (после `OnPlacedFirstTime` всех карт), в одном запуске кода с ней |
-  | `OnTurnSkipped` | `ExpeditionSystem.SkipTurn` | как действие пропуска: внутри действия, до хода монстров; `add -1 to turns left`, `end expedition` принимаются |
+  | `OnTurnSkipped` | `ExpeditionSystem.SkipTurn` | как действие пропуска: внутри действия, до хода монстров; `Cards.SpendTurn`, `end expedition` принимаются |
   | `OnExpeditionEnded` | `ExpeditionSystem` после итогов | после `Ended` и `ExpeditionEnded` в шине; экспедиция уже не идёт, герой и способности в инвентаре |
   | `OnHubEntered` | `EnterLocationRequest` в хаб, `LeaveExpeditionRequest` | после входа в хаб; новая игра и загрузка не вызывают |
 
@@ -309,7 +309,7 @@ if [$trust_lucia > 3]
       autosave
 
   OnTurnSkipped:
-      add -1 to turns left
+      call Cards.SpendTurn
   ```
 
   Победа и поражение — `if [expedition won]` в `OnExpeditionEnded`.

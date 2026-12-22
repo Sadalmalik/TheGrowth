@@ -9,12 +9,8 @@ OnPlacedFirstTime:
 OnPlaced:
     // камера — к герою (E06)
     call Cards.RevealAround
-    if [[turns left] <= 0]
-        end expedition with defeat
+    if [[card under [active card]] has tag Exit]
+        // обучение (PlayerStep_Tutorial прототипа): на выходе с монетами — диалог CH_03, без них — Tutorial_NeedMoreCoins (E12)
+        end expedition with victory
     else
-        if [[card under [active card]] has tag Exit]
-            // обучение (PlayerStep_Tutorial прототипа): на выходе с монетами — диалог CH_03, без них — Tutorial_NeedMoreCoins (E12)
-            end expedition with victory
-        else
-            add -1 to turns left
-            end turn
+        call Cards.SpendTurn

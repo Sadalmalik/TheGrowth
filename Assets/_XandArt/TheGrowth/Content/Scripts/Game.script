@@ -5,4 +5,4 @@ OnExpeditionEnded:
     autosave
 
 OnTurnSkipped:
-    add -1 to turns left
+    call Cards.SpendTurn

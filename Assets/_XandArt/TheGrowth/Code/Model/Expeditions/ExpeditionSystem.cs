@@ -34,8 +34,8 @@ namespace TheGrowth.Model.Expeditions
     /// затем конец хода.</item>
     /// <item>Конец хода решает скрипт: <c>end turn</c> только отмечает запрос (повторный - тот же конец хода). После действия, не
     /// вложенно: <c>OnStep</c> у верхней карты каждой клетки поля - список фиксируется до начала, порядок - слоты графа, карта,
-    /// ушедшая с поля или уничтоженная к своей очереди, пропускается, каждая - один раз; затем номер хода +1. Счётчик ходов
-    /// меняют только скрипты.</item>
+    /// которая к своей очереди ушла с поля, уничтожена или лежит рубашкой вверх, пропускается, каждая - один раз; затем номер
+    /// хода +1. Счётчик ходов меняют только скрипты.</item>
     /// <item><c>end expedition with ...</c> отмечает итог (повторный - первый остаётся). Текущий скрипт дорабатывает, остаток хода
     /// (оставшиеся <c>OnStep</c>, номер хода) пропускается, затем итоги (<see cref="Finish"/>), <see cref="ExpeditionEnded"/> и
     /// игровое событие <c>OnExpeditionEnded</c> (<see cref="ExpeditionEnded"/> - в контексте).</item>
@@ -362,7 +362,7 @@ namespace TheGrowth.Model.Expeditions
         }
 
         /// <summary>
-        /// После действия: итог не запрошен, а конец хода запрошен - <c>OnStep</c> верхних карт клеток и номер хода; итог
+        /// После действия: итог не запрошен, а конец хода запрошен - <c>OnStep</c> открытых верхних карт и номер хода; итог
         /// запрошен - итоги, затем игровое событие <see cref="GameEvents.OnExpeditionEnded"/> (в той же активности).
         /// </summary>
         private async UniTask CompleteTurn(Turn turn, ScriptContext context)
@@ -392,7 +392,10 @@ namespace TheGrowth.Model.Expeditions
                 if (turn.Result != null)
                     return;
 
-                if (m_Entities.Contains(card) && IsCell(expedition, m_Slots.GetSlot(card)))
+                // На момент очереди карты: ее мог увести или перевернуть чужой OnStep
+                if (m_Entities.Contains(card)
+                    && IsCell(expedition, m_Slots.GetSlot(card))
+                    && card.Get<CardBrain>() is { IsFaceUp: true })
                     await m_Cards.InvokeHook(card, CardHooks.OnStep);
 
                 context.Execution.ThrowIfCancelled();
