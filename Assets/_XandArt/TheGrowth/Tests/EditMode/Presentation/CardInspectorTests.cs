@@ -85,6 +85,18 @@ namespace TheGrowth.Tests.EditMode.Presentation
         }
 
         [Test]
+        public void Open_SelectedCard_Deselected()
+        {
+            var interaction = m_Scene.Scope.Get<CardInteraction>();
+            interaction.Tap(m_Hero, new Ray(Vector3.up, Vector3.down));
+            Assert.AreSame(m_Hero, interaction.Selected);
+
+            Assert.IsTrue(m_Inspector.TryOpen(m_Hero, m_Camera));
+
+            Assert.IsNull(interaction.Selected);
+        }
+
+        [Test]
         public void ClosedByUI_CardReturnsToSlot()
         {
             m_Inspector.TryOpen(m_Hero, m_Camera);

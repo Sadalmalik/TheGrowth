@@ -14,20 +14,25 @@ using UnityEngine;
 namespace TheGrowth.Presentation.Cards
 {
     /// <summary>
-    /// Действия игрока с картами на сцене, общие для мыши, касания и геймпада: наведение, взять, вести, положить, отменить.
-    /// Правила - у <see cref="ExpeditionSystem"/>: взять можно карту с непустым <c>GetAllowedMoves</c>, бросок на такой слот -
-    /// <c>Play</c>, иначе карта возвращается на место, модель не меняется. Ввод заблокирован или действие больше не принимается -
-    /// взятая карта возвращается. Устройство ввода вызывает <see cref="Update"/> каждый кадр.
+    /// Действия игрока с картами на сцене, общие для мыши, касания и геймпада: наведение, взять, вести, положить, отменить; для
+    /// касания - выделить карту и сходить ею тапами (<see cref="Tap"/>). Правила - у <see cref="ExpeditionSystem"/>: взять или
+    /// выделить можно карту с непустым <c>GetAllowedMoves</c>, бросок или тап на такой слот - <c>Play</c>, иначе карта
+    /// возвращается на место, модель не меняется. Ввод заблокирован или действие больше не принимается - взятая карта
+    /// возвращается, выделение снимается. Устройство ввода каждый кадр вызывает <see cref="Update"/> для взятой карты и
+    /// <see cref="CheckSelection"/> для выделенной.
     /// </summary>
     public sealed class CardInteraction : SharedObject
     {
-        // Подсвеченные слоты и карты, повторяющие реакцию, пока карта взята
+        // Подсвеченные слоты и карты, повторяющие реакцию, пока карта взята или выделена
         private readonly List<SlotView> m_HighlightedSlots = new List<SlotView>();
         private readonly List<Entity> m_ReactingCards = new List<Entity>();
 
 #pragma warning disable CS0649 // заполняется контейнером через [Inject]
         [Inject]
         private ExpeditionSystem m_Expedition;
+
+        [Inject]
+        private SlotSystem m_Slots;
 
         [Inject]
         private SlotPresenter m_Presenter;
@@ -47,6 +52,10 @@ namespace TheGrowth.Presentation.Cards
         private Entity m_Pointed;
         private bool m_WasActive;
 
+        // Слот и ход, в которых карта выделена
+        private Slot m_SelectedSlot;
+        private int m_SelectedTurn;
+
         private CardAnimationSet Animations => m_Cards.Config.Animations;
 
         // Модель переместила или уничтожила взятую карту - вести ее больше нельзя
@@ -60,17 +69,23 @@ namespace TheGrowth.Presentation.Cards
 
         public Entity Held { get; private set; }
 
+        // Выделенная тапом карта: приподнята, ее допустимые места подсвечены
+        public Entity Selected { get; private set; }
+
         public override void Dispose()
         {
             Hovered = null;
             Held = null;
+            Selected = null;
+            m_SelectedSlot = null;
             m_HighlightedSlots.Clear();
             m_ReactingCards.Clear();
         }
 
-        // Карта под указателем или null
+        // Карта под указателем или null; у касания наведения нет, поэтому выделение снимается
         public void Point(Entity card)
         {
+            Deselect();
             bool isActive = IsActive;
             if (card == m_Pointed && isActive == m_WasActive)
                 return;
@@ -78,6 +93,13 @@ namespace TheGrowth.Presentation.Cards
             m_Pointed = card;
             m_WasActive = isActive;
             SetHovered(Held == null && isActive && CanTake(card) ? card : null);
+        }
+
+        // Выделение остается
+        public void ClearHovered()
+        {
+            m_Pointed = null;
+            SetHovered(null);
         }
 
         private void SetHovered(Entity card)
@@ -116,19 +138,27 @@ namespace TheGrowth.Presentation.Cards
         // false - карту взять нельзя
         public bool TryTake(Entity card)
         {
-            if (Held != null
-                || card == null
-                || !IsActive
-                || m_Presenter.FindCard(card) == null)
+            if (Held != null || !TryShowTargets(card))
                 return false;
 
-            m_Allowed = m_Expedition.GetAllowedMoves(card);
-            if (m_Allowed.IsEmpty)
-                return false;
-
-            SetHovered(null);
             Held = card;
             m_Motion = new CardDragMotion(Animations.Drag, Animations.Take, Animations.MoveTime, m_Presenter.Hold(card));
+            return true;
+        }
+
+        // Подсветить места, куда можно положить карту, вместо прежнего выделения; false - взять ее нельзя, ничего не изменилось
+        private bool TryShowTargets(Entity card)
+        {
+            if (card == null || !IsActive || m_Presenter.FindCard(card) == null)
+                return false;
+
+            var allowed = m_Expedition.GetAllowedMoves(card);
+            if (allowed.IsEmpty)
+                return false;
+
+            Deselect();
+            SetHovered(null);
+            m_Allowed = allowed;
             foreach (var slot in m_Allowed)
                 SetTarget(slot);
 
@@ -233,6 +263,13 @@ namespace TheGrowth.Presentation.Cards
 
         private void ClearHeld()
         {
+            ClearTargets();
+            m_Motion = null;
+            Held = null;
+        }
+
+        private void ClearTargets()
+        {
             foreach (var slot in m_HighlightedSlots)
                 slot.SetHighlighted(false);
 
@@ -246,9 +283,78 @@ namespace TheGrowth.Presentation.Cards
             m_HighlightedSlots.Clear();
             m_ReactingCards.Clear();
             m_Allowed = SlotSet.Empty;
-            m_Motion = null;
             m_Pointed = null;
-            Held = null;
         }
+
+
+#region Selection
+
+        // Карта под пальцем или null; тап мимо карт и допустимых мест выделение не снимает
+        public void Tap(Entity card, Ray pointer)
+        {
+            if (Held != null)
+                return;
+
+            CheckSelection();
+            var selected = Selected;
+            var slot = selected != null ? FindTapSlot(card, pointer) : null;
+            if (slot != null)
+            {
+                Deselect();
+                m_Expedition.Play(selected, slot).Forget();
+            }
+            else if (card != null && card == selected)
+            {
+                Deselect();
+            }
+            else
+            {
+                Select(card);
+            }
+        }
+
+        // Рука перекрывает клетки, поэтому у карты под пальцем смотрим только ее слот
+        private Slot FindTapSlot(Entity card, Ray pointer)
+        {
+            if (card == null)
+                return FindDropSlot(pointer);
+
+            var slot = m_Slots.GetSlot(card);
+            return m_Allowed.Contains(slot) ? slot : null;
+        }
+
+        private void Select(Entity card)
+        {
+            if (!TryShowTargets(card))
+                return;
+
+            Selected = card;
+            m_SelectedSlot = m_Slots.GetSlot(card);
+            m_SelectedTurn = m_Expedition.TurnNumber;
+            Hover(card, isHovered: true);
+        }
+
+        // Ход мог пройти между кадрами, а модель - переместить или уничтожить карту
+        public void CheckSelection()
+        {
+            if (!IsActive
+                || m_Expedition.TurnNumber != m_SelectedTurn
+                || m_Slots.GetSlot(Selected) != m_SelectedSlot)
+                Deselect();
+        }
+
+        private void Deselect()
+        {
+            if (Selected == null)
+                return;
+
+            var card = Selected;
+            Selected = null;
+            m_SelectedSlot = null;
+            ClearTargets();
+            Hover(card, isHovered: false);
+        }
+
+#endregion
     }
 }

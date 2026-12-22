@@ -1,10 +1,15 @@
+using System;
 using NUnit.Framework;
+using TheGrowth.Architecture.Input;
+using TheGrowth.Architecture.IOC;
 using TheGrowth.Presentation.Locations;
+using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace TheGrowth.Tests.EditMode.Presentation
 {
-    // Камера локации: направление от края экрана, скорость, границы
+    // Камера локации: направление от края экрана, скорость, границы, сдвиг пальцем
     public sealed class LocationCameraTests
     {
         private static readonly Vector2 Screen = new Vector2(1920f, 1080f);
@@ -45,6 +50,104 @@ namespace TheGrowth.Tests.EditMode.Presentation
             finally
             {
                 Object.DestroyImmediate(camera.gameObject);
+            }
+        }
+
+        [Test]
+        public void Drag_FieldPointStaysUnderFinger()
+        {
+            using var scene = new DragScene();
+            var from = new Vector2(600f, 300f);
+            var to = new Vector2(900f, 550f);
+            var point = scene.GetFieldPoint(from);
+
+            scene.Location.Drag(from, to);
+
+            var screenPoint = scene.GetScreenPoint(point);
+            Assert.Less(Vector2.Distance(to, screenPoint), 0.5f);
+            Assert.AreEqual(0f, scene.Location.transform.position.y, 0.001f);
+        }
+
+        [Test]
+        public void Drag_StopsAtBorders()
+        {
+            using var scene = new DragScene();
+            for (var i = 0; i < 20; i++)
+                scene.Location.Drag(new Vector2(1800f, 1000f), new Vector2(100f, 100f));
+
+            Assert.AreEqual(12f, scene.Location.transform.position.x, 0.0001f);
+            Assert.AreEqual(10f, scene.Location.transform.position.z, 0.0001f);
+        }
+
+        [Test]
+        public void Drag_NoInertia()
+        {
+            using var scene = new DragScene();
+            scene.Location.Move(Vector2.right, 1f / 60f);
+
+            scene.Location.Drag(new Vector2(900f, 500f), new Vector2(950f, 500f));
+            var position = scene.Location.transform.position;
+            scene.Location.Move(Vector2.zero, 1f / 60f);
+
+            Assert.AreEqual(position, scene.Location.transform.position);
+        }
+
+        [Test]
+        public void Drag_InputBlocked_CameraStays()
+        {
+            using var scene = new DragScene();
+            using (scene.Input.Block(this))
+                scene.Location.Drag(new Vector2(600f, 300f), new Vector2(900f, 550f));
+
+            Assert.AreEqual(Vector3.zero, scene.Location.transform.position);
+        }
+
+        // Наклоненная камера над полем, экран 1920 x 1080
+        private sealed class DragScene : IDisposable
+        {
+            private readonly Container m_Container = new Container(null, "Test");
+            private readonly RenderTexture m_Texture = new RenderTexture((int)Screen.x, (int)Screen.y, 0);
+            private readonly Camera m_Camera;
+
+            public LocationCamera Location { get; }
+
+            public InputService Input { get; }
+
+            public DragScene()
+            {
+                Input = m_Container.Add(new InputService());
+                m_Container.Add(new GamepadCursor());
+                Location = new GameObject("Location Camera").AddComponent<LocationCamera>();
+                m_Container.InjectAt(Location);
+
+                m_Camera = new GameObject("Camera").AddComponent<Camera>();
+                m_Camera.targetTexture = m_Texture;
+                m_Camera.fieldOfView = 20f;
+                m_Camera.transform.SetParent(Location.transform, worldPositionStays: false);
+                m_Camera.transform.SetLocalPositionAndRotation(new Vector3(0f, 40f, -5f), Quaternion.Euler(80f, 0f, 0f));
+
+                var serialized = new SerializedObject(Location);
+                serialized.FindProperty("m_Camera").objectReferenceValue = m_Camera;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            public Vector3 GetFieldPoint(Vector2 position)
+            {
+                var ray = m_Camera.ScreenPointToRay(position);
+                return ray.GetPoint(-ray.origin.y / ray.direction.y);
+            }
+
+            public Vector2 GetScreenPoint(Vector3 point)
+            {
+                return m_Camera.WorldToScreenPoint(point);
+            }
+
+            public void Dispose()
+            {
+                m_Camera.targetTexture = null;
+                Object.DestroyImmediate(Location.gameObject);
+                Object.DestroyImmediate(m_Texture);
+                m_Container.Dispose();
             }
         }
     }

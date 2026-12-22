@@ -7,7 +7,7 @@ namespace TheGrowth.Presentation.Locations
 {
     /// <summary>
     /// Камера локации: движется над полем в плоскости XZ, когда указатель или точка геймпада (<see cref="GamepadCursor"/>) у
-    /// края экрана, и с клавиатуры; не выходит за границы.
+    /// края экрана, и с клавиатуры; палец сдвигает её вместе с полем (<see cref="Drag"/>). Не выходит за границы.
     /// Компонент - на корне камеры: рука и всё, что стоит на экране, - его дочерние объекты. Ввод заблокирован
     /// (<see cref="InputService"/>) - камера останавливается.
     /// </summary>
@@ -104,6 +104,27 @@ namespace TheGrowth.Presentation.Locations
             transform.position = ClampToBorders(transform.position + m_Velocity * deltaTime);
         }
 
+        // Точка поля, которая была на экране под from, оказывается под to; у границы камера останавливается, инерции нет
+        public void Drag(Vector2 from, Vector2 to)
+        {
+            if (m_Input.IsBlocked
+                || !TryGetFieldPoint(from, out Vector3 start)
+                || !TryGetFieldPoint(to, out Vector3 end))
+                return;
+
+            m_Velocity = Vector3.zero;
+            transform.position = ClampToBorders(transform.position + start - end);
+        }
+
+        // Поле - плоскость y = 0
+        private bool TryGetFieldPoint(Vector2 position, out Vector3 point)
+        {
+            var ray = m_Camera.ScreenPointToRay(position);
+            bool isHit = new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float distance);
+            point = ray.GetPoint(distance);
+            return isHit;
+        }
+
         private Vector2 GetDirection()
         {
             var keys = m_MoveAction.ReadValue<Vector2>();
@@ -115,11 +136,9 @@ namespace TheGrowth.Presentation.Locations
             if (m_Cursor.Position is { } position)
                 return m_Cursor.IsFollowed ? GetEdgeDirection(position, screen, padding) : Vector2.zero;
 
-            // Касание двигает камеру, только пока палец на экране
+            // Палец двигает камеру сам, край экрана - не для него
             var pointer = Pointer.current;
-            if (pointer == null
-                || !Application.isFocused
-                || pointer is Touchscreen && !pointer.press.isPressed)
+            if (pointer == null || pointer is Touchscreen || !Application.isFocused)
                 return Vector2.zero;
 
             return GetEdgeDirection(pointer.position.ReadValue(), screen, padding);

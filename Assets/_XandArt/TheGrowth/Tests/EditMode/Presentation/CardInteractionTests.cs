@@ -13,7 +13,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
 {
     /// <summary>
     /// Действия игрока с картами на сцене (<see cref="CardInteraction"/>): наведение, взять, вести, положить, отмена,
-    /// недоступность.
+    /// недоступность; выделение тапом.
     /// </summary>
     public sealed class CardInteractionTests
     {
@@ -219,6 +219,176 @@ namespace TheGrowth.Tests.EditMode.Presentation
             Assert.DoesNotThrow(() => m_Scene.Scope.Dispose());
 
             Assert.IsNull(m_Interaction.Held);
+        }
+
+        [Test]
+        public void Tap_Selects_TapAgain_Deselects()
+        {
+            TapCard(m_Vision);
+            Assert.AreSame(m_Vision, m_Interaction.Selected);
+            Assert.IsNull(m_Interaction.Held);
+            Assert.IsTrue(View("b2").IsHighlighted);
+            Assert.IsFalse(View("a2").IsHighlighted, "a card of the slot reacts instead");
+
+            TapCard(m_Vision);
+            Assert.IsNull(m_Interaction.Selected);
+            Assert.IsFalse(View("b2").IsHighlighted);
+        }
+
+        [Test]
+        public void Tap_CardThatCannotBeTaken_NotSelected()
+        {
+            TapCard(m_Cards.Cell("a2").Entities.Single());
+
+            Assert.IsNull(m_Interaction.Selected);
+        }
+
+        [Test]
+        public void Tap_CardOnAllowedSlot_Plays()
+        {
+            TapCard(m_Hero);
+
+            TapCard(m_Cards.Cell("b1").Entities.Single());
+
+            AssertHeroAt("b1");
+            Assert.IsNull(m_Interaction.Selected);
+        }
+
+        [Test]
+        public void Tap_EmptyAllowedSlot_Plays()
+        {
+            var charges = m_Cards.Charges(m_Vision);
+            TapCard(m_Vision);
+
+            m_Interaction.Tap(null, Above("b2"));
+
+            Assert.AreEqual(charges - 1, m_Cards.Charges(m_Vision), "the ability is used");
+            Assert.IsNull(m_Interaction.Selected);
+            Assert.IsFalse(View("b2").IsHighlighted);
+        }
+
+        [Test]
+        public void Tap_OtherCard_MovesSelection()
+        {
+            TapCard(m_Hero);
+
+            TapCard(m_Vision);
+
+            Assert.AreSame(m_Vision, m_Interaction.Selected);
+            Assert.IsTrue(View("b2").IsHighlighted);
+            AssertHeroAt("a1");
+        }
+
+        // Карта руки закрывает допустимую клетку, тап попадает в карту
+        [Test]
+        public void Tap_CardAboveAllowedSlot_NotPlayed()
+        {
+            TapCard(m_Vision);
+
+            m_Interaction.Tap(m_Vision, Above("b2"));
+
+            Assert.IsNull(m_Interaction.Selected);
+            Assert.AreSame(m_Cards.Slots.Expedition.Hand, m_Cards.Slots.GetSlot(m_Vision));
+        }
+
+        [Test]
+        public void Tap_Elsewhere_SelectionStays()
+        {
+            var other = m_Cards.Place(m_Kit.Plain, "c3");
+            TapCard(m_Hero);
+
+            m_Interaction.Tap(null, Above("b3"));
+            TapCard(other);
+
+            Assert.AreSame(m_Hero, m_Interaction.Selected);
+            AssertHeroAt("a1");
+        }
+
+        [Test]
+        public void SelectedCardMovedOrDestroyed_Deselected()
+        {
+            TapCard(m_Hero);
+            m_Cards.Slots.Move(m_Hero, m_Cards.Cell("c3"));
+            m_Interaction.CheckSelection();
+            Assert.IsNull(m_Interaction.Selected);
+
+            TapCard(m_Vision);
+            Assert.AreSame(m_Vision, m_Interaction.Selected);
+            m_Cards.Entities.Destroy(m_Vision);
+            m_Interaction.CheckSelection();
+            Assert.IsNull(m_Interaction.Selected);
+            var slots = m_Cards.Slots.Expedition.Field.Cells.Select(cell => m_Scene.Presenter.FindSlot(cell.Id));
+            Assert.IsFalse(slots.Any(slot => slot.IsHighlighted));
+        }
+
+        [Test]
+        public void InputBlocked_Deselected_CannotSelect()
+        {
+            TapCard(m_Vision);
+            using (m_Scene.Scope.Get<InputService>().Block(this))
+            {
+                m_Interaction.CheckSelection();
+                Assert.IsNull(m_Interaction.Selected);
+                Assert.IsFalse(View("b2").IsHighlighted);
+
+                TapCard(m_Vision);
+                Assert.IsNull(m_Interaction.Selected);
+            }
+        }
+
+        // Ход завершился в том же кадре
+        [Test]
+        public void TurnSkipped_Deselected()
+        {
+            TapCard(m_Vision);
+
+            CardSession.Complete(m_Cards.Expedition.SkipTurn());
+            Assert.IsTrue(m_Interaction.IsActive);
+            m_Interaction.CheckSelection();
+
+            Assert.IsNull(m_Interaction.Selected);
+            Assert.IsFalse(View("b2").IsHighlighted);
+        }
+
+        [Test]
+        public void Point_Deselects_ClearHoveredDoesNot()
+        {
+            m_Interaction.Point(m_Hero);
+            TapCard(m_Vision);
+
+            m_Interaction.ClearHovered();
+            Assert.AreSame(m_Vision, m_Interaction.Selected);
+
+            m_Interaction.Point(m_Hero);
+            Assert.IsNull(m_Interaction.Selected);
+            Assert.AreSame(m_Hero, m_Interaction.Hovered);
+        }
+
+        [Test]
+        public void Take_ReplacesSelection()
+        {
+            TapCard(m_Vision);
+
+            m_Interaction.TryTake(m_Hero);
+
+            Assert.IsNull(m_Interaction.Selected);
+            Assert.IsFalse(View("b2").IsHighlighted);
+        }
+
+        [Test]
+        public void LocationClosed_WhileSelected()
+        {
+            TapCard(m_Hero);
+
+            Assert.DoesNotThrow(() => m_Scene.Scope.Dispose());
+
+            Assert.IsNull(m_Interaction.Selected);
+        }
+
+        private void TapCard(Entity card)
+        {
+            var position = m_Scene.Presenter.FindCard(card).transform.position;
+            m_Interaction.Tap(card, new Ray(position + Vector3.up * 10f, Vector3.down));
         }
 
         private SlotView View(string cell)

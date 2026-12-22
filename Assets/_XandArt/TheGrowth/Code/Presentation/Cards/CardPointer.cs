@@ -4,16 +4,19 @@ using TheGrowth.Presentation.Locations;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace TheGrowth.Presentation.Cards
 {
     /// <summary>
-    /// Указатель (мышь или касание) над картами: наведение, нажатие берёт карту, отпускание кладёт, правая кнопка мыши
-    /// отменяет. Взятую карту ведёт только устройство, которым она взята; прерванный ввод (потеря фокуса, отменённое касание,
-    /// отключение устройства) возвращает карту. Стоит рядом с камерой локации. Указатель над UI карт не
-    /// трогает, карта, отпущенная над UI, возвращается. Правая кнопка или долгое касание открытой карты - осмотр
-    /// (<see cref="CardInspector"/>).
+    /// Указатель (мышь или касание) над картами. Стоит рядом с камерой локации; над UI карт и камеры не трогает.
+    /// <para>Мышь: наведение, нажатие берёт карту, отпускание кладёт, правая кнопка отменяет или открывает осмотр
+    /// (<see cref="CardInspector"/>). Взятую карту ведёт только устройство, которым она взята; прерванный ввод (потеря фокуса,
+    /// отключение устройства) и отпускание над UI возвращают карту.</para>
+    /// <para>Касание: сдвиг пальца из любого места ведёт камеру, тап выделяет карту и ходит ею
+    /// (<see cref="CardInteraction.Tap"/>), долгое касание открытой карты - осмотр. Жест ведёт первый палец, остальные не
+    /// учитываются.</para>
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(LocationCamera))]
@@ -40,7 +43,10 @@ namespace TheGrowth.Presentation.Cards
         private GamepadCursor m_Cursor;
 #pragma warning restore CS0649
 
-        private Camera m_Camera;
+        private LocationCamera m_Camera;
+
+        // Устройство, которым начато нажатие
+        private Pointer m_Pointer;
 
         // Устройство, которым взята карта; карту взял не этот класс - null
         private Pointer m_Holder;
@@ -53,12 +59,13 @@ namespace TheGrowth.Presentation.Cards
 
         public void OnLocationInit()
         {
-            m_Camera = GetComponent<LocationCamera>().Camera;
+            m_Camera = GetComponent<LocationCamera>();
         }
 
         public void OnLocationDispose()
         {
             m_Camera = null;
+            m_Pointer = null;
             m_Holder = null;
         }
 
@@ -84,21 +91,33 @@ namespace TheGrowth.Presentation.Cards
             if (m_Camera == null)
                 return;
 
+            m_Interaction.CheckSelection();
+
+            // Взятую карту вернули модель или блокировка ввода
+            if (m_Interaction.Held == null)
+                m_Holder = null;
+
             var pointer = m_Holder ?? Pointer.current;
             TickPress(pointer);
             if (m_Inspector.IsOpen)
                 TickInspect(pointer);
-            else if (m_Interaction.Held == null)
-                TickFree(Pointer.current);
             else if (m_Holder != null)
                 TickHeld();
-            else if (pointer != null && (pointer.press.wasPressedThisFrame || IsRightPressed(pointer)))
-                // Карту держит геймпад: нажатие возвращает ее, дальше управляет указатель
-                m_Interaction.Cancel();
+            else if (m_Interaction.Held != null)
+                TickHeldByGamepad(pointer);
+            else if (pointer is Touchscreen screen)
+                TickTouch(screen);
+            else
+                TickFree(pointer);
         }
 
         private void TickPress(Pointer pointer)
         {
+            // Нажатие продолжает только устройство, которым оно начато
+            if (pointer != m_Pointer)
+                m_Press = PressKind.None;
+
+            m_Pointer = pointer;
             if (pointer == null || IsInterrupted(pointer))
             {
                 m_Press = PressKind.None;
@@ -127,24 +146,73 @@ namespace TheGrowth.Presentation.Cards
                 return;
 
             if (IsRightPressed(pointer) || m_Press == PressKind.Tap && pointer.press.wasReleasedThisFrame)
+            {
+                // Отпускание закрыло осмотр - для поля это не тап
+                m_Press = PressKind.None;
                 m_Inspector.Close();
+            }
             else if (m_Press == PressKind.Drag && pointer.press.isPressed)
+            {
                 m_Inspector.Rotate(m_Delta / Screen.height);
+            }
+        }
+
+        // Нажатие возвращает карту, дальше управляет указатель
+        private void TickHeldByGamepad(Pointer pointer)
+        {
+            if (pointer == null || !pointer.press.wasPressedThisFrame && !IsRightPressed(pointer))
+                return;
+
+            m_Interaction.Cancel();
+
+            // Отпускание этого нажатия - не тап, а сдвинуть камеру палец может сразу
+            if (m_Press == PressKind.Tap)
+                m_Press = PressKind.Drag;
+        }
+
+        // Наведения у касания нет
+        private void TickTouch(Touchscreen screen)
+        {
+            if (m_Press == PressKind.None && !screen.press.isPressed)
+                return;
+
+            m_Cursor.Clear();
+            m_Interaction.ClearHovered();
+            bool isDown = FindFirstTouch(screen) is { isInProgress: true };
+            bool isLong = Time.unscaledTime - m_PressTime >= m_LongPressTime;
+            var ray = GetRay(screen);
+            if (m_Press == PressKind.Drag)
+                m_Camera.Drag(m_LastPosition - m_Delta, m_LastPosition);
+            else if (m_Press == PressKind.Tap && !isDown && !isLong)
+                m_Interaction.Tap(FindCard(ray), ray);
+            else if (m_Press == PressKind.Tap && isDown && isLong)
+                TryInspect(FindCard(ray));
+
+            if (!isDown)
+                m_Press = PressKind.None;
+        }
+
+        // Касание, которым начат жест; null - его место заняло новое. primaryTouch длится, пока не подняты все пальцы
+        private static TouchControl FindFirstTouch(Touchscreen screen)
+        {
+            var id = screen.primaryTouch.touchId.ReadValue();
+            foreach (var touch in screen.touches)
+            {
+                if (touch.touchId.ReadValue() == id)
+                    return touch;
+            }
+
+            return null;
         }
 
         private void TickFree(Pointer pointer)
         {
-            m_Holder = null;
             if (pointer == null || m_Cursor.Position != null && !IsUsed(pointer))
                 return;
 
             m_Cursor.Clear();
-            var ray = GetRay(pointer);
-
-            // У касания наведения нет: карта под пальцем - только пока он на экране
-            bool isOver = pointer is not Touchscreen || pointer.press.isPressed;
-            var card = isOver ? FindCard(ray) : null;
-            if ((IsRightPressed(pointer) || IsLongPress(pointer)) && TryInspect(card))
+            var card = IsOverUI() ? null : FindCard(GetRay(pointer));
+            if (IsRightPressed(pointer) && TryInspect(card))
                 return;
 
             m_Interaction.Point(card);
@@ -165,35 +233,18 @@ namespace TheGrowth.Presentation.Cards
                 Cancel();
             else if (isReleased)
                 m_Interaction.Drop(GetRay(m_Holder));
-            else if (IsLongPress(m_Holder))
-                InspectHeld();
             else
                 m_Interaction.Update(GetRay(m_Holder), Time.deltaTime);
         }
 
-        private void InspectHeld()
-        {
-            var card = m_Interaction.Held;
-            Cancel();
-            TryInspect(card);
-        }
-
         private bool TryInspect(Entity card)
         {
-            if (!m_Inspector.TryOpen(card, m_Camera))
+            if (!m_Inspector.TryOpen(card, m_Camera.Camera))
                 return false;
 
             // Отпускание этого нажатия осмотр не закрывает, а палец может сразу вращать карту
             m_Press = PressKind.Drag;
             return true;
-        }
-
-        private bool IsLongPress(Pointer pointer)
-        {
-            return m_Press == PressKind.Tap
-                && pointer is Touchscreen
-                && pointer.press.isPressed
-                && Time.unscaledTime - m_PressTime >= m_LongPressTime;
         }
 
         private static bool IsRightPressed(Pointer pointer)
@@ -214,19 +265,18 @@ namespace TheGrowth.Presentation.Cards
         private static bool IsInterrupted(Pointer pointer)
         {
             return !pointer.added
-                || pointer is Touchscreen touch && touch.primaryTouch.phase.ReadValue() == TouchPhase.Canceled;
+                || pointer is Touchscreen screen
+                && FindFirstTouch(screen) is { } touch
+                && touch.phase.ReadValue() == TouchPhase.Canceled;
         }
 
         private Ray GetRay(Pointer pointer)
         {
-            return m_Camera.ScreenPointToRay(pointer.position.ReadValue());
+            return m_Camera.Camera.ScreenPointToRay(pointer.position.ReadValue());
         }
 
         private static Entity FindCard(Ray ray)
         {
-            if (IsOverUI())
-                return null;
-
             // Рука движется вместе с камерой, а физика сама обновляет коллайдеры только в FixedUpdate
             Physics.SyncTransforms();
             if (!Physics.Raycast(ray, out RaycastHit hit))
