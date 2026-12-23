@@ -9,13 +9,14 @@ using TheGrowth.Model.Decks;
 using TheGrowth.Model.Locations;
 using TheGrowth.Tests.EditMode.Cards;
 using UnityEditor;
+using UnityEngine;
 
 namespace TheGrowth.Tests.EditMode.Decks
 {
     /// <summary>
     /// Валидатор контента для колод и раскладки на контенте <see cref="CardTestKit"/> (поле 3 * 3: a1 - <c>PlayerSpawn</c>, c3 -
-    /// <c>Exit</c>; выход - <c>SpawnSlot -> [slots tagged Exit]</c>): строки колоды, вид конфига, клетка героя, предупреждения
-    /// <c>SpawnSlot</c> (раскладка на пустом поле без сцены) и локации экспедиции без колоды.
+    /// <c>Exit</c>; выход - <c>SpawnSlot -> [slots tagged Exit]</c>): строки колоды, вид конфига, карта-заполнитель, клетка
+    /// героя, предупреждения <c>SpawnSlot</c> (раскладка на пустом поле без сцены) и локации экспедиции без колоды.
     /// </summary>
     public sealed class DeckValidationTests
     {
@@ -70,6 +71,17 @@ namespace TheGrowth.Tests.EditMode.Decks
 
             Assert.AreEqual(1, errors.Length, string.Join("\n", errors));
             StringAssert.Contains("m_Entries[0].m_Model", errors[0].Message);
+        }
+
+        [Test]
+        public void Filler_NotCard_WrongModelKind()
+        {
+            m_Kit.Deck(new DeckEntry(m_Kit.Plain)).SetFillerCard(m_Kit.Poison);
+
+            var errors = Validate().Where(error => error.Kind == ContentErrorKind.WrongModelKind).ToArray();
+
+            Assert.AreEqual(1, errors.Length, string.Join("\n", errors));
+            StringAssert.Contains("m_FillerCard", errors[0].Message);
         }
 
 #endregion
@@ -193,6 +205,32 @@ namespace TheGrowth.Tests.EditMode.Decks
 #endregion
 
 
+#region New deck
+
+        [Test]
+        public void NewDeck_FromMenu_FillerIsEmptyCard()
+        {
+            var deck = DeckPresets.CreatePreset();
+            try
+            {
+                Assert.AreEqual(DeckPresets.DefaultFillerId, deck.FillerCard.Id);
+                Assert.IsEmpty(deck.Entries);
+            }
+            finally
+            {
+                Object.DestroyImmediate(deck);
+            }
+        }
+
+        [Test]
+        public void DeckFromCode_NoFiller()
+        {
+            Assert.IsNull(m_Kit.Deck().FillerCard);
+        }
+
+#endregion
+
+
 #region Project
 
         [Test]
@@ -205,6 +243,11 @@ namespace TheGrowth.Tests.EditMode.Decks
             Assert.IsNotEmpty(location.Deck.Entries);
             Assert.IsEmpty(DeckChecks.CheckDeck(location.Deck));
             Assert.IsEmpty(ModelKindChecks.Check(location.Deck));
+
+            // Свободные клетки закрывает заполнитель, своей строки в колоде у него нет
+            var filler = location.Deck.FillerCard;
+            Assert.AreEqual(DeckPresets.DefaultFillerId, filler.Id);
+            Assert.IsFalse(location.Deck.Entries.Any(entry => entry.Model == filler));
         }
 
 #endregion

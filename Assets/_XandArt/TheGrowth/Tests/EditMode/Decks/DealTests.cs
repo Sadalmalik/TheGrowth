@@ -17,7 +17,8 @@ namespace TheGrowth.Tests.EditMode.Decks
     /// <summary>
     /// Начальная раскладка (<see cref="DealSystem"/>) на поле 3 * 3 из <see cref="CardTestKit"/> (клетки a1..c3 и x; a1 -
     /// <c>PlayerSpawn</c>, c3 - <c>Exit</c>): повторяемость по seed и после загрузки, "не раскладывать", карт больше и меньше
-    /// клеток, приоритет <c>SpawnSlot</c>, клетки <c>PlayerSpawn</c>, герой, <c>OnPlacedFirstTime</c>, запуск исполнителя.
+    /// клеток, карта-заполнитель, приоритет <c>SpawnSlot</c>, клетки <c>PlayerSpawn</c>, герой, <c>OnPlacedFirstTime</c>, запуск
+    /// исполнителя.
     /// </summary>
     public sealed class DealTests
     {
@@ -67,6 +68,18 @@ namespace TheGrowth.Tests.EditMode.Decks
             return cards.Describe();
         }
 
+        // Карты, которые раздача кладет из колоды на поле, - в порядке перемещений
+        private static List<Entity> WatchDeal(CardSession cards)
+        {
+            var dealt = new List<Entity>();
+            cards.Slots.Moved += moved =>
+            {
+                if (moved.From == cards.Slots.Expedition.Deck && moved.To.GraphSlot != null)
+                    dealt.Add(moved.Entity);
+            };
+            return dealt;
+        }
+
         private static IEnumerable<Slot> Cells(CardSession cards)
         {
             return cards.Slots.Expedition.Field.Cells;
@@ -75,6 +88,12 @@ namespace TheGrowth.Tests.EditMode.Decks
         private static string[] Names(Slot slot)
         {
             return slot.Entities.Select(CardTrace.Name).ToArray();
+        }
+
+        // Клетки, на которых лежит только одна карта с этим именем
+        private static int CountCells(CardSession cards, string name)
+        {
+            return Cells(cards).Count(cell => Names(cell).SequenceEqual(new[] { name }));
         }
 
         private void MixedDeck()
@@ -261,6 +280,146 @@ namespace TheGrowth.Tests.EditMode.Decks
 #endregion
 
 
+#region Filler card
+
+        [Test]
+        public void Filler_FewerCardsThanCells_FillsTheRest()
+        {
+            var leader = m_Kit.Model("Leader", null);
+            m_Kit.Graph.FindSlot("b2").TagList.Add("PlayerSpawn");
+            var deck = m_Kit.Deck(new DeckEntry(m_Kit.Plain, 3), new DeckEntry(m_Kit.Herb, 2, keepInDeck: true));
+            deck.SetFillerCard(m_Kit.Rock);
+            var cards = Open();
+
+            var hero = DealHero(cards, leader);
+
+            var spawns = new[] { cards.Cell("a1"), cards.Cell("b2") };
+            var names = Cells(cards).Except(spawns).Select(cell => string.Join(",", Names(cell)));
+            var expected = Enumerable.Repeat("Plain", 3).Concat(Enumerable.Repeat("Rock", 5));
+            Assert.That(names, Is.EquivalentTo(expected));
+            Assert.That(spawns.SelectMany(cell => cell.Entities), Is.EqualTo(new[] { hero }), "no filler on PlayerSpawn");
+            Assert.That(Names(cards.Slots.Expedition.Deck), Is.EqualTo(new[] { "Herb", "Herb" }), "no spare fillers");
+
+            var dealt = Cells(cards).SelectMany(cell => cell.Entities).Where(card => card != hero);
+            Assert.IsFalse(dealt.Any(CardSession.IsFaceUp), "dealt from the deck face down");
+        }
+
+        [Test]
+        public void Filler_DeckWithoutRows_FillsAll()
+        {
+            m_Kit.Deck().SetFillerCard(m_Kit.Rock);
+            var cards = Open();
+
+            DealHero(cards);
+
+            Assert.AreEqual(9, CountCells(cards, "Rock"), cards.Describe());
+        }
+
+        [Test]
+        public void Filler_OwnSpawnSlot_Ignored()
+        {
+            m_Kit.Deck().SetFillerCard(m_Kit.Exit);
+            var cards = Open();
+
+            DealHero(cards);
+
+            Assert.AreEqual(9, CountCells(cards, "Exit"), cards.Describe());
+        }
+
+        [TestCase(9)]
+        [TestCase(20)]
+        public void Filler_EnoughCards_NotUsed(int count)
+        {
+            m_Kit.Deck(new DeckEntry(m_Kit.Plain, count)).SetFillerCard(m_Kit.Rock);
+            var cards = Open();
+
+            DealHero(cards);
+
+            var all = Cells(cards).Append(cards.Slots.Expedition.Deck).SelectMany(Names).ToArray();
+            Assert.That(all, Has.None.EqualTo("Rock"));
+            Assert.AreEqual(9, CountCells(cards, "Plain"));
+            Assert.AreEqual(count - 9, cards.Slots.Expedition.Deck.Count);
+        }
+
+        [Test]
+        public void Filler_SpawnSlotCardLeftInDeck_CellIsFilled()
+        {
+            m_Kit.Deck(new DeckEntry(m_Kit.Exit, 2), new DeckEntry(m_Kit.Plain, 7)).SetFillerCard(m_Kit.Rock);
+            var cards = Open();
+
+            LogAssert.Expect(LogType.Warning, new Regex("Exit.* has no free field slot in its SpawnSlot"));
+            DealHero(cards);
+
+            Assert.IsTrue(Cells(cards).All(cell => cell.Count == 1), cards.Describe());
+            Assert.AreEqual(1, CountCells(cards, "Rock"));
+            Assert.That(Names(cards.Slots.Expedition.Deck), Is.EqualTo(new[] { "Exit" }));
+        }
+
+        [Test]
+        public void Filler_OrdinaryCards_SameCellsAsWithoutFiller([Values(1UL, 2UL, 3UL)] ulong seed)
+        {
+            var deck = m_Kit.Deck(
+                new DeckEntry(m_Kit.Alpha),
+                new DeckEntry(m_Kit.Beta),
+                new DeckEntry(m_Kit.Gamma),
+                new DeckEntry(m_Kit.Exit));
+            var expected = DealLayout(seed);
+
+            deck.SetFillerCard(m_Kit.Rock);
+            var filled = DealLayout(seed);
+
+            StringAssert.Contains("[Rock]", filled);
+            var ordinary = filled.Split(' ').Where(slot => !slot.EndsWith("[Rock]", StringComparison.Ordinal));
+            Assert.AreEqual(expected, string.Join(" ", ordinary));
+        }
+
+        [Test]
+        public void Filler_DealtAmongOrdinaryCards_HooksInDealOrder([Values(1UL, 2UL, 3UL)] ulong seed)
+        {
+            var leader = m_Kit.Model("Leader", CardTestKit.TracerScript);
+            m_Kit.Deck(new DeckEntry(m_Kit.Alpha, 5)).SetFillerCard(m_Kit.Beta);
+            var cards = Open(seed);
+            var hero = Hero(cards, leader);
+            var dealt = WatchDeal(cards);
+            cards.Trace.Clear();
+
+            CardSession.Complete(cards.Dealer.Deal(hero));
+
+            var models = dealt.Select(card => card.Model).ToList();
+            Assert.AreEqual(5, models.Count(model => model == m_Kit.Alpha));
+            Assert.AreEqual(4, models.Count(model => model == m_Kit.Beta));
+            Assert.That(
+                models.IndexOf(m_Kit.Beta),
+                Is.LessThan(models.LastIndexOf(m_Kit.Alpha)),
+                "the deal order gives the fillers away");
+            Assert.That(
+                cards.Trace.Entries,
+                Is.EqualTo(dealt.Append(hero).Select(card => $"{card.Model.Id}: OnPlacedFirstTime")));
+        }
+
+        // Эталон раздачи без заполнителя: порядок, клетки и следующее число ГСЧ
+        [Test]
+        public void NoFiller_DealOrderAndRngAsBefore()
+        {
+            m_Kit.Deck(
+                new DeckEntry(m_Kit.Alpha),
+                new DeckEntry(m_Kit.Beta),
+                new DeckEntry(m_Kit.Gamma),
+                new DeckEntry(m_Kit.Plain, 2),
+                new DeckEntry(m_Kit.Exit));
+            var cards = Open(1);
+            var dealt = WatchDeal(cards);
+
+            DealHero(cards);
+
+            var order = dealt.Select(card => $"{CardTrace.Name(card)}:{CardTrace.Name(cards.Slots.GetSlot(card))}");
+            Assert.AreEqual("Exit:c3 Plain:b1 Beta:c1 Gamma:b2 Alpha:b3 Plain:a3", string.Join(" ", order));
+            Assert.AreEqual(922718, cards.Rng.Range(0, 999999));
+        }
+
+#endregion
+
+
 #region Hero
 
         [Test]
@@ -372,12 +531,7 @@ namespace TheGrowth.Tests.EditMode.Decks
                 new DeckEntry(gate));
             var cards = Open();
             var hero = Hero(cards, leader);
-            var dealt = new List<Entity>();
-            cards.Slots.Moved += moved =>
-            {
-                if (moved.From == cards.Slots.Expedition.Deck && moved.To.GraphSlot != null)
-                    dealt.Add(moved.Entity);
-            };
+            var dealt = WatchDeal(cards);
             cards.Trace.Clear();
 
             CardSession.Complete(cards.Dealer.Deal(hero));

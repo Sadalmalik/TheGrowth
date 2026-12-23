@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TheGrowth.Game.Flow;
 using TheGrowth.Model.Cards;
+using TheGrowth.Model.Decks;
 using TheGrowth.UI.Loading;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -26,6 +27,9 @@ namespace TheGrowth.Tests.PlayMode.Flow
             yield return WaitUntil(() => CountOnField() > first);
 
             yield return WaitUntil(() => !Flow.IsTransitioning);
+            Assert.IsTrue(
+                Slots.Expedition.Field.Cells.All(cell => !cell.IsEmpty || cell.HasTag(DealSystem.PlayerSpawnTag)),
+                "free cells are taken by the filler card of the deck");
             foreach (var card in Slots.Expedition.Field.Cells.SelectMany(cell => cell.Entities))
                 Assert.Less(Presenter.FindCard(card).transform.localPosition.magnitude, 0.1f, $"{card} is on its place");
         }

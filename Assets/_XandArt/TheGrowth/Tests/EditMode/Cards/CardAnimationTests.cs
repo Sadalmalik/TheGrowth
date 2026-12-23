@@ -152,6 +152,56 @@ namespace TheGrowth.Tests.EditMode.Cards
         }
 
         [Test]
+        public void Deal_Fillers_OneByOne()
+        {
+            m_Kit.Location.Deck.SetFillerCard(m_Kit.Plain);
+            Open();
+            var hero = m_Cards.Slots.Create(m_Kit.Hero, m_Cards.Slots.Inventory);
+
+            var deal = Probe.Watch(m_Cards.Dealer.Deal(hero));
+
+            for (var count = 1; count <= 9; count++)
+            {
+                Assert.AreEqual(count, CountOnField());
+                Assert.IsEmpty(m_Cards.Trace.Entries);
+                m_Animator.Finish();
+            }
+
+            for (var i = 0; i < 20 && !deal.IsCompleted; i++)
+                m_Animator.Finish();
+
+            Assert.IsTrue(deal.IsCompleted);
+            Assert.AreEqual(10, CountOnField(), "nine cells and the hero");
+        }
+
+        // Заполнители создаются до первой паузы, чтобы колода не росла на глазах у игрока
+        [Test]
+        public void Deal_Fillers_DeckNeverGrowsAfterFirstCard()
+        {
+            var deck = m_Kit.Location.Deck;
+            deck.EntryList.Add(new DeckEntry(m_Kit.Exit));
+            deck.SetFillerCard(m_Kit.Plain);
+            Open();
+            var hero = m_Cards.Slots.Create(m_Kit.Hero, m_Cards.Slots.Inventory);
+
+            var deal = Probe.Watch(m_Cards.Dealer.Deal(hero));
+
+            Assert.AreEqual(1, CountOnField(), "the exit is dealt first");
+            var left = m_Cards.Slots.Expedition.Deck.Count;
+            for (var step = 1; step <= 30 && !deal.IsCompleted; step++)
+            {
+                m_Animator.Finish();
+                var count = m_Cards.Slots.Expedition.Deck.Count;
+                Assert.That(count, Is.LessThanOrEqualTo(left), $"the deck grows at step {step}");
+                left = count;
+            }
+
+            Assert.IsTrue(deal.IsCompleted);
+            Assert.AreEqual(0, left);
+            Assert.AreEqual(10, CountOnField(), "nine cells and the hero");
+        }
+
+        [Test]
         public void SessionDisposed_WhileWaiting_NoHooks()
         {
             Open();

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: TestLocationDeck
   m_EditorClassIdentifier: TheGrowth.Model::TheGrowth.Model.Decks.DeckModel
   m_Id: TestLocationDeck
+  m_FillerCard: {fileID: 11400000, guid: d1c4778253ad40b99a8b22c42feff166, type: 2}
   m_Entries:
   - m_Model: {fileID: 11400000, guid: d4d72eaf1ea3d984aa732850fdc55494, type: 2}
     m_Count: 1
@@ -22,9 +23,6 @@ MonoBehaviour:
     m_KeepInDeck: 0
   - m_Model: {fileID: 11400000, guid: d96f1576b4c51444b9be42ee5191e956, type: 2}
     m_Count: 12
-    m_KeepInDeck: 0
-  - m_Model: {fileID: 11400000, guid: d1c4778253ad40b99a8b22c42feff166, type: 2}
-    m_Count: 84
     m_KeepInDeck: 0
   - m_Model: {fileID: 11400000, guid: d96f1576b4c51444b9be42ee5191e956, type: 2}
     m_Count: 4

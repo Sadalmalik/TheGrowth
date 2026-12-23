@@ -28,7 +28,10 @@ namespace TheGrowth.Model.Decks
     /// <item>Карты со свойством <c>SpawnSlot</c> - первыми: каждая занимает случайную свободную клетку поля из набора свойства
     /// (слоты набора не на поле не учитываются); свободной нет - карта остаётся в колоде, предупреждение в лог.</item>
     /// <item>Остальные - по одной в случайные свободные клетки без тега <see cref="PlayerSpawnTag"/>; клетки кончились -
-    /// остаток в колоде, карт меньше - клетки пустые.</item>
+    /// остаток в колоде.</item>
+    /// <item>Карт меньше, чем клеток, - на оставшиеся клетки раздаются карты-заполнители (<see cref="DeckModel.FillerCard"/>), их
+    /// <c>SpawnSlot</c> не действует; заполнителя нет - клетки пустые. Клетки обычных карт от заполнителя не зависят, а порядок
+    /// раздачи общий и случайный: по нему не видно, какие закрытые карты - заполнители.</item>
     /// <item>Герой - последним, лицом вверх; <see cref="SlotSystem.SetHero"/>.</item>
     /// <item>Способности героя перемещаются (не копируются) в руку экспедиции (<see cref="SlotIds.Hand"/>, лицом вверх) в
     /// переданном порядке - после раскладки поля, до хуков: хуки уже видят их в руке. <c>OnPlacedFirstTime</c> у них нет (рука -
@@ -37,8 +40,8 @@ namespace TheGrowth.Model.Decks
     /// последним. Хук каждой карты - отдельный запуск: ошибка в хуке одной карты не прерывает раскладку.</item>
     /// </list>
     /// Карты двигаются через <see cref="SlotSystem"/> напрямую - без хуков размещения, с паузой между картами
-    /// (<see cref="CardAnimationSystem"/>). Вся раскладка - один запуск <see cref="ScriptRunner.RunCode"/>: пока она идёт,
-    /// точки сохранения нет.
+    /// (<see cref="CardAnimationSystem"/>); карты со <c>SpawnSlot</c> - вместе, пауза после них. Вся раскладка - один запуск
+    /// <see cref="ScriptRunner.RunCode"/>: пока она идёт, точки сохранения нет.
     /// </summary>
     public sealed class DealSystem : SharedObject
     {
@@ -141,20 +144,36 @@ namespace TheGrowth.Model.Decks
 
                 m_Slots.Move(card, free[m_Rng.Index(free.Count)]);
                 dealt.Add(card);
-                await WaitInterval(card, context);
             }
 
             var open = expedition.Field.Cells.Where(cell => cell.IsEmpty && !cell.HasTag(PlayerSpawnTag)).ToList();
+            var placements = new List<Placement>();
             foreach (var card in ordinary)
             {
                 if (open.Count == 0)
                     break;
 
                 var index = m_Rng.Index(open.Count);
-                m_Slots.Move(card, open[index]);
+                placements.Add(new Placement(card, open[index]));
                 open.RemoveAt(index);
-                dealt.Add(card);
-                await WaitInterval(card, context);
+            }
+
+            var fillers = CreateFillers(expedition, open);
+            if (fillers.Count > 0)
+            {
+                placements.AddRange(fillers);
+                Shuffle(placements);
+            }
+
+            // Пауза после карт со SpawnSlot - только здесь, чтобы колода не росла на глазах у игрока
+            if (dealt.Count > 0)
+                await WaitInterval(dealt[^1], context);
+
+            foreach (var placement in placements)
+            {
+                m_Slots.Move(placement.Card, placement.Cell);
+                dealt.Add(placement.Card);
+                await WaitInterval(placement.Card, context);
             }
 
             m_Slots.Move(hero, heroCell);
@@ -288,23 +307,58 @@ namespace TheGrowth.Model.Decks
             return kept;
         }
 
-        // Перемешать слот (Фишер - Йетс): новый порядок собирается перемещениями в конец слота
+        // По заполнителю на клетку, создаются в колоде экспедиции; заполнитель не задан - пусто
+        private List<Placement> CreateFillers(ExpeditionSlots expedition, List<Slot> cells)
+        {
+            var fillers = new List<Placement>();
+            var deck = expedition.Location.Deck;
+            if (deck == null || deck.FillerCard == null)
+                return fillers;
+
+            foreach (var cell in cells)
+            {
+                var card = m_Slots.Create(deck.FillerCard, expedition.Deck);
+                fillers.Add(new Placement(card, cell));
+            }
+
+            return fillers;
+        }
+
+        // Перемешать слот: новый порядок собирается перемещениями в конец слота
         private void Shuffle(Slot slot)
         {
             var cards = slot.Entities.ToList();
-            for (var i = cards.Count - 1; i > 0; i--)
-            {
-                var j = m_Rng.Index(i + 1);
-                (cards[i], cards[j]) = (cards[j], cards[i]);
-            }
-
+            Shuffle(cards);
             foreach (var card in cards)
                 m_Slots.Move(card, slot);
+        }
+
+        // Фишер - Йетс
+        private void Shuffle<T>(List<T> items)
+        {
+            for (var i = items.Count - 1; i > 0; i--)
+            {
+                var j = m_Rng.Index(i + 1);
+                (items[i], items[j]) = (items[j], items[i]);
+            }
         }
 
         private bool HasSpawnSlot(Entity card)
         {
             return m_Cards.TryGetScript(card, out var file) && file.TryGetProperty(CardProperties.SpawnSlot, out _);
+        }
+
+        private readonly struct Placement
+        {
+            public Placement(Entity card, Slot cell)
+            {
+                Card = card;
+                Cell = cell;
+            }
+
+            public Entity Card { get; }
+
+            public Slot Cell { get; }
         }
     }
 }
