@@ -21,7 +21,7 @@ namespace TheGrowth.Model.Expeditions
     /// <item>Назначение (<see cref="SetHero"/>, <see cref="SetHand"/>) проверяет: живая карта сессии; на героя - карта героя
     /// (<see cref="HeroCard"/>), в руку - карта способности (<see cref="AbilityCard"/>), подходящая выбранному герою (героя нет -
     /// только способности игрока); одна карта - одна позиция. Нарушение - исключение, ничего не меняется; null - очистить
-    /// позицию.</item>
+    /// позицию. Правила по конфигам карт - <see cref="HeroRules"/>.</item>
     /// <item>Смена героя очищает позиции руки со способностями, которые новому герою не подходят.</item>
     /// <item>Карта уничтожена - её позиция пустеет. Старт и конец экспедиции ссылки не меняют: после экспедиции герой и
     /// способности снова в инвентаре, выбор прежний.</item>
@@ -110,14 +110,8 @@ namespace TheGrowth.Model.Expeditions
             if (card == null)
                 return true;
 
-            if (!CheckCard(card, out reason))
+            if (!CheckCard(card, out reason) || !HeroRules.CanBeHero(card.Model, out reason))
                 return false;
-
-            if (!card.TryGet<HeroCard>(out _))
-            {
-                reason = $"{card} is not a hero card";
-                return false;
-            }
 
             var index = m_Hand.IndexOf(card);
             if (index < 0)
@@ -139,7 +133,7 @@ namespace TheGrowth.Model.Expeditions
             Hero = card;
             for (var i = 0; i < m_Hand.Count; i++)
             {
-                if (m_Hand[i] != null && !Fits(m_Hand[i], card))
+                if (m_Hand[i] != null && !HeroRules.CanBeInHand(m_Hand[i].Model, card?.Model, out _))
                     m_Hand[i] = null;
             }
         }
@@ -150,28 +144,14 @@ namespace TheGrowth.Model.Expeditions
         /// </summary>
         public bool CanSetHand(int index, Entity card, out string reason)
         {
-            if (!IsInHand(index, out reason))
+            if (!IsInHand(index, HandCapacity, out reason))
                 return false;
 
             if (card == null)
                 return true;
 
-            if (!CheckCard(card, out reason))
+            if (!CheckCard(card, out reason) || !HeroRules.CanBeInHand(card.Model, Hero?.Model, out reason))
                 return false;
-
-            if (!card.TryGet<AbilityCard>(out var ability))
-            {
-                reason = $"{card} is not an ability card";
-                return false;
-            }
-
-            if (!ability.Fits(Hero))
-            {
-                reason = Hero == null
-                    ? $"{card} belongs to {ability.Owner.Id}, no hero is selected (only player abilities fit)"
-                    : $"{card} does not fit the hero {Hero}";
-                return false;
-            }
 
             if (card == Hero)
             {
@@ -194,7 +174,7 @@ namespace TheGrowth.Model.Expeditions
         /// </summary>
         public void SetHand(int index, Entity card)
         {
-            if (!IsInHand(index, out var reason))
+            if (!IsInHand(index, HandCapacity, out string reason))
                 throw new ArgumentOutOfRangeException(
                     nameof(index),
                     index,
@@ -251,13 +231,25 @@ namespace TheGrowth.Model.Expeditions
             return m_Expedition.Start(location, Hero, Abilities);
         }
 
+        // Позиция есть в руке емкостью capacity (0 - без ограничения)
+        internal static bool IsInHand(int index, int capacity, out string reason)
+        {
+            reason = null;
+            if (index < 0)
+                reason = "the position is negative";
+            else if (capacity > 0 && index >= capacity)
+                reason = $"the position is beyond the hand capacity {capacity}";
+
+            return reason == null;
+        }
+
         private bool CheckCard(Entity card, out string reason)
         {
             reason = null;
-            if (m_Entities.Contains(card) && card.Kind == EntityKind.Card)
+            if (m_Entities.Contains(card))
                 return true;
 
-            reason = $"{card} is destroyed, not from this session or not a card";
+            reason = $"{card} is destroyed or not from this session";
             return false;
         }
 
@@ -270,23 +262,6 @@ namespace TheGrowth.Model.Expeditions
 
             reason = $"{card} is not in the inventory ({slot?.Id ?? "no slot"})";
             return false;
-        }
-
-        private static bool Fits(Entity card, Entity hero)
-        {
-            return card.TryGet<AbilityCard>(out var ability) && ability.Fits(hero);
-        }
-
-        private bool IsInHand(int index, out string reason)
-        {
-            var capacity = HandCapacity;
-            reason = null;
-            if (index < 0)
-                reason = "the position is negative";
-            else if (capacity > 0 && index >= capacity)
-                reason = $"the position is beyond the hand capacity {capacity}";
-
-            return reason == null;
         }
 
         private void Place(int index, Entity card)

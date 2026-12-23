@@ -44,14 +44,5 @@ namespace TheGrowth.Model.Heroes
         public CharacterModel Owner => Settings.Owner;
 
         public bool IsPlayerAbility => Settings.Owner == null;
-
-        /// <summary>
-        /// Способность подходит карте героя: владельца нет или он совпадает с персонажем героя (<see cref="HeroCard"/>). У карты
-        /// без компонента героя персонажа нет: ей подходят только способности игрока.
-        /// </summary>
-        public bool Fits(Entity hero)
-        {
-            return Settings.Fits(hero?.Get<HeroCard>()?.Character);
-        }
     }
 }

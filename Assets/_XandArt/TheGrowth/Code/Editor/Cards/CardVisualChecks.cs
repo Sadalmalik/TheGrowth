@@ -19,7 +19,7 @@ namespace TheGrowth.EditorTools.Cards
                 throw new ArgumentNullException(nameof(model));
 
             var problems = new List<(string, bool)>();
-            var visual = model.Components.OfType<CardVisualSettings>().FirstOrDefault();
+            var visual = model.FindSettings<CardVisualSettings>();
             if (visual == null)
             {
                 if (model.Kind == EntityKind.Card)

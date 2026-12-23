@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using TheGrowth.Core.Entities;
 using TheGrowth.Presentation.Mechanics;
 
@@ -18,7 +17,7 @@ namespace TheGrowth.EditorTools.Entities
                 throw new ArgumentNullException(nameof(model));
 
             var problems = new List<(string, bool)>();
-            var visual = model.Components.OfType<MechanicVisualSettings>().FirstOrDefault();
+            var visual = model.FindSettings<MechanicVisualSettings>();
             if (model.Kind != EntityKind.Mechanic)
             {
                 if (visual != null)

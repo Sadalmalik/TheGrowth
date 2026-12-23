@@ -245,7 +245,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
                 "the hero null is destroyed, not from this session or not a card");
             Assert.IsNull(Slots.Expedition);
 
-            AssertNotStarted(Expedition.Start(m_Kit.Location, hero, new[] { revolver }), "doesn't fit the hero");
+            AssertNotStarted(Expedition.Start(m_Kit.Location, hero, new[] { revolver }), "does not fit the hero");
             Assert.IsNull(Slots.Expedition, "the expedition slots are removed");
 
             Slots.CreateExpedition(m_Kit.Location);

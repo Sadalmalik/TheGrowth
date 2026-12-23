@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using TheGrowth.Core.Content;
 using UnityEngine;
 
@@ -33,6 +35,13 @@ namespace TheGrowth.Model.Slots
 
         // Емкость руки экспедиции; 0 - без ограничения
         public int HandCapacity => Mathf.Max(0, m_HandCapacity);
+
+        // Емкость руки по конфигам проекта: первый из них; конфига нет - по умолчанию
+        public static int GetHandCapacity(IEnumerable<SlotsConfig> configs)
+        {
+            var config = configs.FirstOrDefault();
+            return config != null ? config.HandCapacity : DefaultHandCapacity;
+        }
 
         // Только тесты
         internal void SetCapacities(int inventory, int hand)

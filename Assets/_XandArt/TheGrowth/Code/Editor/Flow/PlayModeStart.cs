@@ -14,9 +14,9 @@ namespace TheGrowth.EditorTools.Flow
     /// При включённом <see cref="RunAsGame"/> (переключатель "Run as game" в тулбаре) Play в редакторе начинается со
     /// сцены Main (<see cref="EditorSceneManager.playModeStartScene"/>). Если перед Play была открыта сцена локации
     /// (на корне - <see cref="LocationRoot"/>, на неё ссылается <see cref="LocationModel"/>), <c>GameStarter</c>
-    /// начинает новую игру сразу в этой локации (<see cref="EditorStartHook"/>); локация экспедиции - с отладочным героем и
-    /// способностями из <see cref="GameConfig"/> (<see cref="NewGameRequest"/> начинает экспедицию). ID локации переживает
-    /// перезагрузку домена через <see cref="SessionState"/>.
+    /// начинает новую игру сразу в этой локации (<see cref="EditorStartHook"/>); локация экспедиции - с героем и рукой выбранного
+    /// пресета (<see cref="ExpeditionPresetSelection"/>, <see cref="NewGameRequest"/> начинает экспедицию). ID локации
+    /// переживает перезагрузку домена через <see cref="SessionState"/>.
     /// Исключения: несохранённая сцена и сцена запуска PlayMode-тестов играются как есть (стартовая сцена не задаётся).
     /// При выключенном <see cref="RunAsGame"/> - обычный Play Unity.
     /// Пресет локации (<c>StoryStep</c>, T058) - точка расширения в <see cref="CreateStartRequest"/>.
@@ -26,7 +26,7 @@ namespace TheGrowth.EditorTools.Flow
     {
         public const string MainScenePath = "Assets/_XandArt/TheGrowth/Scenes/Main.unity";
 
-        private const string LocationKey = "TheGrowth.PlayModeStart.Location";
+        internal const string LocationKey = "TheGrowth.PlayModeStart.Location";
         private const string RunAsGameKey = "TheGrowth.PlayModeStart.RunAsGame";
 
         // UnityEngine.TestTools.TestRunner.PlaymodeTestsController.kPlaymodeTestControllerName (internal)
@@ -66,11 +66,14 @@ namespace TheGrowth.EditorTools.Flow
             }
         }
 
-        // Локация, сцена которой открыта в редакторе: сначала активная сцена, затем остальные
-        public static LocationModel FindOpenLocation()
+        /// <summary>
+        /// Локация, сцена которой открыта в редакторе: сначала активная сцена, затем остальные. <paramref name="logMissing"/> -
+        /// предупредить о сцене локации, на которую не ссылается ни один <see cref="LocationModel"/>.
+        /// </summary>
+        public static LocationModel FindOpenLocation(bool logMissing = false)
         {
             var active = SceneManager.GetActiveScene();
-            var location = FindLocation(active);
+            var location = FindLocation(active, logMissing);
             if (location != null)
                 return location;
 
@@ -80,7 +83,7 @@ namespace TheGrowth.EditorTools.Flow
                 if (scene == active)
                     continue;
 
-                location = FindLocation(scene);
+                location = FindLocation(scene, logMissing);
                 if (location != null)
                     return location;
             }
@@ -89,7 +92,7 @@ namespace TheGrowth.EditorTools.Flow
         }
 
         // Локация сцены: корень LocationRoot и LocationModel с ее именем
-        public static LocationModel FindLocation(Scene scene)
+        public static LocationModel FindLocation(Scene scene, bool logMissing = false)
         {
             if (!scene.IsValid() || !scene.isLoaded || string.IsNullOrEmpty(scene.path))
                 return null;
@@ -98,11 +101,14 @@ namespace TheGrowth.EditorTools.Flow
                 return null;
 
             var location = FindLocationModel(scene.name);
-            if (location != null)
-                return location;
+            if (location == null && logMissing)
+            {
+                Debug.LogWarning(
+                    $"[Flow] Scene '{scene.name}' has a {nameof(LocationRoot)}, but no {nameof(LocationModel)} references it: " +
+                    "Play starts from the main menu");
+            }
 
-            Debug.LogWarning($"[Flow] Scene '{scene.name}' has a {nameof(LocationRoot)}, but no {nameof(LocationModel)} references it: Play starts from the main menu");
-            return null;
+            return location;
         }
 
         // Первый LocationModel проекта со сценой sceneName или null
@@ -128,7 +134,7 @@ namespace TheGrowth.EditorTools.Flow
                 return null;
 
             Debug.Log($"[Flow] Play from location scene: new game in '{id}'");
-            return new NewGameRequest(id);
+            return new NewGameRequest(id, ExpeditionPresetSelection.GetId(id));
         }
 
 #region Start scene
@@ -170,7 +176,7 @@ namespace TheGrowth.EditorTools.Flow
             if (main == null)
                 return;
 
-            var location = FindOpenLocation();
+            var location = FindOpenLocation(logMissing: true);
             if (location == null)
                 return;
 

@@ -217,16 +217,24 @@ namespace TheGrowth.Tests.EditMode.Flow
             Assert.IsNull(Expedition.PendingEnd);
         }
 
-        private void SetDebug(EntityModel hero, params EntityModel[] abilities)
+        private void AddPreset(string id, EntityModel hero, params EntityModel[] hand)
         {
-            var config = new SerializedObject(m_Config);
-            config.FindProperty("m_DebugHero").objectReferenceValue = hero;
-            var list = config.FindProperty("m_DebugAbilities");
-            list.arraySize = abilities.Length;
-            for (var i = 0; i < abilities.Length; i++)
-                list.GetArrayElementAtIndex(i).objectReferenceValue = abilities[i];
+            var preset = m_Kit.Content.Asset<ExpeditionPreset>(id);
+            preset.Set(hero, hand);
+            m_Kit.Location.PresetList.Add(preset);
+        }
 
-            config.ApplyModifiedPropertiesWithoutUndo();
+        private string[] HandIds()
+        {
+            return Slots.Expedition.Hand.Entities.Select(card => card.Model.Id).ToArray();
+        }
+
+        private void AssertEnteredWithoutExpedition()
+        {
+            Assert.AreEqual(FlowState.Expedition, m_Flow.State);
+            Assert.AreEqual("Field", m_Flow.Location.Model.Id);
+            Assert.IsFalse(Expedition.IsActive);
+            Assert.IsTrue(Slots.Inventory.IsEmpty);
         }
 
         private SaveSlotInfo SaveManual()
@@ -473,23 +481,22 @@ namespace TheGrowth.Tests.EditMode.Flow
         }
 
         [Test]
-        public void NewGame_InExpeditionLocation_DebugHero_StartsExpedition_LeaveToStartLocation()
+        public void NewGame_InExpeditionLocation_Preset_StartsExpedition_LeaveToStartLocation()
         {
-            SetDebug(m_Lucia, m_Vision, m_Revolver, m_Talisman);
+            AddPreset("LuciaPreset", m_Lucia, m_Vision, m_Revolver, m_Talisman);
             Completed(new ToMainMenuRequest());
 
             LogAssert.Expect(
                 LogType.Warning,
-                new Regex("Debug ability .*Revolver.* is skipped: .*does not fit the hero"));
+                new Regex(@"'LuciaPreset': hand\[1\] is skipped: .*Revolver.* does not fit the hero"));
             Completed(new NewGameRequest("Field"));
 
             Assert.AreEqual(FlowState.Expedition, m_Flow.State);
             Assert.IsTrue(Expedition.IsActive);
             Assert.AreSame(m_Lucia, Loadout.Hero.Model);
             Assert.AreSame(Loadout.Hero, Slots.Expedition.Hero);
-            Assert.That(
-                Slots.Expedition.Hand.Entities.Select(card => card.Model.Id),
-                Is.EqualTo(new[] { "Vision", "Talisman" }));
+            Assert.That(HandIds(), Is.EqualTo(new[] { "Vision", "Talisman" }));
+            Assert.IsTrue(Slots.Inventory.IsEmpty, "a skipped card is not created");
             Assert.That(Session.Get<CardTrace>().Entries, Is.EqualTo(new[] { "Lucia: started" }));
             Assert.IsNull(Session.Get<LocationSystem>().LastHub);
 
@@ -504,18 +511,75 @@ namespace TheGrowth.Tests.EditMode.Flow
             Assert.AreEqual(FlowState.Hub, m_Flow.State);
         }
 
+        [TestCase("Second", "Talisman")]
+        [TestCase("Removed", "Vision")]
+        [TestCase(null, "Vision")]
+        public void NewGame_InExpeditionLocation_PresetById_OrFirst(string presetId, string card)
+        {
+            AddPreset("First", m_Lucia, m_Vision);
+            AddPreset("Second", m_Lucia, m_Talisman);
+            Completed(new ToMainMenuRequest());
+
+            Completed(new NewGameRequest("Field", presetId));
+
+            Assert.IsTrue(Expedition.IsActive);
+            Assert.That(HandIds(), Is.EqualTo(new[] { card }));
+        }
+
         [Test]
-        public void NewGame_InExpeditionLocation_NoDebugHero_EntersWithoutExpedition()
+        public void NewGame_InExpeditionLocation_CardsBeyondHandCapacity_Skipped()
+        {
+            AddPreset("Full", m_Lucia, m_Vision, m_Talisman, m_Talisman, m_Vision);
+            Completed(new ToMainMenuRequest());
+
+            LogAssert.Expect(LogType.Warning, new Regex(@"hand\[3\] is skipped: .*beyond the hand capacity 3"));
+            Completed(new NewGameRequest("Field"));
+
+            Assert.That(HandIds(), Is.EqualTo(new[] { "Vision", "Talisman", "Talisman" }));
+        }
+
+        [Test]
+        public void NewGame_InExpeditionLocation_NoPresets_EntersWithoutExpedition()
         {
             Completed(new ToMainMenuRequest());
 
-            LogAssert.Expect(LogType.Warning, new Regex("has no debug hero: entering .* without an expedition"));
+            LogAssert.Expect(LogType.Warning, new Regex("has no expedition presets: entering it without an expedition"));
             Completed(new NewGameRequest("Field"));
 
-            Assert.AreEqual(FlowState.Expedition, m_Flow.State);
-            Assert.AreEqual("Field", m_Flow.Location.Model.Id);
-            Assert.IsFalse(Expedition.IsActive);
-            Assert.IsTrue(Slots.Inventory.IsEmpty);
+            AssertEnteredWithoutExpedition();
+        }
+
+        [Test]
+        public void NewGame_InExpeditionLocation_PresetHeroIsNotHero_EntersWithoutExpedition()
+        {
+            AddPreset("Wrong", m_Vision, m_Talisman);
+            Completed(new ToMainMenuRequest());
+
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("'Wrong': 'Vision' is not a hero card: entering .* without an expedition"));
+            Completed(new NewGameRequest("Field"));
+
+            AssertEnteredWithoutExpedition();
+        }
+
+        [Test]
+        public void NewGame_InExpeditionLocation_NoGraph_CreatedCardsDestroyed()
+        {
+            AddPreset("Good", m_Lucia, m_Vision, m_Talisman);
+            var location = new SerializedObject(m_Kit.Location);
+            location.FindProperty("m_Graph").objectReferenceValue = null;
+            location.ApplyModifiedPropertiesWithoutUndo();
+            Completed(new ToMainMenuRequest());
+
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("'Good': the location has no field graph: entering .* without an expedition"));
+            Completed(new NewGameRequest("Field"));
+
+            AssertEnteredWithoutExpedition();
+            Assert.IsNull(Loadout.Hero);
+            Assert.IsEmpty(Loadout.Abilities);
         }
     }
 }

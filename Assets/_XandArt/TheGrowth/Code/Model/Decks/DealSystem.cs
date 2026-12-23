@@ -73,8 +73,8 @@ namespace TheGrowth.Model.Decks
         /// <summary>
         /// Разложить колоду локации экспедиции, героя и его способности (в руку). Экспедиции нет, герой не живая карта, на поле
         /// нет свободной клетки <see cref="PlayerSpawnTag"/>, способность не живая карта, не карта способности
-        /// (<see cref="AbilityCard"/>), повторяется, не подходит герою (<see cref="AbilityCard.Fits"/>) или способностей больше,
-        /// чем места в руке, - <see cref="InvalidOperationException"/>, ничего не меняется.
+        /// (<see cref="AbilityCard"/>), повторяется, не подходит герою (<see cref="HeroRules.CanBeInHand"/>) или способностей
+        /// больше, чем места в руке, - <see cref="InvalidOperationException"/>, ничего не меняется.
         /// </summary>
         /// <param name="abilities">Карты способностей (например, из инвентаря); null - без способностей.</param>
         public UniTask Deal(Entity hero, IReadOnlyList<Entity> abilities = null)
@@ -215,18 +215,14 @@ namespace TheGrowth.Model.Decks
             var incoming = 0;
             foreach (var ability in abilities)
             {
-                if (!m_Entities.Contains(ability) || ability.Kind != EntityKind.Card)
-                    reason = $"the ability {ability?.ToString() ?? "null"} is destroyed, not from this session or not a card";
+                if (!m_Entities.Contains(ability))
+                    reason = $"the ability {ability?.ToString() ?? "null"} is destroyed or not from this session";
                 else if (ability == hero)
                     reason = $"{ability} is the hero, not an ability";
                 else if (!seen.Add(ability))
                     reason = $"the ability {ability} is listed twice";
-                else if (!ability.TryGet<AbilityCard>(out var card))
-                    reason = $"{ability} is not an ability card (no {nameof(AbilityCard)} component)";
-                else if (!card.Fits(hero))
-                    reason = $"the ability {ability} of character '{card.Owner.Id}' doesn't fit the hero {hero} (character '{DescribeCharacter(hero)}')";
 
-                if (reason != null)
+                if (reason != null || !HeroRules.CanBeInHand(ability.Model, hero.Model, out reason))
                     return false;
 
                 if (m_Slots.GetSlot(ability) != hand)
@@ -250,12 +246,6 @@ namespace TheGrowth.Model.Decks
             }
 
             return true;
-        }
-
-        private static string DescribeCharacter(Entity hero)
-        {
-            var character = hero.Get<HeroCard>()?.Character;
-            return character != null ? character.Id : "none";
         }
 
         /// <summary>

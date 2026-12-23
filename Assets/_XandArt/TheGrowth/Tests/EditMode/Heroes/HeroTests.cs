@@ -71,24 +71,21 @@ namespace TheGrowth.Tests.EditMode.Heroes
             var vision = m_Kit.AbilityModel("Vision", lucia);
             var talisman = m_Kit.AbilityModel("Talisman", null);
             using var cards = new CardSession(m_Kit);
-            var inventory = cards.Slots.Inventory;
-            var luciaHero = cards.Slots.Create(luciaCard, inventory);
-            var stefanHero = cards.Slots.Create(stefanCard, inventory);
-            var plainCard = cards.Slots.Create(m_Kit.Plain, inventory);
-            var luciaAbility = cards.Slots.Create(vision, inventory).GetRequired<AbilityCard>();
-            var playerAbility = cards.Slots.Create(talisman, inventory).GetRequired<AbilityCard>();
+            var luciaAbility = cards.Slots.Create(vision, cards.Slots.Inventory).GetRequired<AbilityCard>();
+            var playerAbility = cards.Slots.Create(talisman, cards.Slots.Inventory).GetRequired<AbilityCard>();
 
             Assert.AreSame(lucia, luciaAbility.Owner);
             Assert.IsFalse(luciaAbility.IsPlayerAbility);
-            Assert.IsTrue(luciaAbility.Fits(luciaHero));
-            Assert.IsFalse(luciaAbility.Fits(stefanHero), "an ability of another character");
-            Assert.IsFalse(luciaAbility.Fits(plainCard), "a card without a hero component has no character");
-            Assert.IsFalse(luciaAbility.Fits(null));
+            Assert.IsTrue(HeroRules.CanBeInHand(vision, luciaCard, out _));
+            Assert.IsFalse(HeroRules.CanBeInHand(vision, stefanCard, out _), "an ability of another character");
+            Assert.IsFalse(HeroRules.CanBeInHand(vision, m_Kit.Plain, out _), "a card without a hero component has no character");
+            Assert.IsFalse(HeroRules.CanBeInHand(vision, null, out _));
 
             Assert.IsNull(playerAbility.Owner);
             Assert.IsTrue(playerAbility.IsPlayerAbility);
-            Assert.IsTrue(
-                playerAbility.Fits(luciaHero) && playerAbility.Fits(stefanHero) && playerAbility.Fits(plainCard));
+            foreach (var hero in new[] { luciaCard, stefanCard, m_Kit.Plain, null })
+                Assert.IsTrue(HeroRules.CanBeInHand(talisman, hero, out string reason), reason);
+
             Assert.IsTrue(
                 new AbilityCardSettings(lucia).Fits(lucia) && !new AbilityCardSettings(lucia).Fits(null) && new AbilityCardSettings().Fits(null));
         }

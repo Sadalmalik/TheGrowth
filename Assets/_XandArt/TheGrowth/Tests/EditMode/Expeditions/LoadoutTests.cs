@@ -148,8 +148,8 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             AssertRefused(() => Loadout.SetHand(1, talisman), "is already selected at hand[0]");
 
             m_Cards.Entities.Destroy(herb);
-            AssertRefused(() => Loadout.SetHand(1, herb), "is destroyed, not from this session or not a card");
-            AssertRefused(() => Loadout.SetHero(herb), "is destroyed, not from this session or not a card");
+            AssertRefused(() => Loadout.SetHand(1, herb), "is destroyed or not from this session");
+            AssertRefused(() => Loadout.SetHero(herb), "is destroyed or not from this session");
 
             Assert.Throws<ArgumentOutOfRangeException>(() => Loadout.SetHand(3, vision));
             Assert.Throws<ArgumentOutOfRangeException>(() => Loadout.SetHand(-1, vision));

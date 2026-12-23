@@ -370,20 +370,16 @@ namespace TheGrowth.Tests.EditMode.Heroes
         [Test]
         public void Abilities_FitHeroes_ByOwner()
         {
-            var lucia = m_Cards.Slots.Create(m_Lucia, m_Cards.Slots.Inventory);
-            var stefan = m_Cards.Slots.Create(m_Stefan, m_Cards.Slots.Inventory);
-            var alfredo = m_Cards.Slots.Create(m_Alfredo, m_Cards.Slots.Inventory);
-
-            bool Fits(EntityModel ability, Entity hero)
+            bool Fits(EntityModel ability, EntityModel hero)
             {
-                return m_Cards.Slots.Create(ability, m_Cards.Slots.Inventory).GetRequired<AbilityCard>().Fits(hero);
+                return HeroRules.CanBeInHand(ability, hero, out _);
             }
 
+            Assert.IsTrue(Fits(m_Vision, m_Lucia) && Fits(m_Confuse, m_Lucia));
+            Assert.IsFalse(Fits(m_Vision, m_Stefan) || Fits(m_Confuse, m_Alfredo));
+            Assert.IsTrue(Fits(m_Revolver, m_Stefan) && !Fits(m_Revolver, m_Lucia));
             Assert.IsTrue(
-                Fits(m_Vision, lucia) && Fits(m_Confuse, lucia) && !Fits(m_Vision, stefan) && !Fits(m_Confuse, alfredo));
-            Assert.IsTrue(Fits(m_Revolver, stefan) && !Fits(m_Revolver, lucia));
-            Assert.IsTrue(
-                new[] { lucia, stefan, alfredo }.All(hero => Fits(m_Teleport, hero) && Fits(m_Talisman, hero)),
+                new[] { m_Lucia, m_Stefan, m_Alfredo }.All(hero => Fits(m_Teleport, hero) && Fits(m_Talisman, hero)),
                 "player abilities");
         }
 

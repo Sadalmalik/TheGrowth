@@ -26,8 +26,8 @@ using UnityEngine.TestTools;
 namespace TheGrowth.Tests.PlayMode.Flow
 {
     /// <summary>
-    /// Сцена Main целиком: точка входа -> главное меню -> новая игра в тестовой экспедиции (отладочный герой из
-    /// <c>GameConfig</c>) -> выход в меню; сохранение и загрузка в стартовом хабе <c>TestHub</c>; экспедиция из хаба (выбор ->
+    /// Сцена Main целиком: точка входа -> главное меню -> новая игра в тестовой экспедиции (первый пресет
+    /// локации) -> выход в меню; сохранение и загрузка в стартовом хабе <c>TestHub</c>; экспедиция из хаба (выбор ->
     /// старт -> ход -> конец -> выход в хаб) и загрузка сейва при неподтверждённых итогах экспедиции. Main грузится additive
     /// (сцена запуска тестов остаётся), сцены должны быть в Build Settings. Сохранения и профиль пишутся настоящими файлами во
     /// временные папки теста (<see cref="TestSavesFolder"/>); папку сохранений и профиль игрока тест не трогает.
@@ -110,7 +110,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
             Assert.IsNotNull(session);
             Assert.AreEqual(TestLocationId, location.Model.Id);
             var expedition = session.Get<ExpeditionSystem>();
-            Assert.IsTrue(expedition.IsActive, "the debug hero of GameConfig starts the expedition");
+            Assert.IsTrue(expedition.IsActive, "the first preset of the location starts the expedition");
             Assert.AreEqual("Lucia", session.Get<SlotSystem>().Expedition.Hero.Model.Id);
             Assert.That(
                 session.Get<SlotSystem>().Expedition.Hand.Entities.Select(card => card.Model.Id),

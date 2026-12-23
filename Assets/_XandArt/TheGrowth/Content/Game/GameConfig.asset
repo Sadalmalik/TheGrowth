@@ -15,8 +15,3 @@ MonoBehaviour:
   m_Id: GameConfig
   m_StartLocation: {fileID: 11400000, guid: 9ab4f59fcd9eb104388ebd2c2a544ac9, type: 2}
   m_AutosaveInterval: 30
-  m_DebugHero: {fileID: 11400000, guid: f1440ab46e124900b52cbb50434ac525, type: 2}
-  m_DebugAbilities:
-  - {fileID: 11400000, guid: 36a5beb114704608842eca69ffdcb6b0, type: 2}
-  - {fileID: 11400000, guid: cc42688200124012aaf493a49b5c55a1, type: 2}
-  - {fileID: 11400000, guid: 35c376c4a8724d40b23174e172ea5722, type: 2}

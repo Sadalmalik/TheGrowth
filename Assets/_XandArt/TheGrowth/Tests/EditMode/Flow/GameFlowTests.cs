@@ -152,7 +152,7 @@ namespace TheGrowth.Tests.EditMode.Flow
         [Test]
         public void NewGame_FromBoot_WithLocation_EntersThatLocation()
         {
-            LogAssert.Expect(LogType.Warning, new Regex("has no debug hero: entering .* without an expedition"));
+            LogAssert.Expect(LogType.Warning, new Regex("has no expedition presets: entering it without an expedition"));
             Assert.IsTrue(Request(new NewGameRequest("expedition")).IsCompleted);
 
             Assert.AreEqual(FlowState.Expedition, m_Flow.State);

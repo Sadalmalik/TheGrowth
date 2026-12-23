@@ -9,10 +9,12 @@ using TheGrowth.Core.Variables;
 using TheGrowth.EditorTools.Cards;
 using TheGrowth.EditorTools.Decks;
 using TheGrowth.EditorTools.Entities;
+using TheGrowth.EditorTools.Expeditions;
 using TheGrowth.EditorTools.Graphs;
 using TheGrowth.EditorTools.Heroes;
 using TheGrowth.EditorTools.Scripting;
 using TheGrowth.Model.Decks;
+using TheGrowth.Model.Expeditions;
 using TheGrowth.Model.GameScripts;
 using TheGrowth.Model.Graphs;
 using TheGrowth.Model.Locations;
@@ -36,8 +38,9 @@ namespace TheGrowth.EditorTools.Content
     /// событий <c>Game.script</c> (только события <see cref="GameEvents"/>),
     /// разбор файлов скриптов (только в проекте, если остальных ошибок нет), колоды и раскладка
     /// локаций (<see cref="DeckChecks"/>: строки колоды, клетка <c>PlayerSpawn</c>; предупреждения <c>SpawnSlot</c> - только
-    /// для контента без ошибок). Сцены не открываются. Ошибки и предупреждения (<see cref="ContentError.IsWarning"/>) -
-    /// списком (для тестов и pre-build), <see cref="Log"/> выводит их в консоль с выделением ассета.
+    /// для контента без ошибок), пресеты экспедиции (<see cref="ExpeditionPresetChecks"/>, предупреждения). Сцены не
+    /// открываются. Ошибки и предупреждения (<see cref="ContentError.IsWarning"/>) - списком (для тестов и pre-build),
+    /// <see cref="Log"/> выводит их в консоль с выделением ассета.
     /// </summary>
     public static class ContentValidator
     {
@@ -90,6 +93,7 @@ namespace TheGrowth.EditorTools.Content
             ValidateGameScript(scripts ?? Array.Empty<ScriptFileEntry>(), errors);
             ValidateModelKinds(assets, errors);
             ValidateDecks(assets, errors);
+            ValidatePresets(assets, errors);
             if (CountErrors(errors) == 0)
                 ValidateSpawnSlots(assets, scripts ?? Array.Empty<ScriptFileEntry>(), errors);
 
@@ -567,6 +571,22 @@ namespace TheGrowth.EditorTools.Content
                     errors.Add(
                         new ContentError(ContentErrorKind.InvalidDeal, GetPath(location), message, location, true));
             }
+        }
+
+        private static void ValidatePresets(IReadOnlyList<ContentAsset> assets, List<ContentError> errors)
+        {
+            var capacity = SlotsConfig.GetHandCapacity(assets.OfType<SlotsConfig>());
+            foreach (var preset in assets.OfType<ExpeditionPreset>())
+                AddPresetWarnings(preset, ExpeditionPresetChecks.Check(preset, capacity), errors);
+
+            foreach (var location in assets.OfType<LocationModel>())
+                AddPresetWarnings(location, ExpeditionPresetChecks.CheckLocation(location), errors);
+        }
+
+        private static void AddPresetWarnings(ContentAsset asset, List<string> warnings, List<ContentError> errors)
+        {
+            foreach (var message in warnings)
+                errors.Add(new ContentError(ContentErrorKind.InvalidPreset, GetPath(asset), message, asset, isWarning: true));
         }
 
         // Наборы SpawnSlot карт колод на пустом поле локации (предупреждения)

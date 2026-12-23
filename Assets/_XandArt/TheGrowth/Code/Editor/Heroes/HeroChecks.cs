@@ -23,8 +23,8 @@ namespace TheGrowth.EditorTools.Heroes
                 throw new ArgumentNullException(nameof(model));
 
             var problems = new List<(string, bool)>();
-            var hero = Find<HeroCardSettings>(model);
-            var ability = Find<AbilityCardSettings>(model);
+            var hero = model.FindSettings<HeroCardSettings>();
+            var ability = model.FindSettings<AbilityCardSettings>();
             var isTagged = model.HasTag(HeroCardSettings.Tag);
             if (hero != null)
             {
@@ -50,17 +50,6 @@ namespace TheGrowth.EditorTools.Heroes
                     ($"a {model.Kind.ToText()} has an ability card component: only cards can be abilities", false));
 
             return problems;
-        }
-
-        private static T Find<T>(EntityModel model) where T : ComponentSettings
-        {
-            foreach (var settings in model.Components)
-            {
-                if (settings is T typed)
-                    return typed;
-            }
-
-            return null;
         }
     }
 }

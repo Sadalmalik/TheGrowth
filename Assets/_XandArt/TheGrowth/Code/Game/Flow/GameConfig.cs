@@ -1,15 +1,12 @@
-using System.Collections.Generic;
 using TheGrowth.Core.Content;
-using TheGrowth.Core.Entities;
 using TheGrowth.Model.Locations;
 using UnityEngine;
 
 namespace TheGrowth.Game.Flow
 {
     /// <summary>
-    /// Настройки игры: стартовая локация новой игры (позже - стартовый шаг сюжета), интервал таймера автосейва, отладочный
-    /// герой и способности для Play из сцены экспедиции ("Run as game": новая игра в локации экспедиции). Конфиг контента, а не
-    /// поле <c>GameStarter</c>: это данные игры, их проверяет валидатор контента и читают тесты без сцены. Читает только
+    /// Настройки игры: стартовая локация новой игры (позже - стартовый шаг сюжета), интервал таймера автосейва. Конфиг контента,
+    /// а не поле <c>GameStarter</c>: это данные игры, их проверяет валидатор контента и читают тесты без сцены. Читает только
     /// <see cref="GameFlow"/> (и таймер автосейва), поэтому тип - в слое Game. В проекте один, на него ссылается
     /// <c>GameStarter</c>.
     /// </summary>
@@ -27,26 +24,9 @@ namespace TheGrowth.Game.Flow
         [Tooltip("Autosave timer interval, seconds. Counted in the hub and the expedition, not while paused; any save restarts it. 0 - no timer.")]
         private float m_AutosaveInterval = DefaultAutosaveInterval;
 
-        [Header("Debug")]
-        [SerializeField]
-        [ModelKind(EntityKind.Card)]
-        [Tooltip("Play from an expedition scene (Run as game): the hero card is created in the inventory and selected for the expedition.")]
-        private EntityModel m_DebugHero;
-
-        [SerializeField]
-        [ModelKind(EntityKind.Card)]
-        [Tooltip("Play from an expedition scene: ability cards created in the inventory and selected into the hand, in this order.")]
-        private List<EntityModel> m_DebugAbilities = new List<EntityModel>();
-
         public LocationModel StartLocation => m_StartLocation;
 
         // Интервал таймера автосейва, секунды; 0 - таймер выключен
         public float AutosaveInterval => m_AutosaveInterval;
-
-        // Карта отладочного героя (Play из сцены экспедиции); null - экспедиция при таком старте не начинается
-        public EntityModel DebugHero => m_DebugHero;
-
-        // Карты отладочных способностей по позициям руки
-        public IReadOnlyList<EntityModel> DebugAbilities => m_DebugAbilities;
     }
 }

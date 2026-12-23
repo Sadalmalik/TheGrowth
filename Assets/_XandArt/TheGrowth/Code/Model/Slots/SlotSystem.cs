@@ -95,7 +95,7 @@ namespace TheGrowth.Model.Slots
             var configs = m_Content.GetAll<SlotsConfig>();
             var config = configs.Count > 0 ? configs[0] : null;
             var inventory = config != null ? config.InventoryCapacity : SlotsConfig.DefaultInventoryCapacity;
-            var hand = config != null ? config.HandCapacity : SlotsConfig.DefaultHandCapacity;
+            var hand = SlotsConfig.GetHandCapacity(configs);
             InventoryRules = new SlotRules(new[] { EntityKind.Card }, inventory);
             HandRules = new SlotRules(new[] { EntityKind.Card }, hand, SlotFacing.FaceUp);
         }

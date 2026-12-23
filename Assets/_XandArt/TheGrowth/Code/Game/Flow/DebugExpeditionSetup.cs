@@ -4,6 +4,7 @@ using TheGrowth.Core.Entities;
 using TheGrowth.Model;
 using TheGrowth.Model.Entities;
 using TheGrowth.Model.Expeditions;
+using TheGrowth.Model.Heroes;
 using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using UnityEngine;
@@ -11,67 +12,57 @@ using UnityEngine;
 namespace TheGrowth.Game.Flow
 {
     /// <summary>
-    /// Отладочная экспедиция (Play из сцены экспедиции, <see cref="NewGameRequest"/>): отладочный герой и способности
-    /// <see cref="GameConfig"/> создаются в инвентаре новой сессии и выбираются для экспедиции. Пресет шага сюжета
+    /// Отладочная экспедиция (Play из сцены экспедиции, <see cref="NewGameRequest"/>): герой и карты руки пресета
+    /// (<see cref="ExpeditionPreset"/>) создаются в инвентаре новой сессии и выбираются для экспедиции. Пресет шага сюжета
     /// (<c>StoryStep</c>, E09) займёт то же место - между созданием сессии и входом в локацию.
     /// </summary>
     public sealed class DebugExpeditionSetup
     {
-        private readonly GameConfig m_Config;
         private readonly SlotSystem m_Slots;
         private readonly EntityRegistry m_Entities;
         private readonly LoadoutSystem m_Loadout;
         private readonly List<Entity> m_Created = new List<Entity>();
 
-        public DebugExpeditionSetup(Session session, GameConfig config)
+        public DebugExpeditionSetup(Session session)
         {
             if (session == null)
                 throw new ArgumentNullException(nameof(session));
 
-            if (config == null)
-                throw new ArgumentNullException(nameof(config));
-
-            m_Config = config;
             m_Slots = session.Get<SlotSystem>();
             m_Entities = session.Get<EntityRegistry>();
             m_Loadout = session.Get<LoadoutSystem>();
         }
 
         /// <summary>
-        /// Создать и выбрать отладочных героя и способности. false - экспедицию не начинать (предупреждение, созданные карты
-        /// уничтожены): героя в конфиге нет, его нельзя создать или выбрать, экспедицию нельзя начать
-        /// (<see cref="LoadoutSystem.CanStartExpedition"/>). Способность, которую нельзя создать или выбрать (не способность, не
-        /// подходит герою, нет позиции), пропускается с предупреждением.
+        /// Создать и выбрать героя и карты руки пресета. false - экспедицию не начинать (предупреждение, созданные карты
+        /// уничтожены): пресета нет (null), героя нельзя создать или выбрать, экспедицию нельзя начать
+        /// (<see cref="LoadoutSystem.CanStartExpedition"/>). Карта, которая не попадает в руку
+        /// (<see cref="ExpeditionPreset.CheckHand"/>), пропускается с предупреждением.
         /// </summary>
-        public bool TryApply(LocationModel location)
+        public bool TryApply(LocationModel location, ExpeditionPreset preset)
         {
-            if (m_Config.DebugHero == null)
+            if (preset == null)
             {
-                Debug.LogWarning($"[Flow] {m_Config} has no debug hero: entering {location} without an expedition");
+                Debug.LogWarning($"[Flow] {location} has no expedition presets: entering it without an expedition");
                 return false;
             }
 
-            if (!TryCreate(m_Config.DebugHero, out var hero, out var reason) || !m_Loadout.CanSetHero(hero, out reason))
-                return Refuse(location, reason);
+            if (!HeroRules.CanBeHero(preset.Hero, out string reason) || !TryCreate(preset.Hero, out Entity hero, out reason))
+                return Refuse(location, preset, reason);
 
             m_Loadout.SetHero(hero);
+            var reasons = preset.CheckHand(m_Loadout.HandCapacity);
             var index = 0;
-            foreach (var model in m_Config.DebugAbilities)
+            for (var i = 0; i < reasons.Length; i++)
             {
-                if (model == null)
-                    continue;
-
-                if (TryCreate(model, out var ability, out reason) && m_Loadout.CanSetHand(index, ability, out reason))
-                {
-                    m_Loadout.SetHand(index++, ability);
-                    continue;
-                }
-
-                Debug.LogWarning($"[Flow] Debug ability {model.Id} is skipped: {reason}");
-                Destroy(ability);
+                reason = reasons[i];
+                if (reason == null && TryCreate(preset.Hand[i], out Entity card, out reason))
+                    m_Loadout.SetHand(index++, card);
+                else
+                    Debug.LogWarning($"[Flow] {preset}: hand[{i}] is skipped: {reason}");
             }
 
-            return m_Loadout.CanStartExpedition(location, out reason) || Refuse(location, reason);
+            return m_Loadout.CanStartExpedition(location, out reason) || Refuse(location, preset, reason);
         }
 
         private bool TryCreate(EntityModel model, out Entity card, out string reason)
@@ -85,18 +76,9 @@ namespace TheGrowth.Game.Flow
             return true;
         }
 
-        private void Destroy(Entity card)
+        private bool Refuse(LocationModel location, ExpeditionPreset preset, string reason)
         {
-            if (card == null)
-                return;
-
-            m_Created.Remove(card);
-            m_Entities.Destroy(card);
-        }
-
-        private bool Refuse(LocationModel location, string reason)
-        {
-            Debug.LogWarning($"[Flow] Debug expedition: {reason}: entering {location} without an expedition");
+            Debug.LogWarning($"[Flow] {preset}: {reason}: entering {location} without an expedition");
             foreach (var card in m_Created)
                 m_Entities.Destroy(card);
 

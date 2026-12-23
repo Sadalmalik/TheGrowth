@@ -11,16 +11,18 @@ namespace TheGrowth.Game.Flow
     /// Новая игра: создать сессию из пустого сейва (тот же путь, что загрузка) -> войти в стартовую локацию (<see cref="GameConfig.StartLocation"/> или
     /// <see cref="LocationId"/>). Старт сюжета (<c>StorySystem.Start(startStep)</c>) - когда появится StorySystem.
     /// Из Boot - запуск из сцены локации в редакторе (вместо главного меню). Локация - экспедиция (Play из сцены экспедиции):
-    /// отладочный герой и способности (<see cref="DebugExpeditionSetup"/>), после входа экспедиция начинается тем же путём, что
-    /// <see cref="StartExpeditionRequest"/> (без хаба); отладочного героя нет или экспедицию нельзя начать - предупреждение и вход
-    /// в локацию без экспедиции. <c>OnHubEntered</c> не вызывается.
+    /// герой и карты руки пресета локации (<see cref="DebugExpeditionSetup"/>), после входа экспедиция начинается тем же путём,
+    /// что <see cref="StartExpeditionRequest"/> (без хаба); пресетов нет или экспедицию нельзя начать - предупреждение и вход в
+    /// локацию без экспедиции. <c>OnHubEntered</c> не вызывается.
     /// </summary>
     public sealed class NewGameRequest : IFlowRequest
     {
         /// <param name="locationId">Локация вместо стартовой из конфига; null - стартовая.</param>
-        public NewGameRequest(string locationId = null)
+        /// <param name="presetId">Пресет локации экспедиции; null или такого нет - первый.</param>
+        public NewGameRequest(string locationId = null, string presetId = null)
         {
             LocationId = locationId;
+            PresetId = presetId;
         }
 
         /// <summary>
@@ -28,6 +30,8 @@ namespace TheGrowth.Game.Flow
         /// настраивающий сессию под эту локацию, - рядом, применяется между созданием сессии и входом в локацию.
         /// </summary>
         public string LocationId { get; }
+
+        public string PresetId { get; }
 
         public bool IsAllowedIn(FlowState state)
         {
@@ -43,7 +47,7 @@ namespace TheGrowth.Game.Flow
             flow.SetState(FlowState.Loading);
             var session = flow.CreateSession(new SaveGame());
             bool expedition = location.Type == LocationType.Expedition
-                && new DebugExpeditionSetup(session, flow.Config).TryApply(location);
+                && new DebugExpeditionSetup(session).TryApply(location, location.FindPreset(PresetId));
             await flow.LoadLocationAsync(location, token);
             if (!expedition)
                 return;

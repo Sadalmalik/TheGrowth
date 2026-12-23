@@ -74,6 +74,18 @@ namespace TheGrowth.Core.Entities
             return null;
         }
 
+        // Настройки компонента типа T; нет - null
+        public T FindSettings<T>() where T : ComponentSettings
+        {
+            foreach (var settings in ComponentList)
+            {
+                if (settings is T typed)
+                    return typed;
+            }
+
+            return null;
+        }
+
         // Только редактор (пресеты, смена вида) и тесты
         internal void SetKind(EntityKind kind)
         {

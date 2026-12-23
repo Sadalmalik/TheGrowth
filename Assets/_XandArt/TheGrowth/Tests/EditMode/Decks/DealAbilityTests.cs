@@ -170,9 +170,13 @@ namespace TheGrowth.Tests.EditMode.Decks
             var probe = Probe.Watch(cards.Dealer.Deal(hero, new[] { vision, revolver }));
 
             Assert.IsTrue(probe.IsCompleted);
-            AssertNothingChanged(cards, probe.Exception, "the ability card ", hero, vision, revolver);
-            StringAssert.Contains("of character 'Stefan' doesn't fit the hero", probe.Exception.Message);
-            StringAssert.Contains("(character 'Lucia')", probe.Exception.Message);
+            AssertNothingChanged(
+                cards,
+                probe.Exception,
+                "'Revolver' belongs to Stefan and does not fit the hero 'LuciaCard'",
+                hero,
+                vision,
+                revolver);
         }
 
         [Test]
@@ -184,7 +188,12 @@ namespace TheGrowth.Tests.EditMode.Decks
 
             var probe = Probe.Watch(cards.Dealer.Deal(hero, new[] { vision }));
 
-            AssertNothingChanged(cards, probe.Exception, "(character 'none')", hero, vision);
+            AssertNothingChanged(
+                cards,
+                probe.Exception,
+                "'Vision' belongs to Lucia and does not fit the hero 'Plain'",
+                hero,
+                vision);
         }
 
         [Test]
@@ -235,10 +244,10 @@ namespace TheGrowth.Tests.EditMode.Decks
 
             var cases = new (Entity[] Abilities, string Message)[]
             {
-                (new[] { vision, destroyed }, "is destroyed, not from this session or not a card"),
+                (new[] { vision, destroyed }, "is destroyed or not from this session"),
                 (new[] { vision, null }, "the ability null is destroyed"),
-                (new[] { modifier }, "is destroyed, not from this session or not a card"),
-                (new[] { plain }, "is not an ability card (no AbilityCard component)"),
+                (new[] { modifier }, "'Poison' is a modifier, not a card"),
+                (new[] { plain }, "'Plain' is not an ability card"),
                 (new[] { vision, vision }, "is listed twice"),
                 (new[] { hero }, "is the hero, not an ability"),
             };

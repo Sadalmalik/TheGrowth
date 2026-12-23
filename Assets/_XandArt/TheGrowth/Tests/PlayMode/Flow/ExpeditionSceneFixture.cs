@@ -17,8 +17,8 @@ using Object = UnityEngine.Object;
 namespace TheGrowth.Tests.PlayMode.Flow
 {
     /// <summary>
-    /// Игра до главного меню и вход в сцену экспедиции с отладочным героем (<see cref="EnterExpedition"/>); в конце - выход в
-    /// меню и выгрузка.
+    /// Игра до главного меню и вход в сцену экспедиции с первым пресетом локации (<see cref="EnterExpedition"/>); в конце -
+    /// выход в меню и выгрузка.
     /// </summary>
     public abstract class ExpeditionSceneFixture
     {
