@@ -17,6 +17,9 @@ namespace TheGrowth.Core.Scripting
         /// </summary>
         public string LineId { get; set; }
 
+        // Заголовок блока (/// текст прямо над командой); null - заголовка нет. У комментария не бывает
+        public string Title { get; set; }
+
         public abstract UniTask Execute(ScriptContext context);
     }
 }

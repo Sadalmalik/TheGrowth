@@ -8,7 +8,7 @@ namespace TheGrowth.Core.Scripting
     /// </summary>
     public sealed class ScriptProperty
     {
-        public ScriptProperty(string name, IEvaluator value, ScriptLocation location = default)
+        public ScriptProperty(string name, IEvaluator value, ScriptLocation location = default, string title = null)
         {
             if (string.IsNullOrWhiteSpace(name))
                 throw new ArgumentException("Property name is empty", nameof(name));
@@ -16,6 +16,7 @@ namespace TheGrowth.Core.Scripting
             Name = name;
             Value = value ?? throw new ArgumentNullException(nameof(value));
             Location = location;
+            Title = title;
         }
 
         public string Name { get; }
@@ -24,6 +25,9 @@ namespace TheGrowth.Core.Scripting
 
         // Строка свойства в исходном тексте
         public ScriptLocation Location { get; }
+
+        // Заголовок блока (/// текст прямо над свойством); null - заголовка нет
+        public string Title { get; }
 
         public override string ToString()
         {

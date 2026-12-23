@@ -57,7 +57,7 @@ namespace TheGrowth.Core.Scripting.Text
             {
                 var commands = ParseBlock(outline.Nodes);
                 if (!outline.IsDuplicate)
-                    sections.Add(new ScriptSection(outline.Name, commands));
+                    sections.Add(new ScriptSection(outline.Name, commands, outline.Title?.Text));
             }
 
             var errors = m_Errors.OrderBy(e => e.Line).ThenBy(e => e.Column).ToArray();
@@ -73,6 +73,7 @@ namespace TheGrowth.Core.Scripting.Text
             var properties = new Dictionary<string, int>();
             var levels = new List<Level>();
             OutlineSection current = null;
+            OutlineTitle pendingTitle = null;
             bool orphanReported = false;
 
             var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
@@ -93,13 +94,22 @@ namespace TheGrowth.Core.Scripting.Text
                 if (raw[indent] == '\t')
                 {
                     Error(number, indent + 1, "tab character in indentation: use spaces");
+                    pendingTitle = null;
                     continue;
                 }
 
                 var content = raw.Substring(indent).TrimEnd();
+                var title = CheckTitle(pendingTitle, indent, content);
+                pendingTitle = null;
+                if (ScriptSyntax.IsTitle(content) && (indent == 0 || current != null))
+                {
+                    pendingTitle = ReadTitle(number, indent, content);
+                    continue;
+                }
+
                 if (indent == 0 && ScriptSyntax.TryGetPropertyName(content, out var property))
                 {
-                    ReadProperty(property, content, number, properties);
+                    ReadProperty(property, content, number, title, properties);
                     current = null;
                     levels.Clear();
                     orphanReported = false;
@@ -112,6 +122,7 @@ namespace TheGrowth.Core.Scripting.Text
                     if (section == null)
                         continue;
 
+                    section.Title = title;
                     sections.Add(section);
                     current = section;
                     levels.Clear();
@@ -128,10 +139,57 @@ namespace TheGrowth.Core.Scripting.Text
                     continue;
                 }
 
-                Place(current, levels, CreateNode(number, indent, content));
+                var node = CreateNode(number, indent, content);
+                node.Title = title;
+                Place(current, levels, node);
             }
 
+            if (pendingTitle != null)
+                ReportTitle(pendingTitle, "at the end of the file");
+
             return sections;
+        }
+
+        // null - заголовок без текста
+        private OutlineTitle ReadTitle(int line, int indent, string content)
+        {
+            var text = content.Substring(ScriptSyntax.TitlePrefix.Length).Trim();
+            if (text.Length > 0)
+                return new OutlineTitle { Line = line, Indent = indent, Text = text };
+
+            Error(line, indent + 1, $"empty block title: expected text after '{ScriptSyntax.TitlePrefix}'");
+            return null;
+        }
+
+        // null - заголовка нет или он не подходит к следующей строке (ошибка уже записана)
+        private OutlineTitle CheckTitle(OutlineTitle title, int nextIndent, string nextContent)
+        {
+            if (title == null)
+                return null;
+
+            string problem = null;
+            if (ScriptSyntax.IsTitle(nextContent))
+                problem = "above another block title";
+            else if (nextContent.StartsWith(ScriptSyntax.CommentPrefix, StringComparison.Ordinal))
+                problem = "above a comment";
+            else if (nextIndent < title.Indent)
+                problem = "at the end of a block";
+            else if (nextIndent > title.Indent)
+                problem = "with a smaller indentation than the next line";
+
+            if (problem == null)
+                return title;
+
+            ReportTitle(title, problem);
+            return null;
+        }
+
+        private void ReportTitle(OutlineTitle title, string problem)
+        {
+            Error(
+                title.Line,
+                title.Indent + 1,
+                $"block title {problem}: it must be directly above a command, property or section at the same indentation");
         }
 
         private OutlineSection ReadSectionHeader(string content, int line, Dictionary<string, int> names)
@@ -191,7 +249,12 @@ namespace TheGrowth.Core.Scripting.Text
         /// Свойство <c>Имя -> [выражение]</c>: только в <c>.script</c>, имя из объявлений языка, не повторяется, значение -
         /// одно выражение типа свойства. Ошибки - с номером строки.
         /// </summary>
-        private void ReadProperty(string name, string content, int line, Dictionary<string, int> lines)
+        private void ReadProperty(
+            string name,
+            string content,
+            int line,
+            OutlineTitle title,
+            Dictionary<string, int> lines)
         {
             if (m_Kind != ScriptFileKind.Script)
             {
@@ -241,7 +304,7 @@ namespace TheGrowth.Core.Scripting.Text
             if (ReadValue(declaration.Value, node, 2, tokens.Count, out var value)
                 && value is IEvaluator evaluator
                 && !isDuplicate)
-                m_Properties.Add(new ScriptProperty(name, evaluator, new ScriptLocation(m_FileId, line)));
+                m_Properties.Add(new ScriptProperty(name, evaluator, new ScriptLocation(m_FileId, line), title?.Text));
         }
 
         private static OutlineNode CreateNode(int line, int indent, string content)
@@ -367,6 +430,7 @@ namespace TheGrowth.Core.Scripting.Text
 
             command.Location = new ScriptLocation(m_FileId, node.Line);
             command.LineId = node.LineId;
+            command.Title = node.Title?.Text;
             CheckContext(template, node, 0);
             Assign(command, match, node);
 
@@ -484,6 +548,7 @@ namespace TheGrowth.Core.Scripting.Text
                 if (!byLiteral.Any(t => t.Lines.Skip(1).Any(line => IsContinuation(line, next))))
                     return;
 
+                ReportContinuationTitle(next);
                 ParseBlock(next.Children);
                 index++;
             }
@@ -496,8 +561,16 @@ namespace TheGrowth.Core.Scripting.Text
                 && next.Tokens[0].SameAs(word);
         }
 
+        // Продолжение (else) - часть команды, своего заголовка у него нет
+        private void ReportContinuationTitle(OutlineNode node)
+        {
+            if (node.Title != null)
+                ReportTitle(node.Title, $"above '{node.Tokens[0].Text}'");
+        }
+
         private void ParseContinuation(Command command, ScriptTemplate template, TemplateLine line, OutlineNode node)
         {
+            ReportContinuationTitle(node);
             if (node.LineId != null)
                 Error(node.Line, node.LineIdColumn, "line id is allowed only on the first line of a command");
 

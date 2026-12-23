@@ -11,6 +11,7 @@ namespace TheGrowth.Core.Scripting
     /// Печать дерева команд в канонический текст: свойства файла первыми (<c>Имя -> [выражение]</c>, по строке), затем
     /// секции; отступ <see cref="ScriptSyntax.IndentWidth"/> пробелов, пустая строка между свойствами и секциями и между
     /// секциями, без пробелов в конце строк, перевод строки <c>\n</c>. Вложенные узлы - в скобках, константы - литералами.
+    /// Заголовок блока (<c>/// текст</c>) - строкой над своим элементом.
     /// Незаданный параметр - <see cref="ScriptSyntax.MissingValue"/> (такой текст не разбирается: место видно сразу).
     /// </summary>
     public sealed class ScriptPrinter
@@ -40,6 +41,7 @@ namespace TheGrowth.Core.Scripting
             var builder = new StringBuilder();
             foreach (var property in file.Properties)
             {
+                AppendTitle(builder, 0, property.Title);
                 var type = m_Registry.TryGetProperty(property.Name, out var declaration) ? declaration.Value : null;
                 builder.Append(property.Name).Append(' ').Append(ScriptSyntax.PropertyArrow).Append(' ');
                 builder.Append(PrintNode(type, property.Value)).Append('\n');
@@ -51,6 +53,7 @@ namespace TheGrowth.Core.Scripting
                     builder.Append('\n');
 
                 var section = file.Sections[i];
+                AppendTitle(builder, 0, section.Title);
                 builder.Append(section.Name).Append(':').Append('\n');
                 AppendBlock(builder, section.Commands, 1);
             }
@@ -97,10 +100,14 @@ namespace TheGrowth.Core.Scripting
 
             if (command is Comment comment)
             {
-                AppendLine(builder, depth, ScriptSyntax.CommentPrefix + (comment.Text ?? string.Empty));
+                if (!string.IsNullOrWhiteSpace(comment.Title))
+                    throw new ArgumentException($"Comment cannot have a block title: '{comment.Title}'");
+
+                AppendLine(builder, depth, PrintComment(comment));
                 return;
             }
 
+            AppendTitle(builder, depth, command.Title);
             var template = ChooseTemplate(command);
             for (var i = 0; i < template.Lines.Count; i++)
             {
@@ -116,6 +123,24 @@ namespace TheGrowth.Core.Scripting
                 AppendLine(builder, depth, text);
                 AppendBlock(builder, block, depth + 1);
             }
+        }
+
+        private static void AppendTitle(StringBuilder builder, int depth, string title)
+        {
+            if (!string.IsNullOrWhiteSpace(title))
+                AppendLine(builder, depth, $"{ScriptSyntax.TitlePrefix} {ToSingleLine(title).Trim()}");
+        }
+
+        // Текст с '/' в начале дал бы заголовок блока (///): отделяется пробелом
+        private static string PrintComment(Comment comment)
+        {
+            var line = ScriptSyntax.CommentPrefix + comment.Text;
+            return ScriptSyntax.IsTitle(line) ? $"{ScriptSyntax.CommentPrefix} {comment.Text}" : line;
+        }
+
+        private static string ToSingleLine(string text)
+        {
+            return text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
         }
 
         private static void AppendLine(StringBuilder builder, int depth, string text)
@@ -193,7 +218,7 @@ namespace TheGrowth.Core.Scripting
         {
             var value = param.Field.GetValue(node);
             if (param.IsRest)
-                return ((string)value ?? string.Empty).Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
+                return ToSingleLine((string)value ?? string.Empty);
 
             if (!param.IsList)
                 return PrintValue(param.Value, value);

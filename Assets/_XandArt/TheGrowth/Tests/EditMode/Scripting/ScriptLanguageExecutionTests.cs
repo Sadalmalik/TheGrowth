@@ -32,13 +32,16 @@ namespace TheGrowth.Tests.EditMode.Scripting
                 "    mark \"other tail\""));
             var file = AddParsed("test", string.Join(
                 "\n",
+                "/// Titles do not affect execution",
                 "Start:",
+                "    /// First command",
                 "    mark \"start\"",
                 "    call other.Sub",
                 "    repeat",
                 "        // comment is a no-op",
                 "        mark \"r\"",
                 "    until [flag true]",
+                "    /// Branch",
                 "    if [$x > 3]",
                 "        mark \"big\"",
                 "        goto End",

@@ -14,6 +14,9 @@ namespace TheGrowth.Core.Scripting
 
         public const string CommentPrefix = "//";
 
+        // Заголовок блока: строка прямо над командой, свойством или секцией. Проверяется до комментария
+        public const string TitlePrefix = "///";
+
         public const char LineIdPrefix = '#';
 
         public const int MinLineIdLength = 6;
@@ -55,6 +58,11 @@ namespace TheGrowth.Core.Scripting
                 CommandContext.GameplayOnly => kind == ScriptFileKind.Script,
                 _ => true,
             };
+        }
+
+        public static bool IsTitle(string line)
+        {
+            return line != null && line.StartsWith(TitlePrefix, StringComparison.Ordinal);
         }
 
         /// <summary>

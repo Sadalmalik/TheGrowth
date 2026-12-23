@@ -2,6 +2,14 @@ using System.Collections.Generic;
 
 namespace TheGrowth.Core.Scripting.Text
 {
+    // Строка заголовка блока (/// текст); относится к следующей строке
+    internal sealed class OutlineTitle
+    {
+        public int Line;
+        public int Indent;
+        public string Text;
+    }
+
     // Строка секции с вложенными строками (по отступам). Пустые строки сюда не попадают
     internal sealed class OutlineNode
     {
@@ -18,6 +26,8 @@ namespace TheGrowth.Core.Scripting.Text
 
         public bool IsComment;
 
+        public OutlineTitle Title;
+
         public string LineId;
 
         // Колонка (с 1) символа # ID строки
@@ -33,6 +43,8 @@ namespace TheGrowth.Core.Scripting.Text
         public string Name;
 
         public int Line;
+
+        public OutlineTitle Title;
 
         // Секция с таким именем уже есть: разбирается ради ошибок, в файл не попадает
         public bool IsDuplicate;

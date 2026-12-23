@@ -1,3 +1,4 @@
+/// На героя
 AllowedMoves -> [slot of [hero]]
 
 OnPlaced:

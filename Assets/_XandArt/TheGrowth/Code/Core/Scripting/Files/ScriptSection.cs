@@ -10,7 +10,10 @@ namespace TheGrowth.Core.Scripting
 
         public IReadOnlyList<Command> Commands { get; }
 
-        public ScriptSection(string name, IReadOnlyList<Command> commands)
+        // Заголовок блока (/// текст прямо над секцией); null - заголовка нет
+        public string Title { get; }
+
+        public ScriptSection(string name, IReadOnlyList<Command> commands, string title = null)
         {
             if (string.IsNullOrWhiteSpace(name))
                 throw new ArgumentException("Section name is empty", nameof(name));
@@ -20,6 +23,7 @@ namespace TheGrowth.Core.Scripting
 
             Name = name;
             Commands = commands ?? Array.Empty<Command>();
+            Title = title;
         }
     }
 }
