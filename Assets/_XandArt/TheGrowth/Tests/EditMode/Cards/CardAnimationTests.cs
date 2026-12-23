@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
@@ -7,13 +8,17 @@ using TheGrowth.Core.Entities;
 using TheGrowth.Model.Cards;
 using TheGrowth.Model.Decks;
 using TheGrowth.Model.Entities;
+using TheGrowth.Model.Expeditions;
 using TheGrowth.Tests.EditMode.Scripting;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace TheGrowth.Tests.EditMode.Cards
 {
     /// <summary>
     /// Ожидание анимаций (<see cref="CardAnimationSystem"/>): модель меняется сразу, хуки - после анимации; раздача - с паузами;
-    /// без аниматора всё синхронно; уничтожение сессии прерывает ожидание.
+    /// без аниматора всё синхронно; уничтожение сессии прерывает ожидание. Скрипты контента: перевороты
+    /// <c>Cards.RevealAround</c> не задерживают ход и конец экспедиции.
     /// </summary>
     public sealed class CardAnimationTests
     {
@@ -38,6 +43,11 @@ namespace TheGrowth.Tests.EditMode.Cards
         private void Open(bool expeditionSlots = true)
         {
             m_Cards = new CardSession(m_Kit, m_Kit.NewSession(expeditionSlots: expeditionSlots));
+            AttachAnimator();
+        }
+
+        private void AttachAnimator()
+        {
             m_Animator = new FakeAnimator();
             m_Cards.Session.Get<CardAnimationSystem>().Attach(m_Animator);
         }
@@ -156,6 +166,131 @@ namespace TheGrowth.Tests.EditMode.Cards
             Assert.IsInstanceOf<OperationCanceledException>(move.Exception);
             Assert.IsEmpty(trace.Entries);
         }
+
+#region Background flips
+
+        private const float WaveTimeout = 10f;
+
+        [Test]
+        public void RevealAround_OpensAllAtOnce_ScriptGoesOn()
+        {
+            Open();
+            var closed = new[] { "a1", "b1", "b2", "c3" }
+                .Select(cell => m_Cards.Place(m_Kit.Alpha, cell, faceUp: false))
+                .ToArray();
+            var active = m_Cards.Place(m_Kit.Plain, "b2");
+
+            var run = RunScript(active, "call Cards.RevealAround", "trace [active card] next");
+
+            Assert.IsTrue(run.IsCompleted);
+            Assert.IsTrue(closed.All(CardSession.IsFaceUp), "the model is open at once");
+            Assert.That(m_Cards.Trace.Entries, Is.EqualTo(new[] { "Plain: next" }), "OnFlipped waits for the flips");
+            Assert.IsFalse(m_Cards.Runner.IsIdle, "no save point until the flips end");
+
+            m_Animator.Finish();
+
+            Assert.AreEqual(closed.Length, m_Cards.Trace.Entries.Count(entry => entry.EndsWith("OnFlipped")));
+            Assert.AreEqual(0, m_Cards.Runner.ActiveCount);
+        }
+
+        [Test]
+        public void HeroStep_RevealedMonsterActsInSameTurn()
+        {
+            var hero = StartExpedition();
+            m_Cards.Place(m_Kit.Plain, "a2");
+            var monster = m_Cards.Place(m_Kit.Monster, "b2", faceUp: false);
+
+            var play = Play(hero, "a2");
+            m_Animator.Finish();
+
+            Assert.IsTrue(play.IsCompleted, "the turn does not wait for the flips");
+            Assert.IsTrue(CardSession.IsFaceUp(monster));
+            Assert.AreEqual(2, m_Cards.Charges(monster));
+            Assert.AreEqual(2, m_Cards.Expedition.TurnNumber);
+            Assert.IsFalse(m_Cards.Expedition.CanAct);
+
+            m_Animator.Finish();
+            Assert.IsTrue(m_Cards.Expedition.CanAct);
+        }
+
+        [Test]
+        public void HeroOnExit_ExpeditionEndsBeforeFlips()
+        {
+            var hero = StartExpedition();
+            m_Cards.Place(m_Kit.Exit, "a2");
+            m_Cards.Place(m_Kit.Beta, "b2", faceUp: false);
+
+            var play = Play(hero, "a2");
+            m_Animator.Finish();
+
+            Assert.IsTrue(play.IsCompleted);
+            Assert.AreEqual(ExpeditionResult.Victory, m_Cards.Expedition.PendingEnd?.Result);
+            Assert.IsFalse(m_Cards.Runner.IsIdle, "the flips are still going");
+
+            m_Animator.Finish();
+
+            Assert.AreEqual(0, m_Cards.Runner.ActiveCount);
+            Assert.IsFalse(
+                m_Cards.Trace.Entries.Any(entry => entry.EndsWith("OnFlipped")),
+                "the cards are destroyed with the expedition");
+        }
+
+        // Анимации не завершаются: волну ведет только wait
+        [UnityTest]
+        public IEnumerator Wave_ForEachWithBackgroundAndWait_OpensOneByOne()
+        {
+            Open();
+            var cards = new[] { "a1", "a2", "a3" }.Select(cell => m_Cards.Place(m_Kit.Alpha, cell, faceUp: false)).ToArray();
+            var opened = new List<Entity>();
+            foreach (var card in cards)
+                card.GetRequired<CardBrain>().FaceChanged += _ => opened.Add(card);
+
+            var run = RunScript(
+                null,
+                "for each card in [cards in [field slots]]",
+                "    background",
+                "        reveal [iterating card]",
+                "    wait 0.05s");
+
+            Assert.That(opened, Is.EqualTo(cards.Take(1)), "the next card waits for the pause");
+            var end = Time.realtimeSinceStartup + WaveTimeout;
+            while (!run.IsCompleted && Time.realtimeSinceStartup < end)
+                yield return null;
+
+            Assert.IsTrue(run.IsCompleted);
+            Assert.That(opened, Is.EqualTo(cards));
+            Assert.AreEqual(cards.Length, m_Cards.Runner.ActiveCount, "the flips are still going");
+        }
+
+        private Probe RunScript(Entity active, params string[] lines)
+        {
+            var context = m_Cards.Runner.RootContext;
+            if (active != null)
+                context = context.With(new ActiveCard(active));
+
+            var file = m_Cards.Parse(lines);
+            return Probe.Watch(m_Cards.Runner.Run(file, "Start", context));
+        }
+
+        // Lucia на a1, раздача без анимаций; дальше анимации завершает Finish
+        private Entity StartExpedition()
+        {
+            var lucia = m_Kit.ContentModel("Entities/Heroes/Lucia.asset");
+            m_Cards = new CardSession(m_Kit, m_Kit.NewSession(expeditionSlots: false));
+            var hero = m_Cards.Slots.Create(lucia, m_Cards.Slots.Inventory);
+            CardSession.Complete(m_Cards.Expedition.Start(m_Kit.Location, hero));
+            m_Cards.Trace.Clear();
+            AttachAnimator();
+            return hero;
+        }
+
+        private Probe Play(Entity card, string cell)
+        {
+            var play = m_Cards.Expedition.Play(card, m_Cards.Cell(cell));
+            return Probe.Watch(play.AsUniTask());
+        }
+
+#endregion
 
         private int CountOnField()
         {

@@ -76,6 +76,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [TestCase(typeof(Parallel), "parallel", "parallel {Commands}")]
         [TestCase(typeof(Background), "background", "background {Commands}")]
         [TestCase(typeof(DebugLog), "log", "log [Message]")]
+        [TestCase(typeof(Wait), "wait", "wait [Duration]s")]
         public void BuiltInCommands_HaveScriptAttribute(Type type, string name, string template)
         {
             var attribute = type.GetCustomAttribute<ScriptAttribute>();

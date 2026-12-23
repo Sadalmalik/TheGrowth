@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TheGrowth.Game.Bootstrap;
 using TheGrowth.Game.Flow;
+using TheGrowth.Model.Expeditions;
 using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Slots;
 using UnityEngine;
@@ -69,10 +70,10 @@ namespace TheGrowth.Tests.PlayMode.Flow
 
         protected IEnumerator EnterExpedition()
         {
-            // Раздача идет с анимациями
+            // Раздача идет с анимациями, перевороты вокруг героя - и после перехода
             Time.timeScale = DealTimeScale;
             yield return BeginExpedition();
-            yield return WaitUntil(() => !Flow.IsTransitioning);
+            yield return WaitUntil(() => !Flow.IsTransitioning && Flow.Session.Get<ExpeditionSystem>().CanAct);
 
             Time.timeScale = 1f;
         }

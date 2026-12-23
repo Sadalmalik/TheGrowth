@@ -295,6 +295,14 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
 
         [Test]
+        public void Wait_SecondsWithUnit_InScriptsAndDialogs()
+        {
+            Assert.AreEqual(0.1f, ((Constant<float>)ParseSingle<Wait>("wait 0.1s").Duration).Value);
+            Assert.AreEqual(2f, ((Constant<float>)ParseSingle<Wait>("wait 2 s", ScriptFileKind.Dialog).Duration).Value);
+            ParseErrors(Lines("S:", "    wait 0.1"));
+        }
+
+        [Test]
         public void Literals_IntegerExpected_IsError()
         {
             var errors = ParseErrors(Lines("S:", "    give 2.5 apple"));

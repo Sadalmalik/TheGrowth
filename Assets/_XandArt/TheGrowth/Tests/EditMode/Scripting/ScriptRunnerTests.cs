@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Text.RegularExpressions;
 using System.Threading;
 using NUnit.Framework;
@@ -263,6 +264,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
 #region Waiting for player and cancellation
 
+        private const float WaitTimeout = 10f;
+
         [Test]
         public void WaitForPlayer_MakesRunnerIdle()
         {
@@ -306,6 +309,52 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Assert.That(Trace.Entries, Is.EqualTo(new[] { "w" }));
             Assert.AreEqual(0, Runner.ActiveCount);
             LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator Wait_ContinuesAfterDuration()
+        {
+            var file = AddFile("test", Section("Start", Pause(0.05f), Mark("after")));
+            var start = Time.realtimeSinceStartupAsDouble;
+
+            var probe = RunFile(file);
+            Assert.IsFalse(probe.IsCompleted);
+            Assert.IsFalse(Runner.IsIdle);
+
+            while (!probe.IsCompleted && Time.realtimeSinceStartupAsDouble - start < WaitTimeout)
+                yield return null;
+
+            Assert.That(Trace.Entries, Is.EqualTo(new[] { "after" }));
+            // Пауза 0.05 с допуском на точность таймера
+            Assert.GreaterOrEqual(Time.realtimeSinceStartupAsDouble - start, 0.04);
+            Assert.AreEqual(0, Runner.ActiveCount);
+        }
+
+        [TestCase(0f)]
+        [TestCase(-1f)]
+        public void Wait_ZeroOrLess_DoesNotWait(float duration)
+        {
+            var file = AddFile("test", Section("Start", Pause(duration), Mark("after")));
+
+            Assert.IsTrue(RunFile(file).IsCompleted);
+            Assert.That(Trace.Entries, Is.EqualTo(new[] { "after" }));
+        }
+
+        // Без игрового цикла: запуск завершается внутри Cancel
+        [Test]
+        public void Wait_CancelledAtOnce()
+        {
+            using var scope = new CancellationTokenSource();
+            var file = AddFile("test", Section("Start", Pause(60f), Mark("after")));
+
+            var probe = RunFile(file, token: scope.Token);
+            Assert.IsFalse(probe.IsCompleted);
+            scope.Cancel();
+
+            Assert.IsTrue(probe.IsCompleted);
+            Assert.IsNull(probe.Exception);
+            Assert.IsEmpty(Trace.Entries);
+            Assert.AreEqual(0, Runner.ActiveCount);
         }
 
         [Test]
@@ -353,6 +402,11 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Assert.IsTrue(probe.IsCompleted);
             Assert.AreEqual(0, Runner.ActiveCount);
             Assert.That(Trace.Entries, Is.EqualTo(new[] { "w" }));
+        }
+
+        private static Wait Pause(float duration)
+        {
+            return new Wait { Duration = new Constant<float>(duration) };
         }
 
 #endregion

@@ -133,6 +133,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [TestCase("S:\n    background\n        log \"a\"\n")]
         [TestCase("S:\n    log \"text with \\\"quotes\\\"\"\n")]
         [TestCase("S:\n    log \"\"\n")]
+        [TestCase("S:\n    wait 0.1s\n")]
+        [TestCase("S:\n    background\n        wait 2s\n")]
         public void RoundTrip_BuiltInCommands(string text)
         {
             AssertRoundTrip(text);

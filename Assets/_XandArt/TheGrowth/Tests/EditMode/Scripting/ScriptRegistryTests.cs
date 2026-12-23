@@ -185,7 +185,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         {
             var registry = ScriptRegistry.Build(ScriptLanguageTypes.All());
 
-            foreach (var name in new[] { "if", "goto", "call", "return", "parallel", "background", "log" })
+            foreach (var name in new[] { "if", "goto", "call", "return", "parallel", "background", "log", "wait" })
                 Assert.IsTrue(registry.TryGetTemplates(name, out _), name);
         }
 

@@ -90,7 +90,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
     }
 
-    [Script("wait", "wait [Seconds] seconds")]
+    [Script("test_wait_seconds", "wait [Seconds] seconds")]
     public sealed class WaitSecondsCommand : InstantCommand
     {
         public float Seconds;

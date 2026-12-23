@@ -115,7 +115,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
             Assert.That(
                 session.Get<SlotSystem>().Expedition.Hand.Entities.Select(card => card.Model.Id),
                 Is.EqualTo(new[] { "Vision", "Teleport", "Talisman" }));
-            Assert.IsTrue(flow.CanSave);
+            yield return WaitUntil(() => flow.CanSave, "the cards around the hero are flipped");
             Assert.IsNotNull(session.Get<IGameVariables>().Variables, "game variables are in the session");
             Assert.AreEqual(
                 m_Saves.ProfileFolder,
@@ -346,7 +346,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
                 "the selected abilities are in the hand");
             Assert.AreEqual(TestHubId, session.Get<LocationSystem>().LastHub.Id);
             Assert.AreEqual(25, expedition.TurnsLeft, "Lucia: set turns left to 25");
-            Assert.IsTrue(flow.CanSave);
+            yield return WaitUntil(() => flow.CanSave, "the cards around the hero are flipped");
         }
 
         /// <summary>
