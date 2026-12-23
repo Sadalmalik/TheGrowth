@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TheGrowth.Core.Content;
+using TheGrowth.Core.Tags;
 using UnityEngine;
 
 namespace TheGrowth.Core.Entities
@@ -24,6 +25,7 @@ namespace TheGrowth.Core.Entities
         private string m_ScriptId;
 
         [SerializeField]
+        [TagName]
         [Tooltip("Tags from the tag registry. They don't change in the game.")]
         private List<string> m_Tags = new List<string>();
 

@@ -187,7 +187,7 @@ namespace TheGrowth.Tests.EditMode.Entities
                 "tag 'UnknownTag' is not declared",
                 "tag 'Hero' is set twice",
                 "variable 'charges': value 'many' is not a valid int (integer)",
-                "variable 'coins' is a game variable, only card variables can be on an entity",
+                "variable 'coins' has scope 'game', expected 'card'",
                 "variable 'no_such_variable' is not declared",
                 "variable 'mood' is listed twice",
             }));

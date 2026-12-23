@@ -1,4 +1,5 @@
 using System;
+using TheGrowth.Core.Tags;
 using UnityEngine;
 
 namespace TheGrowth.Model.Graphs
@@ -45,6 +46,7 @@ namespace TheGrowth.Model.Graphs
         private float m_BrushRadius = 2f;
 
         [SerializeField]
+        [TagName]
         [Tooltip("Tag the brush adds or removes.")]
         private string m_BrushTag;
 

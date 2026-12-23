@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using TheGrowth.Core.Content;
 using TheGrowth.Core.Entities;
 using TheGrowth.Core.Tags;
 using TheGrowth.Core.Variables;
 using TheGrowth.EditorTools.Content;
-using TheGrowth.EditorTools.Graphs;
 using TheGrowth.Model.Entities;
 using UnityEditor;
 using UnityEngine;
@@ -48,8 +46,8 @@ namespace TheGrowth.EditorTools.Entities
         public override void OnInspectorGUI()
         {
             var model = (EntityModel)target;
-            var tags = GraphInspector.LoadTags();
-            var variables = LoadVariables();
+            var tags = ContentCatalogTool.LoadTags();
+            var variables = ContentCatalogTool.LoadVariables();
 
             serializedObject.Update();
             EditorGUILayout.PropertyField(m_Id);
@@ -357,15 +355,6 @@ namespace TheGrowth.EditorTools.Entities
             change();
             EditorUtility.SetDirty(model);
             serializedObject.Update();
-        }
-
-        // Объявления переменных из реестра контента проекта; реестра нет - пустой каталог
-        private static VariableCatalog LoadVariables()
-        {
-            var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
-            return registry != null
-                ? VariableCatalog.FromContent(registry)
-                : new VariableCatalog(Array.Empty<VariableDeclarations>());
         }
     }
 }

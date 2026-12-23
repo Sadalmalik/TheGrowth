@@ -52,24 +52,10 @@ namespace TheGrowth.Core.Entities
         private void Add(EntityVariable variable, VariableCatalog catalog)
         {
             var name = variable.Name;
-            if (string.IsNullOrEmpty(name))
+            var nameError = catalog.CheckName(name, VariableScope.Card, out VariableDeclaration declaration);
+            if (nameError != null)
             {
-                m_Errors.Add("variable name is empty");
-                return;
-            }
-
-            if (!catalog.TryGet(name, out var declaration))
-            {
-                m_Errors.Add(catalog.TryGetRenamed(name, out var renamed)
-                    ? $"variable '{name}' is renamed to '{renamed.Name}'"
-                    : $"variable '{name}' is not declared");
-                return;
-            }
-
-            if (declaration.Scope != VariableScope.Card)
-            {
-                m_Errors.Add(
-                    $"variable '{name}' is a {declaration.Scope.ToText()} variable, only card variables can be on an entity");
+                m_Errors.Add(nameError);
                 return;
             }
 

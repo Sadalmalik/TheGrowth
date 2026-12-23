@@ -118,6 +118,26 @@ namespace TheGrowth.Core.Variables
             return false;
         }
 
+        /// <summary>Ошибка ссылки на переменную по имени; null - объявлена и подходит по области.</summary>
+        /// <param name="scope">Нужная область; null - любая.</param>
+        /// <param name="declaration">Объявление, если имя есть в реестре (область может не подходить).</param>
+        public string CheckName(string name, VariableScope? scope, out VariableDeclaration declaration)
+        {
+            if (TryGet(name, out declaration))
+            {
+                return scope == null || declaration.Scope == scope
+                    ? null
+                    : $"variable '{name}' has scope '{declaration.Scope.ToText()}', expected '{scope.Value.ToText()}'";
+            }
+
+            if (string.IsNullOrEmpty(name))
+                return "variable name is empty";
+
+            return TryGetRenamed(name, out VariableDeclaration renamed)
+                ? $"variable '{name}' is renamed to '{renamed.Name}'"
+                : $"variable '{name}' is not declared";
+        }
+
 #region Checks
 
         private bool Add(

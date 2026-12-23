@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Generic;
-using TheGrowth.Core.Content;
 using TheGrowth.Core.Tags;
 using TheGrowth.EditorTools.Content;
 using TheGrowth.EditorTools.Flow;
@@ -183,7 +181,7 @@ namespace TheGrowth.EditorTools.Graphs
 
         private static void DrawTags(GraphModel model, GraphSlot slot)
         {
-            var catalog = LoadTags();
+            var catalog = ContentCatalogTool.LoadTags();
             EditorGUILayout.LabelField("Tags");
             using (new EditorGUI.IndentLevelScope())
             {
@@ -281,13 +279,6 @@ namespace TheGrowth.EditorTools.Graphs
             EditorGUILayout.Space();
             if (GUILayout.Button("Delete Grid (all its slots and their links)"))
                 GraphTool.Delete(model, GraphElementKind.Grid, grid.Id);
-        }
-
-        // Теги из реестра контента проекта; реестра нет - пустой каталог
-        internal static TagCatalog LoadTags()
-        {
-            var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
-            return registry != null ? TagCatalog.FromContent(registry) : new TagCatalog(Array.Empty<TagDeclarations>());
         }
 
 #endregion

@@ -1,3 +1,4 @@
+using TheGrowth.EditorTools.Content;
 using TheGrowth.Model.Graphs;
 using TheGrowth.Presentation.Graphs;
 using UnityEditor;
@@ -587,7 +588,7 @@ namespace TheGrowth.EditorTools.Graphs
             if (string.IsNullOrEmpty(tag))
                 return "Pick a tag in the Graph Tags panel";
 
-            return add && !GraphInspector.LoadTags().Contains(tag)
+            return add && !ContentCatalogTool.LoadTags().Contains(tag)
                 ? $"Tag '{tag}' is not declared in the tag registry"
                 : null;
         }

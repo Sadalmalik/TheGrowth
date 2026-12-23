@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TheGrowth.EditorTools.Content;
 using TheGrowth.Model.Graphs;
 using UnityEditor;
 using UnityEditor.Overlays;
@@ -48,7 +49,7 @@ namespace TheGrowth.EditorTools.Graphs
                 return;
 
             var settings = model.EditorSettings;
-            var catalog = GraphInspector.LoadTags();
+            var catalog = ContentCatalogTool.LoadTags();
             var names = new List<string>();
             foreach (var tag in catalog.Tags)
                 names.Add(tag.Name);

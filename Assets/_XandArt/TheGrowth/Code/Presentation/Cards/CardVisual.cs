@@ -1,5 +1,6 @@
 using System;
 using TheGrowth.Core.Entities;
+using TheGrowth.Core.Variables;
 using UnityEngine;
 
 namespace TheGrowth.Presentation.Cards
@@ -33,6 +34,7 @@ namespace TheGrowth.Presentation.Cards
         private Sprite m_Frame;
 
         [SerializeField]
+        [VariableName(VariableScope.Card)]
         [Tooltip("Card variable shown as the number on the card. Empty - no number.")]
         private string m_NumberVariable;
 

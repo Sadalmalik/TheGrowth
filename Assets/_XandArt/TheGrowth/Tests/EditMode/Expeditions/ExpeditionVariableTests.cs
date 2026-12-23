@@ -180,10 +180,7 @@ namespace TheGrowth.Tests.EditMode.Expeditions
 
             var schema = new EntityVariableSchema(model, m_Kit.Global.Get<VariableCatalog>());
 
-            Assert.That(
-                schema.Errors,
-                Has.Some.Contains(
-                    "variable 'clues' is a expedition variable, only card variables can be on an entity"));
+            Assert.That(schema.Errors, Has.Some.Contains("variable 'clues' has scope 'expedition', expected 'card'"));
             Assert.IsFalse(schema.TryGetDefault(Clues, out _));
         }
     }

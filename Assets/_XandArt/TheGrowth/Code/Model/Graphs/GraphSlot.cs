@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TheGrowth.Core.Tags;
 using UnityEngine;
 
 namespace TheGrowth.Model.Graphs
@@ -18,6 +19,7 @@ namespace TheGrowth.Model.Graphs
         private Vector3 m_Position;
 
         [SerializeField]
+        [TagName]
         private List<string> m_Tags = new List<string>();
 
         [SerializeField]
