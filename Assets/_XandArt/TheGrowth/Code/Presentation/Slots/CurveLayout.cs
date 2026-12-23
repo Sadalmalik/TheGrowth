@@ -31,6 +31,8 @@ namespace TheGrowth.Presentation.Slots
         [SerializeField]
         private int m_SortingOrder = 100;
 
+        public override bool IsRow => true;
+
         public override Pose GetPose(int index, int count, float thickness)
         {
             var step = count > 1 ? Mathf.Min(m_MaxStep, 1f / (count - 1)) : 0f;

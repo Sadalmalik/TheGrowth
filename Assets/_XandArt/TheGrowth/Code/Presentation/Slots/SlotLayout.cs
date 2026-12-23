@@ -8,6 +8,9 @@ namespace TheGrowth.Presentation.Slots
     /// </summary>
     public abstract class SlotLayout : MonoBehaviour
     {
+        // Карты ряда сдвигаются по очереди, остальных раскладок - вместе
+        public virtual bool IsRow => false;
+
         // index 0 - нижняя карта
         public abstract Pose GetPose(int index, int count, float thickness);
 

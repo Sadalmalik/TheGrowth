@@ -12,8 +12,8 @@ using Object = UnityEngine.Object;
 namespace TheGrowth.Tests.PlayMode.Animations
 {
     /// <summary>
-    /// Анимации узла (<see cref="NodeAnimator"/>): перемещение с профилем и без, точная цель, реакция возвращает узел, повтор,
-    /// прерывание (в том числе из обновления DOTween), отмена, уничтожение узла, цепочка.
+    /// Анимации узла (<see cref="NodeAnimator"/>): перемещение с профилем и без, точная цель, задержка, реакция возвращает
+    /// узел, повтор, прерывание (в том числе из обновления DOTween), отмена, уничтожение узла, цепочка.
     /// </summary>
     public sealed class NodeAnimatorTests
     {
@@ -55,6 +55,49 @@ namespace TheGrowth.Tests.PlayMode.Animations
                     Assert.That(await Move(null, Target), Is.True);
                     AssertAtTarget();
                     Assert.That(m_Node.localScale, Is.EqualTo(Vector3.one));
+                });
+        }
+
+        // Длительность 0 задержку не отменяет
+        [UnityTest]
+        public IEnumerator MoveTo_Delay_StandsThenMoves([Values(0f, Duration)] float time)
+        {
+            m_Profile.time = time;
+            return UniTask.ToCoroutine(
+                async () =>
+                {
+                    var start = Time.time;
+                    var move = m_Animator
+                        .MoveTo(m_Profile, Target, TargetRotation, Duration, CancellationToken.None, Duration)
+                        .Preserve();
+                    Assert.That(m_Animator.IsDelayed, Is.True);
+                    while (m_Animator.IsDelayed)
+                    {
+                        Assert.That(m_Node.localPosition, Is.EqualTo(Vector3.zero));
+                        await UniTask.Yield();
+                    }
+
+                    Assert.That(await move, Is.True);
+                    Assert.That(Time.time - start, Is.GreaterThanOrEqualTo(Duration + time - 0.001f));
+                    AssertAtTarget();
+                });
+        }
+
+        [UnityTest]
+        public IEnumerator MoveTo_InterruptedDelay_NewMoveStartsAtOnce()
+        {
+            return UniTask.ToCoroutine(
+                async () =>
+                {
+                    var delayed = m_Animator
+                        .MoveTo(null, new Vector3(-5f, 0f, 0f), TargetRotation, Duration, CancellationToken.None, 10f)
+                        .Preserve();
+                    await UniTask.DelayFrame(2);
+                    var move = Move(null, Target).Preserve();
+                    Assert.That(m_Animator.IsDelayed, Is.False);
+                    Assert.That(await delayed, Is.False);
+                    Assert.That(await move, Is.True);
+                    AssertAtTarget();
                 });
         }
 

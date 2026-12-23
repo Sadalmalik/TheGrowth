@@ -18,6 +18,9 @@ namespace TheGrowth.Architecture.ProceduralAnim
 
         public bool IsPlaying => m_Current != null;
 
+        // Перемещение ждет своей задержки, узел еще стоит
+        public bool IsDelayed => m_Current is { } current && current.Tween.Elapsed() < current.Delay;
+
         public NodeAnimator(Transform node)
         {
             m_Node = node != null ? node : throw new ArgumentNullException(nameof(node));
@@ -49,19 +52,20 @@ namespace TheGrowth.Architecture.ProceduralAnim
             m_Node.localScale = scale;
         }
 
-        // Цель - в координатах родителя; масштаб по кривой профиля - абсолютный, без кривой - 1; длительность 0 - сразу на место
+        // Цель - в координатах родителя; масштаб по кривой профиля - абсолютный, без кривой - 1; delay - секунды, узел пока стоит
         public async UniTask<bool> MoveTo(
             AnimationProfile profile,
             Vector3 position,
             Quaternion rotation,
             float defaultTime,
-            CancellationToken token)
+            CancellationToken token,
+            float delay = 0f)
         {
             token.ThrowIfCancellationRequested();
             var interrupted = Detach();
 
             var time = profile != null ? profile.time : defaultTime;
-            if (time <= 0f)
+            if (time <= 0f && delay <= 0f)
             {
                 SetPose(position, rotation, Vector3.one);
                 interrupted?.TrySetResult(false);
@@ -73,16 +77,17 @@ namespace TheGrowth.Architecture.ProceduralAnim
             var scale = profile != null ? profile.GetScaleCurve(m_Node, Vector3.one) : null;
 
             var sequence = DOTween.Sequence();
-            sequence.Insert(0f, move ?? m_Node.DOLocalMove(position, time).SetEase(Ease.Linear));
-            sequence.Insert(0f, turn ?? m_Node.DOLocalRotateQuaternion(rotation, time).SetEase(Ease.Linear));
-            sequence.Insert(0f, scale ?? m_Node.DOScale(Vector3.one, time).SetEase(Ease.Linear));
+            sequence.Insert(delay, move ?? m_Node.DOLocalMove(position, time).SetEase(Ease.Linear));
+            sequence.Insert(delay, turn ?? m_Node.DOLocalRotateQuaternion(rotation, time).SetEase(Ease.Linear));
+            sequence.Insert(delay, scale ?? m_Node.DOScale(Vector3.one, time).SetEase(Ease.Linear));
 
             return await Play(
                 sequence,
                 () => m_Node.SetLocalPositionAndRotation(position, rotation),
                 null,
                 interrupted,
-                token);
+                token,
+                delay);
         }
 
         // Реакция сразу возвращает узел, перемещение оставляет, где был
@@ -111,9 +116,10 @@ namespace TheGrowth.Architecture.ProceduralAnim
             Action onComplete,
             Action onInterrupt,
             UniTaskCompletionSource<bool> interrupted,
-            CancellationToken token)
+            CancellationToken token,
+            float delay = 0f)
         {
-            var playback = m_Current = new Playback(tween, onInterrupt);
+            var playback = m_Current = new Playback(tween, onInterrupt, delay);
             tween
                 .SetLink(m_Node.gameObject)
                 .OnComplete(() => HandleComplete(playback, onComplete))
@@ -166,12 +172,15 @@ namespace TheGrowth.Architecture.ProceduralAnim
 
             public Action OnInterrupt { get; }
 
+            public float Delay { get; }
+
             public UniTaskCompletionSource<bool> Completion { get; } = new UniTaskCompletionSource<bool>();
 
-            public Playback(Tween tween, Action onInterrupt)
+            public Playback(Tween tween, Action onInterrupt, float delay)
             {
                 Tween = tween;
                 OnInterrupt = onInterrupt;
+                Delay = delay;
             }
         }
     }

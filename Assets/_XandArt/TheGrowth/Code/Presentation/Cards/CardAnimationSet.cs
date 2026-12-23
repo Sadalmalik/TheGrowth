@@ -32,6 +32,15 @@ namespace TheGrowth.Presentation.Cards
         [Tooltip("Cards of the slot give place to a card or close the gap")]
         private AnimationProfile m_Shift;
 
+        [SerializeField]
+        [Min(0f)]
+        [Tooltip("Pause in seconds between shifted cards of a row, 0 - all at once; stacks ignore it")]
+        private float m_ShiftInterval = 0.04f;
+
+        [SerializeField]
+        [Tooltip("Which card of a row shifts first; From Change - the neighbours of the removed or added card")]
+        private ShiftOrder m_ShiftOrder = ShiftOrder.FromChange;
+
         [Header("Deal")]
         [SerializeField]
         [Tooltip("The card flies from the top of the deck")]
@@ -92,6 +101,8 @@ namespace TheGrowth.Presentation.Cards
         public AnimationProfile Land => m_Land;
         public AnimationProfile Return => m_Return;
         public AnimationProfile Shift => m_Shift;
+        public float ShiftInterval => m_ShiftInterval;
+        public ShiftOrder ShiftOrder => m_ShiftOrder;
         public AnimationProfile Deal => m_Deal;
         public float DealInterval => m_DealInterval;
         public AnimationProfile Flip => m_Flip;
@@ -111,6 +122,14 @@ namespace TheGrowth.Presentation.Cards
         {
             m_MoveTime = 0f;
             m_DealInterval = 0f;
+            SetShift(0f, ShiftOrder.FromChange);
+        }
+
+        // Только тесты
+        internal void SetShift(float interval, ShiftOrder order)
+        {
+            m_ShiftInterval = interval;
+            m_ShiftOrder = order;
         }
     }
 }

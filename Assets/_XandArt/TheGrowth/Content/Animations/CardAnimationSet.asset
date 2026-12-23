@@ -17,6 +17,8 @@ MonoBehaviour:
   m_Land: {fileID: 11400000, guid: ab53d02a73d044e4e94fd6d6e45bbadb, type: 2}
   m_Return: {fileID: 11400000, guid: d19987966ea51ad42b9a176c2eadad72, type: 2}
   m_Shift: {fileID: 11400000, guid: 38acd036059a8344cb6e26b6f3164f02, type: 2}
+  m_ShiftInterval: 0.08
+  m_ShiftOrder: 2
   m_Deal: {fileID: 11400000, guid: 6f9164ad25fd05c4a962de4c1587a0d1, type: 2}
   m_DealInterval: 0.02
   m_Flip: {fileID: 11400000, guid: a8f9c7ab1a946f943b924f56ad11d3ca, type: 2}

@@ -64,15 +64,21 @@ namespace TheGrowth.Presentation.Cards
         private CardBrain m_Brain;
         private CardAnimationSet m_Animations;
 
-        // Идущие анимации, которых ждет модель (наведение и повтор реакции к ним не относятся)
+        // Идущие анимации, которых ждет модель (сдвиг в слоте, наведение и повтор реакции к ним не относятся)
         private int m_AnimationCount;
         private UniTaskCompletionSource m_Idle;
+
+        // Последнее перемещение - из тех, которых ждет модель
+        private bool m_IsMovementAwaited;
 
         public Transform Reaction => m_Reaction;
         public Transform Tilt => m_Tilt;
         public Transform Flip => m_Flip;
         public bool HasNodes => m_Reaction != null && m_Tilt != null && m_Flip != null;
         public Material WindowMaterial => m_WindowMaterial;
+
+        // Едет; карта, которая еще ждет очереди сдвига, стоит
+        public bool IsMoving => MovementAnimator.IsPlaying && !MovementAnimator.IsDelayed;
 
         // Один аниматор на узел
         private NodeAnimator m_MovementAnimator;
@@ -253,20 +259,51 @@ namespace TheGrowth.Presentation.Cards
             m_Tilt.localRotation = Quaternion.identity;
         }
 
+        public bool IsAt(Pose pose)
+        {
+            return transform.localPosition == pose.position && transform.localRotation == pose.rotation;
+        }
+
         // Наклон после перетаскивания убирается, доехала - реакция land; профиль не задан - линейно за MoveTime
         public void MoveTo(Pose pose, AnimationProfile profile, AnimationProfile land = null)
+        {
+            ResetTilt();
+            MoveAsync(pose, profile, land, delay: 0f, isAwaited: true).Forget();
+        }
+
+        // Сдвиг в слоте через delay секунд. Модель его не ждет, но прерванное им перемещение продолжает ждать до нового места
+        public void ShiftTo(Pose pose, float delay)
+        {
+            bool isAwaited = m_IsMovementAwaited && MovementAnimator.IsPlaying;
+            ResetTilt();
+            MoveAsync(pose, m_Animations.Shift, land: null, delay, isAwaited).Forget();
+        }
+
+        public void CancelDelayedShift()
+        {
+            if (MovementAnimator.IsDelayed)
+                MovementAnimator.Stop();
+        }
+
+        private void ResetTilt()
         {
             if (m_Tilt.localRotation != Quaternion.identity)
                 TiltAnimator
                     .MoveTo(null, Vector3.zero, Quaternion.identity, m_Animations.MoveTime, CancellationToken.None)
                     .Forget();
-
-            MoveAsync(pose, profile, land).Forget();
         }
 
-        private async UniTaskVoid MoveAsync(Pose pose, AnimationProfile profile, AnimationProfile land)
+        private async UniTaskVoid MoveAsync(
+            Pose pose,
+            AnimationProfile profile,
+            AnimationProfile land,
+            float delay,
+            bool isAwaited)
         {
-            BeginAnimation();
+            m_IsMovementAwaited = isAwaited;
+            if (isAwaited)
+                BeginAnimation();
+
             try
             {
                 bool isCompleted = await MovementAnimator.MoveTo(
@@ -274,14 +311,16 @@ namespace TheGrowth.Presentation.Cards
                     pose.position,
                     pose.rotation,
                     m_Animations.MoveTime,
-                    CancellationToken.None);
+                    CancellationToken.None,
+                    delay);
 
                 if (isCompleted)
                     await ReactionAnimator.React(land, CancellationToken.None);
             }
             finally
             {
-                EndAnimation();
+                if (isAwaited)
+                    EndAnimation();
             }
         }
 

@@ -3,6 +3,7 @@ using System.Collections;
 using System.Linq;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using TheGrowth.Core.Content;
 using TheGrowth.Game.Bootstrap;
 using TheGrowth.Game.Flow;
 using TheGrowth.Model.Expeditions;
@@ -29,6 +30,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
         private readonly TestSavesFolder m_Saves = new TestSavesFolder();
 
         protected GameFlow Flow { get; private set; }
+        protected IContentRegistry Content { get; private set; }
 
         protected SlotSystem Slots => Flow.Session.Get<SlotSystem>();
         protected SlotPresenter Presenter => Flow.Location.Get<SlotPresenter>();
@@ -43,6 +45,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
             yield return WaitUntil(() => starter.Flow is { State: FlowState.MainMenu, IsTransitioning: false });
 
             Flow = starter.Flow;
+            Content = starter.Global.Get<IContentRegistry>();
         }
 
         [UnityTearDown]
@@ -56,6 +59,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
             }
 
             Flow = null;
+            Content = null;
             yield return SceneManager.UnloadSceneAsync(MainScene);
 
             m_Saves.Delete();
