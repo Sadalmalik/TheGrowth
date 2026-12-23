@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,7 +21,6 @@ namespace TheGrowth.Tests.EditMode.Decks
     // Инспектор колоды в окне: порядок полей, ошибки у своих ячеек, итог, добавление карты, Undo; список локаций
     public sealed class DeckInspectorTests
     {
-        private const double WaitSeconds = 5;
         private const double TrackingDelay = 0.3;
 
         private CardTestKit m_Kit;
@@ -64,19 +62,11 @@ namespace TheGrowth.Tests.EditMode.Decks
             m_Editor = (DeckModelEditor)UnityEditor.Editor.CreateEditor(m_Deck);
             m_Root = new InspectorElement(m_Editor);
             m_Window = ControlsTestKit.OpenWindow(m_Root);
-            yield return Wait(() => m_Root.Query<IntegerField>().ToList().Count == entries.Length);
+            yield return ControlsTestKit.WaitFor(() => m_Root.Query<IntegerField>().ToList().Count == entries.Length);
 
             // Правку до первого опроса объекта слежение не замечает
             var tracked = EditorApplication.timeSinceStartup + TrackingDelay;
-            yield return Wait(() => EditorApplication.timeSinceStartup > tracked);
-        }
-
-        // Привязки обновляются по времени, а не по кадрам
-        private static IEnumerator Wait(Func<bool> isDone)
-        {
-            var end = EditorApplication.timeSinceStartup + WaitSeconds;
-            while (!isDone() && EditorApplication.timeSinceStartup < end)
-                yield return null;
+            yield return ControlsTestKit.WaitFor(() => EditorApplication.timeSinceStartup > tracked);
         }
 
         [UnityTest]
@@ -118,7 +108,7 @@ namespace TheGrowth.Tests.EditMode.Decks
             Assert.AreEqual(0, m_Deck.Entries[1].Count);
 
             Cells[4].Q<IntegerField>().value = 3;
-            yield return Wait(() => !ControlsTestKit.HasError(Cells[4]));
+            yield return ControlsTestKit.WaitFor(() => !ControlsTestKit.HasError(Cells[4]));
 
             Assert.AreEqual(3, m_Deck.Entries[1].Count);
             Assert.IsFalse(ControlsTestKit.HasError(Cells[4]));
@@ -135,7 +125,7 @@ namespace TheGrowth.Tests.EditMode.Decks
             StringAssert.Contains("<b>1</b>", Totals);
 
             Undo.PerformUndo();
-            yield return Wait(() => m_Root.Q<PropertyTable>().RowCount == 1);
+            yield return ControlsTestKit.WaitFor(() => m_Root.Q<PropertyTable>().RowCount == 1);
 
             Assert.AreEqual(1, m_Deck.Entries.Count);
             Assert.AreEqual(1, m_Root.Q<PropertyTable>().RowCount);
@@ -160,7 +150,7 @@ namespace TheGrowth.Tests.EditMode.Decks
             Assert.AreEqual("Herb x6", m_Deck.Entries[0].ToString());
             Undo.PerformUndo();
             Assert.AreEqual("Monster x6", m_Deck.Entries[0].ToString());
-            yield return Wait(() => Cells[0].Q<ObjectField>().value == m_Kit.Monster);
+            yield return ControlsTestKit.WaitFor(() => Cells[0].Q<ObjectField>().value == m_Kit.Monster);
 
             Assert.AreEqual(m_Kit.Monster, Cells[0].Q<ObjectField>().value);
             Assert.AreEqual(6, Cells[1].Q<IntegerField>().value);
@@ -221,17 +211,17 @@ namespace TheGrowth.Tests.EditMode.Decks
             Undo.RecordObject(m_Kit.Graph, "Clear Tags");
             m_Kit.Graph.FindSlot("a1").TagList.Clear();
             Undo.FlushUndoRecordObjects();
-            yield return Wait(() => Result(list) == "can't deal");
+            yield return ControlsTestKit.WaitFor(() => Result(list) == "can't deal");
             Assert.AreEqual("can't deal", Result(list));
 
             Undo.PerformUndo();
-            yield return Wait(() => Result(list) == "7 empty");
+            yield return ControlsTestKit.WaitFor(() => Result(list) == "7 empty");
             Assert.AreEqual("7 empty", Result(list));
 
             var serialized = new SerializedObject(m_Kit.Location);
             serialized.FindProperty("m_Deck").objectReferenceValue = null;
             serialized.ApplyModifiedProperties();
-            yield return Wait(() => Result(list) == null);
+            yield return ControlsTestKit.WaitFor(() => Result(list) == null);
             Assert.IsNull(Result(list));
         }
 
@@ -254,7 +244,7 @@ namespace TheGrowth.Tests.EditMode.Decks
                 Undo.RecordObject(m_Deck, "Change Count");
                 m_Deck.EntryList[0] = new DeckEntry(m_Kit.Herb, 5);
                 Undo.FlushUndoRecordObjects();
-                yield return Wait(() => published > 0);
+                yield return ControlsTestKit.WaitFor(() => published > 0);
                 yield return null;
 
                 Assert.Greater(published, 0);
@@ -282,7 +272,7 @@ namespace TheGrowth.Tests.EditMode.Decks
             list.RemoveFromHierarchy();
             locations = new[] { m_Kit.Location };
             m_Window.rootVisualElement.Add(list);
-            yield return Wait(() => Result(list) != null);
+            yield return ControlsTestKit.WaitFor(() => Result(list) != null);
 
             Assert.AreEqual("7 empty", Result(list));
         }
@@ -296,7 +286,7 @@ namespace TheGrowth.Tests.EditMode.Decks
             var selected = Selection.activeObject;
             try
             {
-                yield return Wait(() => ControlsTestKit.IsLaidOut(list));
+                yield return ControlsTestKit.WaitFor(() => ControlsTestKit.IsLaidOut(list));
                 ControlsTestKit.Click(list.Q(className: "growth-deck-location"));
 
                 Assert.AreEqual(m_Kit.Location, Selection.activeObject);

@@ -19,10 +19,7 @@ namespace TheGrowth.EditorTools.Content
 
         public static VariableCatalog LoadVariables()
         {
-            var registry = LoadRegistry();
-            return registry != null
-                ? VariableCatalog.FromContent(registry)
-                : new VariableCatalog(Array.Empty<VariableDeclarations>());
+            return new VariableCatalog(LoadAssets<VariableDeclarations>());
         }
 
         // Конфиги типа в порядке реестра

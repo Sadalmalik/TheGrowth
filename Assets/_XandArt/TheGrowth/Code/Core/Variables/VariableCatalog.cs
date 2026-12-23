@@ -7,20 +7,42 @@ using UnityEngine;
 
 namespace TheGrowth.Core.Variables
 {
-    // Ошибка объявления переменной: конфиг, имя переменной (может быть пустым), сообщение
+    // Поле объявления, к которому относится ошибка
+    public enum VariableErrorField
+    {
+        Name,
+        Scope,
+        Type,
+        Default,
+        PreviousNames,
+    }
+
+    // Ошибка объявления переменной: конфиг, имя переменной (может быть пустым), поле, сообщение
     public readonly struct VariableError
     {
         public VariableDeclarations Source { get; }
 
         public string Variable { get; }
 
+        public VariableErrorField Field { get; }
+
+        // Прежнее имя с ошибкой; ошибка другого поля - null
+        public string PreviousName { get; }
+
         public string Message { get; }
 
-        public VariableError(VariableDeclarations source, string variable, string message)
+        public VariableError(
+            VariableDeclarations source,
+            string variable,
+            VariableErrorField field,
+            string message,
+            string previousName = null)
         {
             Source = source;
             Variable = variable;
+            Field = field;
             Message = message;
+            PreviousName = previousName;
         }
 
         public override string ToString()
@@ -148,29 +170,37 @@ namespace TheGrowth.Core.Variables
             var name = declaration.Name;
             if (!ScriptSyntax.IsIdentifier(name))
             {
-                Error(source, name, string.IsNullOrEmpty(name)
-                    ? "name is empty"
-                    : "name is not an identifier (letters, digits, '_', not starting with a digit)");
+                Error(
+                    source,
+                    name,
+                    VariableErrorField.Name,
+                    string.IsNullOrEmpty(name)
+                        ? "name is empty"
+                        : "name is not an identifier (letters, digits, '_', not starting with a digit)");
                 return false;
             }
 
-            if (!Enum.IsDefined(typeof(VariableScope), declaration.Scope)
-                || !Enum.IsDefined(typeof(VariableType), declaration.Type))
+            bool isScopeKnown = Enum.IsDefined(typeof(VariableScope), declaration.Scope);
+            if (!isScopeKnown || !Enum.IsDefined(typeof(VariableType), declaration.Type))
             {
-                Error(source, name, $"unknown scope or type ({(int)declaration.Scope}, {(int)declaration.Type})");
+                Error(
+                    source,
+                    name,
+                    isScopeKnown ? VariableErrorField.Type : VariableErrorField.Scope,
+                    $"unknown scope or type ({(int)declaration.Scope}, {(int)declaration.Type})");
                 return false;
             }
 
             if (owners.TryGetValue(name, out var other))
             {
-                Error(source, name, $"is declared twice (also in {Describe(other)})");
+                Error(source, name, VariableErrorField.Name, $"is declared twice (also in {Describe(other)})");
                 return false;
             }
 
             // Неверное значение по умолчанию - ошибка конфига, но переменная остается: скрипты с ней разбираются,
             // значение по умолчанию - нулевое (VariableDeclaration.DefaultValue).
             if (!declaration.TryParseDefault(out _, out var error))
-                Error(source, name, error);
+                Error(source, name, VariableErrorField.Default, error);
 
             owners.Add(name, source);
             m_ByName.Add(name, declaration);
@@ -188,25 +218,23 @@ namespace TheGrowth.Core.Variables
             {
                 if (!ScriptSyntax.IsIdentifier(previous))
                 {
-                    Error(source, declaration.Name, $"previous name '{previous}' is not an identifier");
+                    PreviousNameError(source, declaration, previous, "is not an identifier");
                     continue;
                 }
 
                 if (m_ByName.ContainsKey(previous))
                 {
-                    Error(
+                    PreviousNameError(
                         source,
-                        declaration.Name,
-                        $"previous name '{previous}' is the name of a declared variable (in {Describe(owners[previous])})");
+                        declaration,
+                        previous,
+                        $"is the name of a declared variable (in {Describe(owners[previous])})");
                     continue;
                 }
 
                 if (m_ByPreviousName.TryGetValue(previous, out var other))
                 {
-                    Error(
-                        source,
-                        declaration.Name,
-                        $"previous name '{previous}' is also a previous name of '{other.Name}'");
+                    PreviousNameError(source, declaration, previous, $"is also a previous name of '{other.Name}'");
                     continue;
                 }
 
@@ -214,9 +242,24 @@ namespace TheGrowth.Core.Variables
             }
         }
 
-        private void Error(VariableDeclarations source, string variable, string message)
+        private void Error(VariableDeclarations source, string variable, VariableErrorField field, string message)
         {
-            m_Errors.Add(new VariableError(source, variable, message));
+            m_Errors.Add(new VariableError(source, variable, field, message));
+        }
+
+        private void PreviousNameError(
+            VariableDeclarations source,
+            VariableDeclaration declaration,
+            string previousName,
+            string message)
+        {
+            m_Errors.Add(
+                new VariableError(
+                    source,
+                    declaration.Name,
+                    VariableErrorField.PreviousNames,
+                    $"previous name '{previousName}' {message}",
+                    previousName ?? string.Empty));
         }
 
         private static string Describe(VariableDeclarations source)

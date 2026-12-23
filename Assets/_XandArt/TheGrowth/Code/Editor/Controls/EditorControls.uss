@@ -361,6 +361,21 @@
     color: #F0A0A0;
 }
 
+.growth-variable__description {
+    padding: 0;
+    -unity-text-align: middle-left;
+}
+
+.growth-variable__description-text {
+    min-height: 36px;
+    white-space: normal;
+}
+
+.growth-variable__new-name {
+    width: 120px;
+    margin: 1px 0;
+}
+
 .growth-value--default {
     opacity: 0.5;
 }

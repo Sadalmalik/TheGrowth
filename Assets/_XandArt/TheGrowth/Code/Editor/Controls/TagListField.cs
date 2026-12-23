@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using TheGrowth.Core.Tags;
 using UnityEditor;
 using UnityEditor.UIElements;
@@ -37,7 +36,7 @@ namespace TheGrowth.EditorTools.Controls
                 return;
             }
 
-            var tags = GetTags();
+            var tags = EditorControlTool.GetStrings(m_Tags);
             for (var i = 0; i < tags.Count; i++)
             {
                 var index = i;
@@ -50,11 +49,7 @@ namespace TheGrowth.EditorTools.Controls
 
         public void AddTag(string tag)
         {
-            EditorControlTool.Edit(m_Tags, "Add Tag", tags =>
-            {
-                tags.arraySize++;
-                tags.GetArrayElementAtIndex(tags.arraySize - 1).stringValue = tag;
-            });
+            EditorControlTool.Edit(m_Tags, "Add Tag", tags => EditorControlTool.AppendString(tags, tag));
             Refresh();
         }
 
@@ -66,16 +61,8 @@ namespace TheGrowth.EditorTools.Controls
 
         private void OpenPicker(VisualElement anchor)
         {
-            TagPicker.Open(anchor, TagPicker.CreateItems(m_Catalog, present: GetTags()), AddTag);
-        }
-
-        private List<string> GetTags()
-        {
-            var tags = new List<string>(m_Tags.arraySize);
-            for (var i = 0; i < m_Tags.arraySize; i++)
-                tags.Add(m_Tags.GetArrayElementAtIndex(i).stringValue);
-
-            return tags;
+            var present = EditorControlTool.GetStrings(m_Tags);
+            TagPicker.Open(anchor, TagPicker.CreateItems(m_Catalog, present: present), AddTag);
         }
     }
 }

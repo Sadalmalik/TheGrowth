@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -262,11 +261,11 @@ namespace TheGrowth.Tests.EditMode.Expeditions
             var window = ControlsTestKit.OpenWindow(inspector);
             try
             {
-                yield return Wait(() => Shown(inspector).Count == 4);
+                yield return ControlsTestKit.WaitFor(() => Shown(inspector).Count == 4);
                 Assert.That(Shown(inspector), Is.EqualTo(new[] { m_Lucia, m_Vision, m_Revolver, m_Talisman }));
 
                 preset.Set(m_Lucia, new[] { m_Talisman, m_Vision });
-                yield return Wait(() => Shown(inspector).Count == 3 && Shown(inspector)[1] == m_Talisman);
+                yield return ControlsTestKit.WaitFor(() => Shown(inspector).Count == 3 && Shown(inspector)[1] == m_Talisman);
                 Assert.That(Shown(inspector), Is.EqualTo(new[] { m_Lucia, m_Talisman, m_Vision }));
 
                 inspector.Query<ModelField>().ToList()[2].SetModel(m_Revolver);
@@ -287,14 +286,6 @@ namespace TheGrowth.Tests.EditMode.Expeditions
                 .ToList()
                 .Select(field => (EntityModel)field.Q<ObjectField>().value)
                 .ToList();
-        }
-
-        // Привязки обновляются по времени, а не по кадрам
-        private static IEnumerator Wait(Func<bool> isDone)
-        {
-            var end = EditorApplication.timeSinceStartup + 5;
-            while (!isDone() && EditorApplication.timeSinceStartup < end)
-                yield return null;
         }
 
         [Test]

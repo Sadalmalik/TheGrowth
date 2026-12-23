@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using TheGrowth.Core.Entities;
@@ -83,6 +84,21 @@ namespace TheGrowth.Tests.EditMode.Controls
             var position = element.worldBound.center;
             SendPointer(root, EventType.MouseDown, position);
             SendPointer(root, EventType.MouseUp, position);
+        }
+
+        // Кадры до выполнения условия, не дольше пяти секунд: планировщик панели и слежение работают по времени
+        public static IEnumerator WaitFor(Func<bool> isDone)
+        {
+            var end = EditorApplication.timeSinceStartup + 5.0;
+            while (!isDone() && EditorApplication.timeSinceStartup < end)
+                yield return null;
+        }
+
+        // Нажатие без открытия меню: оно ждало бы выбора
+        public static void PressDropdown(VisualElement field)
+        {
+            field.RegisterCallback<PointerDownEvent>(evt => evt.StopImmediatePropagation(), TrickleDown.TrickleDown);
+            SendPointer(field.panel.visualTree, EventType.MouseDown, field.worldBound.center);
         }
 
         public static void SendPointer(VisualElement root, EventType type, Vector2 position)

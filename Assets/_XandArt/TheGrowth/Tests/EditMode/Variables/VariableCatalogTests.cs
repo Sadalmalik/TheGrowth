@@ -136,6 +136,33 @@ namespace TheGrowth.Tests.EditMode.Variables
                 "the first previous name wins");
         }
 
+        [Test]
+        public void Errors_NameField()
+        {
+            var catalog = VariableTestKit.Catalog(
+                m_Kit,
+                new VariableDeclaration("1bad", VariableScope.Game, VariableType.Int),
+                new VariableDeclaration("a", (VariableScope)99, VariableType.Int),
+                new VariableDeclaration("b", VariableScope.Game, (VariableType)99),
+                new VariableDeclaration("c", VariableScope.Game, VariableType.Int, "many"),
+                new VariableDeclaration("c", VariableScope.Game, VariableType.Int),
+                new VariableDeclaration("d", VariableScope.Game, VariableType.Int, null, null, "c", "", "e", "e"));
+
+            Assert.That(
+                catalog.Errors.Select(error => (error.Variable, error.Field, error.PreviousName)),
+                Is.EqualTo(new[]
+                {
+                    ("1bad", VariableErrorField.Name, null),
+                    ("a", VariableErrorField.Scope, null),
+                    ("b", VariableErrorField.Type, null),
+                    ("c", VariableErrorField.Default, null),
+                    ("c", VariableErrorField.Name, null),
+                    ("d", VariableErrorField.PreviousNames, "c"),
+                    ("d", VariableErrorField.PreviousNames, ""),
+                    ("d", VariableErrorField.PreviousNames, "e"),
+                }));
+        }
+
         [TestCase("")]
         [TestCase("1coins")]
         [TestCase("my coins")]

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TheGrowth.EditorTools.Content;
 using UnityEditor;
 using UnityEngine.UIElements;
@@ -61,6 +62,22 @@ namespace TheGrowth.EditorTools.Controls
                 scroll.ScrollTo(row);
             else
                 row.RegisterCallbackOnce<GeometryChangedEvent>(_ => scroll.ScrollTo(row));
+        }
+
+        public static List<string> GetStrings(SerializedProperty array)
+        {
+            var values = new List<string>(array.arraySize);
+            for (var i = 0; i < array.arraySize; i++)
+                values.Add(array.GetArrayElementAtIndex(i).stringValue);
+
+            return values;
+        }
+
+        // Без применения: вызывается внутри Edit
+        public static void AppendString(SerializedProperty array, string value)
+        {
+            array.arraySize++;
+            array.GetArrayElementAtIndex(array.arraySize - 1).stringValue = value;
         }
 
         // Правка одним шагом Undo с именем undoName; ничего не изменилось - шага нет

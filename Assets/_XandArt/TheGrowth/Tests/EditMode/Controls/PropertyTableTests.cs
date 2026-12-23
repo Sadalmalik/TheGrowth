@@ -369,6 +369,60 @@ namespace TheGrowth.Tests.EditMode.Controls
             }
         }
 
+        // Меню выпадающего списка забирает отпускание: строка выбирается по нажатию
+        [UnityTest]
+        public IEnumerator Window_PressDropdown_SelectsRow()
+        {
+            var table = new PropertyTable(
+                m_Kit.VariablesProperty,
+                "Rows",
+                new PropertyTableColumn(null, 0f, _ => new EnumField(VariableType.Int)),
+                new PropertyTableColumn(null, 0f, _ => new PopupField<string>(new List<string> { "x" }, 0)));
+            table.CreateDetails = _ => new Label("details");
+            var window = ControlsTestKit.OpenWindow(table);
+            try
+            {
+                yield return WaitForLayout(table);
+                ControlsTestKit.PressDropdown(table.Query<EnumField>().ToList()[2]);
+                yield return ControlsTestKit.WaitFor(() => table.SelectedIndex == 2);
+                Assert.AreEqual(2, table.SelectedIndex);
+
+                yield return WaitForLayout(table);
+                ControlsTestKit.PressDropdown(table.Query<PopupField<string>>().ToList()[0]);
+                yield return ControlsTestKit.WaitFor(() => table.SelectedIndex == 0);
+                Assert.AreEqual(0, table.SelectedIndex);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Window_SelectLastVisibleRow_ScrollsToDetails()
+        {
+            var table = TableWithDetails();
+            table.MaxHeight = 72f;
+            var window = ControlsTestKit.OpenWindow(table);
+            try
+            {
+                yield return WaitForLayout(table);
+                table.SelectedIndex = 2;
+                var scroll = table.Q<ScrollView>();
+                yield return ControlsTestKit.WaitFor(() => scroll.verticalScroller.value > 0f);
+                yield return null;
+
+                var viewport = scroll.contentViewport.worldBound;
+                var details = table.Q<Label>(className: "growth-table__details").worldBound;
+                Assert.That(details.yMin, Is.GreaterThanOrEqualTo(viewport.yMin - 1f));
+                Assert.That(details.yMax, Is.LessThanOrEqualTo(viewport.yMax + 1f));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+
         [UnityTest]
         public IEnumerator Window_ClickHandle_WithoutMove_KeepsOrder()
         {

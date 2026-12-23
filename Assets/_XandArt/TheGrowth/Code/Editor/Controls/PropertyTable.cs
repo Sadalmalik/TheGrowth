@@ -219,6 +219,7 @@ namespace TheGrowth.EditorTools.Controls
 
                 // После отпускания: выбор по нажатию сворачивает область другой строки, и элемент уезжает из-под указателя
                 cell.RegisterCallback<ClickEvent>(_ => Select(index));
+                cell.RegisterCallback<PointerDownEvent>(evt => SelectByDropdown(evt, index), TrickleDown.TrickleDown);
                 row.Cells.Add(cell);
                 row.Line.Add(cell);
             }
@@ -243,6 +244,24 @@ namespace TheGrowth.EditorTools.Controls
             }
         }
 
+        // Меню выпадающего списка забирает отпускание: ClickEvent не приходит
+        private void SelectByDropdown(PointerDownEvent evt, int index)
+        {
+            if (evt.button != 0)
+                return;
+
+            for (var element = evt.target as VisualElement; element != evt.currentTarget; element = element.hierarchy.parent)
+            {
+                if (!element.ClassListContains(EnumField.ussClassName)
+                    && !element.ClassListContains(BasePopupField<string, string>.ussClassName))
+                    continue;
+
+                // После события: поле в области прежней строки сначала теряет фокус и применяет набранное
+                m_Rows[index].Root.schedule.Execute(() => Select(index));
+                return;
+            }
+        }
+
         private void Select(int index)
         {
             if (CreateDetails == null || index == m_SelectedIndex)
@@ -253,6 +272,8 @@ namespace TheGrowth.EditorTools.Controls
 
             m_SelectedIndex = index >= 0 && index < m_Rows.Count ? index : -1;
             ShowDetails();
+            if (m_SelectedIndex >= 0)
+                EditorControlTool.ScrollTo(m_Scroll, m_Rows[m_SelectedIndex].Details);
         }
 
         private void ShowDetails()
