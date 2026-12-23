@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TheGrowth.Core.Entities;
+using TheGrowth.EditorTools.Decks;
 using TheGrowth.Model.Decks;
 using TheGrowth.Model.Entities;
 using TheGrowth.Model.Slots;
@@ -102,6 +103,45 @@ namespace TheGrowth.Tests.EditMode.Decks
                 m_Kit.Alpha), new DeckEntry(m_Kit.Beta), new DeckEntry(m_Kit.Gamma), new DeckEntry(m_Kit.Herb, 2),
                 new DeckEntry(m_Kit.Monster, 2), new DeckEntry(m_Kit.Exit), new DeckEntry(m_Kit.Plain, 6));
         }
+
+#region Summary
+
+        // Итог инспектора (DeckSummaryTool) совпадает с раскладкой; строки без карты и с количеством 0 не считаются
+        [TestCase(4, true)]
+        [TestCase(4, false)]
+        [TestCase(9, true)]
+        [TestCase(12, false)]
+        public void Summary_MatchesDeal(int cards, bool hasFiller)
+        {
+            var deck = m_Kit.Deck(
+                new DeckEntry(m_Kit.Rock, cards),
+                new DeckEntry(m_Kit.Rock, 3, keepInDeck: true),
+                new DeckEntry(null, 5),
+                new DeckEntry(m_Kit.Rock, 0));
+            deck.SetFillerCard(hasFiller ? m_Kit.Plain : null);
+            var info = DeckSummaryTool.Describe(m_Kit.Location);
+
+            var session = Open();
+            DealHero(session);
+
+            var filled = CountCells(session, "Plain");
+            var empty = Cells(session).Count(cell => cell.IsEmpty);
+            var left = session.Slots.Expedition.Deck.Count - (int)DeckSummaryTool.CountCards(deck, keepInDeck: true);
+            var expected = info.State switch
+            {
+                DeckLocationState.Filled => (filled, 0, 0),
+                DeckLocationState.EmptyCells => (0, empty, 0),
+                DeckLocationState.CardsLeft => (0, 0, left),
+                _ => (0, 0, 0),
+            };
+            Assert.AreEqual(expected, (filled, empty, left));
+            var number = filled + empty + left;
+            StringAssert.StartsWith(number > 0 ? number.ToString() : "full", info.Result);
+            Assert.AreEqual($"{CountCells(session, "Rock") + filled + empty} cells for cards", info.Cells);
+        }
+
+#endregion
+
 
 #region Repeatability
 

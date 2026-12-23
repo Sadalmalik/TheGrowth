@@ -559,8 +559,8 @@ namespace TheGrowth.EditorTools.Content
         {
             foreach (var deck in assets.OfType<DeckModel>())
             {
-                foreach (var message in DeckChecks.CheckDeck(deck))
-                    errors.Add(Error(ContentErrorKind.InvalidDeck, deck, message));
+                foreach (var error in DeckChecks.CheckDeck(deck))
+                    errors.Add(Error(ContentErrorKind.InvalidDeck, deck, error.ToString()));
             }
 
             foreach (var location in assets.OfType<LocationModel>())

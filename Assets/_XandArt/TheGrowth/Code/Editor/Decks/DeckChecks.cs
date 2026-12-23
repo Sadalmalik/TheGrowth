@@ -34,19 +34,27 @@ namespace TheGrowth.EditorTools.Decks
     public static class DeckChecks
     {
         // Строки колоды: конфиг есть, количество не меньше 1
-        public static List<string> CheckDeck(DeckModel deck)
+        public static List<DeckRowError> CheckDeck(DeckModel deck)
         {
             if (deck == null)
                 throw new ArgumentNullException(nameof(deck));
 
-            var errors = new List<string>();
+            var errors = new List<DeckRowError>();
             for (var i = 0; i < deck.Entries.Count; i++)
             {
                 var entry = deck.Entries[i];
+                if (entry is { IsValid: true })
+                    continue;
+
                 if (entry?.Model == null)
-                    errors.Add($"row {i}: no card config");
-                else if (entry.Count < 1)
-                    errors.Add($"row {i} ('{entry.Model.Id}'): count is {entry.Count}, at least 1 is expected");
+                {
+                    errors.Add(new DeckRowError(i, DeckRowField.Model, "no card config"));
+                }
+                else
+                {
+                    var message = $"count is {entry.Count}, at least 1 is expected";
+                    errors.Add(new DeckRowError(i, DeckRowField.Count, message, entry.Model.Id));
+                }
             }
 
             return errors;
@@ -162,7 +170,7 @@ namespace TheGrowth.EditorTools.Decks
                 var heroCell = expedition.Field.Cells.FirstOrDefault(cell => cell.HasTag(DealSystem.PlayerSpawnTag));
                 foreach (var entry in location.Deck.Entries)
                 {
-                    if (entry?.Model is not { Kind: EntityKind.Card } || entry.Count < 1 || entry.KeepInDeck)
+                    if (entry is not { IsValid: true, KeepInDeck: false } || entry.Model.Kind != EntityKind.Card)
                         continue;
 
                     if (!TryGetSpawnSlot(entry.Model, registry, parser, files, out var spawn))

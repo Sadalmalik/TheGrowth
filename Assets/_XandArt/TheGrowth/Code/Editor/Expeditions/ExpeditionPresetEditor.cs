@@ -1,6 +1,4 @@
 using System;
-using System.Linq;
-using TheGrowth.Core.Content;
 using TheGrowth.EditorTools.Content;
 using TheGrowth.Model.Expeditions;
 using TheGrowth.Model.Heroes;
@@ -65,11 +63,10 @@ namespace TheGrowth.EditorTools.Expeditions
         private void Refresh()
         {
             var preset = (ExpeditionPreset)target;
-            var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
-            var assets = registry != null ? registry.Assets : Array.Empty<ContentAsset>();
-            var capacity = SlotsConfig.GetHandCapacity(assets.OfType<SlotsConfig>());
+            var presets = ContentCatalogTool.LoadAssets<ExpeditionPreset>();
+            var capacity = SlotsConfig.GetHandCapacity(ContentCatalogTool.LoadAssets<SlotsConfig>());
 
-            ExpeditionPresetChecks.IsIdFree(preset, assets, out string idReason);
+            ExpeditionPresetChecks.IsIdFree(preset, presets, out string idReason);
             ShowReason(m_IdReason, idReason);
             HeroRules.CanBeHero(preset.Hero, out string heroReason);
             ShowReason(m_HeroReason, heroReason);

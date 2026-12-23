@@ -251,10 +251,10 @@ namespace TheGrowth.Tests.EditMode.Entities
         }
 
         [Test]
-        public void ModelKindDrawer_OffersOnlyModelsOfKind()
+        public void ModelPicker_FindsOnlyModelsOfKind()
         {
-            var modifiers = ModelKindDrawer.FindModels(new ModelKindAttribute(EntityKind.Modifier));
-            var cards = ModelKindDrawer.FindModels(new ModelKindAttribute(EntityKind.Card, EntityKind.Mechanic));
+            var modifiers = ModelPicker.FindModels(new ModelKindAttribute(EntityKind.Modifier));
+            var cards = ModelPicker.FindModels(new ModelKindAttribute(EntityKind.Card, EntityKind.Mechanic));
 
             Assert.That(modifiers, Is.Not.Empty, "the project has sample modifiers");
             Assert.That(modifiers.Select(model => model.Kind), Is.All.EqualTo(EntityKind.Modifier));

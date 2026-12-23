@@ -42,6 +42,9 @@ namespace TheGrowth.Model.Decks
         // Не раскладывать: карты остаются в колоде экспедиции
         public bool KeepInDeck => m_KeepInDeck;
 
+        // Остальные строки раскладка пропускает
+        public bool IsValid => m_Model != null && m_Count >= 1;
+
         public override string ToString()
         {
             var keep = m_KeepInDeck ? ", keep in deck" : string.Empty;

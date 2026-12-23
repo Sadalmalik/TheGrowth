@@ -1,9 +1,12 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using TheGrowth.Core.Content;
 using TheGrowth.Core.Entities;
 using TheGrowth.EditorTools.Content;
+using TheGrowth.EditorTools.Entities;
 using TheGrowth.EditorTools.Expeditions;
 using TheGrowth.EditorTools.Flow;
 using TheGrowth.Game.Bootstrap;
@@ -13,7 +16,10 @@ using TheGrowth.Model.Heroes;
 using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using TheGrowth.Tests.EditMode.Cards;
+using TheGrowth.Tests.EditMode.Controls;
 using UnityEditor;
+using UnityEditor.UIElements;
+using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
 namespace TheGrowth.Tests.EditMode.Expeditions
@@ -244,6 +250,51 @@ namespace TheGrowth.Tests.EditMode.Expeditions
                 Assert.IsNotEmpty(preset.Hand);
                 Assert.IsEmpty(ExpeditionPresetChecks.Check(preset, capacity), preset.ToString());
             }
+        }
+
+        // Поле карты строки перепривязывается при перестановке и удалении: показывает и меняет карту своей строки
+        [UnityTest]
+        public IEnumerator Inspector_HandFields_FollowRows()
+        {
+            var preset = Preset("Hand", m_Lucia, m_Vision, m_Revolver, m_Talisman);
+            var editor = UnityEditor.Editor.CreateEditor(preset);
+            var inspector = new InspectorElement(editor);
+            var window = ControlsTestKit.OpenWindow(inspector);
+            try
+            {
+                yield return Wait(() => Shown(inspector).Count == 4);
+                Assert.That(Shown(inspector), Is.EqualTo(new[] { m_Lucia, m_Vision, m_Revolver, m_Talisman }));
+
+                preset.Set(m_Lucia, new[] { m_Talisman, m_Vision });
+                yield return Wait(() => Shown(inspector).Count == 3 && Shown(inspector)[1] == m_Talisman);
+                Assert.That(Shown(inspector), Is.EqualTo(new[] { m_Lucia, m_Talisman, m_Vision }));
+
+                inspector.Query<ModelField>().ToList()[2].SetModel(m_Revolver);
+                Assert.That(preset.Hand, Is.EqualTo(new[] { m_Talisman, m_Revolver }));
+                Assert.AreEqual(m_Lucia, preset.Hero);
+            }
+            finally
+            {
+                window.Close();
+                UnityEngine.Object.DestroyImmediate(editor);
+                Undo.ClearUndo(preset);
+            }
+        }
+
+        private static List<EntityModel> Shown(VisualElement inspector)
+        {
+            return inspector.Query<ModelField>()
+                .ToList()
+                .Select(field => (EntityModel)field.Q<ObjectField>().value)
+                .ToList();
+        }
+
+        // Привязки обновляются по времени, а не по кадрам
+        private static IEnumerator Wait(Func<bool> isDone)
+        {
+            var end = EditorApplication.timeSinceStartup + 5;
+            while (!isDone() && EditorApplication.timeSinceStartup < end)
+                yield return null;
         }
 
         [Test]

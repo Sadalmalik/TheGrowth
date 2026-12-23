@@ -1,28 +1,36 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using TheGrowth.Core.Entities;
+using TheGrowth.EditorTools.Content;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace TheGrowth.EditorTools.Entities
 {
     /// <summary>
-    /// Поле <see cref="EntityModel"/> с <see cref="ModelKindAttribute"/>: поле объекта (перетаскивание конфига другого вида
-    /// отклоняется с предупреждением) и кнопка выбора - меню только конфигов нужных видов проекта. Ссылка на конфиг не того
-    /// вида (вид сменили позже) подсвечивается.
+    /// Поле <see cref="EntityModel"/> с <see cref="ModelKindAttribute"/>: в UI Toolkit - <see cref="ModelField"/>, в IMGUI - поле
+    /// объекта (перетаскивание конфига другого вида отклоняется с предупреждением) и кнопка выбора - меню только конфигов
+    /// нужных видов проекта. Ссылка на конфиг не того вида (вид сменили позже) подсвечивается.
     /// </summary>
     [CustomPropertyDrawer(typeof(ModelKindAttribute))]
     public sealed class ModelKindDrawer : PropertyDrawer
     {
         private const float ButtonWidth = 22f;
+        private const string WrongTypeText = "[ModelKind] is for " + nameof(EntityModel) + " fields";
+
+        public override VisualElement CreatePropertyGUI(SerializedProperty property)
+        {
+            if (property.propertyType != SerializedPropertyType.ObjectReference)
+                return new Label(WrongTypeText);
+
+            return new ModelField(property, (ModelKindAttribute)attribute, preferredLabel) { CanClear = true };
+        }
 
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
             var kinds = (ModelKindAttribute)attribute;
             if (property.propertyType != SerializedPropertyType.ObjectReference)
             {
-                EditorGUI.LabelField(position, label.text, $"[ModelKind] is for {nameof(EntityModel)} fields");
+                EditorGUI.LabelField(position, label.text, WrongTypeText);
                 return;
             }
 
@@ -63,9 +71,9 @@ namespace TheGrowth.EditorTools.Entities
             var current = property.objectReferenceValue;
             var menu = new GenericMenu();
             menu.AddItem(new GUIContent("None"), current == null, () => Assign(serialized, path, null));
-            foreach (var model in FindModels(kinds))
+            foreach (var model in ModelPicker.FindModels(kinds))
                 menu.AddItem(
-                    new GUIContent(model.Id ?? model.name),
+                    new GUIContent(ContentCatalogTool.GetName(model)),
                     model == current,
                     () => Assign(serialized, path, model));
 
@@ -77,16 +85,6 @@ namespace TheGrowth.EditorTools.Entities
             serialized.Update();
             serialized.FindProperty(path).objectReferenceValue = model;
             serialized.ApplyModifiedProperties();
-        }
-
-        // Конфиги сущностей проекта нужных видов, по ID
-        internal static List<EntityModel> FindModels(ModelKindAttribute kinds)
-        {
-            return AssetDatabase.FindAssets("t:" + nameof(EntityModel))
-                .Select(guid => AssetDatabase.LoadAssetAtPath<EntityModel>(AssetDatabase.GUIDToAssetPath(guid)))
-                .Where(model => model != null && kinds.Accepts(model.Kind))
-                .OrderBy(model => model.Id ?? model.name, StringComparer.Ordinal)
-                .ToList();
         }
     }
 }

@@ -25,6 +25,9 @@ namespace TheGrowth.EditorTools.Controls
 
         public Func<SerializedProperty, VisualElement> CreateCell { get; }
 
+        // Класс стиля заголовка и ячеек (выравнивание); null - без него
+        public string ClassName { get; set; }
+
         // Ошибка ячейки (элемент массива, индекс строки); null - ошибки нет. Проверяется после каждого изменения объекта
         public Func<SerializedProperty, int, string> GetError { get; set; }
     }

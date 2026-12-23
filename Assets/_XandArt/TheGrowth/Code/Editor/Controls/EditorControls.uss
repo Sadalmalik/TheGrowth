@@ -300,6 +300,35 @@
     background-color: #B0B0B0;
 }
 
+/* Ссылка на конфиг сущности */
+
+.growth-model-field.growth-error .unity-object-field__input {
+    border-color: #E06C6C;
+}
+
+.growth-model-field.growth-error .unity-object-field-display__label,
+.growth-table__cell.growth-error .unity-object-field-display__label {
+    color: #F0A0A0;
+}
+
+/* Текст состояния */
+
+.growth-text--dim {
+    color: #A8A8A8;
+}
+
+.growth-text--good {
+    color: #9CC98A;
+}
+
+.growth-text--warning {
+    color: #E5B45C;
+}
+
+.growth-text--error {
+    color: #F0A0A0;
+}
+
 /* Переменные */
 
 .growth-variable__name {

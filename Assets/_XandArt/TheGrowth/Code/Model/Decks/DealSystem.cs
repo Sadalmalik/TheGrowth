@@ -280,7 +280,7 @@ namespace TheGrowth.Model.Decks
 
             foreach (var entry in deck.Entries)
             {
-                if (entry?.Model == null || entry.Count < 1)
+                if (entry is not { IsValid: true })
                 {
                     Debug.LogWarning($"{LogSource} {deck}: row '{entry?.ToString() ?? "null"}' has no card or count below 1, skipped");
                     continue;

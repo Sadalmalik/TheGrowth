@@ -214,7 +214,7 @@ namespace TheGrowth.EditorTools.Controls
             {
                 var cell = new VisualElement();
                 cell.AddToClassList("growth-table__cell");
-                SetWidth(cell, column);
+                ApplyStyle(cell, column);
                 cell.Add(column.CreateCell(property.Copy()));
 
                 // После отпускания: выбор по нажатию сворачивает область другой строки, и элемент уезжает из-под указателя
@@ -282,7 +282,7 @@ namespace TheGrowth.EditorTools.Controls
             {
                 var label = new Label(column.Title);
                 label.AddToClassList("growth-table__column-title");
-                SetWidth(label, column);
+                ApplyStyle(label, column);
                 m_ColumnTitles.Add(label);
             }
 
@@ -295,8 +295,11 @@ namespace TheGrowth.EditorTools.Controls
             m_ColumnTitles.style.width = evt.newRect.width;
         }
 
-        private static void SetWidth(VisualElement element, PropertyTableColumn column)
+        private static void ApplyStyle(VisualElement element, PropertyTableColumn column)
         {
+            if (column.ClassName != null)
+                element.AddToClassList(column.ClassName);
+
             if (column.Width > 0f)
                 element.style.width = column.Width;
             else
