@@ -8,6 +8,9 @@ namespace TheGrowth.Core.Saves
     /// запроса (headless-тесты без Game) - ошибка исполнения.
     /// </summary>
     [Script("autosave", "autosave")]
+    [ScriptInfo(
+        ScriptCategory.Game,
+        "Просит игру сделать автосохранение. Скрипт не ждёт: игра сохранится, когда закончатся все скрипты.")]
     public sealed class AutosaveCommand : InstantCommand
     {
         protected override void Run(ScriptContext context)

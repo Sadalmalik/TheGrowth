@@ -5,6 +5,9 @@ using Cysharp.Threading.Tasks;
 namespace TheGrowth.Core.Scripting
 {
     [Script("if", "if [Condition] {OnTrue} else {OnFalse}")]
+    [ScriptInfo(
+        ScriptCategory.Flow,
+        "Если условие истинно — выполняется первый блок, если нет — блок else. Блок else можно не добавлять.")]
     public sealed class Branch : ControlCommand
     {
         public Condition Condition;

@@ -10,6 +10,7 @@ namespace TheGrowth.Model.Cards
     /// <c>[] has tag []</c> совпали бы скелетом. Пусто - false.
     /// </summary>
     [Script("has_tag", "[Target] has tag [Tag]")]
+    [ScriptInfo(ScriptCategory.CardOrSlot, "У карты или слота есть тег. Если карты или слота нет — ложь.")]
     public sealed class HasTagCondition : Condition
     {
         [ScriptResult("card or slot", typeof(Entity), typeof(Slot))]
@@ -30,6 +31,7 @@ namespace TheGrowth.Model.Cards
 
     // В слоте нет сущностей. Пусто - false
     [Script("is_empty", "[Slot] is empty")]
+    [ScriptInfo(ScriptCategory.CardOrSlot, "В слоте ничего не лежит. Если самого слота нет — ложь.")]
     public sealed class IsEmptyCondition : Condition
     {
         public Evaluator<Slot> Slot;
@@ -45,6 +47,9 @@ namespace TheGrowth.Model.Cards
     /// ограничения полным не бывает. Пусто - false.
     /// </summary>
     [Script("is_full", "[Slot] is full")]
+    [ScriptInfo(
+        ScriptCategory.CardOrSlot,
+        "В слоте нет места: move и create в него не сработают. Слот без ограничения полным не бывает.")]
     public sealed class IsFullCondition : Condition
     {
         public Evaluator<Slot> Slot;
@@ -57,6 +62,9 @@ namespace TheGrowth.Model.Cards
 
     // Карта или слот найдены (значение не пустое)
     [Script("exists", "[Value] exists")]
+    [ScriptInfo(
+        ScriptCategory.CardOrSlot,
+        "Карта или слот нашлись; ложь, если значение пустое. Уничтоженные active card, covering card и iterating card всё ещё считаются найденными.")]
     public sealed class ExistsCondition : Condition
     {
         [ScriptResult("card or slot", typeof(Entity), typeof(Slot))]

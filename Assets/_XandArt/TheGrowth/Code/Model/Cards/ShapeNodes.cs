@@ -40,6 +40,7 @@ namespace TheGrowth.Model.Cards
 
     // Круг радиусом в метрах: circle 2m
     [Script("circle", "circle [Radius]m")]
+    [ScriptInfo(ScriptCategory.Shapes, "Круг с центром в карте. Радиус — в метрах.")]
     public sealed class CircleNode : Evaluator<Shape>
     {
         public Evaluator<float> Radius;
@@ -58,6 +59,9 @@ namespace TheGrowth.Model.Cards
     [Script("square", "square [Size]m rotated [Angle]")]
     [Script("square", "square [Size]m scaled [ScaleX] [ScaleZ]")]
     [Script("square", "square [Size]m rotated [Angle] scaled [ScaleX] [ScaleZ]")]
+    [ScriptInfo(
+        ScriptCategory.Shapes,
+        "Квадрат с центром в карте. Размер — половина стороны в метрах. Сначала поворот в градусах, затем растяжение вдоль осей X и Z поля.")]
     public sealed class SquareNode : Evaluator<Shape>
     {
         public Evaluator<float> Size;
@@ -87,6 +91,9 @@ namespace TheGrowth.Model.Cards
 
     // Линия из центра под углом (градусы) на длину в метрах в обе стороны: line 90 4m
     [Script("line", "line [Angle] [Length]m")]
+    [ScriptInfo(
+        ScriptCategory.Shapes,
+        "Линия шириной в карту: длина в метрах откладывается от карты в обе стороны. Угол в градусах: 0 — вдоль оси X поля, 90 — вдоль Z.")]
     public sealed class LineNode : Evaluator<Shape>
     {
         [ScriptDefault(0f)]
@@ -103,6 +110,9 @@ namespace TheGrowth.Model.Cards
 
     // Луч из центра под углом (градусы) на длину в метрах - в одну сторону: ray 0 3m
     [Script("ray", "ray [Angle] [Length]m")]
+    [ScriptInfo(
+        ScriptCategory.Shapes,
+        "Луч шириной в карту: длина в метрах, в одну сторону от карты. Угол в градусах: 0 — в сторону +X поля, 90 — +Z, 180 — −X, 270 — −Z.")]
     public sealed class RayNode : Evaluator<Shape>
     {
         [ScriptDefault(0f)]
@@ -119,6 +129,7 @@ namespace TheGrowth.Model.Cards
 
     // Точки A или B. Скелет совпадает с or наборов и условий - результат другого типа
     [Script("shapes_or", "[A] or [B]")]
+    [ScriptInfo(ScriptCategory.Combine, "Обе фигуры вместе: всё, что входит хотя бы в одну.")]
     public sealed class ShapesOr : Evaluator<Shape>
     {
         public Evaluator<Shape> A;
@@ -132,6 +143,7 @@ namespace TheGrowth.Model.Cards
 
     // Точки, которые есть и в A, и в B
     [Script("shapes_and", "[A] and [B]")]
+    [ScriptInfo(ScriptCategory.Combine, "Общая часть фигур: то, что входит в обе.")]
     public sealed class ShapesAnd : Evaluator<Shape>
     {
         public Evaluator<Shape> A;
@@ -145,6 +157,7 @@ namespace TheGrowth.Model.Cards
 
     // Точки A, которых нет в B (может убрать и центр)
     [Script("shapes_except", "[A] except [B]")]
+    [ScriptInfo(ScriptCategory.Combine, "Первая фигура без той части, которую закрывает вторая.")]
     public sealed class ShapesExcept : Evaluator<Shape>
     {
         public Evaluator<Shape> A;
@@ -167,6 +180,9 @@ namespace TheGrowth.Model.Cards
     /// пусто.
     /// </summary>
     [Script("slots_in_shape", "slots in [Shape] around [Card]")]
+    [ScriptInfo(
+        ScriptCategory.NearCard,
+        "Клетки поля, центр которых попадает в фигуру вокруг карты, вместе с её собственной; стены не мешают. Если карта не на поле — пусто.")]
     public sealed class SlotsInShapeEvaluator : Evaluator<SlotSet>
     {
         public Evaluator<Shape> Shape;

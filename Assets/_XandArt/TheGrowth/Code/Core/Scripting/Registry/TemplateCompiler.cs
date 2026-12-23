@@ -82,6 +82,7 @@ namespace TheGrowth.Core.Scripting
                 kind,
                 resultType,
                 attribute.Context,
+                type.GetCustomAttribute<ScriptInfoAttribute>(inherit: false),
                 lines,
                 allParams,
                 BuildSkeleton(lines));

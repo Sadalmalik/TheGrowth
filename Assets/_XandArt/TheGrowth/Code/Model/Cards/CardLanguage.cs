@@ -16,8 +16,13 @@ namespace TheGrowth.Model.Cards
             declarations.AddValueType<Slot>();
             declarations.AddConversion<Entity, CardSet>(CardSet.Of);
             declarations.AddConversion<Slot, SlotSet>(SlotSet.Of);
-            declarations.AddProperty<SlotSet>(CardProperties.AllowedMoves, unset: new FieldSlotsEvaluator());
-            declarations.AddProperty<SlotSet>(CardProperties.SpawnSlot);
+            declarations.AddProperty<SlotSet>(
+                CardProperties.AllowedMoves,
+                "Куда игрок может положить карту: действует у героя и карт в руке. Не задано — любая клетка поля. Нет свойства или подходящих слотов — карту не взять.",
+                unset: new FieldSlotsEvaluator());
+            declarations.AddProperty<SlotSet>(
+                CardProperties.SpawnSlot,
+                "Где карта появится при раскладке: случайная свободная клетка поля из набора. Если свободной нет, карта останется в колоде.");
         }
     }
 }

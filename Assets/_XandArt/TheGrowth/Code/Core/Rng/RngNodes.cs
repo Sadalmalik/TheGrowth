@@ -8,6 +8,9 @@ namespace TheGrowth.Core.Rng
     /// диапазон чаще всего ошибка в выражении границы.
     /// </summary>
     [Script("random_number", "random number from [A] to [B]")]
+    [ScriptInfo(
+        ScriptCategory.Random,
+        "Случайное целое число, обе границы входят. Если первая граница больше второй — ошибка, скрипт прервётся.")]
     public sealed class RandomNumberEvaluator : Evaluator<int>
     {
         public Evaluator<int> A;
@@ -29,6 +32,9 @@ namespace TheGrowth.Core.Rng
     /// никогда, 100 и больше - всегда.
     /// </summary>
     [Script("chance", "chance [Percent]%")]
+    [ScriptInfo(
+        ScriptCategory.Random,
+        "Истинно с указанной вероятностью в процентах: 0 — никогда, 100 — всегда. Каждая проверка — новый бросок.")]
     public sealed class ChanceCondition : Condition
     {
         public Evaluator<int> Percent;

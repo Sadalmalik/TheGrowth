@@ -31,6 +31,11 @@ namespace TheGrowth.Core.Scripting
 
         public CommandContext Context { get; }
 
+        // Из ScriptInfoAttribute; null - у класса его нет (только тестовые узлы)
+        public string Category { get; }
+
+        public string Description { get; }
+
         // Строки: [0] - заголовок, далее продолжения; последняя без блока - замыкающая
         public IReadOnlyList<TemplateLine> Lines { get; }
 
@@ -53,6 +58,7 @@ namespace TheGrowth.Core.Scripting
             ScriptNodeKind nodeKind,
             Type resultType,
             CommandContext context,
+            ScriptInfoAttribute info,
             IReadOnlyList<TemplateLine> lines,
             IReadOnlyList<ScriptParam> parameters,
             string skeleton)
@@ -63,6 +69,8 @@ namespace TheGrowth.Core.Scripting
             NodeKind = nodeKind;
             ResultType = resultType;
             Context = context;
+            Category = info?.Category;
+            Description = info?.Description;
             Lines = lines;
             Params = parameters;
             Skeleton = skeleton;

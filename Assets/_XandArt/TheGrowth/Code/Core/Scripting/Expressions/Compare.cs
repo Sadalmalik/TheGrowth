@@ -19,6 +19,9 @@ namespace TheGrowth.Core.Scripting
 
     // Сравнение чисел. Равенство - Equal / NotEqual (любой тип значения)
     [Script("compare", "[A] [Operator] [B]")]
+    [ScriptInfo(
+        ScriptCategory.Compare,
+        "Сравнивает два числа: больше, меньше, не меньше, не больше. Равенство — отдельные условия == и !=.")]
     public sealed class Compare : Condition
     {
         public Evaluator<int> A;
@@ -45,6 +48,9 @@ namespace TheGrowth.Core.Scripting
     /// тип B - как у A. Пустое значение (карта или слот не найдены) с одной из сторон - false.
     /// </summary>
     [Script("equal", "[A] == [B]")]
+    [ScriptInfo(
+        ScriptCategory.Compare,
+        "Значения равны: числа, строки, true / false, карты или слоты. Если карты или слота нет — ложь.")]
     public sealed class Equal : Condition
     {
         public IEvaluator A;
@@ -65,6 +71,9 @@ namespace TheGrowth.Core.Scripting
     /// тип B - как у A. Пустое значение с одной из сторон - false (условие на пустом).
     /// </summary>
     [Script("not_equal", "[A] != [B]")]
+    [ScriptInfo(
+        ScriptCategory.Compare,
+        "Значения различаются: числа, строки, true / false, карты или слоты. Если карты или слота нет — тоже ложь.")]
     public sealed class NotEqual : Condition
     {
         public IEvaluator A;

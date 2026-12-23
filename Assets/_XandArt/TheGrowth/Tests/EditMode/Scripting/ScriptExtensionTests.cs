@@ -19,7 +19,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         {
             declarations.AddConversion<int, TestBag>(value => new TestBag { Value = value });
             declarations.AddValueType<TestBag>();
-            declarations.AddProperty<TestBag>("Bag");
+            declarations.AddProperty<TestBag>("Bag", "");
         }
     }
 
@@ -27,9 +27,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
     {
         public override void Declare(ScriptDeclarations declarations)
         {
-            declarations.AddProperty<int>("not valid");
-            declarations.AddProperty<int>("Twice");
-            declarations.AddProperty<int>("Twice");
+            declarations.AddProperty<int>("not valid", "");
+            declarations.AddProperty<int>("Twice", "");
+            declarations.AddProperty<int>("Twice", "");
         }
     }
 

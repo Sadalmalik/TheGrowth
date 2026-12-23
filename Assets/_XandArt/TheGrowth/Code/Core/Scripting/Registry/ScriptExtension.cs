@@ -19,8 +19,7 @@ namespace TheGrowth.Core.Scripting
     public sealed class ScriptDeclarations
     {
         internal readonly List<Type> ValueTypes = new List<Type>();
-        internal readonly List<(string Name, Type ValueType, Type EvaluatorType, IEvaluator Unset)> Properties =
-            new List<(string, Type, Type, IEvaluator)>();
+        internal readonly List<ScriptPropertyDeclaration> Properties = new List<ScriptPropertyDeclaration>();
         internal readonly List<ScriptConversion> Conversions = new List<ScriptConversion>();
 
         internal ScriptDeclarations()
@@ -38,12 +37,13 @@ namespace TheGrowth.Core.Scripting
 
         /// <summary>
         /// Свойство файла скрипта <c>Имя -> [выражение]</c> (строка с нулевым отступом): значение - эвалуатор
-        /// <typeparamref name="T"/>. Имя - идентификатор, уникально в языке. <paramref name="unset"/> - что значит
-        /// <c>Имя -> []</c>; null - такая запись ошибка (незаданный параметр).
+        /// <typeparamref name="T"/>. Имя - идентификатор, уникально в языке. <paramref name="description"/> - для
+        /// каталога, как у узлов (<see cref="ScriptInfoAttribute"/>). <paramref name="unset"/> - что значит <c>Имя -> []</c>;
+        /// null - такая запись ошибка (незаданный параметр).
         /// </summary>
-        public void AddProperty<T>(string name, Evaluator<T> unset = null)
+        public void AddProperty<T>(string name, string description, Evaluator<T> unset = null)
         {
-            Properties.Add((name, typeof(T), typeof(Evaluator<T>), unset));
+            Properties.Add(new ScriptPropertyDeclaration(name, description, typeof(T), typeof(Evaluator<T>), unset));
         }
 
         /// <summary>
@@ -93,24 +93,34 @@ namespace TheGrowth.Core.Scripting
         }
     }
 
-    // Объявление свойства файла скрипта: имя и тип значения
+    // Свойство файла скрипта: Имя -> [выражение]
     public sealed class ScriptPropertyDeclaration
     {
-        internal ScriptPropertyDeclaration(string name, Type type, ScriptValueType value, IEvaluator unset)
+        internal ScriptPropertyDeclaration(
+            string name,
+            string description,
+            Type type,
+            Type evaluatorType,
+            IEvaluator unset)
         {
             Name = name;
+            Description = description;
             Type = type;
-            Value = value;
+            EvaluatorType = evaluatorType;
             Unset = unset;
         }
 
         public string Name { get; }
 
+        public string Description { get; }
+
         // T значения (эвалуатор Evaluator&lt;T&gt;)
         public Type Type { get; }
 
-        // Как разбирать значение
-        public ScriptValueType Value { get; }
+        internal Type EvaluatorType { get; }
+
+        // Как разбирать значение; заполняет реестр
+        public ScriptValueType Value { get; internal set; }
 
         // Значение для Имя -> [] (один узел на все файлы); null - такая запись ошибка
         public IEvaluator Unset { get; }

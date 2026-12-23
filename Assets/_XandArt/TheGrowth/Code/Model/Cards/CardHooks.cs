@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TheGrowth.Core.Scripting;
 
 namespace TheGrowth.Model.Cards
 {
@@ -28,14 +29,20 @@ namespace TheGrowth.Model.Cards
         // Карта стала верхней: верхнюю карту убрали (перемещение, уничтожение) - [covering card]
         public const string OnUnCovered = "OnUnCovered";
 
-        public static readonly IReadOnlyList<string> All = new[]
+        public static readonly IReadOnlyList<ScriptSectionDeclaration> All = new[]
         {
-            OnPlacedFirstTime,
-            OnPlaced,
-            OnFlipped,
-            OnStep,
-            OnCovered,
-            OnUnCovered,
+            new ScriptSectionDeclaration(
+                OnPlacedFirstTime,
+                "Начальная раскладка закончилась, карта на поле; у героя — последним. У карт колоды и руки и у созданных позже не сработает, даже если они лягут на поле."),
+            new ScriptSectionDeclaration(
+                OnPlaced,
+                "Карту положили на клетку поля: ход игрока, move или create. При начальной раскладке не срабатывает."),
+            new ScriptSectionDeclaration(OnFlipped, "Карту открыли или закрыли командой flip, reveal или hide."),
+            new ScriptSectionDeclaration(OnStep, "Конец хода. Срабатывает, если карта открыта и лежит на поле сверху."),
+            new ScriptSectionDeclaration(OnCovered, "На эту карту на поле легла другая — covering card."),
+            new ScriptSectionDeclaration(
+                OnUnCovered,
+                "Карту, лежавшую на поле поверх этой, убрали или уничтожили. Ушедшая карта — covering card."),
         };
     }
 }

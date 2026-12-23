@@ -36,6 +36,9 @@ namespace TheGrowth.Model.Expeditions
     /// Повторный в том же действии - один конец хода.
     /// </summary>
     [Script("end_turn", "end turn")]
+    [ScriptInfo(
+        ScriptCategory.Expedition,
+        "Заканчивает ход: после действия игрока открытые верхние карты поля выполнят OnStep. Оставшиеся ходы не тратит. Вне действия игрока не работает.")]
     public sealed class EndTurnCommand : InstantCommand
     {
         protected override void Run(ScriptContext context)
@@ -50,6 +53,9 @@ namespace TheGrowth.Model.Expeditions
     /// Повторный в том же действии - первый итог остаётся, предупреждение.
     /// </summary>
     [Script("end_expedition", "end expedition with [Result]")]
+    [ScriptInfo(
+        ScriptCategory.Expedition,
+        "Заканчивает экспедицию победой или поражением после текущего действия, оставшиеся OnStep не сработают. Работает и в OnStep, но не при раскладке карт.")]
     public sealed class EndExpeditionCommand : InstantCommand
     {
         public ExpeditionResult Result;
@@ -63,6 +69,9 @@ namespace TheGrowth.Model.Expeditions
 
     // Задать счетчик ходов экспедиции
     [Script("set_turns_left", "set turns left to [Turns]")]
+    [ScriptInfo(
+        ScriptCategory.Expedition,
+        "Задаёт, сколько ходов осталось. Ноль сам не заканчивает экспедицию — это делает end expedition.")]
     public sealed class SetTurnsLeftCommand : InstantCommand
     {
         public Evaluator<int> Turns;
@@ -79,6 +88,9 @@ namespace TheGrowth.Model.Expeditions
 
     // Прибавить к счетчику ходов экспедиции; вычитание - отрицательным числом. Переполнение - ошибка исполнения
     [Script("add_turns_left", "add [Amount] to turns left")]
+    [ScriptInfo(
+        ScriptCategory.Expedition,
+        "Прибавляет к оставшимся ходам; отрицательное число отнимает. Ноль сам не заканчивает экспедицию — это делает end expedition.")]
     public sealed class AddTurnsLeftCommand : InstantCommand
     {
         public Evaluator<int> Amount;
@@ -95,6 +107,7 @@ namespace TheGrowth.Model.Expeditions
 
     // Счетчик ходов экспедиции; экспедиции нет - 0
     [Script("turns_left", "turns left")]
+    [ScriptInfo(ScriptCategory.Expedition, "Сколько ходов осталось. Вне экспедиции — 0.")]
     public sealed class TurnsLeftEvaluator : Evaluator<int>
     {
         public override int Evaluate(ScriptContext context)
@@ -105,6 +118,7 @@ namespace TheGrowth.Model.Expeditions
 
     // Номер текущего хода экспедиции (первый - 1); экспедиции нет - 0
     [Script("turn_number", "turn number")]
+    [ScriptInfo(ScriptCategory.Expedition, "Номер текущего хода, первый — 1. Вне экспедиции — 0.")]
     public sealed class TurnNumberEvaluator : Evaluator<int>
     {
         public override int Evaluate(ScriptContext context)
@@ -118,6 +132,9 @@ namespace TheGrowth.Model.Expeditions
     /// контексте, <see cref="ExpeditionEnded"/>). Вне события - false с предупреждением.
     /// </summary>
     [Script("expedition_won", "expedition won")]
+    [ScriptInfo(
+        ScriptCategory.Expedition,
+        "Экспедиция закончилась победой. Работает только в событии OnExpeditionEnded, в других местах — ложь.")]
     public sealed class ExpeditionWonCondition : Condition
     {
         public override bool Check(ScriptContext context)

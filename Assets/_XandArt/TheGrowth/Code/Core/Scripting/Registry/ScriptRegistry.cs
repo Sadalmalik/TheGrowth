@@ -184,25 +184,26 @@ namespace TheGrowth.Core.Scripting
         /// </summary>
         private void CompileProperties(ScriptDeclarations declarations, List<string> errors)
         {
-            foreach (var (name, valueType, evaluatorType, unset) in declarations.Properties)
+            foreach (var property in declarations.Properties)
             {
+                var name = property.Name;
                 if (!ScriptSyntax.IsIdentifier(name))
                 {
                     errors.Add($"property '{name}': name must be an identifier");
                     continue;
                 }
 
-                if (m_Properties.Exists(property => property.Name == name))
+                if (m_Properties.Exists(other => other.Name == name))
                 {
                     errors.Add($"property '{name}' is declared twice");
                     continue;
                 }
 
-                var value = GetValueType(evaluatorType, out var error);
-                if (value == null)
+                property.Value = GetValueType(property.EvaluatorType, out string error);
+                if (property.Value == null)
                     errors.Add($"property '{name}': {error}");
                 else
-                    m_Properties.Add(new ScriptPropertyDeclaration(name, valueType, value, unset));
+                    m_Properties.Add(property);
             }
 
             m_Properties.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));

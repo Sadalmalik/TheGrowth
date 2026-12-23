@@ -13,6 +13,7 @@ namespace TheGrowth.Model.Cards
 
     // Слот карты; карта пуста или не в слоте - пусто
     [Script("slot_of", "slot of [Card]")]
+    [ScriptInfo(ScriptCategory.FromAnother, "Слот, в котором лежит карта: клетка поля, рука, колода или другой.")]
     public sealed class SlotOfEvaluator : Evaluator<Slot>
     {
         public Evaluator<Entity> Card;
@@ -25,6 +26,9 @@ namespace TheGrowth.Model.Cards
 
     // Колода экспедиции; нет экспедиции - пусто
     [Script("deck", "deck")]
+    [ScriptInfo(
+        ScriptCategory.Decks,
+        "Колода экспедиции: карты, не попавшие на поле, и положенные скриптом. Карта ложится рубашкой вверх, OnFlipped не срабатывает. Вне экспедиции — пусто.")]
     public sealed class DeckEvaluator : Evaluator<Slot>
     {
         public override Slot Evaluate(ScriptContext context)
@@ -35,6 +39,9 @@ namespace TheGrowth.Model.Cards
 
     // Рука экспедиции; нет экспедиции - пусто
     [Script("hand", "hand")]
+    [ScriptInfo(
+        ScriptCategory.Decks,
+        "Рука: здесь начинают экспедицию карты способностей. Карта ложится лицом вверх, OnFlipped не срабатывает. Вне экспедиции — пусто.")]
     public sealed class HandEvaluator : Evaluator<Slot>
     {
         public override Slot Evaluate(ScriptContext context)
@@ -45,6 +52,9 @@ namespace TheGrowth.Model.Cards
 
     // Сброс экспедиции; нет экспедиции - пусто
     [Script("discard", "discard")]
+    [ScriptInfo(
+        ScriptCategory.Decks,
+        "Сброс: после экспедиции карты из него пропадают, кроме героя и способностей. Карта ложится лицом вверх, OnFlipped не срабатывает. Вне экспедиции — пусто.")]
     public sealed class DiscardEvaluator : Evaluator<Slot>
     {
         public override Slot Evaluate(ScriptContext context)
@@ -55,6 +65,9 @@ namespace TheGrowth.Model.Cards
 
     // Рюкзак экспедиции; нет экспедиции - пусто
     [Script("backpack", "backpack")]
+    [ScriptInfo(
+        ScriptCategory.Decks,
+        "Рюкзак: при победе всё из него переходит в инвентарь, при поражении — только герой и способности. Вне экспедиции — пусто.")]
     public sealed class BackpackEvaluator : Evaluator<Slot>
     {
         public override Slot Evaluate(ScriptContext context)
@@ -65,6 +78,7 @@ namespace TheGrowth.Model.Cards
 
     // Инвентарь игрока (колода хаба), есть всегда
     [Script("inventory", "inventory")]
+    [ScriptInfo(ScriptCategory.Decks, "Инвентарь игрока — его колода в хабе. Доступен всегда, в том числе в экспедиции.")]
     public sealed class InventoryEvaluator : Evaluator<Slot>
     {
         public override Slot Evaluate(ScriptContext context)
@@ -80,6 +94,9 @@ namespace TheGrowth.Model.Cards
     /// подходящих нет - пусто.
     /// </summary>
     [Script("nearest_slot", "nearest of [Slots] to [Card]")]
+    [ScriptInfo(
+        ScriptCategory.NearCard,
+        "Слот набора, до которого от карты меньше всего шагов в обход стен; её собственная клетка — ноль шагов. Дойти нельзя или карта не на поле — пусто.")]
     public sealed class NearestSlotEvaluator : Evaluator<Slot>
     {
         private const float Epsilon = 1e-6f;
@@ -120,6 +137,7 @@ namespace TheGrowth.Model.Cards
 
     // Случайный слот набора (ГСЧ сессии, RngSystem); пустой набор - пусто, ГСЧ не используется
     [Script("random_slot", "random slot of [Slots]")]
+    [ScriptInfo(ScriptCategory.Random, "Случайный слот из набора, шансы равны. Если набор пустой — пусто.")]
     public sealed class RandomSlotEvaluator : Evaluator<Slot>
     {
         public Evaluator<SlotSet> Slots;
@@ -138,6 +156,7 @@ namespace TheGrowth.Model.Cards
 
     // Клетки поля экспедиции по порядку графа; нет экспедиции - пусто
     [Script("field_slots", "field slots")]
+    [ScriptInfo(ScriptCategory.Field, "Все клетки поля экспедиции.")]
     public sealed class FieldSlotsEvaluator : Evaluator<SlotSet>
     {
         public override SlotSet Evaluate(ScriptContext context)
@@ -149,6 +168,7 @@ namespace TheGrowth.Model.Cards
 
     // Клетки поля без карт, по порядку графа
     [Script("free_slots", "free slots")]
+    [ScriptInfo(ScriptCategory.Field, "Клетки поля, на которых нет карт.")]
     public sealed class FreeSlotsEvaluator : Evaluator<SlotSet>
     {
         public override SlotSet Evaluate(ScriptContext context)
@@ -160,6 +180,7 @@ namespace TheGrowth.Model.Cards
 
     // Клетки поля с тегом (теги слотов - из графа), по порядку графа
     [Script("slots_tagged", "slots tagged [Tag]")]
+    [ScriptInfo(ScriptCategory.Field, "Клетки поля с тегом. Теги клеток задаются в редакторе поля.")]
     public sealed class SlotsTaggedEvaluator : Evaluator<SlotSet>
     {
         public Tag Tag;
@@ -176,6 +197,9 @@ namespace TheGrowth.Model.Cards
     /// порядку графа. Карта не на поле или N меньше 1 - пусто.
     /// </summary>
     [Script("slots_around", "slots around [Card] within [Distance]")]
+    [ScriptInfo(
+        ScriptCategory.NearCard,
+        "Клетки поля не дальше указанного числа переходов от карты, без её собственной. Стены на связях нужно обходить, карты проходу не мешают.")]
     public sealed class SlotsAroundEvaluator : Evaluator<SlotSet>
     {
         public Evaluator<Entity> Card;
@@ -197,6 +221,7 @@ namespace TheGrowth.Model.Cards
 
     // Слоты карт набора, в порядке первого появления
     [Script("slots_of", "slots of [Cards]")]
+    [ScriptInfo(ScriptCategory.FromAnother, "Слоты, в которых лежат карты набора, без повторов.")]
     public sealed class SlotsOfEvaluator : Evaluator<SlotSet>
     {
         public Evaluator<CardSet> Cards;
@@ -214,6 +239,7 @@ namespace TheGrowth.Model.Cards
 
     // Слоты A, которых нет в B; порядок A
     [Script("slots_except", "[A] except [B]")]
+    [ScriptInfo(ScriptCategory.Combine, "Слоты первого набора, которых нет во втором.")]
     public sealed class SlotsExcept : Evaluator<SlotSet>
     {
         public Evaluator<SlotSet> A;
@@ -227,6 +253,7 @@ namespace TheGrowth.Model.Cards
 
     // Слоты A, затем слоты B, которых нет в A
     [Script("slots_or", "[A] or [B]")]
+    [ScriptInfo(ScriptCategory.Combine, "Слоты, которые есть хотя бы в одном из наборов, без повторов.")]
     public sealed class SlotsOr : Evaluator<SlotSet>
     {
         public Evaluator<SlotSet> A;
@@ -240,6 +267,7 @@ namespace TheGrowth.Model.Cards
 
     // Слоты A, которые есть и в B; порядок A
     [Script("slots_and", "[A] and [B]")]
+    [ScriptInfo(ScriptCategory.Combine, "Слоты, которые есть в обоих наборах.")]
     public sealed class SlotsAnd : Evaluator<SlotSet>
     {
         public Evaluator<SlotSet> A;
@@ -253,6 +281,7 @@ namespace TheGrowth.Model.Cards
 
     // Число слотов в наборе. Не count of [Slots]: скелет совпал бы с count of [Cards]
     [Script("count_slots", "count of slots in [Slots]")]
+    [ScriptInfo(ScriptCategory.Count, "Сколько слотов в наборе.")]
     public sealed class CountSlots : Evaluator<int>
     {
         public Evaluator<SlotSet> Slots;

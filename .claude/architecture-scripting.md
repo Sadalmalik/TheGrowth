@@ -80,6 +80,7 @@ public class Branch : Command
 }
 
 [Script("log", "log [Message]")]
+[ScriptInfo(ScriptCategory.Game, "Пишет сообщение в консоль Unity. Для отладки: игрок его не видит.")]
 public class DebugLog : Command
 {
     public string Message;
@@ -153,6 +154,15 @@ if [$trust_lucia > 3]
 - Параметр-конфиг команды — наследник `ContentAsset`.
 - `ScriptLanguage` — глобальный сервис с реестром команд; `ContentScriptLibrary` — система сессии, разбирает файлы скриптов по запросу и кеширует на сессию (T060).
 - Доработки — T059.
+
+### Каталог узлов: категории и описания (T084, 2026-12-23)
+
+- `[ScriptInfo(ScriptCategory.X, "описание")]` на классе узла, рядом с `[Script]`; одно на класс, общее для всех его шаблонов. Описание — на русском, для дизайнера, одна-две фразы, до 160 символов (область описания в `SearchPopup`). Шаблоны — на английском.
+- Чтение — `ScriptTemplate.Category` / `Description` (реестр: `Templates`, `Commands`, `ScriptValueType.Candidates`).
+- Категории — константы `ScriptCategory`. Порядок групп в списках — `ScriptCategory.Commands` и `ScriptCategory.Values`; порядок шаблонов в реестре — по имени типа, для показа не годится.
+- Свойства файла — описание в `ScriptDeclarations.AddProperty` (обязательный параметр), чтение — `ScriptPropertyDeclaration.Description`. Хуки карты и игровые события — `CardHooks.All`, `GameEvents.All` (`ScriptSectionDeclaration`: имя, описание).
+- Полноту проверяет тест `ScriptCatalogTests` по реестру игры, а не сам реестр: игра и импорт без описания работают. Тестовые узлы описывать не нужно. Пустой текст — тоже ошибка теста, а не исключение. Точность тест не проверяет: изменилось поведение узла, хука или события — в том же изменении проверить его описание.
+- У переменных, литералов и комментария описаний нет: у них нет шаблона.
 
 ### Переменные в языке (T052, 2026-10-21)
 

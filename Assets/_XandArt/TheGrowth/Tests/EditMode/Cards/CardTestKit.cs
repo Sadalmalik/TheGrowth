@@ -262,7 +262,7 @@ namespace TheGrowth.Tests.EditMode.Cards
         /// </summary>
         public static readonly string TracerScript = string.Join(
             "\n",
-            CardHooks.All.Select(hook => $"{hook}:\n    trace [active card] {hook}\n"));
+            CardHooks.All.Select(hook => $"{hook.Name}:\n    trace [active card] {hook.Name}\n"));
 
         /// <summary>
         /// Скрипт тестового героя <see cref="Hero"/> (по графу, без фигур и хода экспедиции): ход - клетки вокруг на 1 связь с

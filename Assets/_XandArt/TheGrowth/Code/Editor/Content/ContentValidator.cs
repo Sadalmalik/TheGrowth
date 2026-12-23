@@ -507,10 +507,11 @@ namespace TheGrowth.EditorTools.Content
                     if (GameEvents.IsKnown(name))
                         continue;
 
+                    var knownEvents = string.Join(", ", GameEvents.All.Select(known => known.Name));
                     errors.Add(Error(
                         ContentErrorKind.InvalidScript,
                         entry.Text,
-                        $"line {line}: unknown game event section '{name}' (game events: {string.Join(", ", GameEvents.All)})"));
+                        $"line {line}: unknown game event section '{name}' (game events: {knownEvents})"));
                 }
             }
         }

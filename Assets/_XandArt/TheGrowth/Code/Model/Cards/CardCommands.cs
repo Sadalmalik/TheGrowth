@@ -34,6 +34,9 @@ namespace TheGrowth.Model.Cards
     /// Переместить карту в слот (наверх) - с хуками размещения. Слот полон (карта не из него) - ничего, предупреждение в лог.
     /// </summary>
     [Script("move", "move [Card] to [Slot]", Context = CommandContext.GameplayOnly)]
+    [ScriptInfo(
+        ScriptCategory.Cards,
+        "Кладёт карту в слот поверх остальных. На поле вызывает OnUnCovered, OnCovered и OnPlaced. Если слот полон, ничего не делает.")]
     public sealed class MoveCard : Command
     {
         public Evaluator<Entity> Card;
@@ -59,6 +62,9 @@ namespace TheGrowth.Model.Cards
     /// <c>RaiseEvents=false</c> прототипа. Слот полон (карта не из него) - ничего, предупреждение в лог.
     /// </summary>
     [Script("move_without_hooks", "move [Card] to [Slot] without hooks", Context = CommandContext.GameplayOnly)]
+    [ScriptInfo(
+        ScriptCategory.Cards,
+        "Кладёт карту в слот поверх остальных, но не вызывает OnUnCovered, OnCovered и OnPlaced. Если слот полон, ничего не делает.")]
     public sealed class MoveCardWithoutHooks : Command
     {
         public Evaluator<Entity> Card;
@@ -81,6 +87,7 @@ namespace TheGrowth.Model.Cards
 
     // Перевернуть карту на другую сторону; OnFlipped
     [Script("flip", "flip [Card]", Context = CommandContext.GameplayOnly)]
+    [ScriptInfo(ScriptCategory.Cards, "Переворачивает карту на другую сторону и вызывает её OnFlipped.")]
     public sealed class FlipCard : Command
     {
         public Evaluator<Entity> Card;
@@ -96,6 +103,9 @@ namespace TheGrowth.Model.Cards
 
     // Повернуть карту лицом вверх; уже лицом - ничего (и без OnFlipped)
     [Script("reveal", "reveal [Card]", Context = CommandContext.GameplayOnly)]
+    [ScriptInfo(
+        ScriptCategory.Cards,
+        "Открывает карту (лицом вверх) и вызывает её OnFlipped. С открытой картой ничего не делает.")]
     public sealed class RevealCard : Command
     {
         public Evaluator<Entity> Card;
@@ -111,6 +121,9 @@ namespace TheGrowth.Model.Cards
 
     // Повернуть карту рубашкой вверх; уже рубашкой - ничего (и без OnFlipped)
     [Script("hide", "hide [Card]", Context = CommandContext.GameplayOnly)]
+    [ScriptInfo(
+        ScriptCategory.Cards,
+        "Закрывает карту (рубашкой вверх) и вызывает её OnFlipped. С закрытой картой ничего не делает.")]
     public sealed class HideCard : Command
     {
         public Evaluator<Entity> Card;
@@ -126,6 +139,9 @@ namespace TheGrowth.Model.Cards
 
     // Уничтожить карту; была верхней - OnUnCovered карты под ней
     [Script("destroy", "destroy [Card]")]
+    [ScriptInfo(
+        ScriptCategory.Cards,
+        "Убирает карту из игры насовсем. Если она лежала верхней на поле, у карты под ней сработает OnUnCovered.")]
     public sealed class DestroyCard : Command
     {
         public Evaluator<Entity> Card;
@@ -144,6 +160,9 @@ namespace TheGrowth.Model.Cards
     /// предупреждение в лог.
     /// </summary>
     [Script("create", "create [Model] in [Slot]")]
+    [ScriptInfo(
+        ScriptCategory.Cards,
+        "Создаёт новую карту в слоте поверх остальных. На поле вызывает OnCovered накрытой карты и OnPlaced новой. Если слот полон, ничего не делает.")]
     public sealed class CreateCard : Command
     {
         [ModelKind(EntityKind.Card)]
@@ -166,6 +185,9 @@ namespace TheGrowth.Model.Cards
     /// пропускаются. Блок - вложенный запуск (позиция внутри не сохраняется).
     /// </summary>
     [Script("for_each_card", "for each card in [Cards] {Body}")]
+    [ScriptInfo(
+        ScriptCategory.Flow,
+        "Выполняет блок для каждой карты набора по очереди; текущая карта — iterating card. Набор определяется один раз, до начала.")]
     public sealed class ForEachCard : Command
     {
         public Evaluator<CardSet> Cards;
