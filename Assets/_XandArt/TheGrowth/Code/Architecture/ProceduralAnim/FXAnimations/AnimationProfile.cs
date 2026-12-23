@@ -10,20 +10,14 @@ namespace TheGrowth.Architecture.ProceduralAnim
     {
 #region Main
 
-        [Header("Main")]
-        [Range(0.0f, 10.0f)]
+        [Min(0.0f)]
         public float time = 1.0f;
-
-        public float speedFactorFrom = 1.0f;
-
-        public float speedFactorTo = 1.0f;
 
 #endregion
 
 
 #region Scale
 
-        [Header("Scale")]
         public ScaleCurveType scaleType = ScaleCurveType.None;
 
         public AnimationCurve scaleCurveX = AnimationCurve.Linear(0.0f, 1.0f, 1.0f, 1.0f);
@@ -37,7 +31,6 @@ namespace TheGrowth.Architecture.ProceduralAnim
 
 #region Position
 
-        [Header("Position")]
         public PositionCurveType positionType = PositionCurveType.None;
 
         public Vector3 positionShift = Vector3.zero;
@@ -64,7 +57,6 @@ namespace TheGrowth.Architecture.ProceduralAnim
 
 #region Color
 
-        [Header("Color")]
         public ColorCurveType colorType = ColorCurveType.None;
 
         public Color startColor = Color.white;
@@ -80,7 +72,6 @@ namespace TheGrowth.Architecture.ProceduralAnim
 
 #region Rotation
 
-        [Header("Rotation")]
         public RotationCurveType rotationType = RotationCurveType.None;
 
         [Tooltip("Angles are added to the rotation at the start of the animation.")]

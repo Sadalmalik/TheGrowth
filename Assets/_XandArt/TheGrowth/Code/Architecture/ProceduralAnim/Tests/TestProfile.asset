@@ -23,8 +23,6 @@ MonoBehaviour:
     SerializationNodes: []
   slot: 0
   time: 1
-  speedFactorFrom: 1
-  speedFactorTo: 1
   scaleType: 0
   scaleCurveX:
     serializedVersion: 2

@@ -13,8 +13,6 @@ MonoBehaviour:
   m_Name: Card Inspect In
   m_EditorClassIdentifier: TheGrowth.Architecture::TheGrowth.Architecture.ProceduralAnim.AnimationProfile
   time: 0.35
-  speedFactorFrom: 1
-  speedFactorTo: 1
   scaleType: 0
   scaleCurveX:
     serializedVersion: 2

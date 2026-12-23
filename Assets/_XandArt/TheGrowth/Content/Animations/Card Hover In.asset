@@ -13,8 +13,6 @@ MonoBehaviour:
   m_Name: Card Hover In
   m_EditorClassIdentifier: TheGrowth.Architecture::TheGrowth.Architecture.ProceduralAnim.AnimationProfile
   time: 0.12
-  speedFactorFrom: 1
-  speedFactorTo: 1
   scaleType: 1
   scaleCurveX:
     serializedVersion: 2
