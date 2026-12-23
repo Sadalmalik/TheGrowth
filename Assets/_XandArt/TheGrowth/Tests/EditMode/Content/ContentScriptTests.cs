@@ -76,12 +76,12 @@ namespace TheGrowth.Tests.EditMode.Content
         }
 
         [Test]
-        public void Print_AssetNotInRegistry_PrintsMissingValue()
+        public void Print_AssetNotInRegistry_PrintsUnknownValue_NotUnset()
         {
             var foreign = m_Kit.Asset<TestCardModel>("monster_1");
             var command = new SpawnCardCommand { Card = foreign };
 
-            Assert.AreEqual("spawn " + ScriptSyntax.MissingValue + "\n", m_Printer.PrintCommand(command));
+            Assert.AreEqual("spawn [?]\n", m_Printer.PrintCommand(command));
         }
 
         private ScriptFile ParseOk(string text)

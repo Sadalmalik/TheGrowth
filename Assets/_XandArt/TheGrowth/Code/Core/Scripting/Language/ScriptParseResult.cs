@@ -1,10 +1,11 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TheGrowth.Core.Scripting
 {
     /// <summary>
     /// Результат разбора файла. При ошибках <see cref="File"/> содержит то, что удалось разобрать
-    /// (для инспектора); исполнять такой файл не следует.
+    /// (для инспектора); исполнять его можно, только если <see cref="IsLoadable"/>.
     /// </summary>
     public sealed class ScriptParseResult
     {
@@ -17,6 +18,10 @@ namespace TheGrowth.Core.Scripting
 
         public bool HasErrors
             => Errors.Count > 0;
+
+        // Файл можно исполнять и записывать: ошибок нет или все они - незаданные параметры
+        public bool IsLoadable
+            => Errors.All(error => error.Kind == ScriptErrorKind.UnsetParam);
 
         public ScriptParseResult(ScriptFile file, ScriptFileKind kind, IReadOnlyList<ScriptError> errors)
         {

@@ -422,7 +422,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
                     "    if [flag maybe]",
                     "    log [\"text\"]"));
 
-            AssertError(errors, 2, "empty brackets");
+            AssertError(errors, 2, "'if': parameter [Condition] is not set");
             AssertError(errors, 3, "unclosed '['");
             AssertError(errors, 4, "unmatched ']'");
             AssertError(errors, 5, "cannot parse condition [flag maybe]: unexpected 'maybe', expected true or false");

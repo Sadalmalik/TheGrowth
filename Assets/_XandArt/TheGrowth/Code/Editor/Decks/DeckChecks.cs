@@ -208,7 +208,7 @@ namespace TheGrowth.EditorTools.Decks
             return warnings;
         }
 
-        // Выражение SpawnSlot из файла скрипта конфига; файла нет, он с ошибками или свойства нет - false
+        // Выражение SpawnSlot из файла скрипта конфига; файла нет, он с ошибками, свойства нет или оно задано не полностью - false
         private static bool TryGetSpawnSlot(
             EntityModel model,
             IContentRegistry registry,
@@ -227,7 +227,9 @@ namespace TheGrowth.EditorTools.Decks
                 files.Add(id, file);
             }
 
-            if (file == null || !file.TryGetProperty(CardProperties.SpawnSlot, out var property))
+            if (file == null
+                || !file.TryGetProperty(CardProperties.SpawnSlot, out ScriptProperty property)
+                || property.UnsetParamError != null)
                 return false;
 
             spawn = property.Value as Evaluator<SlotSet>;
@@ -237,7 +239,7 @@ namespace TheGrowth.EditorTools.Decks
         private static ScriptFile Parse(ScriptParser parser, ScriptFileEntry entry)
         {
             var result = parser.Parse(entry.Id, entry.Kind, entry.Text.text);
-            return result.HasErrors ? null : result.File;
+            return result.IsLoadable ? result.File : null;
         }
     }
 }

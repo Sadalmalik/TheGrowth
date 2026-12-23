@@ -60,6 +60,7 @@ namespace TheGrowth.Tests.EditMode.Sessions
                 m_Kit.Script("Hub", "Start:\n    mark \"hub\"\n    call Cards.Spawn\n    mark \"back\"\n"),
                 m_Kit.Script("Cards", "Spawn:\n    spawn monster_1\n"),
                 m_Kit.Script("Broken", "Start:\n    jump End\n"),
+                m_Kit.Script("Unset", "Start:\n    call []\n"),
             });
             m_Global = m_Kit.Global(registry);
         }
@@ -232,6 +233,22 @@ namespace TheGrowth.Tests.EditMode.Sessions
             Assert.IsFalse(library.TryGetFile("Unknown", out _));
             Assert.AreEqual(1, library.ParseCount);
             LogAssert.NoUnexpectedReceived();
+            session.Dispose();
+        }
+
+        [Test]
+        public void Library_OnlyUnsetParams_FileAvailable_ErrorOnExecution()
+        {
+            var session = Session.Create(m_Global, new SaveGame());
+
+            Assert.IsTrue(session.Get<IScriptLibrary>().TryGetFile("Unset", out ScriptFile file));
+            LogAssert.NoUnexpectedReceived();
+
+            LogAssert.Expect(LogType.Error, new Regex("'call' at Unset:2: .*\\[Target\\] is not set, the command is skipped"));
+            var probe = Probe.Watch(session.Scripts.Run(file, "Start"));
+
+            Assert.IsTrue(probe.IsCompleted);
+            Assert.IsNull(probe.Exception);
             session.Dispose();
         }
     }

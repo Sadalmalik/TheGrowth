@@ -7,6 +7,7 @@ namespace TheGrowth.Core.Scripting
     [Script("wait", "wait [Duration]s")]
     public sealed class Wait : Command
     {
+        [ScriptDefault(1f)]
         public Evaluator<float> Duration;
 
         public override UniTask Execute(ScriptContext context)

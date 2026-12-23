@@ -71,11 +71,11 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
 
         [Test]
-        public void Print_UnsetParameters_AsMissingMarker()
+        public void Print_NullNotMarkedUnset_AsUnknownValue()
         {
             var commands = new Command[] { new Branch(), new Goto(), new DebugLog(), new GiveCommand { Count = 1 } };
 
-            Assert.AreEqual(Lines("if []", "goto []", "log \"\"", "give 1 []"), Printer.PrintCommands(commands));
+            Assert.AreEqual(Lines("if [?]", "goto [?]", "log \"\"", "give 1 [?]"), Printer.PrintCommands(commands));
         }
 
         [Test]

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TheGrowth.Core.Content;
 using TheGrowth.Core.Entities;
@@ -9,6 +10,7 @@ using TheGrowth.EditorTools.Content;
 using TheGrowth.EditorTools.Scripting;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace TheGrowth.Tests.EditMode.Content
 {
@@ -118,6 +120,30 @@ namespace TheGrowth.Tests.EditMode.Content
             Assert.That(
                 errors.Where(error => error.Kind == ContentErrorKind.NotInRegistry).Select(error => error.Path),
                 Is.EquivalentTo(new[] { OtherFolder + "/Forest.asset", OtherFolder + "/Stray.script" }));
+        }
+
+        [Test]
+        public void ValidateProject_ScriptParseErrors_AreContentErrors()
+        {
+            WriteScript(ContentFolder + "/Unset.script", "Start:\n    log \"a\"\n");
+            WriteScript(ContentFolder + "/Broken.script", "Start:\n    log \"a\"\n");
+            var registry = ContentRegistryBuilder.Rebuild(ContentFolder, RegistryPath);
+            Assert.IsEmpty(ContentValidator.ValidateProject(registry, TempFolder));
+
+            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape("Unset.script(3,10): 'call': parameter [Target] is not set")));
+            WriteScript(ContentFolder + "/Unset.script", "Start:\n    log \"a\"\n    call []\n");
+            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape("Broken.script(2,5): unknown command 'jump'")));
+            WriteScript(ContentFolder + "/Broken.script", "Start:\n    jump End\n");
+
+            var errors = ContentValidator.ValidateProject(registry, TempFolder);
+
+            Assert.AreEqual(2, ContentValidator.CountErrors(errors), string.Join("\n", errors));
+            Assert.That(errors.Select(error => error.Kind), Is.All.EqualTo(ContentErrorKind.InvalidScript));
+            Assert.That(errors.Select(error => error.Message), Is.EquivalentTo(new[]
+            {
+                "line 3: 'call': parameter [Target] is not set",
+                "line 2: unknown command 'jump'",
+            }));
         }
 
         [Test]

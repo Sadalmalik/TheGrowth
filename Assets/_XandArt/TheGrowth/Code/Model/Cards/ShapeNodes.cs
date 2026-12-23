@@ -61,8 +61,14 @@ namespace TheGrowth.Model.Cards
     public sealed class SquareNode : Evaluator<Shape>
     {
         public Evaluator<float> Size;
+
+        [ScriptDefault(0f)]
         public Evaluator<float> Angle;
+
+        [ScriptDefault(1f)]
         public Evaluator<float> ScaleX;
+
+        [ScriptDefault(1f)]
         public Evaluator<float> ScaleZ;
 
         public override Shape Evaluate(ScriptContext context)
@@ -83,7 +89,9 @@ namespace TheGrowth.Model.Cards
     [Script("line", "line [Angle] [Length]m")]
     public sealed class LineNode : Evaluator<Shape>
     {
+        [ScriptDefault(0f)]
         public Evaluator<float> Angle;
+
         public Evaluator<float> Length;
 
         public override Shape Evaluate(ScriptContext context)
@@ -97,7 +105,9 @@ namespace TheGrowth.Model.Cards
     [Script("ray", "ray [Angle] [Length]m")]
     public sealed class RayNode : Evaluator<Shape>
     {
+        [ScriptDefault(0f)]
         public Evaluator<float> Angle;
+
         public Evaluator<float> Length;
 
         public override Shape Evaluate(ScriptContext context)

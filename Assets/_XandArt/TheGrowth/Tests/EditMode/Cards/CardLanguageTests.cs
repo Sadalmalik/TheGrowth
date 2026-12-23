@@ -262,6 +262,77 @@ namespace TheGrowth.Tests.EditMode.Cards
         }
 
         [Test]
+        public void Properties_Unset_AllowedMovesIsNotError_SpawnSlotIs()
+        {
+            var text = Lines("AllowedMoves -> []", "SpawnSlot -> []");
+            var result = Parse(text);
+
+            Assert.That(
+                result.Errors.Select(error => (error.Line, error.Kind, error.Message)),
+                Is.EqualTo(new[] { (2, ScriptErrorKind.UnsetParam, "property 'SpawnSlot' is not set") }));
+            Assert.IsTrue(result.IsLoadable);
+            Assert.IsTrue(result.File.Properties.All(property => property.IsUnset));
+            Assert.IsInstanceOf<FieldSlotsEvaluator>(result.File.Properties[0].Value);
+            Assert.IsNull(result.File.Properties[1].Value);
+            Assert.That(
+                result.File.Properties.Select(property => property.UnsetParamError),
+                Is.EqualTo(new[] { null, "property 'SpawnSlot' is not set" }));
+            Assert.AreEqual(text, m_Printer.Print(result.File));
+        }
+
+        [Test]
+        public void Property_ValueNotParsed_IsNotPrintedAsUnset()
+        {
+            Assert.Throws<ArgumentNullException>(() => new ScriptProperty(CardProperties.SpawnSlot, null));
+
+            var property = new ScriptProperty(CardProperties.SpawnSlot, null, unsetParamError: "error");
+            var file = new ScriptFile("test", Array.Empty<ScriptSection>(), new[] { property });
+
+            Assert.IsFalse(property.IsUnset);
+            Assert.AreEqual("SpawnSlot -> [?]\n", m_Printer.Print(file));
+        }
+
+        [Test]
+        public void AllowedMoves_FieldSlotsWrittenByHand_IsNotPrintedAsUnset()
+        {
+            var text = Lines("AllowedMoves -> [field slots]");
+
+            Assert.AreEqual(text, m_Printer.Print(ParseOk(text)));
+        }
+
+        [Test]
+        public void UnsetParams_RoundTrip()
+        {
+            var text = Lines(
+                "AllowedMoves -> [[slots in [square []m scaled [] 2] around []] except [[] or [slots tagged []]]]",
+                "",
+                "OnPlaced:",
+                "    move [] to []",
+                "    set [].charges to 1",
+                "    set [] to []",
+                "    if [[].charges > []]",
+                "        create [] in [hand]",
+                "    if [[] == [hero]]",
+                "        reveal [card under []]",
+                "    end expedition with []");
+            var result = Parse(text);
+
+            Assert.IsTrue(result.IsLoadable, result.ToString());
+            Assert.AreEqual(text, m_Printer.Print(result.File));
+            Assert.IsNotNull(result.File.Properties[0].UnsetParamError);
+            foreach (var command in result.File.Sections[0].Commands)
+                Assert.IsNotNull(command.UnsetParamError, command.Location.ToString());
+        }
+
+        [Test]
+        public void Square_NewNode_DefaultScaleAndAngle()
+        {
+            CardTestKit.Language.TryGetTemplates(typeof(SquareNode), out IReadOnlyList<ScriptTemplate> templates);
+
+            Assert.AreEqual("[square []m rotated 0 scaled 1 1]", m_Printer.PrintNode(templates[0].CreateNode()));
+        }
+
+        [Test]
         public void Properties_Repeated_ErrorAndFirstKept()
         {
             var result = Parse(Lines("SpawnSlot -> [slots tagged Exit]", "SpawnSlot -> [free slots]"));

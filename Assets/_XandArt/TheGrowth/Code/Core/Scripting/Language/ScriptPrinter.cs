@@ -12,7 +12,8 @@ namespace TheGrowth.Core.Scripting
     /// секции; отступ <see cref="ScriptSyntax.IndentWidth"/> пробелов, пустая строка между свойствами и секциями и между
     /// секциями, без пробелов в конце строк, перевод строки <c>\n</c>. Вложенные узлы - в скобках, константы - литералами.
     /// Заголовок блока (<c>/// текст</c>) - строкой над своим элементом.
-    /// Незаданный параметр - <see cref="ScriptSyntax.MissingValue"/> (такой текст не разбирается: место видно сразу).
+    /// Незаданный параметр (<see cref="ScriptNode.IsUnset"/>) - <see cref="ScriptSyntax.UnsetValue"/>; значение, которое не
+    /// записать, - <see cref="ScriptSyntax.UnknownValue"/> (такой текст не разбирается: место видно сразу).
     /// </summary>
     public sealed class ScriptPrinter
     {
@@ -44,7 +45,8 @@ namespace TheGrowth.Core.Scripting
                 AppendTitle(builder, 0, property.Title);
                 var type = m_Registry.TryGetProperty(property.Name, out var declaration) ? declaration.Value : null;
                 builder.Append(property.Name).Append(' ').Append(ScriptSyntax.PropertyArrow).Append(' ');
-                builder.Append(PrintNode(type, property.Value)).Append('\n');
+                var value = property.IsUnset ? ScriptSyntax.UnsetValue : PrintNode(type, property.Value);
+                builder.Append(value).Append('\n');
             }
 
             for (var i = 0; i < file.Sections.Count; i++)
@@ -148,7 +150,7 @@ namespace TheGrowth.Core.Scripting
             builder.Append(' ', depth * ScriptSyntax.IndentWidth).Append(text.TrimEnd()).Append('\n');
         }
 
-        // Самый подробный шаблон, у которого заданы все параметры; иначе - с наименьшим числом незаданных
+        // Самый подробный шаблон, у которого записаны все параметры ([] - тоже запись); иначе - с наименьшим числом пропущенных
         private ScriptTemplate ChooseTemplate(object node)
         {
             if (!m_Registry.TryGetTemplates(node.GetType(), out var templates) || templates.Count == 0)
@@ -162,7 +164,7 @@ namespace TheGrowth.Core.Scripting
                 var missing = 0;
                 foreach (var param in template.Params)
                 {
-                    if (!IsSet(param, node))
+                    if (!CanPrint(param, node))
                         missing++;
                 }
 
@@ -179,9 +181,14 @@ namespace TheGrowth.Core.Scripting
             return best;
         }
 
-        private static bool IsSet(ScriptParam param, object node)
+        private static bool IsUnset(ScriptParam param, object node)
         {
-            if (param.IsBlock)
+            return node is ScriptNode scriptNode && scriptNode.IsUnset(param);
+        }
+
+        private static bool CanPrint(ScriptParam param, object node)
+        {
+            if (param.IsBlock || IsUnset(param, node))
                 return true;
 
             var value = param.Field.GetValue(node);
@@ -216,6 +223,9 @@ namespace TheGrowth.Core.Scripting
 
         private string PrintParam(ScriptParam param, object node)
         {
+            if (IsUnset(param, node))
+                return ScriptSyntax.UnsetValue;
+
             var value = param.Field.GetValue(node);
             if (param.IsRest)
                 return ToSingleLine((string)value ?? string.Empty);
@@ -224,7 +234,7 @@ namespace TheGrowth.Core.Scripting
                 return PrintValue(param.Value, value);
 
             if (value is not IList { Count: > 0 } list)
-                return ScriptSyntax.MissingValue;
+                return ScriptSyntax.UnknownValue;
 
             var builder = new StringBuilder();
             for (var i = 0; i < list.Count; i++)
@@ -247,12 +257,15 @@ namespace TheGrowth.Core.Scripting
         private string PrintNode(ScriptValueType type, object node)
         {
             if (node == null)
-                return ScriptSyntax.MissingValue;
+                return ScriptSyntax.UnknownValue;
+
+            if (node is UnsetOwner)
+                return ScriptSyntax.UnsetValue;
 
             if (node is IConstant constant)
             {
                 var literal = type?.Constant ?? m_Registry.FindValueType(constant.ValueType);
-                return literal is { IsNode: false } ? PrintLiteral(literal, constant.Value) : ScriptSyntax.MissingValue;
+                return literal is { IsNode: false } ? PrintLiteral(literal, constant.Value) : ScriptSyntax.UnknownValue;
             }
 
             if (node is ConditionValue { Condition: { } condition })
@@ -300,18 +313,18 @@ namespace TheGrowth.Core.Scripting
                         : Convert.ToString(value, CultureInfo.InvariantCulture);
                 case ScriptValueKind.Section:
                     var section = (SectionRef)value;
-                    return section.IsEmpty ? ScriptSyntax.MissingValue : section.ToString();
+                    return section.IsEmpty ? ScriptSyntax.UnknownValue : section.ToString();
                 case ScriptValueKind.Content:
                     if (value == null || value is UnityEngine.Object unityObject && unityObject == null)
-                        return ScriptSyntax.MissingValue;
+                        return ScriptSyntax.UnknownValue;
 
-                    return m_Content != null && m_Content.TryGetId(value, out var id) ? id : ScriptSyntax.MissingValue;
+                    return m_Content != null && m_Content.TryGetId(value, out string id) ? id : ScriptSyntax.UnknownValue;
                 case ScriptValueKind.Variable:
                     return value != null && TryPrintVariable(value, out var variable)
                         ? variable
-                        : ScriptSyntax.MissingValue;
+                        : ScriptSyntax.UnknownValue;
                 default:
-                    return ScriptSyntax.MissingValue;
+                    return ScriptSyntax.UnknownValue;
             }
         }
 

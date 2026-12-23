@@ -10,7 +10,8 @@ namespace TheGrowth.Core.Scripting
     /// <summary>
     /// Исполнитель скриптов (система сессии). Один на все файлы: скрипты карт, общеигровые хуки, диалоги.
     /// Каждый запуск - зарегистрированный <see cref="ScriptExecution"/>. Управляющие команды исполняются
-    /// по явному стеку кадров: позиция исполнения - данные, её можно сохранить.
+    /// по явному стеку кадров: позиция исполнения - данные, её можно сохранить. Команда с незаданным параметром
+    /// (<see cref="Command.UnsetParamError"/>) пропускается с ошибкой в лог, вместе со своими блоками.
     /// Требует <see cref="IScriptLibrary"/> и <see cref="ILifetime"/> (область сессии) в контейнере: отмена области
     /// отменяет все запуски.
     /// </summary>
@@ -282,7 +283,12 @@ namespace TheGrowth.Core.Scripting
 
                 try
                 {
-                    if (command is ControlCommand control)
+                    if (command?.UnsetParamError != null)
+                    {
+                        Debug.LogError($"Script error in {Describe(command, frame, index)}: {command.UnsetParamError}, the command is skipped");
+                        frame.Index++;
+                    }
+                    else if (command is ControlCommand control)
                     {
                         var step = await control.Next(run.Context);
                         Apply(run, frame, control, step);

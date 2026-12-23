@@ -21,8 +21,10 @@ namespace TheGrowth.Core.Scripting
 
         public const int MinLineIdLength = 6;
 
-        // Что печатает принтер на месте незаданного параметра. Парсер такую запись не принимает
-        public const string MissingValue = "[]";
+        public const string UnsetValue = "[]";
+
+        // Значение, которое не записать: null без отметки "не задан", конфиг вне реестра. Парсер такую запись не принимает
+        public const string UnknownValue = "[?]";
 
         // Разделитель свойства файла: Имя -> [выражение]
         public const string PropertyArrow = "->";

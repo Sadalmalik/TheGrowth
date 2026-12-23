@@ -736,6 +736,49 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         }
 
         [Test]
+        public void AllowedMoves_Unset_AnyFieldCellExceptOwn()
+        {
+            var free = m_Kit.HeroModel("Free", m_Kit.Character("Free"), "AllowedMoves -> []\n");
+            var ability = m_Kit.AbilityModel("Anywhere", null, "AllowedMoves -> []\n");
+            Open();
+            var hero = Start(free, ability);
+            Place(m_Kit.Monster, "a2");
+            var inHand = InHand(ability);
+            var cells = Slots.Expedition.Field.Cells.Select(CardTrace.Name).ToArray();
+
+            Assert.That(Moves(hero), Is.EqualTo(cells.Where(cell => cell != "a1")));
+            Assert.That(Moves(inHand), Is.EqualTo(cells));
+            Assert.That(Expedition.GetTakeableCards(), Is.EquivalentTo(new[] { hero, inHand }));
+            Assert.IsTrue(Play(hero, "a2"));
+        }
+
+        [Test]
+        public void AllowedMoves_EmptySetOrNoProperty_NoMoves()
+        {
+            var empty = m_Kit.AbilityModel("EmptySet", null, "AllowedMoves -> [[field slots] except [field slots]]\n");
+            var missing = m_Kit.AbilityModel("NoProperty", null, "OnPlaced:\n    end turn\n");
+            Open();
+            Start(m_Lucia, empty, missing);
+
+            Assert.IsEmpty(Moves(InHand(empty)));
+            Assert.IsEmpty(Moves(InHand(missing)));
+        }
+
+        [Test]
+        public void AllowedMoves_UnsetParamInside_ErrorAndNoMoves()
+        {
+            var broken = m_Kit.AbilityModel("Broken", null, "AllowedMoves -> [slots of [cards tagged []]]\n");
+            Open();
+            Start(m_Lucia, broken);
+            var inHand = InHand(broken);
+
+            LogAssert.Expect(
+                LogType.Error,
+                new Regex("'AllowedMoves' at Broken:1.*'cards_tagged': parameter \\[Tag\\] is not set"));
+            Assert.IsEmpty(Moves(inHand));
+        }
+
+        [Test]
         public void Rejected_SlotNotInAllowedMoves_NothingChanged()
         {
             Open();

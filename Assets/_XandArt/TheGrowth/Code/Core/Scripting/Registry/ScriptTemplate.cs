@@ -71,6 +71,27 @@ namespace TheGrowth.Core.Scripting
                 ElementCount += line.Elements.Count;
         }
 
+        /// <summary>
+        /// Новый узел по этому шаблону: у параметров - значения <see cref="ScriptDefaultAttribute"/>, остальные не заданы. Блоки и
+        /// текст до конца строки - как их создал конструктор (пустые).
+        /// </summary>
+        public ScriptNode CreateNode()
+        {
+            var node = (ScriptNode)Activator.CreateInstance(Type);
+            foreach (var param in Params)
+            {
+                if (param.IsBlock || param.IsRest)
+                    continue;
+
+                if (param.Default != null)
+                    param.SetDefault(node);
+                else
+                    node.MarkUnset(param);
+            }
+
+            return node;
+        }
+
         public override string ToString()
         {
             return $"'{Name}' ({Type.Name}): {Text}";

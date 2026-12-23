@@ -16,7 +16,7 @@ namespace TheGrowth.Model.Cards
             declarations.AddValueType<Slot>();
             declarations.AddConversion<Entity, CardSet>(CardSet.Of);
             declarations.AddConversion<Slot, SlotSet>(SlotSet.Of);
-            declarations.AddProperty<SlotSet>(CardProperties.AllowedMoves);
+            declarations.AddProperty<SlotSet>(CardProperties.AllowedMoves, unset: new FieldSlotsEvaluator());
             declarations.AddProperty<SlotSet>(CardProperties.SpawnSlot);
         }
     }

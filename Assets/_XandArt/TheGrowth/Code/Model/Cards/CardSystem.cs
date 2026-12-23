@@ -65,14 +65,22 @@ namespace TheGrowth.Model.Cards
 
         /// <summary>
         /// Значение свойства <paramref name="property"/> файла скрипта сущности с <c>[active card]</c> = сущность. Свойства
-        /// нет (или файла нет) - false. Тип свойства не <typeparamref name="T"/> - <see cref="InvalidOperationException"/>.
-        /// Ошибка вычисления - в лог с местом свойства, false.
+        /// нет (или файла нет) - false. Не задано само свойство или параметр в его выражении
+        /// (<see cref="ScriptProperty.UnsetParamError"/>) - ошибка в лог, false. Тип свойства не
+        /// <typeparamref name="T"/> - <see cref="InvalidOperationException"/>. Ошибка вычисления - в лог с местом свойства, false.
         /// </summary>
         public bool TryEvaluate<T>(Entity entity, string property, out T value)
         {
             value = default;
             if (!TryGetScript(entity, out var file) || !file.TryGetProperty(property, out var declared))
                 return false;
+
+            if (declared.UnsetParamError != null)
+            {
+                Debug.LogError(
+                    $"Script error in property '{property}' at {declared.Location} ({entity}): {declared.UnsetParamError}");
+                return false;
+            }
 
             if (declared.Value is not Evaluator<T> evaluator)
                 throw new InvalidOperationException(

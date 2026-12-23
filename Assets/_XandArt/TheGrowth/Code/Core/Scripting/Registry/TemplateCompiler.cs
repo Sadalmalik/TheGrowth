@@ -253,6 +253,16 @@ namespace TheGrowth.Core.Scripting
                 }
             }
 
+            foreach (var param in parameters)
+            {
+                if (param.IsDefaultValid())
+                    continue;
+
+                errors.Add(
+                    $"{prefix}: {param}: default value {param.Default} ({param.Default.GetType().Name}) does not fit {param.Describe()}");
+                return null;
+            }
+
             if (!LinkTypeSources(parameters, prefix, errors))
                 return null;
 

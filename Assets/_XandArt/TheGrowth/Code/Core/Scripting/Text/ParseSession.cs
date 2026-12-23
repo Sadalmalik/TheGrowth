@@ -24,6 +24,9 @@ namespace TheGrowth.Core.Scripting.Text
         private readonly List<ScriptError> m_Errors = new List<ScriptError>();
         private readonly List<ScriptProperty> m_Properties = new List<ScriptProperty>();
 
+        // Первый незаданный параметр строк, разобранных после сброса: команды или свойства
+        private string m_UnsetParamError;
+
         private readonly struct Level
         {
             public readonly int Indent;
@@ -292,6 +295,18 @@ namespace TheGrowth.Core.Scripting.Text
             if (ReportLexicalErrors(node, tokens, 2, tokens.Count))
                 return;
 
+            m_UnsetParamError = null;
+            if (tokens.Count == 4 && LineMatcher.IsEmptyBrackets(tokens, 2, tokens.Count))
+            {
+                if (declaration.Unset == null)
+                    ReportUnset(node, tokens[2].Start, $"property '{name}' is not set");
+
+                if (!isDuplicate)
+                    AddProperty(name, declaration.Unset, line, title, isUnset: true);
+
+                return;
+            }
+
             var matcher = new LineMatcher();
             matcher.Reset(tokens, tokens.Count, EndOfLine);
             if (!matcher.MatchValue(declaration.Value, 2))
@@ -304,7 +319,18 @@ namespace TheGrowth.Core.Scripting.Text
             if (ReadValue(declaration.Value, node, 2, tokens.Count, out var value)
                 && value is IEvaluator evaluator
                 && !isDuplicate)
-                m_Properties.Add(new ScriptProperty(name, evaluator, new ScriptLocation(m_FileId, line), title?.Text));
+                AddProperty(name, evaluator, line, title, isUnset: false);
+        }
+
+        private void AddProperty(
+            string name,
+            IEvaluator value,
+            int line,
+            OutlineTitle title,
+            bool isUnset)
+        {
+            var location = new ScriptLocation(m_FileId, line);
+            m_Properties.Add(new ScriptProperty(name, value, location, title?.Text, isUnset, m_UnsetParamError));
         }
 
         private static OutlineNode CreateNode(int line, int indent, string content)
@@ -432,7 +458,7 @@ namespace TheGrowth.Core.Scripting.Text
             command.LineId = node.LineId;
             command.Title = node.Title?.Text;
             CheckContext(template, node, 0);
-            Assign(command, match, node);
+            AssignCommand(command, match, node);
 
             var current = node;
             for (var lineIndex = 0; lineIndex < template.Lines.Count; lineIndex++)
@@ -580,7 +606,7 @@ namespace TheGrowth.Core.Scripting.Text
 
             if (matcher.Matches.Count == 1)
             {
-                Assign(command, matcher.Matches[0], node);
+                AssignCommand(command, matcher.Matches[0], node);
                 return;
             }
 
@@ -641,20 +667,39 @@ namespace TheGrowth.Core.Scripting.Text
 
 #region Values
 
+        private void AssignCommand(Command command, LineMatch match, OutlineNode node)
+        {
+            m_UnsetParamError = null;
+            Assign(command, match, node);
+            command.UnsetParamError ??= m_UnsetParamError;
+        }
+
         // Параметры строки; параметры с типом от другого параметра (ScriptParam.TypeSource) - после остальных
-        private void Assign(object target, LineMatch match, OutlineNode node)
+        private void Assign(ScriptNode target, LineMatch match, OutlineNode node)
         {
             var parameters = match.Line.Params;
             for (var slot = 0; slot < parameters.Count; slot++)
             {
-                if (parameters[slot].TypeSource == null)
-                    AssignParam(target, parameters[slot], match.Spans[slot], node, parameters[slot].Value);
+                var param = parameters[slot];
+                var span = match.Spans[slot];
+                if (IsUnset(param, span, node))
+                {
+                    target.MarkUnset(param);
+                    ReportUnset(
+                        node,
+                        node.Tokens[span.Start].Start,
+                        $"'{match.Template.Name}': parameter [{param.Name}] is not set");
+                    continue;
+                }
+
+                if (param.TypeSource == null)
+                    AssignParam(target, param, span, node, param.Value);
             }
 
             for (var slot = 0; slot < parameters.Count; slot++)
             {
                 var param = parameters[slot];
-                if (param.TypeSource == null)
+                if (param.TypeSource == null || target.IsUnset(param))
                     continue;
 
                 var span = match.Spans[slot];
@@ -663,8 +708,15 @@ namespace TheGrowth.Core.Scripting.Text
             }
         }
 
+        private static bool IsUnset(ScriptParam param, ParamSpan span, OutlineNode node)
+        {
+            return !param.IsRest
+                && span.End == span.Start + 2
+                && LineMatcher.IsEmptyBrackets(node.Tokens, span.Start, span.End);
+        }
+
         private void AssignParam(
-            object target,
+            ScriptNode target,
             ScriptParam param,
             ParamSpan span,
             OutlineNode node,
@@ -675,7 +727,7 @@ namespace TheGrowth.Core.Scripting.Text
                 var text = span.Start < span.End
                     ? node.Content.Substring(node.Tokens[span.Start].Start).Trim()
                     : string.Empty;
-                param.Field.SetValue(target, text);
+                target.SetValue(param, text);
                 return;
             }
 
@@ -683,7 +735,7 @@ namespace TheGrowth.Core.Scripting.Text
             {
                 if (ReadValue(type, node, span.Start, span.End, out var value)
                     && CheckFilters(param, value, node, span.Start))
-                    param.Field.SetValue(target, value);
+                    target.SetValue(param, value);
 
                 return;
             }
@@ -692,7 +744,12 @@ namespace TheGrowth.Core.Scripting.Text
             bool valid = true;
             foreach (var item in SplitList(node.Tokens, span))
             {
-                if (ReadValue(type, node, item.Start, item.End, out var value)
+                if (item.End == item.Start + 2 && LineMatcher.IsEmptyBrackets(node.Tokens, item.Start, item.End))
+                {
+                    Error(node, node.Tokens[item.Start].Start, $"[{param.Name}]: an item of a list cannot be empty");
+                    valid = false;
+                }
+                else if (ReadValue(type, node, item.Start, item.End, out object value)
                     && CheckFilters(param, value, node, item.Start))
                     list.Add(value);
                 else
@@ -700,7 +757,7 @@ namespace TheGrowth.Core.Scripting.Text
             }
 
             if (valid)
-                param.Field.SetValue(target, list);
+                target.SetValue(param, list);
         }
 
         // Ограничения параметра (ScriptParam.Filters) для разобранного значения; нарушение - ошибка разбора
@@ -726,7 +783,7 @@ namespace TheGrowth.Core.Scripting.Text
         /// </summary>
         private bool TryGetSourceType(
             ScriptParam param,
-            object target,
+            ScriptNode target,
             OutlineNode node,
             ParamSpan span,
             out ScriptValueType type)
@@ -896,7 +953,17 @@ namespace TheGrowth.Core.Scripting.Text
                 return false;
             }
 
-            var owner = ParseNode(m_Registry.GetOwnerValueType(m_Variables.OwnerType), node, start, end - 2);
+            object owner;
+            if (LineMatcher.IsEmptyBrackets(node.Tokens, start, end))
+            {
+                ReportUnset(node, node.Tokens[start].Start, $"variable '[].{name.Text}': the owner is not set");
+                owner = new UnsetOwner(m_Variables.OwnerType);
+            }
+            else
+            {
+                owner = ParseNode(m_Registry.GetOwnerValueType(m_Variables.OwnerType), node, start, end - 2);
+            }
+
             return owner != null && ResolveVariable(type, node, name, owner, out value);
         }
 
@@ -1022,18 +1089,12 @@ namespace TheGrowth.Core.Scripting.Text
             return false;
         }
 
-        // Содержимое скобок [start, end) - вложенный кондишен или эвалуатор
+        // Содержимое скобок [start, end), не пустое (пустые - незаданный параметр) - вложенный кондишен или эвалуатор
         private object ParseNode(ScriptValueType type, OutlineNode node, int open, int end)
         {
             var tokens = node.Tokens;
             var start = open + 1;
             var close = end - 1;
-            if (start == close)
-            {
-                Error(node, tokens[open].Start, $"empty brackets: expected {type.Describe()}");
-                return null;
-            }
-
             var candidates = type.Candidates;
             if (candidates.Count == 0)
             {
@@ -1086,11 +1147,11 @@ namespace TheGrowth.Core.Scripting.Text
             return instance;
         }
 
-        private object CreateInstance(ScriptTemplate template, OutlineNode node, int position)
+        private ScriptNode CreateInstance(ScriptTemplate template, OutlineNode node, int position)
         {
             try
             {
-                return Activator.CreateInstance(template.Type);
+                return (ScriptNode)Activator.CreateInstance(template.Type);
             }
             catch (Exception exception)
             {
@@ -1126,6 +1187,14 @@ namespace TheGrowth.Core.Scripting.Text
         private void Error(OutlineNode node, int position, string message)
         {
             Error(node.Line, node.Indent + position + 1, message);
+        }
+
+        // Незаданный параметр: position - индекс символа [ в коде строки
+        private void ReportUnset(OutlineNode node, int position, string message)
+        {
+            var location = new ScriptLocation(m_FileId, node.Line);
+            m_Errors.Add(new ScriptError(location, node.Indent + position + 1, message, ScriptErrorKind.UnsetParam));
+            m_UnsetParamError ??= message;
         }
 
         private bool ReportLexicalErrors(OutlineNode node, List<Token> tokens, int start, int end)

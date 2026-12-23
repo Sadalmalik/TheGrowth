@@ -1,5 +1,14 @@
 namespace TheGrowth.Core.Scripting
 {
+    public enum ScriptErrorKind
+    {
+        // Строку не разобрать: файл в игре недоступен
+        Line,
+
+        // Параметр не задан ([]): файл доступен, команда пропускается при исполнении
+        UnsetParam,
+    }
+
     // Ошибка разбора скрипта: файл, строка, колонка (с 1; 0 - колонка неизвестна), сообщение
     public readonly struct ScriptError
     {
@@ -9,15 +18,18 @@ namespace TheGrowth.Core.Scripting
 
         public string Message { get; }
 
+        public ScriptErrorKind Kind { get; }
+
         public string FileId => Location.FileId;
 
         public int Line => Location.Line;
 
-        public ScriptError(ScriptLocation location, int column, string message)
+        public ScriptError(ScriptLocation location, int column, string message, ScriptErrorKind kind = ScriptErrorKind.Line)
         {
             Location = location;
             Column = column;
             Message = message;
+            Kind = kind;
         }
 
         public override string ToString()

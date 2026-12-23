@@ -8,7 +8,7 @@ namespace TheGrowth.EditorTools.Scripting
     /// <summary>
     /// Правка скрипта в инспекторе (<see cref="ScriptFileImporterEditor"/>) без IMGUI: разбор текста и каноническая печать - текст,
     /// который инспектор рисует и пишет в файл. Запись запрещена (<see cref="WriteBlocker"/>), если ID конфигов и переменные
-    /// разбираются заглушками: печать через заглушку стёрла бы их (<c>[]</c>).
+    /// разбираются заглушками: печать через заглушку стёрла бы их (<c>[?]</c>).
     /// </summary>
     public sealed class ScriptEditing
     {
@@ -48,17 +48,16 @@ namespace TheGrowth.EditorTools.Scripting
                 warning ?? variablesWarning);
         }
 
-        // Разбор text; без ошибок - каноническая печать
+        // Разбор text; без ошибок или только с незаданными параметрами - каноническая печать
         public ScriptCanonicalText Process(string fileId, ScriptFileKind kind, string text)
         {
             var result = m_Parser.Parse(fileId, kind, text ?? string.Empty);
-            return result.HasErrors
-                ? new ScriptCanonicalText(null, result.Errors)
-                : new ScriptCanonicalText(m_Printer.Print(result.File), Array.Empty<ScriptError>());
+            var canonical = result.IsLoadable ? m_Printer.Print(result.File) : null;
+            return new ScriptCanonicalText(canonical, result.Errors);
         }
     }
 
-    // Результат правки: каноническая печать (null - есть ошибки) и ошибки разбора с номерами строк
+    // Результат правки: каноническая печать (null - есть ошибки, кроме незаданных параметров) и ошибки разбора с номерами строк
     public sealed class ScriptCanonicalText
     {
         public ScriptCanonicalText(string text, IReadOnlyList<ScriptError> errors)
@@ -71,7 +70,8 @@ namespace TheGrowth.EditorTools.Scripting
 
         public IReadOnlyList<ScriptError> Errors { get; }
 
+        // Текст можно записать в файл
         public bool IsValid
-            => Errors.Count == 0;
+            => Text != null;
     }
 }

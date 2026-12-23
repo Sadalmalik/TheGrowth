@@ -19,7 +19,8 @@ namespace TheGrowth.Core.Scripting
     public sealed class ScriptDeclarations
     {
         internal readonly List<Type> ValueTypes = new List<Type>();
-        internal readonly List<(string Name, Type ValueType, Type EvaluatorType)> Properties = new List<(string, Type, Type)>();
+        internal readonly List<(string Name, Type ValueType, Type EvaluatorType, IEvaluator Unset)> Properties =
+            new List<(string, Type, Type, IEvaluator)>();
         internal readonly List<ScriptConversion> Conversions = new List<ScriptConversion>();
 
         internal ScriptDeclarations()
@@ -37,11 +38,12 @@ namespace TheGrowth.Core.Scripting
 
         /// <summary>
         /// Свойство файла скрипта <c>Имя -> [выражение]</c> (строка с нулевым отступом): значение - эвалуатор
-        /// <typeparamref name="T"/>. Имя - идентификатор, уникально в языке.
+        /// <typeparamref name="T"/>. Имя - идентификатор, уникально в языке. <paramref name="unset"/> - что значит
+        /// <c>Имя -> []</c>; null - такая запись ошибка (незаданный параметр).
         /// </summary>
-        public void AddProperty<T>(string name)
+        public void AddProperty<T>(string name, Evaluator<T> unset = null)
         {
-            Properties.Add((name, typeof(T), typeof(Evaluator<T>)));
+            Properties.Add((name, typeof(T), typeof(Evaluator<T>), unset));
         }
 
         /// <summary>
@@ -94,11 +96,12 @@ namespace TheGrowth.Core.Scripting
     // Объявление свойства файла скрипта: имя и тип значения
     public sealed class ScriptPropertyDeclaration
     {
-        internal ScriptPropertyDeclaration(string name, Type type, ScriptValueType value)
+        internal ScriptPropertyDeclaration(string name, Type type, ScriptValueType value, IEvaluator unset)
         {
             Name = name;
             Type = type;
             Value = value;
+            Unset = unset;
         }
 
         public string Name { get; }
@@ -108,6 +111,9 @@ namespace TheGrowth.Core.Scripting
 
         // Как разбирать значение
         public ScriptValueType Value { get; }
+
+        // Значение для Имя -> [] (один узел на все файлы); null - такая запись ошибка
+        public IEvaluator Unset { get; }
 
         public override string ToString()
         {

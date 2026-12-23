@@ -117,6 +117,12 @@ namespace TheGrowth.Core.Scripting.Text
             return -1;
         }
 
+        // [] - параметр не задан; подходит параметру любого типа
+        public static bool IsEmptyBrackets(IReadOnlyList<Token> tokens, int position, int end)
+        {
+            return position + 1 < end && tokens[position].IsPunctuation("[") && tokens[position + 1].IsPunctuation("]");
+        }
+
         private void MatchFrom(
             ScriptTemplate template,
             TemplateLine line,
@@ -245,7 +251,11 @@ namespace TheGrowth.Core.Scripting.Text
                     CollectVariableEnds(token, position, ends);
                     return;
                 default:
-                    CollectLiteralEnds(value, token, position, ends);
+                    if (IsEmptyBrackets(m_Tokens, position, m_End))
+                        ends.Add(position + 2);
+                    else
+                        CollectLiteralEnds(value, token, position, ends);
+
                     return;
             }
         }
@@ -271,7 +281,7 @@ namespace TheGrowth.Core.Scripting.Text
                 ends.Add(owned);
         }
 
-        // Переменная для записи: $имя или [...].имя
+        // Переменная для записи: $имя, [...].имя или [] (не задана)
         private void CollectVariableEnds(Token token, int position, List<int> ends)
         {
             if (token.Kind == TokenKind.Variable)
@@ -282,6 +292,9 @@ namespace TheGrowth.Core.Scripting.Text
 
             if (!token.IsPunctuation("["))
                 return;
+
+            if (IsEmptyBrackets(m_Tokens, position, m_End))
+                ends.Add(position + 2);
 
             var close = FindClose(m_Tokens, position, m_End);
             if (close >= 0 && TryGetOwnedEnd(m_Tokens, close, m_End, out var owned))

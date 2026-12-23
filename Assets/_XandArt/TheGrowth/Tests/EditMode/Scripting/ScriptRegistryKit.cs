@@ -97,6 +97,32 @@ namespace TheGrowth.Tests.EditMode.Scripting
         public override UniTask Execute(ScriptContext context) => default;
     }
 
+    [Script("baddefault", "baddefault [Value]")]
+    public sealed class DefaultOfOtherType : Command
+    {
+        [ScriptDefault(1)]
+        public Evaluator<float> Value;
+
+        public override UniTask Execute(ScriptContext context) => default;
+    }
+
+    [Script("defaults", "defaults [Number] [Mode] [Text] with [Other]")]
+    public sealed class DefaultsCommand : Command
+    {
+        [ScriptDefault(1.5f)]
+        public Evaluator<float> Number;
+
+        [ScriptDefault(CompareOperator.Greater)]
+        public CompareOperator Mode;
+
+        [ScriptDefault("text")]
+        public string Text;
+
+        public int Other;
+
+        public override UniTask Execute(ScriptContext context) => default;
+    }
+
     [Script("restint", "restint [Count...]")]
     public sealed class RestNotString : Command
     {

@@ -8,7 +8,8 @@ namespace TheGrowth.Core.Content
 {
     /// <summary>
     /// Файлы скриптов из реестра контента (система сессии). Файл разбирается при первом запросе и кешируется
-    /// до конца сессии. Файл с ошибками разбора недоступен: ошибки логируются один раз, с файлом и строкой.
+    /// до конца сессии. Файл с ошибками разбора недоступен: ошибки логируются один раз, с файлом и строкой. Файл, в котором
+    /// есть только незаданные параметры, доступен: ошибку пишет исполнитель, когда пропускает команду.
     /// ID конфигов и теги - по реестру (<see cref="ContentScriptResolver"/>), переменные - по объявлениям
     /// (<see cref="VariableScriptResolver"/>).
     /// Требует в контейнере (обычно глобальном) <see cref="IContentRegistry"/>, <see cref="ScriptLanguage"/> и
@@ -74,7 +75,7 @@ namespace TheGrowth.Core.Content
 
             ParseCount++;
             var result = m_Parser.Parse(id, entry.Kind, entry.Text.text);
-            if (!result.HasErrors)
+            if (result.IsLoadable)
                 return result.File;
 
             Debug.LogError($"Script file '{entry}' has {result.Errors.Count} error(s) and is unavailable:\n{result}", entry.Text);

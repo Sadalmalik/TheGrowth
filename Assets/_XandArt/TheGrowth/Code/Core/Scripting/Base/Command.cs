@@ -3,7 +3,7 @@ using Cysharp.Threading.Tasks;
 namespace TheGrowth.Core.Scripting
 {
     // Команда скрипта. Асинхронна: следующая команда выполняется после завершения текущей
-    public abstract class Command
+    public abstract class Command : ScriptNode
     {
         /// <summary>
         /// Место команды в исходном тексте. Выставляет парсер; используется в сообщениях об ошибках.
@@ -19,6 +19,9 @@ namespace TheGrowth.Core.Scripting
 
         // Заголовок блока (/// текст прямо над командой); null - заголовка нет. У комментария не бывает
         public string Title { get; set; }
+
+        // Первый незаданный параметр ([]) в выражениях команды, без вложенных команд; null - нет. Обновляется только при разборе
+        public string UnsetParamError { get; set; }
 
         public abstract UniTask Execute(ScriptContext context);
     }

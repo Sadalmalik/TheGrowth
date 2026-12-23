@@ -16,7 +16,7 @@ namespace TheGrowth.Core.Scripting
     }
 
     // Вычисляет значение параметра команды. Синхронно
-    public abstract class Evaluator<T> : IEvaluator
+    public abstract class Evaluator<T> : ScriptNode, IEvaluator
     {
         Type IEvaluator.ResultType
             => typeof(T);

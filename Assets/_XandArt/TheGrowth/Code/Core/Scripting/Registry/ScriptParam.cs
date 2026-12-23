@@ -34,6 +34,9 @@ namespace TheGrowth.Core.Scripting
         // Ограничения значения - атрибуты поля, реализующие IScriptValueFilter; проверяет парсер
         public IReadOnlyList<IScriptValueFilter> Filters { get; }
 
+        // Значение у нового узла (ScriptDefaultAttribute); null - параметр не задан
+        public object Default { get; }
+
         internal ScriptParam(
             FieldInfo field,
             bool isBlock,
@@ -46,7 +49,29 @@ namespace TheGrowth.Core.Scripting
             IsRest = isRest;
             IsList = isList;
             Value = value;
+            Default = field.GetCustomAttribute<ScriptDefaultAttribute>()?.Value;
             Filters = field.GetCustomAttributes(true).OfType<IScriptValueFilter>().ToArray();
+        }
+
+        // Подходит ли Default типу параметра: литерал параметра или константа эвалуатора
+        internal bool IsDefaultValid()
+        {
+            if (Default == null)
+                return true;
+
+            if (IsRest || IsList)
+                return false;
+
+            var literal = Value.Kind == ScriptValueKind.Evaluator ? Value.Constant : Value;
+            return literal is { IsNode: false } && literal.Type.IsInstanceOfType(Default);
+        }
+
+        internal void SetDefault(ScriptNode node)
+        {
+            var value = Value.Kind == ScriptValueKind.Evaluator
+                ? Activator.CreateInstance(Value.ConstantType, Default)
+                : Default;
+            node.SetValue(this, value);
         }
 
         public string Describe()

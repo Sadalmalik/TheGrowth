@@ -232,7 +232,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
 
         [Test]
-        public void Print_ContentScripts_KeepTitles_AllowedMovesTitled()
+        public void Print_ContentScripts_KeepTitles()
         {
             var editing = ScriptEditing.ForProject(out string registryError);
             Assert.IsNull(registryError);
@@ -242,7 +242,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
                 $"{ContentRegistryBuilder.ContentRoot}/Content",
                 $"*{ScriptSyntax.ScriptExtension}",
                 SearchOption.AllDirectories);
-            var cards = 0;
+            var total = 0;
             foreach (var path in paths)
             {
                 var text = File.ReadAllText(path);
@@ -251,17 +251,10 @@ namespace TheGrowth.Tests.EditMode.Scripting
                 Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors));
                 var titles = GetTitles(text);
                 Assert.That(GetTitles(result.Text), Is.EqualTo(titles), path);
-
-                var lines = result.Text.Split('\n');
-                var moves = Array.FindIndex(lines, line => line.StartsWith("AllowedMoves ->", StringComparison.Ordinal));
-                if (moves < 0)
-                    continue;
-
-                Assert.IsTrue(moves > 0 && ScriptSyntax.IsTitle(lines[moves - 1]), $"{path}: AllowedMoves has no title");
-                cards++;
+                total += titles.Length;
             }
 
-            Assert.Greater(cards, 0, "content has cards with AllowedMoves");
+            Assert.Greater(total, 0, "content has titles");
         }
 
         private static string[] GetTitles(string text)

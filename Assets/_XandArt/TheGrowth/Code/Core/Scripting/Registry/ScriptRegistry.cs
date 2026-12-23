@@ -184,7 +184,7 @@ namespace TheGrowth.Core.Scripting
         /// </summary>
         private void CompileProperties(ScriptDeclarations declarations, List<string> errors)
         {
-            foreach (var (name, valueType, evaluatorType) in declarations.Properties)
+            foreach (var (name, valueType, evaluatorType, unset) in declarations.Properties)
             {
                 if (!ScriptSyntax.IsIdentifier(name))
                 {
@@ -202,7 +202,7 @@ namespace TheGrowth.Core.Scripting
                 if (value == null)
                     errors.Add($"property '{name}': {error}");
                 else
-                    m_Properties.Add(new ScriptPropertyDeclaration(name, valueType, value));
+                    m_Properties.Add(new ScriptPropertyDeclaration(name, valueType, value, unset));
             }
 
             m_Properties.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));

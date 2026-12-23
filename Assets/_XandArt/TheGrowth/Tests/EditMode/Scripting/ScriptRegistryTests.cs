@@ -115,6 +115,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [TestCase(typeof(BlockInBrackets), "List<Command> is a block")]
         [TestCase(typeof(RestNotLast), "must be the last element of its line")]
         [TestCase(typeof(RestNotString), "must be a string field")]
+        [TestCase(typeof(DefaultOfOtherType), "[Value]: default value 1 (Int32) does not fit")]
         [TestCase(typeof(UnsupportedField), "unsupported parameter type System.Object")]
         [TestCase(typeof(FieldTwice), "is used twice")]
         [TestCase(typeof(ConditionWithBlock), "blocks are allowed only in command templates")]

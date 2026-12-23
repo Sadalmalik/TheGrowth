@@ -33,7 +33,8 @@ namespace TheGrowth.EditorTools.Content
     /// сущностей (<see cref="EntityModelChecks"/>), карты героев и способностей (<see cref="HeroChecks"/>, с предупреждениями),
     /// вид конфигов сущностей в полях с <see cref="ModelKindAttribute"/> (<see cref="ModelKindChecks"/>), типы компонентов
     /// сущностей (только в проекте), файлы скриптов сущностей (свойства - только в файлах сущностей), секции файла игровых
-    /// событий <c>Game.script</c> (только события <see cref="GameEvents"/>), колоды и раскладка
+    /// событий <c>Game.script</c> (только события <see cref="GameEvents"/>),
+    /// разбор файлов скриптов (только в проекте, если остальных ошибок нет), колоды и раскладка
     /// локаций (<see cref="DeckChecks"/>: строки колоды, клетка <c>PlayerSpawn</c>; предупреждения <c>SpawnSlot</c> - только
     /// для контента без ошибок). Сцены не открываются. Ошибки и предупреждения (<see cref="ContentError.IsWarning"/>) -
     /// списком (для тестов и pre-build), <see cref="Log"/> выводит их в консоль с выделением ассета.
@@ -107,6 +108,8 @@ namespace TheGrowth.EditorTools.Content
 
             bool isProjectRegistry = AssetDatabase.GetAssetPath(registry) == ContentRegistryBuilder.RegistryPath;
             var errors = Validate(registry.Assets, registry.Scripts, isProjectRegistry);
+            if (CountErrors(errors) == 0)
+                ValidateScriptTexts(registry, errors);
 
             var known = new HashSet<Object>(registry.Assets.Where(asset => asset != null));
             foreach (var asset in ContentRegistryBuilder.FindContentAssets(searchFolder))
@@ -420,6 +423,30 @@ namespace TheGrowth.EditorTools.Content
                     if (!isWarning || isComplete)
                         errors.Add(new ContentError(ContentErrorKind.InvalidVisual, GetPath(model), message, model, isWarning));
                 }
+            }
+        }
+
+        /// <summary>
+        /// Разбор файлов скриптов реестра, в том числе незаданные параметры. Контент должен быть без ошибок: пропавшие конфиги,
+        /// переменные и теги дали бы ложные ошибки в скриптах.
+        /// </summary>
+        private static void ValidateScriptTexts(ContentRegistry registry, List<ContentError> errors)
+        {
+            var language = ScriptImportValidator.GetRegistry(out string languageError);
+            if (language == null)
+            {
+                errors.Add(new ContentError(ContentErrorKind.InvalidScript, "<code>", languageError, null));
+                return;
+            }
+
+            var parser = new ScriptParser(
+                language,
+                new ContentScriptResolver(registry),
+                new VariableScriptResolver(VariableCatalog.FromContent(registry)));
+            foreach (var entry in registry.Scripts)
+            {
+                foreach (var error in parser.Parse(entry.Id, entry.Kind, entry.Text.text).Errors)
+                    errors.Add(Error(ContentErrorKind.InvalidScript, entry.Text, $"line {error.Line}: {error.Message}"));
             }
         }
 

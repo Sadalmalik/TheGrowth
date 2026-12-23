@@ -49,6 +49,16 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
 
         [Test]
+        public void Process_OnlyUnsetParams_TextAndErrors()
+        {
+            var result = Editing(typeof(RenameProbeA)).Process("test", ScriptFileKind.Script, "Start:\n    probe   []\n");
+
+            Assert.IsTrue(result.IsValid, "the file can be written");
+            Assert.AreEqual("Start:\n    probe []\n", result.Text);
+            Assert.AreEqual(1, result.Errors.Count);
+        }
+
+        [Test]
         public void WriteBlocker_Kept()
         {
             Assert.IsNull(Editing(typeof(RenameProbeA)).WriteBlocker);
