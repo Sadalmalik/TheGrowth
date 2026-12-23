@@ -13,7 +13,9 @@ namespace TheGrowth.Core.Scripting
     /// секциями, без пробелов в конце строк, перевод строки <c>\n</c>. Вложенные узлы - в скобках, константы - литералами.
     /// Заголовок блока (<c>/// текст</c>) - строкой над своим элементом.
     /// Незаданный параметр (<see cref="ScriptNode.IsUnset"/>) - <see cref="ScriptSyntax.UnsetValue"/>; значение, которое не
-    /// записать, - <see cref="ScriptSyntax.UnknownValue"/> (такой текст не разбирается: место видно сразу).
+    /// записать, - <see cref="ScriptSyntax.UnknownValue"/> (такой текст не разбирается: место видно сразу). Неразобранные
+    /// строки (<see cref="BrokenCommand"/>, <see cref="ScriptProperty.BrokenText"/>) - исходным текстом, меняется только общий
+    /// отступ.
     /// </summary>
     public sealed class ScriptPrinter
     {
@@ -43,6 +45,12 @@ namespace TheGrowth.Core.Scripting
             foreach (var property in file.Properties)
             {
                 AppendTitle(builder, 0, property.Title);
+                if (property.BrokenText != null)
+                {
+                    builder.Append(property.BrokenText).Append('\n');
+                    continue;
+                }
+
                 var type = m_Registry.TryGetProperty(property.Name, out var declaration) ? declaration.Value : null;
                 builder.Append(property.Name).Append(' ').Append(ScriptSyntax.PropertyArrow).Append(' ');
                 var value = property.IsUnset ? ScriptSyntax.UnsetValue : PrintNode(type, property.Value);
@@ -91,11 +99,14 @@ namespace TheGrowth.Core.Scripting
             if (commands == null)
                 return;
 
-            foreach (var command in commands)
-                AppendCommand(builder, command, depth);
+            for (var i = 0; i < commands.Count; i++)
+            {
+                var next = i + 1 < commands.Count ? commands[i + 1] : null;
+                AppendCommand(builder, commands[i], depth, next);
+            }
         }
 
-        private void AppendCommand(StringBuilder builder, Command command, int depth)
+        private void AppendCommand(StringBuilder builder, Command command, int depth, Command next = null)
         {
             if (command == null)
                 throw new ArgumentException("Block contains a null command");
@@ -110,12 +121,18 @@ namespace TheGrowth.Core.Scripting
             }
 
             AppendTitle(builder, depth, command.Title);
+            if (command is BrokenCommand broken)
+            {
+                AppendBroken(builder, depth, broken.Text);
+                return;
+            }
+
             var template = ChooseTemplate(command);
             for (var i = 0; i < template.Lines.Count; i++)
             {
                 var line = template.Lines[i];
-                var block = line.Block == null ? null : (IReadOnlyList<Command>)line.Block.Field.GetValue(command);
-                if (line.IsOptional && block is not { Count: > 0 })
+                var block = GetBlock(line, command);
+                if (IsOmitted(line, block) && !IsContinuedBy(command, template, i, next))
                     continue;
 
                 var text = PrintLine(line, command);
@@ -124,6 +141,45 @@ namespace TheGrowth.Core.Scripting
 
                 AppendLine(builder, depth, text);
                 AppendBlock(builder, block, depth + 1);
+            }
+        }
+
+        private static IReadOnlyList<Command> GetBlock(TemplateLine line, Command command)
+        {
+            return line.Block == null ? null : (IReadOnlyList<Command>)line.Block.Field.GetValue(command);
+        }
+
+        private static bool IsOmitted(TemplateLine line, IReadOnlyList<Command> block)
+        {
+            return line.IsOptional && block is not { Count: > 0 };
+        }
+
+        // Пустой else печатается, если следом неразобранный else: без него тот при разборе стал бы веткой этого if
+        private static bool IsContinuedBy(Command command, ScriptTemplate template, int lineIndex, Command next)
+        {
+            if (next is not BrokenCommand broken || !template.Lines[lineIndex].TryGetFirstLiteral(out Token word))
+                return false;
+
+            // Строка ниже (finally) уже отделяет команду от следующей
+            for (var i = lineIndex + 1; i < template.Lines.Count; i++)
+            {
+                var line = template.Lines[i];
+                if (!IsOmitted(line, GetBlock(line, command)))
+                    return false;
+            }
+
+            var tokens = Tokenizer.Tokenize(broken.Text);
+            return tokens.Count > 0 && tokens[0].SameAs(word);
+        }
+
+        private static void AppendBroken(StringBuilder builder, int depth, string text)
+        {
+            foreach (var line in text.Split('\n'))
+            {
+                if (line.Length > 0)
+                    builder.Append(' ', depth * ScriptSyntax.IndentWidth).Append(line);
+
+                builder.Append('\n');
             }
         }
 

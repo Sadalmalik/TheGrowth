@@ -48,16 +48,16 @@ namespace TheGrowth.EditorTools.Scripting
                 warning ?? variablesWarning);
         }
 
-        // Разбор text; без ошибок или только с незаданными параметрами - каноническая печать
+        // Разбор text и каноническая печать; неразобранные строки в ней - исходным текстом, с ошибками структуры печати нет
         public ScriptCanonicalText Process(string fileId, ScriptFileKind kind, string text)
         {
             var result = m_Parser.Parse(fileId, kind, text ?? string.Empty);
-            var canonical = result.IsLoadable ? m_Printer.Print(result.File) : null;
+            var canonical = result.IsWritable ? m_Printer.Print(result.File) : null;
             return new ScriptCanonicalText(canonical, result.Errors);
         }
     }
 
-    // Результат правки: каноническая печать (null - есть ошибки, кроме незаданных параметров) и ошибки разбора с номерами строк
+    // Результат правки: каноническая печать (null - есть ошибки структуры файла) и ошибки разбора с номерами строк
     public sealed class ScriptCanonicalText
     {
         public ScriptCanonicalText(string text, IReadOnlyList<ScriptError> errors)

@@ -558,12 +558,15 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Assert.That(result.Errors.Select(e => e.Line), Is.EqualTo(new[] { 3, 5, 8, 10, 11 }), result.ToString());
             Assert.That(result.Errors.Select(e => e.FileId).Distinct(), Is.EqualTo(new[] { "test" }));
 
-            // Остальное разобрано; команда с ошибкой в значении остается в дереве без этого значения
+            // Остальное разобрано; команды с ошибками - на своих местах исходным текстом
             var start = result.File.Sections[0].Commands;
-            Assert.AreEqual(2, start.Count);
-            Assert.AreEqual(2, ((Branch)start[1]).OnTrue.Count);
-            Assert.IsNull(((GiveCommand)((Branch)start[1]).OnTrue[0]).Card);
-            Assert.AreEqual(1, result.File.Sections[1].Commands.Count);
+            Assert.AreEqual(3, start.Count);
+            Assert.IsInstanceOf<BrokenCommand>(start[1]);
+            var branch = (Branch)start[2];
+            Assert.AreEqual(2, branch.OnTrue.Count);
+            Assert.AreEqual("give 1 pear", ((BrokenCommand)branch.OnTrue[0]).Text);
+            Assert.AreEqual("log 5", ((BrokenCommand)branch.OnFalse.Single()).Text);
+            Assert.AreEqual(2, result.File.Sections[1].Commands.Count);
         }
 
 #endregion

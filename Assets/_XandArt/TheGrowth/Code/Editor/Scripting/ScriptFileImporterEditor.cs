@@ -11,10 +11,10 @@ namespace TheGrowth.EditorTools.Scripting
     /// Инспектор скрипта (<c>.script</c>, <c>.dialog</c>; E04, первый шаг): текст файла в поле правки, ошибки разбора с номерами
     /// строк, "Apply" пишет каноническую печать (<see cref="ScriptEditing"/>) - текст файла после правки равен тексту, который
     /// рисует принтер. Файл не в каноническом виде - пометка и "Normalize". Запись запрещена (<see cref="CanApply"/>), пока есть
-    /// ошибки разбора, кроме незаданных параметров; в Play (разобранные файлы закешированы на сессию), при реестре команд с
-    /// ошибками и при заглушках вместо
-    /// реестра контента поле только для чтения. Применить / отменить и вопрос о неприменённой правке при уходе с файла -
-    /// механизм <see cref="AssetImporterEditor"/>. Undo нет: правка пишет файл на диск (дальше - VCS).
+    /// ошибки структуры файла (неразобранные строки пишутся исходным текстом); в Play (разобранные файлы закешированы на
+    /// сессию), при реестре команд с ошибками и при заглушках вместо реестра контента поле только для чтения.
+    /// Применить / отменить и вопрос о неприменённой правке при уходе с файла - механизм <see cref="AssetImporterEditor"/>.
+    /// Undo нет: правка пишет файл на диск (дальше - VCS).
     /// </summary>
     [CustomEditor(typeof(ScriptFileImporter))]
     public sealed class ScriptFileImporterEditor : ScriptedImporterEditor
@@ -154,7 +154,8 @@ namespace TheGrowth.EditorTools.Scripting
             SetText(m_Text);
             if (!CanApply())
             {
-                Debug.LogWarning($"[Scripts] {AssetPath} is not applied: {GetReadOnlyReason() ?? "the script has errors"}");
+                var reason = GetReadOnlyReason() ?? "the file structure has errors";
+                Debug.LogWarning($"[Scripts] {AssetPath} is not applied: {reason}");
                 return;
             }
 

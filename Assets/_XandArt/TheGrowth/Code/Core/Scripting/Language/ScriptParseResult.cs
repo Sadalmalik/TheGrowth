@@ -4,8 +4,9 @@ using System.Linq;
 namespace TheGrowth.Core.Scripting
 {
     /// <summary>
-    /// Результат разбора файла. При ошибках <see cref="File"/> содержит то, что удалось разобрать
-    /// (для инспектора); исполнять его можно, только если <see cref="IsLoadable"/>.
+    /// Результат разбора файла. При ошибках <see cref="File"/> - для инспектора: неразобранные строки в нём исходным текстом
+    /// (<see cref="BrokenCommand"/>, <see cref="ScriptProperty.BrokenText"/>). Исполнять его можно, только если
+    /// <see cref="IsLoadable"/>, печатать в файл - если <see cref="IsWritable"/>.
     /// </summary>
     public sealed class ScriptParseResult
     {
@@ -19,9 +20,12 @@ namespace TheGrowth.Core.Scripting
         public bool HasErrors
             => Errors.Count > 0;
 
-        // Файл можно исполнять и записывать: ошибок нет или все они - незаданные параметры
         public bool IsLoadable
             => Errors.All(error => error.Kind == ScriptErrorKind.UnsetParam);
+
+        // Печать File не потеряет строк; с заглушками резолверов не гарантировано: их значения не напечатать
+        public bool IsWritable
+            => Errors.All(error => error.Kind != ScriptErrorKind.Structure);
 
         public ScriptParseResult(ScriptFile file, ScriptFileKind kind, IReadOnlyList<ScriptError> errors)
         {

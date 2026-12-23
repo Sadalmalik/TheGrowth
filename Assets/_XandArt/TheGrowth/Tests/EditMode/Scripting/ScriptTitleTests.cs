@@ -39,6 +39,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         {
             var errors = ParseErrors(Lines(lines));
             Assert.AreEqual(1, errors.Length, string.Join("\n", errors));
+            Assert.AreEqual(ScriptErrorKind.Structure, errors[0].Kind);
             return errors[0];
         }
 

@@ -9,7 +9,8 @@ namespace TheGrowth.Core.Scripting.Text
 {
     /// <summary>
     /// Разбор одного файла. Три шага: строки -> свойства, секции и дерево строк по отступам -> команды по шаблонам.
-    /// Ошибки собираются по всему файлу; ошибочная строка пропускается вместе с вложенными строками.
+    /// Ошибки собираются по всему файлу; ошибочная строка вместе с вложенными остаётся в дереве исходным текстом. Ошибки
+    /// структуры (<see cref="ScriptErrorKind.Structure"/>) - там, где строка выпадает из дерева или стоит не на своём месте.
     /// </summary>
     internal sealed class ParseSession
     {
@@ -26,6 +27,12 @@ namespace TheGrowth.Core.Scripting.Text
 
         // Первый незаданный параметр строк, разобранных после сброса: команды или свойства
         private string m_UnsetParamError;
+
+        // Строки файла; номер строки - с 1
+        private string[] m_Lines;
+
+        // Ошибка строки (ScriptErrorKind.Line) после сброса: разбираемая команда или свойство остается исходным текстом
+        private bool m_HasLineError;
 
         private readonly struct Level
         {
@@ -79,14 +86,12 @@ namespace TheGrowth.Core.Scripting.Text
             OutlineTitle pendingTitle = null;
             bool orphanReported = false;
 
-            var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-            for (var i = 0; i < lines.Length; i++)
+            m_Lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+            m_Lines[0] = m_Lines[0].TrimStart('\uFEFF');
+            for (var i = 0; i < m_Lines.Length; i++)
             {
-                var raw = lines[i];
+                var raw = m_Lines[i];
                 var number = i + 1;
-                if (i == 0 && raw.Length > 0 && raw[0] == '﻿')
-                    raw = raw.Substring(1);
-
                 if (string.IsNullOrWhiteSpace(raw))
                     continue;
 
@@ -96,7 +101,7 @@ namespace TheGrowth.Core.Scripting.Text
 
                 if (raw[indent] == '\t')
                 {
-                    Error(number, indent + 1, "tab character in indentation: use spaces");
+                    StructureError(number, indent + 1, "tab character in indentation: use spaces");
                     pendingTitle = null;
                     continue;
                 }
@@ -136,7 +141,7 @@ namespace TheGrowth.Core.Scripting.Text
                 if (current == null)
                 {
                     if (!orphanReported)
-                        Error(number, indent + 1, "command outside of a section: add a section header 'Name:' above");
+                        StructureError(number, indent + 1, "command outside of a section: add a section header 'Name:' above");
 
                     orphanReported = true;
                     continue;
@@ -160,7 +165,7 @@ namespace TheGrowth.Core.Scripting.Text
             if (text.Length > 0)
                 return new OutlineTitle { Line = line, Indent = indent, Text = text };
 
-            Error(line, indent + 1, $"empty block title: expected text after '{ScriptSyntax.TitlePrefix}'");
+            StructureError(line, indent + 1, $"empty block title: expected text after '{ScriptSyntax.TitlePrefix}'");
             return null;
         }
 
@@ -189,7 +194,7 @@ namespace TheGrowth.Core.Scripting.Text
 
         private void ReportTitle(OutlineTitle title, string problem)
         {
-            Error(
+            StructureError(
                 title.Line,
                 title.Indent + 1,
                 $"block title {problem}: it must be directly above a command, property or section at the same indentation");
@@ -206,7 +211,7 @@ namespace TheGrowth.Core.Scripting.Text
             var section = new OutlineSection { Name = name, Line = line };
             if (names.TryGetValue(name, out var first))
             {
-                Error(line, 1, $"section '{name}' is already defined at line {first}");
+                StructureError(line, 1, $"section '{name}' is already defined at line {first}");
                 section.IsDuplicate = true;
             }
             else
@@ -222,14 +227,14 @@ namespace TheGrowth.Core.Scripting.Text
         {
             if (content.StartsWith(ScriptSyntax.CommentPrefix, StringComparison.Ordinal))
             {
-                Error(line, 1, "comment at zero indentation: comments must be indented inside a section");
+                StructureError(line, 1, "comment at zero indentation: comments must be indented inside a section");
                 return;
             }
 
             var colon = content.IndexOf(':');
             if (colon < 0)
             {
-                Error(
+                StructureError(
                     line,
                     1,
                     "text at zero indentation: commands must be indented inside a section, a section header is 'Name:'");
@@ -239,19 +244,16 @@ namespace TheGrowth.Core.Scripting.Text
             var name = content.Substring(0, colon);
             if (colon != content.Length - 1)
             {
-                Error(line, colon + 2, ScriptSyntax.IsIdentifier(name)
+                StructureError(line, colon + 2, ScriptSyntax.IsIdentifier(name)
                     ? "section header must have nothing after ':'"
                     : "text at zero indentation: commands must be indented inside a section, a section header is 'Name:'");
                 return;
             }
 
-            Error(line, 1, $"invalid section name '{name}': use letters, digits and '_', starting with a letter");
+            StructureError(line, 1, $"invalid section name '{name}': use letters, digits and '_', starting with a letter");
         }
 
-        /// <summary>
-        /// Свойство <c>Имя -> [выражение]</c>: только в <c>.script</c>, имя из объявлений языка, не повторяется, значение -
-        /// одно выражение типа свойства. Ошибки - с номером строки.
-        /// </summary>
+        // Строка с ошибкой, в том числе с неизвестным именем, остается исходным текстом; повтор - ошибка структуры
         private void ReadProperty(
             string name,
             string content,
@@ -259,13 +261,35 @@ namespace TheGrowth.Core.Scripting.Text
             OutlineTitle title,
             Dictionary<string, int> lines)
         {
+            bool isDuplicate = lines.TryGetValue(name, out int first);
+            if (isDuplicate)
+                StructureError(line, 1, $"property '{name}' is already defined at line {first}");
+            else
+                lines.Add(name, line);
+
+            var firstErrorIndex = m_Errors.Count;
+            m_HasLineError = false;
+            var property = ParseProperty(name, content, line, title);
+            if (m_HasLineError)
+            {
+                var location = new ScriptLocation(m_FileId, line);
+                property = new ScriptProperty(name, m_Lines[line - 1], GetLineErrors(firstErrorIndex), location, title?.Text);
+            }
+
+            if (property != null && !isDuplicate)
+                m_Properties.Add(property);
+        }
+
+        // null - есть ошибка или значение дала заглушка резолвера
+        private ScriptProperty ParseProperty(string name, string content, int line, OutlineTitle title)
+        {
             if (m_Kind != ScriptFileKind.Script)
             {
                 Error(
                     line,
                     1,
                     $"property '{name}': properties are allowed only in script files ({ScriptSyntax.ScriptExtension})");
-                return;
+                return null;
             }
 
             if (!m_Registry.TryGetProperty(name, out var declaration))
@@ -274,26 +298,19 @@ namespace TheGrowth.Core.Scripting.Text
                     ? ": expected " + string.Join(", ", m_Registry.Properties.Select(p => p.Name))
                     : string.Empty;
                 Error(line, 1, $"unknown property '{name}'{known}");
-                return;
+                return null;
             }
 
-            var isDuplicate = lines.TryGetValue(name, out var first);
-            if (isDuplicate)
-                Error(line, 1, $"property '{name}' is already defined at line {first}");
-            else
-                lines.Add(name, line);
-
-            var node = new OutlineNode { Line = line, Indent = 0, Content = content, Tokens = Tokenizer.Tokenize(
-                content) };
-            var tokens = node.Tokens;
+            var tokens = Tokenizer.Tokenize(content);
+            var node = new OutlineNode { Line = line, Indent = 0, Content = content, Tokens = tokens };
             if (tokens.Count == 2)
             {
                 Error(node, tokens[1].End, $"property '{name}' has no value: expected {declaration.Value.Describe()}");
-                return;
+                return null;
             }
 
             if (ReportLexicalErrors(node, tokens, 2, tokens.Count))
-                return;
+                return null;
 
             m_UnsetParamError = null;
             if (tokens.Count == 4 && LineMatcher.IsEmptyBrackets(tokens, 2, tokens.Count))
@@ -301,10 +318,7 @@ namespace TheGrowth.Core.Scripting.Text
                 if (declaration.Unset == null)
                     ReportUnset(node, tokens[2].Start, $"property '{name}' is not set");
 
-                if (!isDuplicate)
-                    AddProperty(name, declaration.Unset, line, title, isUnset: true);
-
-                return;
+                return CreateProperty(name, declaration.Unset, line, title, isUnset: true);
             }
 
             var matcher = new LineMatcher();
@@ -312,17 +326,16 @@ namespace TheGrowth.Core.Scripting.Text
             if (!matcher.MatchValue(declaration.Value, 2))
             {
                 ReportMismatch(node, tokens, matcher.Furthest, tokens.Count, matcher.Expected, $"property '{name}'");
-                return;
+                return null;
             }
 
             // Заглушка резолвера переменных (импорт без реестра) дает null: синтаксис проверен, свойства нет
-            if (ReadValue(declaration.Value, node, 2, tokens.Count, out var value)
-                && value is IEvaluator evaluator
-                && !isDuplicate)
-                AddProperty(name, evaluator, line, title, isUnset: false);
+            return ReadValue(declaration.Value, node, 2, tokens.Count, out object value) && value is IEvaluator evaluator
+                ? CreateProperty(name, evaluator, line, title, isUnset: false)
+                : null;
         }
 
-        private void AddProperty(
+        private ScriptProperty CreateProperty(
             string name,
             IEvaluator value,
             int line,
@@ -330,7 +343,7 @@ namespace TheGrowth.Core.Scripting.Text
             bool isUnset)
         {
             var location = new ScriptLocation(m_FileId, line);
-            m_Properties.Add(new ScriptProperty(name, value, location, title?.Text, isUnset, m_UnsetParamError));
+            return new ScriptProperty(name, value, location, title?.Text, isUnset, m_UnsetParamError);
         }
 
         private static OutlineNode CreateNode(int line, int indent, string content)
@@ -387,7 +400,7 @@ namespace TheGrowth.Core.Scripting.Text
             }
             else if (popped == null)
             {
-                Error(
+                StructureError(
                     node.Line,
                     node.Indent + 1,
                     $"indentation is less than of the first line of the section ({top.Indent} spaces)");
@@ -395,7 +408,7 @@ namespace TheGrowth.Core.Scripting.Text
             }
             else
             {
-                Error(node.Line, node.Indent + 1, "indentation does not match any outer block");
+                StructureError(node.Line, node.Indent + 1, "indentation does not match any outer block");
                 levels.Add(popped.Value);
                 popped.Value.Nodes.Add(node);
             }
@@ -411,25 +424,63 @@ namespace TheGrowth.Core.Scripting.Text
             var commands = new List<Command>();
             var index = 0;
             while (index < nodes.Count)
-            {
-                var node = nodes[index];
-                if (!node.IsComment)
-                {
-                    var command = ParseCommand(nodes, ref index);
-                    if (command != null)
-                        commands.Add(command);
-
-                    continue;
-                }
-
-                index++;
-                commands.Add(new Comment { Text = node.Content, Location = new ScriptLocation(m_FileId, node.Line) });
-                ReportUnexpectedChildren(node);
-            }
+                commands.Add(ParseStatement(nodes, ref index));
 
             return commands;
         }
 
+        // Команда или комментарий; с ошибкой в своих строках (не во вложенных командах) - исходным текстом
+        private Command ParseStatement(List<OutlineNode> nodes, ref int index)
+        {
+            var node = nodes[index];
+            var firstErrorIndex = m_Errors.Count;
+            bool isOuterBroken = m_HasLineError;
+            m_HasLineError = false;
+            var command = node.IsComment ? ParseComment(nodes, ref index) : ParseCommand(nodes, ref index);
+            bool isBroken = m_HasLineError;
+            m_HasLineError = isOuterBroken;
+            if (!isBroken)
+                return command;
+
+            var text = GetSourceText(node, nodes[index - 1]);
+            return new BrokenCommand(text, GetLineErrors(firstErrorIndex))
+            {
+                Location = new ScriptLocation(m_FileId, node.Line),
+                Title = node.Title?.Text,
+            };
+        }
+
+        // Строки файла от first до конца блока last без общего отступа
+        private string GetSourceText(OutlineNode first, OutlineNode last)
+        {
+            while (last.Children.Count > 0)
+                last = last.Children[last.Children.Count - 1];
+
+            var lines = m_Lines
+                .Skip(first.Line - 1)
+                .Take(last.Line - first.Line + 1)
+                .Select(line => string.IsNullOrWhiteSpace(line) ? string.Empty : RemoveIndent(line, first.Indent));
+            return string.Join("\n", lines);
+        }
+
+        // Между строками команды бывает строка с ошибкой структуры и меньшим отступом: снимается сколько есть
+        private static string RemoveIndent(string line, int indent)
+        {
+            var count = 0;
+            while (count < indent && count < line.Length && line[count] == ' ')
+                count++;
+
+            return line.Substring(count);
+        }
+
+        private Command ParseComment(List<OutlineNode> nodes, ref int index)
+        {
+            var node = nodes[index++];
+            ReportUnexpectedChildren(node);
+            return new Comment { Text = node.Content, Location = new ScriptLocation(m_FileId, node.Line) };
+        }
+
+        // null - только вместе с ошибкой строки
         private Command ParseCommand(List<OutlineNode> nodes, ref int index)
         {
             var node = nodes[index++];
@@ -443,14 +494,14 @@ namespace TheGrowth.Core.Scripting.Text
             var match = MatchCommand(node);
             if (match == null)
             {
-                SkipFailedCommand(nodes, ref index, node);
+                TakeFailedCommandLines(nodes, ref index, node);
                 return null;
             }
 
             var template = match.Template;
             if (!(CreateInstance(template, node, 0) is Command command))
             {
-                SkipFailedCommand(nodes, ref index, node);
+                TakeFailedCommandLines(nodes, ref index, node);
                 return null;
             }
 
@@ -481,7 +532,6 @@ namespace TheGrowth.Core.Scripting.Text
                     else
                     {
                         ReportMissingLine(template, line, current, next);
-                        SetRemainingBlocks(command, template, lineIndex);
                         break;
                     }
                 }
@@ -558,11 +608,8 @@ namespace TheGrowth.Core.Scripting.Text
             return null;
         }
 
-        /// <summary>
-        /// Команда не разобрана: вложенные строки проверяются ради их ошибок, а следующие строки-продолжения
-        /// команд с тем же первым словом (<c>else</c> после неразобранного <c>if</c>) пропускаются - без каскада ошибок.
-        /// </summary>
-        private void SkipFailedCommand(List<OutlineNode> nodes, ref int index, OutlineNode node)
+        // Вложенные строки проверяются ради их ошибок; продолжения (else после неразобранного if) остаются с командой
+        private void TakeFailedCommandLines(List<OutlineNode> nodes, ref int index, OutlineNode node)
         {
             ParseBlock(node.Children);
 
@@ -636,15 +683,6 @@ namespace TheGrowth.Core.Scripting.Text
                 Error(next, 0, $"expected '{line}' (continuation of '{template.Name}' at line {current.Line})");
             else
                 Error(current, 0, $"'{template.Name}': missing line '{line}' after the block");
-        }
-
-        private static void SetRemainingBlocks(Command command, ScriptTemplate template, int lineIndex)
-        {
-            for (var i = lineIndex; i < template.Lines.Count; i++)
-            {
-                if (template.Lines[i].Block != null)
-                    SetBlock(command, template.Lines[i].Block, new List<Command>());
-            }
         }
 
         private static void SetBlock(Command command, ScriptParam block, List<Command> commands)
@@ -1181,6 +1219,18 @@ namespace TheGrowth.Core.Scripting.Text
         private void Error(int line, int column, string message)
         {
             m_Errors.Add(new ScriptError(new ScriptLocation(m_FileId, line), column, message));
+            m_HasLineError = true;
+        }
+
+        private void StructureError(int line, int column, string message)
+        {
+            var location = new ScriptLocation(m_FileId, line);
+            m_Errors.Add(new ScriptError(location, column, message, ScriptErrorKind.Structure));
+        }
+
+        private ScriptError[] GetLineErrors(int firstErrorIndex)
+        {
+            return m_Errors.Skip(firstErrorIndex).Where(error => error.Kind == ScriptErrorKind.Line).ToArray();
         }
 
         // Ошибка в строке; position - индекс символа в коде строки

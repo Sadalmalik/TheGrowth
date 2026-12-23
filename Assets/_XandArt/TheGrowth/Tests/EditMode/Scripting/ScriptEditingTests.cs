@@ -36,15 +36,28 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
 
         [Test]
-        public void Process_Errors_LineNumbers_NoText()
+        public void Process_BrokenLine_KeptInText_WithError()
         {
             var result = Editing(typeof(RenameProbeA)).Process(
                 "test",
                 ScriptFileKind.Script,
                 "Start:\n    probe 2\n    unknown command\n");
 
+            Assert.IsTrue(result.IsValid, "the file can be written");
+            Assert.AreEqual("Start:\n    probe 2\n    unknown command\n", result.Text);
+            Assert.That(result.Errors.Select(error => error.Line), Is.EqualTo(new[] { 3 }));
+        }
+
+        [Test]
+        public void Process_StructureErrors_NoText()
+        {
+            var result = Editing(typeof(RenameProbeA)).Process(
+                "test",
+                ScriptFileKind.Script,
+                "Start:\n    probe 2\n    /// Lost\n");
+
             Assert.IsFalse(result.IsValid);
-            Assert.IsNull(result.Text, "a text with errors is never printed");
+            Assert.IsNull(result.Text, "the title would be lost");
             Assert.That(result.Errors.Select(error => error.Line), Is.EqualTo(new[] { 3 }));
         }
 

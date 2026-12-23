@@ -325,6 +325,53 @@ namespace TheGrowth.Tests.EditMode.Cards
         }
 
         [Test]
+        public void Properties_Broken_KeptAsText()
+        {
+            var text = Lines(
+                "/// Where to go",
+                "AllowedMoves -> [slots tagged Nowhere]  except",
+                "SpawnSlot ->",
+                "Speed -> 5",
+                "",
+                "OnPlaced:",
+                "    end turn");
+            var result = Parse(text);
+
+            Assert.That(result.Errors.Select(error => (error.Line, error.Kind)), Is.EqualTo(new[]
+            {
+                (2, ScriptErrorKind.Line),
+                (3, ScriptErrorKind.Line),
+                (4, ScriptErrorKind.Line),
+            }));
+            Assert.IsFalse(result.IsLoadable);
+            Assert.IsTrue(result.IsWritable);
+            Assert.AreEqual(text, m_Printer.Print(result.File));
+
+            Assert.IsTrue(result.File.TryGetProperty(CardProperties.AllowedMoves, out ScriptProperty moves));
+            Assert.AreEqual("AllowedMoves -> [slots tagged Nowhere]  except", moves.BrokenText);
+            Assert.AreEqual("Where to go", moves.Title);
+            Assert.AreEqual(2, moves.Errors.Single().Line);
+            Assert.IsNull(moves.Value);
+            Assert.IsFalse(moves.IsUnset);
+        }
+
+        [Test]
+        public void UnknownTag_LineKeptAsText()
+        {
+            var text = Lines(
+                "AllowedMoves -> [slots tagged Nowhere]",
+                "",
+                "OnPlaced:",
+                "    if [[active card] has tag Nowhere]",
+                "      flip [active card]",
+                "    end turn");
+            var result = Parse(text);
+
+            Assert.AreEqual(2, result.Errors.Count, result.ToString());
+            Assert.AreEqual(text, m_Printer.Print(result.File));
+        }
+
+        [Test]
         public void Square_NewNode_DefaultScaleAndAngle()
         {
             CardTestKit.Language.TryGetTemplates(typeof(SquareNode), out IReadOnlyList<ScriptTemplate> templates);
@@ -340,6 +387,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             Assert.That(
                 result.Errors.Select(error => (error.Line, error.Message)),
                 Is.EqualTo(new[] { (2, "property 'SpawnSlot' is already defined at line 1") }));
+            Assert.AreEqual(ScriptErrorKind.Structure, result.Errors[0].Kind);
             Assert.AreEqual(1, result.File.Properties.Count);
             Assert.AreEqual(1, result.File.Properties[0].Location.Line);
         }

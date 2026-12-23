@@ -91,6 +91,35 @@ namespace TheGrowth.Tests.EditMode.Variables
 #region Reading
 
         [Test]
+        public void Owner_Unset_InListItem_IsUnsetParam()
+        {
+            var alive = new VariableDeclaration("alive", VariableScope.Card, VariableType.Bool, "true");
+            var catalog = VariableTestKit.Catalog(m_Kit, VariableTestKit.Standard().Append(alive).ToArray());
+            var resolver = new VariableScriptResolver(catalog);
+            var parser = new ScriptParser(VariableTestKit.Language, null, resolver);
+            var printer = new ScriptPrinter(VariableTestKit.Language, null, resolver);
+            var text = Lines("S:", "    if [any of [].alive, [flag true]]");
+
+            var result = parser.Parse("test", ScriptFileKind.Script, text);
+
+            Assert.That(
+                result.Errors.Select(error => (error.Kind, error.Message)),
+                Is.EqualTo(new[] { (ScriptErrorKind.UnsetParam, "variable '[].alive': the owner is not set") }));
+            Assert.AreEqual(text, printer.Print(result.File));
+        }
+
+        [Test]
+        public void UnknownVariable_LineKeptAsText()
+        {
+            var text = Lines("S:", "    set $nope to 1", "    check $coins", "    set [active owner].nope to [$coins + 1]");
+            var result = Parse(text);
+
+            Assert.AreEqual(2, result.Errors.Count, result.ToString());
+            Assert.IsTrue(result.IsWritable);
+            Assert.AreEqual(text, m_Printer.Print(result.File));
+        }
+
+        [Test]
         public void Read_InEvaluatorsOfEachType_AndAsCondition()
         {
             var check = ParseSingle<CheckCommand>("check $coins");

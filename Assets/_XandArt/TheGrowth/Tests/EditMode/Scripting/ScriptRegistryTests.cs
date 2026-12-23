@@ -218,7 +218,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
             StringAssert.Contains("ambiguous", result.Errors[0].Message);
             StringAssert.Contains("pick1", result.Errors[0].Message);
             StringAssert.Contains("pick2", result.Errors[0].Message);
-            Assert.AreEqual(2, result.File.Sections[0].Commands.Count);
+            var commands = result.File.Sections[0].Commands;
+            Assert.AreEqual(3, commands.Count);
+            Assert.AreEqual("pick 1, 2", ((BrokenCommand)commands[0]).Text);
         }
 
 #endregion
