@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -63,7 +62,7 @@ namespace TheGrowth.EditorTools.Scripting
             var path = $"{m_Section.Key}/0";
             if (property.BrokenText != null)
             {
-                var broken = new ScriptBlock(m_Section, null, place, path) { Errors = property.Errors };
+                var broken = new ScriptBlock(m_Section, null, place, path) { Errors = property.Errors, CanDelete = true };
                 AddRow(broken).Add(new ScriptSegment(ScriptSegmentKind.Broken, property.BrokenText));
                 return broken;
             }
@@ -80,7 +79,12 @@ namespace TheGrowth.EditorTools.Scripting
 
         private ScriptBlock CreateCommand(Command command, ScriptPlace place, ScriptBlock parent, string path)
         {
-            var block = new ScriptBlock(m_Section, parent, place, path) { Command = command };
+            var block = new ScriptBlock(m_Section, parent, place, path)
+            {
+                Command = command,
+                CanDelete = true,
+                CanMove = true,
+            };
             if (command.Title != null)
                 block.FoldKey = CreateFoldKey(command.Title);
 
@@ -102,7 +106,10 @@ namespace TheGrowth.EditorTools.Scripting
             {
                 var commands = line.Block != null ? (IReadOnlyList<Command>)line.Block.Field.GetValue(command) : null;
                 if (line.IsOptional && commands is not { Count: > 0 })
+                {
+                    block.Add(new ScriptMissingLine(string.Concat(line.Parts).Trim(), place.GetChild(line.Block)));
                     continue;
+                }
 
                 var row = AddRow(block);
                 AddParts(row, line, place, template, wordKind);
@@ -165,14 +172,13 @@ namespace TheGrowth.EditorTools.Scripting
                 return block;
             }
 
-            var operands = new List<ScriptPlace>();
-            CollectOperands(node.GetType(), left, operands);
-            CollectOperands(node.GetType(), right, operands);
+            var operands = m_Editing.GetOperands(place);
             var group = new ScriptGroup(ScriptGroupKind.Operands, place);
             for (var i = 0; i < operands.Count; i++)
             {
                 var operand = CreateExpression(operands[i], block, $"{path}/{i}");
                 operand.IsIndented = operand.Lead != null;
+                operand.CanMove = true;
                 group.Add(operand);
             }
 
@@ -185,20 +191,6 @@ namespace TheGrowth.EditorTools.Scripting
             var group = new ScriptGroup(ScriptGroupKind.Value, place);
             group.Add(CreateExpression(place, parent, parent.GetChildPath(place.Param, place.Index)));
             return group;
-        }
-
-        // Операнды цепочки одинаковых or или and, вложенной с любой стороны
-        private void CollectOperands(Type type, ScriptPlace place, List<ScriptPlace> operands)
-        {
-            var node = place.IsUnset ? null : place.GetNode();
-            if (node?.GetType() != type)
-            {
-                operands.Add(place);
-                return;
-            }
-
-            foreach (var param in GetTemplate(node).Header.Params)
-                CollectOperands(type, place.GetChild(param), operands);
         }
 
         private ScriptTemplate GetTemplate(object node)

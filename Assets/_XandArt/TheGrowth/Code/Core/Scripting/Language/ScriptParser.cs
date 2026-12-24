@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using TheGrowth.Core.Scripting.Text;
 
 namespace TheGrowth.Core.Scripting
@@ -10,6 +12,9 @@ namespace TheGrowth.Core.Scripting
     /// </summary>
     public sealed class ScriptParser
     {
+        // Вместо ID файла у команд, разобранных отдельно (TryParseCommands): именем файла быть не может
+        private const string CommandsId = "<commands>";
+
         public ScriptRegistry Registry { get; }
 
         public IScriptContentResolver Content { get; }
@@ -48,6 +53,71 @@ namespace TheGrowth.Core.Scripting
             out string error)
         {
             return new ParseSession(Registry, Content, Variables, "value", kind).TryReadValue(type, text, out value, out error);
+        }
+
+        /// <summary>
+        /// Команды без секции - обратное к <see cref="ScriptPrinter.PrintCommands"/>. Общий отступ любой; у первой строки он
+        /// может быть меньше: текст скопирован с ее середины. false - есть ошибка (незаданный параметр - не ошибка), причина
+        /// в <paramref name="error"/>; номер строки в ней - как в <paramref name="text"/>.
+        /// </summary>
+        public bool TryParseCommands(
+            ScriptFileKind kind,
+            string text,
+            out IReadOnlyList<Command> commands,
+            out string error)
+        {
+            commands = null;
+            var lines = (text ?? string.Empty)
+                .Replace("\r\n", "\n")
+                .Replace('\r', '\n')
+                .Split('\n')
+                .Select(line => line.TrimEnd())
+                .ToList();
+            var start = lines.FindIndex(line => line.Length > 0);
+            if (start < 0)
+            {
+                error = "the text is empty";
+                return false;
+            }
+
+            if (TryParseLines(kind, RemoveIndent(lines), out commands, out error))
+                return true;
+
+            var head = lines.Take(start + 1);
+            var rest = lines.Skip(start + 1).ToList();
+            if (lines[start][0] == ' ' || !TryParseLines(kind, head.Concat(RemoveIndent(rest)), out commands, out _))
+                return false;
+
+            error = null;
+            return true;
+        }
+
+        private bool TryParseLines(
+            ScriptFileKind kind,
+            IEnumerable<string> lines,
+            out IReadOnlyList<Command> commands,
+            out string error)
+        {
+            var indent = new string(' ', ScriptSyntax.IndentWidth);
+            var body = lines.Select(line => line.Length > 0 ? indent + line : line).ToList();
+            bool isSingle = body.Count(line => line.Length > 0) == 1;
+            var result = Parse(CommandsId, kind, $"Commands:\n{string.Join("\n", body)}\n");
+            error = result.Errors
+                .Where(item => item.Kind != ScriptErrorKind.UnsetParam)
+                .Select(item => isSingle ? item.Message : $"line {item.Line - 1}: {item.Message}")
+                .FirstOrDefault();
+            commands = error == null ? result.File.Sections[0].Commands : null;
+            return error == null;
+        }
+
+        private static IEnumerable<string> RemoveIndent(IReadOnlyList<string> lines)
+        {
+            var indent = lines
+                .Where(line => line.Length > 0)
+                .Select(line => line.Length - line.TrimStart(' ').Length)
+                .DefaultIfEmpty()
+                .Min();
+            return lines.Select(line => line.Length > 0 ? line.Substring(indent) : line);
         }
 
         // Разбор по имени файла: ID - имя без расширения, тип - по расширению

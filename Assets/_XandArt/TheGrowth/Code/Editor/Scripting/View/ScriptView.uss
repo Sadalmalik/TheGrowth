@@ -412,6 +412,100 @@
     border-bottom-color: #F0A0A0;
 }
 
+/* Хэндл: виден у блока под курсором и у выбранного. Перетаскивание: блок бледный, за курсором его первая строка */
+
+.script-row__handle--drag {
+    height: 20px;
+    justify-content: center;
+    visibility: hidden;
+    cursor: pan;
+}
+
+.script-row__handle-line {
+    height: 1px;
+    margin: 1px 0;
+    background-color: #C0C0C0;
+}
+
+.script-block--hovered > .script-row > .script-row__handle--drag,
+.script-block--selected > .script-row > .script-row__handle--drag {
+    visibility: visible;
+}
+
+.script-view--readonly .script-block--hovered > .script-row > .script-row__handle--drag,
+.script-view--readonly .script-block--selected > .script-row > .script-row__handle--drag {
+    visibility: hidden;
+}
+
+.script-block--dragged {
+    opacity: 0.35;
+}
+
+.script-drop-line {
+    position: absolute;
+    right: 8px;
+    height: 2px;
+    border-radius: 1px;
+    background-color: #4C8BF5;
+}
+
+.script-drag-ghost {
+    position: absolute;
+    max-width: 320px;
+    min-height: 22px;
+    padding: 0 8px 0 4px;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 3px;
+    background-color: #565656;
+    color: #E6E6E6;
+}
+
+/* Ширина - по тексту: у обычной строки ее задает инспектор */
+.script-drag-ghost > .script-row > .script-row__content {
+    flex-basis: auto;
+    flex-wrap: nowrap;
+}
+
+.script-drag-ghost .script-segment > .unity-label {
+    white-space: nowrap;
+}
+
+.script-drag-ghost > .script-row > .script-row__handle--drag {
+    visibility: visible;
+}
+
+.script-view__add-section {
+    align-self: flex-end;
+    height: 20px;
+    margin: 4px 0 6px 0;
+    padding: 0 12px;
+    background-color: #2C5D87;
+    color: #FFFFFF;
+}
+
+.script-view__add-section:hover {
+    background-color: #36709F;
+}
+
+/* Ввод заголовка и имени секции */
+
+.script-input {
+    flex-direction: row;
+    align-items: center;
+    min-height: 22px;
+    margin-left: 10px;
+}
+
+.script-input > .unity-label {
+    padding: 0 6px 0 4px;
+    color: #A8A8A8;
+}
+
+.script-input__field > .script-literal__input {
+    min-width: 260px;
+}
+
 /* Правка: ✕ и "+ operand" видны у блока под курсором и у выбранного, поле - на месте значения */
 
 .script-row__remove {
@@ -429,7 +523,10 @@
     display: none;
 }
 
-.script-block--selected > .script-group > .script-add {
+.script-block--selected > .script-add,
+.script-block--selected > .script-group > .script-add,
+.script-block--selected > .script-block__body > .script-group > .script-add,
+.script-add--always {
     display: flex;
 }
 
@@ -438,7 +535,11 @@
     visibility: hidden;
 }
 
-.script-view--readonly .script-block--selected > .script-group > .script-add {
+.script-view--readonly .script-block--selected > .script-add,
+.script-view--readonly .script-block--selected > .script-group > .script-add,
+.script-view--readonly .script-block--selected > .script-block__body > .script-group > .script-add,
+.script-view--readonly .script-add--always,
+.script-view--readonly > .script-view__add-section {
     display: none;
 }
 

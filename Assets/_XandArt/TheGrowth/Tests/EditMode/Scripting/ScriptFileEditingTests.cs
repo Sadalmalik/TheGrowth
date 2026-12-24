@@ -622,11 +622,24 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
                 Assert.That(
                     GetMenu(file, "chance"),
-                    Is.EqualTo(new[] { "Copy", "-Paste", "Delete", "Wrap in or", "Wrap in and" }));
-                Assert.That(GetMenu(file, "hero"), Is.EqualTo(new[] { "Copy", "Paste", "Delete" }));
-                Assert.IsEmpty(GetMenu(file, "reveal"), "commands are not edited here");
+                    Is.EqualTo(new[] { "Copy", "Cut", "-Paste", "Delete", "Wrap in or", "Wrap in and" }));
+                Assert.That(GetMenu(file, "hero"), Is.EqualTo(new[] { "Copy", "Cut", "Paste", "Delete" }));
+                Assert.That(
+                    GetMenu(file, "reveal"),
+                    Is.EqualTo(new[]
+                    {
+                        "Copy",
+                        "Cut",
+                        "Paste",
+                        "Duplicate",
+                        "Delete",
+                        "Insert below…",
+                        "Name block…",
+                        "Comment out",
+                    }));
                 file.View.IsEditable = false;
-                Assert.That(GetMenu(file, "hero"), Is.EqualTo(new[] { "Copy", "-Paste", "-Delete" }));
+                Assert.That(GetMenu(file, "hero"), Is.EqualTo(new[] { "Copy", "-Cut", "-Paste", "-Delete" }));
+                Assert.That(GetMenu(file, "reveal").Where(item => item[0] != '-'), Is.EqualTo(new[] { "Copy" }));
             }
             finally
             {
@@ -636,14 +649,14 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
         [TestCase("AllowedMoves -> [bad thing]")]
         [TestCase("UnknownProp -> [x]")]
-        public void Menu_BrokenProperty_IsEmpty(string line)
+        public void Menu_BrokenProperty_OnlyDelete(string line)
         {
             var text = $"{line}\n\nS:\n    end turn\n";
             File.WriteAllText(m_Path, text);
             var file = new ScriptFileView(m_Path);
             Assert.IsTrue(file.View.Document.GetBlocks().First().IsBroken);
 
-            Assert.IsEmpty(GetMenu(file, line));
+            Assert.That(GetMenu(file, line), Is.EqualTo(new[] { "Delete" }));
             Assert.AreEqual(text, File.ReadAllText(m_Path));
         }
 

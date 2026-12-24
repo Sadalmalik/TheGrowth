@@ -314,34 +314,13 @@ namespace TheGrowth.EditorTools.Scripting
         private void AddTemplates(List<SearchPopupItem> items, ScriptPlace place, ScriptFileKind kind)
         {
             var current = place.IsUnset ? null : m_Language.Parser.Registry.ChooseTemplate(place.GetNode());
-            var templates = place.Type.Candidates
-                .Where(template => m_Editing.CanPlace(place, template, kind))
-                .OrderBy(GetCategoryIndex)
-                .ThenBy(ScriptTemplateLabel.GetText, StringComparer.Ordinal);
-            foreach (var template in templates)
+            var templates = place.Type.Candidates.Where(template => m_Editing.CanPlace(place, template, kind));
+            foreach (var template in ScriptTemplateItems.Sort(templates, ScriptCategory.Values))
             {
-                items.Add(new SearchPopupItem(
-                    ScriptTemplateLabel.GetText(template),
-                    new ScriptValueChoice { Template = template })
-                {
-                    Group = template.Category ?? "Other",
-                    Description = template.Description,
-                    IsCurrent = template == current,
-                    CreateContent = () => new ScriptTemplateLabel(template),
-                });
+                var item = ScriptTemplateItems.Create(template, new ScriptValueChoice { Template = template });
+                item.IsCurrent = template == current;
+                items.Add(item);
             }
-        }
-
-        // Категории нет только у тестовых узлов: они в конце
-        private static int GetCategoryIndex(ScriptTemplate template)
-        {
-            for (var i = 0; i < ScriptCategory.Values.Count; i++)
-            {
-                if (ScriptCategory.Values[i] == template.Category)
-                    return i;
-            }
-
-            return ScriptCategory.Values.Count;
         }
 
         // $имя и [владелец].имя: владелец прежней переменной остается, иначе не задан

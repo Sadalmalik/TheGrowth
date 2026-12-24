@@ -88,7 +88,7 @@ namespace TheGrowth.EditorTools.Content
             ValidateCardViewConfigs(assets, isComplete, errors);
             ValidateEntities(assets, tags, variables, scripts, isComplete, errors);
             ValidateEntityScripts(assets, scripts, errors);
-            ValidateGameScript(scripts, errors);
+            ValidateGameScript(assets, scripts, errors);
             ValidateModelKinds(assets, errors);
             ValidateDecks(assets, errors);
             ValidatePresets(assets, errors);
@@ -436,13 +436,12 @@ namespace TheGrowth.EditorTools.Content
             IReadOnlyList<ScriptFileEntry> scripts,
             List<ContentError> errors)
         {
-            var scriptIds = assets.OfType<EntityModel>()
-                .Select(model => model.ScriptId)
-                .Where(id => !string.IsNullOrEmpty(id));
-            var bound = new HashSet<string>(scriptIds, StringComparer.Ordinal);
             foreach (var entry in scripts)
             {
-                if (entry.Text == null || entry.Kind != ScriptFileKind.Script || bound.Contains(entry.Id))
+                if (entry.Text == null || entry.Kind != ScriptFileKind.Script)
+                    continue;
+
+                if (ScriptFileRoleTool.GetRole(assets, entry.Id, entry.Kind) == ScriptFileRole.Entity)
                     continue;
 
                 foreach (var (name, line) in FindProperties(entry.Text.text))
@@ -456,11 +455,15 @@ namespace TheGrowth.EditorTools.Content
         }
 
         // Секции файла игровых событий (GameEvents.ScriptId) - только известные события GameEvents
-        private static void ValidateGameScript(IReadOnlyList<ScriptFileEntry> scripts, List<ContentError> errors)
+        private static void ValidateGameScript(
+            IReadOnlyList<ContentAsset> assets,
+            IReadOnlyList<ScriptFileEntry> scripts,
+            List<ContentError> errors)
         {
             foreach (var entry in scripts)
             {
-                if (entry.Text == null || entry.Kind != ScriptFileKind.Script || entry.Id != GameEvents.ScriptId)
+                if (entry.Text == null
+                    || ScriptFileRoleTool.GetRole(assets, entry.Id, entry.Kind) != ScriptFileRole.GameEvents)
                     continue;
 
                 foreach (var (name, line) in FindSections(entry.Text.text))

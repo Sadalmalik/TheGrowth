@@ -39,7 +39,10 @@ namespace TheGrowth.EditorTools.Scripting
                 .Where(error => error.Kind != ScriptErrorKind.UnsetParam && !old.Contains(error.Message))
                 .ToList();
             if (errors.Count == 0)
-                errors.Add(new ScriptError(new ScriptLocation(file.Id, 0), 0, "the printed script reads back differently"));
+            {
+                const string message = "'else' or a nested line would join the broken line above it";
+                errors.Add(new ScriptError(new ScriptLocation(file.Id, 0), 0, message));
+            }
 
             return new ScriptCanonicalText(null, errors);
         }

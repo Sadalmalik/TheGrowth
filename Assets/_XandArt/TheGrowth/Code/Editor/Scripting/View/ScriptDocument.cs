@@ -56,6 +56,13 @@ namespace TheGrowth.EditorTools.Scripting
             return new ScriptDocument(fileId, text, null, result.File, result.Errors, sections);
         }
 
+        // Дерево после правки, еще не записанное: места блоков - как в файле, который из него напечатают
+        internal static ScriptDocument FromTree(ScriptProjectLanguage language, ScriptFile file)
+        {
+            var sections = new ScriptDocumentBuilder(language).Build(file);
+            return new ScriptDocument(file.Id, string.Empty, null, file, Array.Empty<ScriptError>(), sections);
+        }
+
         // Без дерева: исходный текст и причина
         public static ScriptDocument CreateBlocked(
             string fileId,
@@ -86,6 +93,14 @@ namespace TheGrowth.EditorTools.Scripting
             }
 
             return null;
+        }
+
+        // Блок, который выбирает правка; null - никакой
+        internal ScriptBlock FindBlock(ScriptEdit edit)
+        {
+            return edit.Selected != null
+                ? GetBlocks().FirstOrDefault(block => block.Command == edit.Selected)
+                : FindBlock(edit.SelectedPath);
         }
 
         // Первая строка с незаданным параметром или неразобранная; null - нет

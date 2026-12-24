@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine.UIElements;
 
 namespace TheGrowth.EditorTools.Scripting
@@ -31,6 +32,7 @@ namespace TheGrowth.EditorTools.Scripting
             {
                 m_Body = this;
                 CreateContent();
+                AddNextRow();
                 return;
             }
 
@@ -39,8 +41,10 @@ namespace TheGrowth.EditorTools.Scripting
             m_TitleRow = CreateTitleRow(block.Title);
             Add(m_TitleRow);
             m_Body = CreateGroup();
+            m_Body.AddToClassList("script-block__body");
             Add(m_Body);
             ApplyExpanded(owner.State.IsExpanded(block));
+            AddNextRow();
         }
 
         public ScriptBlock Block { get; }
@@ -80,7 +84,9 @@ namespace TheGrowth.EditorTools.Scripting
             var row = new VisualElement();
             row.AddToClassList("script-row");
             row.AddToClassList(HeadClass);
-            row.Add(ScriptRowView.CreateHandleSpace());
+            var handle = ScriptRowView.CreateHandleSpace();
+            ScriptRowView.AddHandle(handle);
+            row.Add(handle);
             m_Arrow.AddToClassList("script-row__arrow");
             row.Add(m_Arrow);
 
@@ -89,6 +95,7 @@ namespace TheGrowth.EditorTools.Scripting
             row.Add(text);
             m_Note.AddToClassList("script-row__note");
             row.Add(m_Note);
+            row.Add(ScriptRowView.CreateRemoveButton(() => m_Owner.RequestDelete(Block)));
             return row;
         }
 
@@ -107,9 +114,13 @@ namespace TheGrowth.EditorTools.Scripting
             foreach (var row in Block.Rows)
             {
                 var view = new ScriptRowView(row, m_Owner.Tags);
-                view.EnableInClassList(HeadClass, m_TitleRow == null && m_Rows.Count == 0);
-                if (Block.CanDelete && m_Rows.Count == 0)
-                    view.AddRemoveButton(() => m_Owner.RequestDelete(Block));
+                bool isHead = m_TitleRow == null && m_Rows.Count == 0;
+                view.EnableInClassList(HeadClass, isHead);
+                if (isHead && Block.CanMove)
+                    view.AddHandle();
+
+                if (isHead && Block.CanDelete)
+                    view.Add(ScriptRowView.CreateRemoveButton(() => m_Owner.RequestDelete(Block)));
 
                 m_Rows.Add(view);
                 m_Body.Add(view);
@@ -118,24 +129,43 @@ namespace TheGrowth.EditorTools.Scripting
                     var group = new ScriptGroupView(m_Owner, row.Groups[i]);
                     group.EnableInClassList("script-group--next", i > 0);
                     if (row.Groups[i].Kind == ScriptGroupKind.Operands)
-                        group.Add(CreateAddRow("+ operand", () => m_Owner.RequestOperand(Block)));
+                        group.Add(CreateAddRow("+ operand", _ => m_Owner.RequestOperand(Block)));
+                    else if (row.Groups[i].Kind == ScriptGroupKind.Commands)
+                        group.Add(CreateCommandRow(m_Owner, row.Groups[i].Place, row.Groups[i].Blocks.Count));
 
                     m_Body.Add(group);
                 }
             }
 
+            foreach (var line in Block.MissingLines)
+                m_Body.Add(CreateAddRow($"+ {line.Text}", anchor => m_Owner.RequestCommand(line.Place, 0, anchor)));
+
             if (Block.IsBroken)
                 m_Body.Add(ScriptRowView.CreateErrorNote(Block.Errors));
         }
 
-        // Строка-кнопка в конце группы; видна, пока блок выбран
-        private static VisualElement CreateAddRow(string text, Action clicked)
+        // У команды без блоков "+ command" - следующая за ней; у остальных - внутри блоков
+        private void AddNextRow()
+        {
+            bool hasBlocks = Block.Rows.SelectMany(row => row.Groups).Any(group => group.Kind == ScriptGroupKind.Commands);
+            if (Block.Command != null && !hasBlocks)
+                Add(CreateCommandRow(m_Owner, Block.Place.GetList(), Block.Place.Index.Value + 1));
+        }
+
+        internal static VisualElement CreateCommandRow(ScriptView owner, ScriptPlace list, int index)
+        {
+            return CreateAddRow("+ command", anchor => owner.RequestCommand(list, index, anchor));
+        }
+
+        // Строка-кнопка; видна, пока блок выбран. В clicked - сама кнопка: к ней привязывают список
+        private static VisualElement CreateAddRow(string text, Action<VisualElement> clicked)
         {
             var row = new VisualElement();
             row.AddToClassList("script-row");
             row.AddToClassList("script-add");
             row.Add(ScriptRowView.CreateHandleSpace());
-            var button = new Button(clicked) { text = text };
+            var button = new Button { text = text };
+            button.clicked += () => clicked(button);
             button.AddToClassList("script-add__button");
             row.Add(button);
             return row;

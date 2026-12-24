@@ -19,8 +19,6 @@ namespace TheGrowth.EditorTools.Scripting
 
         private readonly ScriptFileView m_File;
         private readonly ScriptFileKind m_Kind;
-        private ScriptLiteralField m_Field;
-        private SearchPopup m_Popup;
 
         public ScriptValueEditing(ScriptFileView file, ScriptFileKind kind)
         {
@@ -28,7 +26,7 @@ namespace TheGrowth.EditorTools.Scripting
             m_Kind = kind;
             var view = file.View;
             view.SegmentClicked += HandleSegment;
-            view.DeleteRequested += block => Delete(block.Place);
+            view.DeleteRequested += HandleDelete;
             view.OperandRequested += block => AddOperand(block.Place);
             view.MenuOpening += FillMenu;
         }
@@ -37,15 +35,11 @@ namespace TheGrowth.EditorTools.Scripting
 
         private ScriptDocument Document => m_File.View.Document;
 
-        // Закрыть список и поле без записи: строки, к которым они привязаны, сейчас исчезнут
-        public void Close()
+        // Команды и неразобранные строки удаляет ScriptLineEditing
+        private void HandleDelete(ScriptBlock block)
         {
-            var popup = m_Popup;
-            m_Popup = null;
-            if (popup != null)
-                popup.Close();
-
-            m_Field?.Cancel();
+            if (block.Command == null && !block.IsBroken)
+                Delete(block.Place);
         }
 
         private bool Edit(string undoName, ScriptPlace place, Func<ScriptFile, ScriptFile> change)
@@ -72,7 +66,6 @@ namespace TheGrowth.EditorTools.Scripting
 
         private void HandleSegment(ScriptSegmentView segment)
         {
-            Close();
             var place = segment.Segment.Place;
             var items = new ScriptValueItems(m_File.Language);
             var choices = items.Create(place, Document.File, m_Kind);
@@ -85,27 +78,12 @@ namespace TheGrowth.EditorTools.Scripting
 
         private void OpenList(ScriptSegmentView segment, IReadOnlyList<SearchPopupItem> choices)
         {
-            var document = Document;
-            var window = EditorWindow.focusedWindow;
             var name = ScriptValueTool.GetTypeName(segment.Segment.Place.Type);
-            m_Popup = SearchPopup.Open(
+            m_File.Input.OpenList(
                 segment,
                 choices,
-                item =>
-                {
-                    m_Popup = null;
-
-                    // Скрипт перерисован, пока список был открыт: выбирали для прежнего текста
-                    if (Document != document)
-                        return;
-
-                    if (window != null)
-                        window.Focus();
-
-                    Pick(segment, (ScriptValueChoice)item.Value, choices);
-                },
+                value => Pick(segment, (ScriptValueChoice)value, choices),
                 $"Search {name}",
-                "Nothing fits here",
                 ListWidth);
         }
 
@@ -124,15 +102,17 @@ namespace TheGrowth.EditorTools.Scripting
         {
             var place = segment.Segment.Place;
             var items = new ScriptValueItems(m_File.Language);
-            m_Field = new ScriptLiteralField(
+            m_File.Input.BeginInput(
                 items.GetLiteralText(place, type),
                 text => WriteLiteral(place, type, text),
-                () => EndInput(segment));
-            if (choices.Count > 1)
-                m_Field.AddListButton(() => OpenList(segment, choices));
+                field =>
+                {
+                    if (choices.Count > 1)
+                        field.AddListButton(() => OpenList(segment, choices));
 
-            segment.BeginEdit(m_Field);
-            m_Field.FocusInput();
+                    segment.BeginEdit(field);
+                },
+                segment.EndEdit);
         }
 
         // Причина, по которой текст не подходит; null - подходит
@@ -146,12 +126,6 @@ namespace TheGrowth.EditorTools.Scripting
             return null;
         }
 
-        private void EndInput(ScriptSegmentView segment)
-        {
-            m_Field = null;
-            segment.EndEdit();
-        }
-
 #endregion
 
 
@@ -163,18 +137,13 @@ namespace TheGrowth.EditorTools.Scripting
                 return;
 
             var tree = Tree;
-            menu.AppendAction(
-                "Copy",
-                _ => EditorGUIUtility.systemCopyBuffer = tree.Print(place),
-                GetStatus(!place.IsUnset));
+            menu.AppendAction("Copy", _ => Copy(place), GetStatus(!place.IsUnset));
 
             bool isEditable = m_File.View.IsEditable;
+            menu.AppendAction("Cut", _ => Cut(place), GetStatus(isEditable && CanCut(place)));
             var buffer = EditorGUIUtility.systemCopyBuffer;
-            bool canPaste = tree.TryParse(place, m_Kind, buffer, out object pasted, out _);
-            menu.AppendAction(
-                "Paste",
-                _ => Edit("Paste Script Value", place, script => tree.Replace(script, place, pasted)),
-                GetStatus(isEditable && canPaste));
+            bool canPaste = tree.TryParse(place, m_Kind, buffer, out _, out _);
+            menu.AppendAction("Paste", _ => Paste(place), GetStatus(isEditable && canPaste));
             menu.AppendAction("Delete", _ => Delete(place), GetStatus(isEditable && tree.CanDelete(place)));
 
             var wrappers = tree.GetWrappers(place, m_Kind);
@@ -191,18 +160,51 @@ namespace TheGrowth.EditorTools.Scripting
             }
         }
 
-        private static DropdownMenuAction.Status GetStatus(bool isEnabled)
+        internal static DropdownMenuAction.Status GetStatus(bool isEnabled)
         {
             return isEnabled ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled;
         }
 
-        // Удаленного операнда больше нет: выбирается блок, в котором он стоял
-        private void Delete(ScriptPlace place)
+        public void Copy(ScriptPlace place)
         {
+            if (!place.IsUnset)
+                EditorGUIUtility.systemCopyBuffer = Tree.Print(place);
+        }
+
+        private bool CanCut(ScriptPlace place)
+        {
+            return !place.IsUnset && Tree.CanDelete(place);
+        }
+
+        public void Cut(ScriptPlace place)
+        {
+            if (!CanCut(place))
+                return;
+
+            var text = Tree.Print(place);
+            if (Delete(place, "Cut Script Value"))
+                EditorGUIUtility.systemCopyBuffer = text;
+        }
+
+        public void Paste(ScriptPlace place)
+        {
+            var text = EditorGUIUtility.systemCopyBuffer;
+            if (Tree.TryParse(place, m_Kind, text, out object value, out string error))
+                Edit("Paste Script Value", place, script => Tree.Replace(script, place, value));
+            else
+                m_File.ShowError($"The clipboard is not pasted: {error}");
+        }
+
+        // Удаленного операнда больше нет: выбирается блок, в котором он стоял
+        public bool Delete(ScriptPlace place, string undoName = "Delete Script Value")
+        {
+            if (!Tree.CanDelete(place))
+                return false;
+
             var target = Tree.IsOperand(place) ? place.Container : place;
             var block = m_File.View.Selected;
             var path = target != place && place.Equals(block?.Place) ? block.Parent?.Path : GetPath(target);
-            m_File.Edit("Delete Script Value", path, script => Tree.Delete(script, place));
+            return m_File.Edit(undoName, path, script => Tree.Delete(script, place));
         }
 
 #endregion

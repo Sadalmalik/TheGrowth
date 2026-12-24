@@ -13,8 +13,11 @@ namespace TheGrowth.EditorTools.Scripting
     // Строка скрипта: место под хэндл и сегменты с переносом. Модель строки - Row, узел и параметр - у сегментов
     public sealed class ScriptRowView : VisualElement
     {
+        internal const string HandleClass = "script-row__handle--drag";
+
         private const string UnderlinedClass = "script-segment--underlined";
 
+        private readonly VisualElement m_HandleSpace = CreateHandleSpace();
         private readonly List<ScriptSegmentView> m_Segments = new List<ScriptSegmentView>();
 
         public ScriptRowView(ScriptRow row, TagCatalog tags)
@@ -23,7 +26,7 @@ namespace TheGrowth.EditorTools.Scripting
             AddToClassList("script-row");
             EnableInClassList("script-row--error", row.HasError);
             EnableInClassList("script-row--broken", row.Block.IsBroken);
-            Add(CreateHandleSpace());
+            Add(m_HandleSpace);
 
             // ID строки в тексте команды не рисуется
             var command = row.Block.Command;
@@ -58,11 +61,28 @@ namespace TheGrowth.EditorTools.Scripting
         }
 
         // ✕ справа: видна у блока под курсором и выбранного, место занято всегда - строка не переносится иначе
-        public void AddRemoveButton(Action clicked)
+        public static VisualElement CreateRemoveButton(Action clicked)
         {
             var button = EditorControlTool.CreateIconButton("✕", "Delete", clicked);
             button.AddToClassList("script-row__remove");
-            Add(button);
+            return button;
+        }
+
+        public void AddHandle()
+        {
+            AddHandle(m_HandleSpace);
+        }
+
+        // ≡ на месте под хэндл: виден у блока под курсором и выбранного, за него блок перетаскивают (ScriptBlockDragging)
+        public static void AddHandle(VisualElement space)
+        {
+            space.AddToClassList(HandleClass);
+            for (var i = 0; i < 3; i++)
+            {
+                var line = new VisualElement { pickingMode = PickingMode.Ignore };
+                line.AddToClassList("script-row__handle-line");
+                space.Add(line);
+            }
         }
 
         // Место под хэндл слева: 10 px, чтобы строка под курсором не сдвигалась

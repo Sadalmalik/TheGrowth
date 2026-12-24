@@ -271,22 +271,17 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Assert.AreEqual("S:\n    set [] to 5\n", Print(cleared));
         }
 
+        // Списки команд правит ScriptCommandEditing
         [Test]
-        public void Commands_ReplacedAsList()
+        public void Commands_AreNotDeletedAsValues()
         {
-            var document = ScriptViewTestKit.Create("S:\n    end turn\n    if [chance 50%]\n        reveal [hero]\n");
+            var document = ScriptViewTestKit.Create("S:\n    end turn\n");
             var section = document.File.Sections[0];
-            var all = ScriptPlace.InSection(section);
 
-            var reversed = m_Editing.Replace(document.File, all, section.Commands.Reverse().ToList());
-            Assert.AreEqual("S:\n    if [chance 50%]\n        reveal [hero]\n    end turn\n", Print(reversed));
-
-            var removed = m_Editing.Replace(document.File, ScriptPlace.InSection(section, 1), null);
-            Assert.AreEqual("S:\n    end turn\n", Print(removed));
-
-            var block = document.Sections[0].Group.Blocks[1].Rows[0].Groups[0];
-            var added = m_Editing.Replace(document.File, block.Place, new[] { section.Commands[0], section.Commands[0] });
-            Assert.AreEqual("S:\n    end turn\n    if [chance 50%]\n        end turn\n        end turn\n", Print(added));
+            Assert.Throws<ArgumentException>(
+                () => m_Editing.Replace(document.File, ScriptPlace.InSection(section, 0), null));
+            Assert.Throws<ArgumentException>(
+                () => m_Editing.Replace(document.File, ScriptPlace.InSection(section), section.Commands));
         }
 
 #endregion

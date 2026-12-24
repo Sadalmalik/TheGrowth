@@ -25,11 +25,11 @@ namespace TheGrowth.EditorTools.Scripting
 #region Replacing
 
         /// <summary>
-        /// Поставить на место узел, значение, команду или весь список команд (<see cref="IReadOnlyList{T}"/> от
-        /// <see cref="Command"/>). Обертки преобразований добавляются сами. Параметры, тип которых задавало прежнее значение
+        /// Поставить на место узел, значение или команду вместо прежней (списки команд - <see cref="ScriptCommandEditing"/>).
+        /// Обертки преобразований добавляются сами. Параметры, тип которых задавало прежнее значение
         /// (<see cref="ScriptTypeOfAttribute"/>), если больше не подходят, становятся незаданными.
         /// </summary>
-        /// <param name="value">null - не задано (<c>[]</c>); элемент списка параметра - удаляется.</param>
+        /// <param name="value">null - не задано (<c>[]</c>); элемент списка параметра - удаляется; команде нельзя.</param>
         public ScriptFile Replace(ScriptFile file, ScriptPlace place, object value)
         {
             if (file == null)
@@ -51,7 +51,7 @@ namespace TheGrowth.EditorTools.Scripting
                 switch (place.Parent)
                 {
                     case ScriptSection section:
-                        return ReplaceSection(file, section, GetCommands(section.Commands, place.Index, value));
+                        return ReplaceSection(file, section, SetCommand(section.Commands, place, value));
                     case ScriptProperty property:
                         return ReplaceProperty(file, property, (IEvaluator)value);
                 }
@@ -108,21 +108,22 @@ namespace TheGrowth.EditorTools.Scripting
 
             var changed = value != null
                 ? new ScriptProperty(property.Name, value, property.Location, property.Title)
-                : CreateUnsetProperty(property);
+                : CreateUnsetProperty(property.Name, property.Location, property.Title);
             var properties = file.Properties.Select(item => item == property ? changed : item);
             return new ScriptFile(file.Id, file.Sections, properties);
         }
 
-        private ScriptProperty CreateUnsetProperty(ScriptProperty property)
+        // Имя -> []
+        internal ScriptProperty CreateUnsetProperty(string name, ScriptLocation location = default, string title = null)
         {
-            Registry.TryGetProperty(property.Name, out ScriptPropertyDeclaration declaration);
+            Registry.TryGetProperty(name, out ScriptPropertyDeclaration declaration);
             var value = declaration?.Unset;
-            var error = value == null ? $"property '{property.Name}' is not set" : null;
+            var error = value == null ? $"property '{name}' is not set" : null;
             return new ScriptProperty(
-                property.Name,
+                name,
                 value,
-                property.Location,
-                property.Title,
+                location,
+                title,
                 isUnset: true,
                 unsetParamError: error);
         }
@@ -133,7 +134,7 @@ namespace TheGrowth.EditorTools.Scripting
             var node = ((ScriptNode)place.Parent).Clone();
             var param = place.Param;
             if (param.IsBlock)
-                value = GetCommands((IReadOnlyList<Command>)param.Field.GetValue(node), place.Index, value);
+                value = SetCommand((IReadOnlyList<Command>)param.Field.GetValue(node), place, value);
             else if (place.Index is { } index)
                 value = GetItems(param, (IList)param.Field.GetValue(node), index, value);
             else if (param.IsList && value != null)
@@ -148,18 +149,12 @@ namespace TheGrowth.EditorTools.Scripting
             return node;
         }
 
-        private static List<Command> GetCommands(IReadOnlyList<Command> commands, int? index, object value)
+        private static List<Command> SetCommand(IReadOnlyList<Command> commands, ScriptPlace place, object value)
         {
-            if (index == null)
-                return new List<Command>((IEnumerable<Command>)value ?? Array.Empty<Command>());
+            if (place.Index is not { } index || value is not Command command)
+                throw new ArgumentException("Only a command can replace a command", nameof(value));
 
-            var result = new List<Command>(commands);
-            if (value != null)
-                result[index.Value] = (Command)value;
-            else
-                result.RemoveAt(index.Value);
-
-            return result;
+            return new List<Command>(commands) { [index] = command };
         }
 
         // Незаданный список параметра: первый элемент
@@ -417,6 +412,64 @@ namespace TheGrowth.EditorTools.Scripting
         public ScriptFile AddOperand(ScriptFile file, ScriptPlace place)
         {
             return Wrap(file, place, Registry.ChooseTemplate(place.GetNode()));
+        }
+
+        /// <summary>Операнды списка or / and; цепочка, вложенная с любой стороны, - одним списком.</summary>
+        /// <param name="place">Весь список (<see cref="ScriptGroup.Place"/>).</param>
+        public IReadOnlyList<ScriptPlace> GetOperands(ScriptPlace place)
+        {
+            var operands = new List<ScriptPlace>();
+            CollectOperands(place.GetNode().GetType(), place, operands);
+            return operands;
+        }
+
+        private void CollectOperands(Type type, ScriptPlace place, List<ScriptPlace> operands)
+        {
+            var node = place.IsUnset ? null : place.GetNode();
+            if (node?.GetType() != type)
+            {
+                operands.Add(place);
+                return;
+            }
+
+            foreach (var param in Registry.ChooseTemplate(node).Header.Params)
+                CollectOperands(type, place.GetChild(param), operands);
+        }
+
+        /// <summary>Переставить операнд списка or / and; скобки цепочки остаются, где были.</summary>
+        /// <param name="place">Весь список.</param>
+        /// <param name="to">Номер после переноса.</param>
+        public ScriptFile MoveOperand(ScriptFile file, ScriptPlace place, int from, int to)
+        {
+            var operands = GetOperands(place).ToList();
+            var moved = operands[from];
+            operands.RemoveAt(from);
+            operands.Insert(to, moved);
+
+            var values = new Queue<object>(operands.Select(item => item.IsUnset ? null : item.GetNode()));
+            var type = place.GetNode().GetType();
+            return Replace(file, place, FillOperands(type, place, values));
+        }
+
+        // Копия цепочки: на местах операндов слева направо - values; null - не задан
+        private object FillOperands(Type type, ScriptPlace place, Queue<object> values)
+        {
+            var source = place.IsUnset ? null : place.GetNode();
+            if (source?.GetType() != type)
+                return values.Dequeue();
+
+            var node = ((ScriptNode)source).Clone();
+            foreach (var param in Registry.ChooseTemplate(source).Header.Params)
+            {
+                var child = place.GetChild(param);
+                var value = Convert(child, FillOperands(type, child, values));
+                if (value != null)
+                    node.SetValue(param, value);
+                else
+                    ClearValue(node, param);
+            }
+
+            return node;
         }
 
         // Операнд or, and, except: без него оператор исчезает, остается второй операнд

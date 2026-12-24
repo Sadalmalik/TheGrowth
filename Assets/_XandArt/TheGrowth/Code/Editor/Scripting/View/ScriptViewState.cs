@@ -12,6 +12,9 @@ namespace TheGrowth.EditorTools.Scripting
     {
         private const char Separator = '\n';
 
+        // Сколько секунд ждать инспектор, который переимпорт создает заново
+        private const float FocusTimeout = 2f;
+
         private readonly string m_Prefix;
 
         public ScriptViewState(string fileId)
@@ -44,6 +47,54 @@ namespace TheGrowth.EditorTools.Scripting
         public void SetExpanded(ScriptBlock block, bool isExpanded)
         {
             SessionState.SetBool(GetFoldKey(block.FoldKey), isExpanded);
+        }
+
+        // Секция: по умолчанию свернута, если есть заголовок
+        public bool IsExpanded(ScriptSectionBlock section)
+        {
+            return SessionState.GetBool(GetFoldKey(section.Key), section.Title == null);
+        }
+
+        public void SetExpanded(ScriptSectionBlock section, bool isExpanded)
+        {
+            SessionState.SetBool(GetFoldKey(section.Key), isExpanded);
+        }
+
+        /// <summary>
+        /// Перенести свернутость на дерево после правки: ключи меняются вместе с заголовками и порядком блоков. Блоки
+        /// сопоставляются по строке исходного файла (<see cref="Command.Location"/>); новые - свернуты, если есть заголовок.
+        /// </summary>
+        internal void MoveFolds(ScriptDocument from, ScriptDocument to)
+        {
+            var sections = from.Sections.ToDictionary(section => section.Key, IsExpanded);
+            var blocks = from.GetBlocks()
+                .Where(block => block.Command is { Location: { IsValid: true } })
+                .ToDictionary(block => block.Command.Location.Line, block => block.FoldKey == null || IsExpanded(block));
+            foreach (var section in to.Sections)
+            {
+                if (sections.TryGetValue(section.Key, out bool isExpanded))
+                    SetExpanded(section, isExpanded);
+            }
+
+            foreach (var block in to.GetBlocks().Where(block => block.FoldKey != null).ToList())
+            {
+                blocks.TryGetValue(block.Command.Location.Line, out bool isExpanded);
+                SetExpanded(block, isExpanded);
+            }
+        }
+
+        // Клавиши работали в редакторе, который сейчас исчезнет: их получит новый
+        public void RequestFocus()
+        {
+            SessionState.SetFloat(GetKey("focus"), (float)EditorApplication.timeSinceStartup);
+        }
+
+        // true - один раз после RequestFocus
+        public bool TakeFocus()
+        {
+            var time = SessionState.GetFloat(GetKey("focus"), float.MinValue);
+            SessionState.EraseFloat(GetKey("focus"));
+            return (float)EditorApplication.timeSinceStartup - time < FocusTimeout;
         }
 
         public void SaveSelection(ScriptBlock block)

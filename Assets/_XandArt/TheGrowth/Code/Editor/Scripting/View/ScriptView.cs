@@ -22,12 +22,14 @@ namespace TheGrowth.EditorTools.Scripting
         private const string HoveredClass = "script-block--hovered";
         private const string SelectedClass = "script-block--selected";
         private const string ReadOnlyClass = "script-view--readonly";
+        private const string HiddenClass = "growth-hidden";
 
         // Сдвиг указателя, после которого нажатие - уже не клик
         private const float ClickDistance = 4f;
 
         private readonly Dictionary<ScriptBlock, ScriptBlockView> m_Blocks = new Dictionary<ScriptBlock, ScriptBlockView>();
         private readonly List<ScriptSectionView> m_Sections = new List<ScriptSectionView>();
+        private readonly ScriptBlockDragging m_Dragging;
         private ScriptBlockView m_Hovered;
         private ScriptRowView m_UnderlinedRow;
         private ScriptSegmentView m_Pressed;
@@ -38,6 +40,11 @@ namespace TheGrowth.EditorTools.Scripting
         {
             AddStyles(this);
             AddToClassList("script-view");
+
+            // Клавиши и команды меню Edit; Tab сюда не ведет
+            focusable = true;
+            tabIndex = -1;
+            m_Dragging = new ScriptBlockDragging(this);
             RegisterCallback<PointerOverEvent>(evt => Hover(evt.target as VisualElement));
             RegisterCallback<PointerLeaveEvent>(_ => Hover(null));
             RegisterCallback<PointerDownEvent>(HandlePointerDown);
@@ -59,6 +66,18 @@ namespace TheGrowth.EditorTools.Scripting
 
         // "+ operand" у списка or / and
         public event Action<ScriptBlock> OperandRequested;
+
+        // "+ command", "+ else": список, место в нем и кнопка
+        public event Action<ScriptPlace, int, VisualElement> CommandRequested;
+
+        // "+ Hook or property"
+        public event Action<VisualElement> SectionRequested;
+
+        // Блок перетащили: список и место в нем, пока блок стоит на прежнем
+        public event Action<ScriptBlock, ScriptDropSlot> MoveRequested;
+
+        // Контекстное меню заголовка секции или свойства
+        public event Action<DropdownMenu, ScriptSectionView> SectionMenuOpening;
 
         // Контекстное меню блока; место - под курсором, null - у слов команды, комментария и неразобранной строки
         public event Action<DropdownMenu, ScriptBlock, ScriptPlace> MenuOpening;
@@ -82,6 +101,9 @@ namespace TheGrowth.EditorTools.Scripting
         // Выбранный блок; null - нет
         public ScriptBlock Selected { get; private set; }
 
+        // Фокус у самого редактора, а не у поля или кнопки внутри
+        internal bool HasKeyboardFocus => focusController?.focusedElement == this;
+
         internal static void AddStyles(VisualElement element)
         {
             EditorControlTool.AddStyles(element);
@@ -96,6 +118,7 @@ namespace TheGrowth.EditorTools.Scripting
         // Нарисовать файл; свернутость и выбор - сохраненные (ScriptViewState)
         public void Show(ScriptDocument document, TagCatalog tags)
         {
+            m_Dragging.Cancel();
             Clear();
             m_Blocks.Clear();
             m_Sections.Clear();
@@ -117,7 +140,6 @@ namespace TheGrowth.EditorTools.Scripting
                 var empty = new Label("The script is empty");
                 empty.AddToClassList("script-view__empty");
                 Add(empty);
-                return;
             }
 
             foreach (var section in document.Sections)
@@ -127,10 +149,20 @@ namespace TheGrowth.EditorTools.Scripting
                 Add(view);
             }
 
+            Add(CreateSectionButton());
+
             // Сразу на новом месте: следующая правка файла ищет блок уже от него
             var selected = State.FindSelection(document);
             if (selected != null)
                 Select(selected);
+        }
+
+        private Button CreateSectionButton()
+        {
+            var button = new Button { text = "+ Hook or property ▾" };
+            button.AddToClassList("script-view__add-section");
+            button.clicked += () => SectionRequested?.Invoke(button);
+            return button;
         }
 
         internal void Register(ScriptBlockView view)
@@ -181,6 +213,28 @@ namespace TheGrowth.EditorTools.Scripting
             OperandRequested?.Invoke(block);
         }
 
+        internal void RequestCommand(ScriptPlace list, int index, VisualElement anchor)
+        {
+            CommandRequested?.Invoke(list, index, anchor);
+        }
+
+        internal void RequestMove(ScriptBlock block, ScriptDropSlot slot)
+        {
+            MoveRequested?.Invoke(block, slot);
+        }
+
+        // Элемент редактора не внутри свернутого
+        internal bool IsUnfolded(VisualElement element)
+        {
+            for (var current = element; current != null && current != this; current = current.hierarchy.parent)
+            {
+                if (current.ClassListContains(HiddenClass))
+                    return false;
+            }
+
+            return element != null;
+        }
+
         // null - блок не на экране: секция или блок с заголовком свернуты
         internal ScriptBlockView FindView(ScriptBlock block)
         {
@@ -194,6 +248,13 @@ namespace TheGrowth.EditorTools.Scripting
             m_IsPressed = false;
             if (evt.button != 0 || !IsShown(view) || element.GetFirstOfType<ScriptLiteralField>() != null)
                 return;
+
+            // Хэндл - только перетаскивание: блок с заголовком он не разворачивает
+            if (element.ClassListContains(ScriptRowView.HandleClass))
+            {
+                m_Dragging.Press(evt, view);
+                return;
+            }
 
             var segmentView = element.GetFirstOfType<ScriptSegmentView>();
             var segment = segmentView?.Segment;
@@ -239,9 +300,17 @@ namespace TheGrowth.EditorTools.Scripting
             return view != null && FindView(view.Block) == view;
         }
 
-        // Меню блока, в котором лежит element
+        // Меню блока или заголовка секции, в котором лежит element
         internal void FillMenu(DropdownMenu menu, VisualElement element)
         {
+            var section = element?.GetFirstOfType<ScriptSectionView>();
+            bool isHeader = section != null && (element == section.Header || section.Header.Contains(element));
+            if (isHeader && m_Sections.Contains(section))
+            {
+                SectionMenuOpening?.Invoke(menu, section);
+                return;
+            }
+
             var view = element?.GetFirstOfType<ScriptBlockView>();
             if (!IsShown(view) || element.GetFirstOfType<ScriptLiteralField>() != null)
                 return;

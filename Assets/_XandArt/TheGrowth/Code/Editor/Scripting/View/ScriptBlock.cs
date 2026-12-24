@@ -13,6 +13,7 @@ namespace TheGrowth.EditorTools.Scripting
     public sealed class ScriptBlock
     {
         private readonly List<ScriptRow> m_Rows = new List<ScriptRow>();
+        private readonly List<ScriptMissingLine> m_MissingLines = new List<ScriptMissingLine>();
 
         internal ScriptBlock(ScriptSectionBlock section, ScriptBlock parent, ScriptPlace place, string path)
         {
@@ -47,10 +48,16 @@ namespace TheGrowth.EditorTools.Scripting
         // except среди операндов or / and: рисуется с отступом и своей линией
         public bool IsIndented { get; internal set; }
 
-        // Есть кнопка ✕: выражение, которое можно убрать (ScriptTreeEditing.CanDelete)
+        // Есть кнопка ✕: команда, неразобранное свойство или выражение, которое можно убрать (ScriptTreeEditing.CanDelete)
         public bool CanDelete { get; internal set; }
 
+        // Есть хэндл: команда или операнд or / and
+        public bool CanMove { get; internal set; }
+
         public IReadOnlyList<ScriptRow> Rows => m_Rows;
+
+        // Продолжения команды, которых в тексте нет (else)
+        public IReadOnlyList<ScriptMissingLine> MissingLines => m_MissingLines;
 
         // Почему строка не разобрана; у остальных блоков пусто
         public IReadOnlyList<ScriptError> Errors { get; internal set; } = Array.Empty<ScriptError>();
@@ -66,6 +73,11 @@ namespace TheGrowth.EditorTools.Scripting
         internal void Add(ScriptRow row)
         {
             m_Rows.Add(row);
+        }
+
+        internal void Add(ScriptMissingLine line)
+        {
+            m_MissingLines.Add(line);
         }
 
         // Path блока, который стоит в параметре этого
@@ -98,6 +110,21 @@ namespace TheGrowth.EditorTools.Scripting
         {
             return text.Count(c => c == '\n') + 1;
         }
+    }
+
+    // Строка-продолжение с пустым блоком: в файл не пишется, пока в блоке нет команд
+    public sealed class ScriptMissingLine
+    {
+        internal ScriptMissingLine(string text, ScriptPlace place)
+        {
+            Text = text;
+            Place = place;
+        }
+
+        public string Text { get; }
+
+        // Список команд, который появится под строкой
+        public ScriptPlace Place { get; }
     }
 
     // Строка блока и то, что под ней

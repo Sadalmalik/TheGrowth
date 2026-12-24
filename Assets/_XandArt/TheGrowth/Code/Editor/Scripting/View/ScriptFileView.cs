@@ -25,7 +25,6 @@ namespace TheGrowth.EditorTools.Scripting
         private readonly Button m_Errors;
         private readonly HelpBox m_Message = new HelpBox();
         private readonly ScriptFileHistory m_History;
-        private readonly ScriptValueEditing m_ValueEditing;
         private DateTime m_WriteTime;
         private Hash128 m_Dependencies;
         private string m_EditError;
@@ -48,8 +47,10 @@ namespace TheGrowth.EditorTools.Scripting
             Add(View);
 
             m_History = ScriptFileHistory.Get(assetPath);
-            m_ValueEditing = new ScriptValueEditing(this, m_Kind);
-            RegisterCallback<AttachToPanelEvent>(_ => m_History.Changed += HandleWritten);
+            Input = new ScriptInputHost(View);
+            var values = new ScriptValueEditing(this, m_Kind);
+            _ = new ScriptLineEditing(this, m_Kind, values);
+            RegisterCallback<AttachToPanelEvent>(_ => HandleAttached());
             RegisterCallback<DetachFromPanelEvent>(_ => HandleDetached());
 
             Check();
@@ -61,13 +62,23 @@ namespace TheGrowth.EditorTools.Scripting
 
         public ScriptView View { get; } = new ScriptView();
 
+        // Список выбора и поле ввода: общие для правки значений и строк
+        internal ScriptInputHost Input { get; }
+
         // null - реестр команд с ошибками
         public ScriptProjectLanguage Language { get; private set; }
+
+        private void HandleAttached()
+        {
+            m_History.Changed += HandleWritten;
+            if (View.State.TakeFocus())
+                View.schedule.Execute(View.Focus);
+        }
 
         private void HandleDetached()
         {
             m_History.Changed -= HandleWritten;
-            m_ValueEditing.Close();
+            Input.Close();
         }
 
         // Файл изменили или по ссылке из другого файла перешли к его секции (этот редактор мог быть уже открыт)
@@ -117,7 +128,7 @@ namespace TheGrowth.EditorTools.Scripting
                 return false;
 
             m_EditError = null;
-            m_ValueEditing.Close();
+            Input.Close();
             View.Show(document, Language?.Tags);
             ShowErrorCount(document);
             UpdateAccess();
@@ -145,12 +156,24 @@ namespace TheGrowth.EditorTools.Scripting
         /// <param name="change">Правка дерева (<see cref="ScriptTreeEditing"/>): исходный файл не меняет.</param>
         public bool Edit(string undoName, string selectedPath, Func<ScriptFile, ScriptFile> change)
         {
-            m_EditError = GetEditError(undoName, selectedPath, change);
-            UpdateAccess();
+            return Edit(undoName, script => new ScriptEdit(change(script), selectedPath));
+        }
+
+        // То же; блок для выбора называет сама правка
+        public bool Edit(string undoName, Func<ScriptFile, ScriptEdit> change)
+        {
+            ShowError(GetEditError(undoName, change));
             return m_EditError == null;
         }
 
-        private string GetEditError(string undoName, string selectedPath, Func<ScriptFile, ScriptFile> change)
+        // Почему правки нет - под шапкой до следующей правки; null - убрать
+        internal void ShowError(string error)
+        {
+            m_EditError = error;
+            UpdateAccess();
+        }
+
+        private string GetEditError(string undoName, Func<ScriptFile, ScriptEdit> change)
         {
             var blocker = ScriptFileHistory.GetPlayModeBlocker() ?? View.Document.Blocker;
             if (blocker != null)
@@ -160,20 +183,28 @@ namespace TheGrowth.EditorTools.Scripting
                 return "The file was changed outside of the inspector and is shown again: repeat the edit.";
 
             var document = View.Document;
-            var changed = change(document.File);
-            var printed = new ScriptEditing(Language).Print(changed, m_Kind);
+            var edit = change(document.File);
+            var printed = new ScriptEditing(Language).Print(edit.File, m_Kind);
             if (!printed.IsValid)
                 return $"The edit is not written, the script would be broken: {printed.Errors[0].Message}";
 
             if (printed.Text == Language.Printer.Print(document.File))
                 return null;
 
-            // До записи: выбор читают все редакторы файла, в том числе созданный заново после переимпорта
+            // До записи: выбор и свернутость читают все редакторы файла, в том числе созданный заново после переимпорта
             var selected = View.Selected;
-            View.State.SaveSelection(CreateDocument(printed.Text, null).FindBlock(selectedPath));
+            var changed = ScriptDocument.FromTree(Language, edit.File);
+            View.State.SaveSelection(changed.FindBlock(edit));
+            View.State.MoveFolds(document, changed);
+            if (View.HasKeyboardFocus)
+                View.State.RequestFocus();
+
             var error = m_History.Write(document.Text, printed.Text, undoName);
             if (error != null)
+            {
                 View.State.SaveSelection(selected);
+                View.State.MoveFolds(changed, document);
+            }
 
             // В окне записанный файл уже показан по событию Changed
             if (error != null || panel == null)

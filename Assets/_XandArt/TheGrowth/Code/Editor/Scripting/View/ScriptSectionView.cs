@@ -93,6 +93,15 @@ namespace TheGrowth.EditorTools.Scripting
 
             m_Tree = new ScriptGroupView(m_Owner, Section.Group);
             m_Tree.AddToClassList("script-section__tree");
+
+            // В пустой секции выбирать нечего: кнопка видна всегда
+            if (Section.Section is { Commands: { Count: 0 } })
+            {
+                var add = ScriptBlockView.CreateCommandRow(m_Owner, Section.Group.Place, 0);
+                add.AddToClassList("script-add--always");
+                m_Tree.Add(add);
+            }
+
             m_Body.Insert(0, m_Tree);
             if (Section.Preview == null)
                 return;

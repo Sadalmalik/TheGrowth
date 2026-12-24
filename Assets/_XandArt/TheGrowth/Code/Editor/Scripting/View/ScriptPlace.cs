@@ -82,6 +82,24 @@ namespace TheGrowth.EditorTools.Scripting
             return IsVariableOwner ? new ScriptPlace(Container, Parent, Param, GetParamType(), Index) : this;
         }
 
+        // Место всего списка, в котором стоит команда; у остальных - оно само
+        public ScriptPlace GetList()
+        {
+            return Index != null ? new ScriptPlace(Container, Parent, Param, Type, null, IsVariableOwner) : this;
+        }
+
+        // Место внутри того, что стоит в place: у списка блока команды - внутри этой команды
+        public bool IsInside(ScriptPlace place)
+        {
+            for (var current = Container; current != null; current = current.Container)
+            {
+                if (current.Equals(place))
+                    return true;
+            }
+
+            return false;
+        }
+
         // Значение как в дереве, вместе с обертками преобразований; у места всего списка - список
         public object GetValue()
         {
