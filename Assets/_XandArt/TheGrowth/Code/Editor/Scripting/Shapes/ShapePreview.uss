@@ -35,7 +35,12 @@
     background-color: #4C8BF5;
 }
 
-/* Клетка карты: заливка - как у остальных, толщина рамки - от размера сетки (ShapeGridView) */
+/* Клетка карты: заливка - как у остальных, толщина рамки - от размера клетки (ShapeGridView) */
 .shape-grid__cell--center {
     border-color: #C9A24E;
+}
+
+/* Клетка карты в мелкой миниатюре: целиком цвета рамки */
+.shape-grid__cell--solid {
+    background-color: #C9A24E;
 }

@@ -387,24 +387,40 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Assert.That(view.Query<Label>().ToList().Select(label => label.text), Is.EqualTo(new[] { "slots", "1.5 × 2 m" }));
         }
 
-        // Клеток по стороне - 5, 9, 21, у миниатюры - 5 и 7: с 9 клеток рамка в ней закрывает заливку
-        [TestCase(2, false)]
-        [TestCase(4, false)]
-        [TestCase(10, false)]
-        [TestCase(2, true)]
-        [TestCase(3, true)]
-        public void View_CardCell_FrameAroundFill(int radius, bool isMiniature)
+        // Клеток по стороне - 5, 9, 21, у миниатюры - 5, 7, 21: с 7 клеток в ней нет места для заливки внутри рамки
+        [TestCase(2, false, 3f)]
+        [TestCase(4, false, 2f)]
+        [TestCase(10, false, 1f)]
+        [TestCase(2, true, 1f)]
+        [TestCase(3, true, 0f)]
+        [TestCase(10, true, 0f)]
+        public void View_CardCell_FrameInsideCell(int radius, bool isMiniature, float frame)
         {
             var cells = GetCells(new ShapeGridView(Build($"slots in [square {radius} cells] around [hero]"), isMiniature));
             var side = radius * 2 + 1;
             Assert.AreEqual(side * side, cells.Count);
-            var card = cells[cells.Count / 2].style;
-            var other = cells[0].style;
+            var center = cells.Count / 2;
+            var card = cells[center];
+            var left = GetRect(cells[center - 1]);
+            var right = GetRect(cells[center + 1]);
+            var above = GetRect(cells[center - side]);
+            var below = GetRect(cells[center + side]);
+            var rect = GetRect(card);
 
-            var frame = card.borderLeftWidth.value;
-            Assert.Greater(frame, 0f);
-            Assert.AreEqual(other.width.value.value, card.width.value.value - frame * 2f);
-            Assert.AreEqual(other.height.value.value, card.height.value.value - frame * 2f);
+            Assert.AreEqual(left.size, rect.size);
+            Assert.AreEqual((left.center + right.center) / 2f, rect.center);
+            Assert.AreEqual((above.center + below.center) / 2f, rect.center);
+
+            Assert.AreEqual(frame, card.style.borderLeftWidth.value);
+            Assert.AreEqual(frame, card.style.borderTopWidth.value);
+            Assert.AreEqual(frame == 0f, card.ClassListContains("shape-grid__cell--solid"));
+            Assert.Greater(Mathf.Min(rect.width, rect.height), frame * 2f, "the fill is visible inside the frame");
+        }
+
+        private static Rect GetRect(VisualElement cell)
+        {
+            var style = cell.style;
+            return new Rect(style.left.value.value, style.top.value.value, style.width.value.value, style.height.value.value);
         }
 
         [UnityTest]
@@ -412,13 +428,15 @@ namespace TheGrowth.Tests.EditMode.Scripting
         {
             var inside = new ShapeGridView(Build("slots in [square 1 cells] around [hero]"));
             var outside = new ShapeGridView(Build("[slots in [square 1 cells] around [hero]] except [slot of [hero]]"));
+            var solid = new ShapeGridView(Build("slots in [square 4 cells] around [hero]"), isMiniature: true);
             var root = new VisualElement();
             root.Add(inside);
             root.Add(outside);
+            root.Add(solid);
             var window = ControlsTestKit.OpenWindow(root);
             try
             {
-                yield return ControlsTestKit.WaitFor(() => ControlsTestKit.IsLaidOut(outside));
+                yield return ControlsTestKit.WaitFor(() => ControlsTestKit.IsLaidOut(solid));
 
                 // Клетки 5 x 5: угловая - вне фигуры, 11 - слева от карты, 12 - карта
                 var cells = GetCells(inside);
@@ -433,6 +451,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
                 var frame = cardOutside.borderTopColor;
                 Assert.That(frame, Is.Not.EqualTo(empty).And.Not.EqualTo(filled));
                 Assert.AreEqual(frame, cardInside.borderTopColor);
+
+                // Миниатюра 9 x 9: клетка карты входит в набор, но целиком цвета рамки
+                Assert.AreEqual(frame, GetCells(solid)[40].resolvedStyle.backgroundColor);
             }
             finally
             {

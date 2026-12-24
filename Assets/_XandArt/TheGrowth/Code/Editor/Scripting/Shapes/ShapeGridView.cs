@@ -55,20 +55,27 @@ namespace TheGrowth.EditorTools.Scripting
             element.EnableInClassList("shape-grid__cell--center", isCenter);
             element.EnableInClassList("shape-grid__cell--inside", preview.Contains(column, row));
 
-            // Рамка занимает промежуток вокруг клетки: заливка - того же размера, что у остальных
-            var outset = isCenter ? gap : 0;
-            element.style.left = (size.x + gap) * column - outset;
-            element.style.top = (size.y + gap) * row - outset;
-            element.style.width = size.x + outset * 2;
-            element.style.height = size.y + outset * 2;
+            element.style.left = (size.x + gap) * column;
+            element.style.top = (size.y + gap) * row;
+            element.style.width = size.x;
+            element.style.height = size.y;
             if (isCenter)
-                SetFrame(element, Mathf.Max(1, gap));
+                AddFrame(element, Mathf.Min(size.x, size.y));
 
             return element;
         }
 
-        private static void SetFrame(VisualElement element, int width)
+        // Рамка внутри клетки: 3 px при стороне 20 px, на мелких клетках - 1 px
+        private static void AddFrame(VisualElement element, int side)
         {
+            var width = Mathf.Max(1, Mathf.RoundToInt(side / 6f));
+            if (width * 2 >= side)
+            {
+                // На заливку внутри рамки не остается места
+                element.AddToClassList("shape-grid__cell--solid");
+                return;
+            }
+
             element.style.borderLeftWidth = width;
             element.style.borderTopWidth = width;
             element.style.borderRightWidth = width;
