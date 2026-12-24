@@ -3,6 +3,7 @@ using NUnit.Framework;
 using TheGrowth.Core.Entities;
 using TheGrowth.Model.Cards;
 using TheGrowth.Model.Slots;
+using UnityEngine;
 
 namespace TheGrowth.Tests.EditMode.Cards
 {
@@ -26,6 +27,7 @@ namespace TheGrowth.Tests.EditMode.Cards
         public void SetUp()
         {
             m_Kit = new CardTestKit(3, 1.5f, 2f);
+            m_Kit.AddFieldConfig(new Vector2(1.5f, 2f), gridStep: 1f);
             m_Lucia = m_Kit.ContentModel("Entities/Heroes/Lucia.asset");
             m_Empty = m_Kit.ContentModel("Entities/Empty.asset");
             m_Ability = m_Kit.AbilityModel("Ability", null);

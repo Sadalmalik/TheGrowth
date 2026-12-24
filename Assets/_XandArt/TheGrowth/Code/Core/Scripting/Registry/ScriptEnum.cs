@@ -52,12 +52,21 @@ namespace TheGrowth.Core.Scripting
         public string PrintText
             => Token ?? Name;
 
-        internal ScriptEnumMember(string name, object value, string token, IReadOnlyList<Token> tokenSequence)
+        // Печатается слитно с предыдущим словом (2.5m)
+        public bool IsSuffix { get; }
+
+        internal ScriptEnumMember(
+            string name,
+            object value,
+            string token,
+            IReadOnlyList<Token> tokenSequence,
+            bool isSuffix)
         {
             Name = name;
             Value = value;
             Token = token;
             TokenSequence = tokenSequence;
+            IsSuffix = isSuffix;
         }
 
         public override string ToString()

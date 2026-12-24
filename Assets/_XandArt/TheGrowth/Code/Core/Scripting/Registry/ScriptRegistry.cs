@@ -687,7 +687,8 @@ namespace TheGrowth.Core.Scripting
             var keys = new Dictionary<string, string>();
             foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Static))
             {
-                var token = field.GetCustomAttribute<ScriptTokenAttribute>()?.Token;
+                var attribute = field.GetCustomAttribute<ScriptTokenAttribute>();
+                var token = attribute?.Token;
                 IReadOnlyList<Token> sequence = Array.Empty<Token>();
                 if (token != null)
                 {
@@ -708,7 +709,8 @@ namespace TheGrowth.Core.Scripting
                 if (token != null && token != field.Name && !AddEnumKey(keys, token, field.Name, type, out error))
                     return null;
 
-                members.Add(new ScriptEnumMember(field.Name, field.GetValue(null), token, sequence));
+                bool isSuffix = attribute is { IsSuffix: true };
+                members.Add(new ScriptEnumMember(field.Name, field.GetValue(null), token, sequence, isSuffix));
             }
 
             return new ScriptEnum(type, members);

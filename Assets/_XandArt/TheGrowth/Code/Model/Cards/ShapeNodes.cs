@@ -12,8 +12,9 @@ namespace TheGrowth.Model.Cards
 #region Shapes
 
     /// <summary>
-    /// Узлы фигур (<see cref="Shape"/>): метры, углы и масштаб - числа с дробной частью (<c>1.5</c>), литералом. Неверное
-    /// значение (отрицательный размер, масштаб не больше 0) - ошибка исполнения.
+    /// Узлы фигур (<see cref="Shape"/>): размеры, углы и масштаб - числа с дробной частью (<c>1.5</c>), литералом; единица
+    /// размера - <see cref="ShapeUnit"/>: <c>2.5m</c>, <c>2 cells</c>. Неверное значение (отрицательный размер, масштаб не
+    /// больше 0) - ошибка исполнения.
     /// </summary>
     internal static class ShapeNodeUtility
     {
@@ -23,13 +24,20 @@ namespace TheGrowth.Model.Cards
             return value?.Evaluate(context) ?? fallback;
         }
 
-        // Метры не меньше 0; иначе ошибка исполнения
-        public static float Meters(float value, string node, string what)
+        // Размер не меньше 0; иначе ошибка исполнения
+        public static float GetSize(
+            Evaluator<float> value,
+            ShapeUnit unit,
+            ScriptContext context,
+            string node,
+            string what)
         {
-            if (value < 0f)
-                throw new InvalidOperationException($"{node}: the {what} is {Format(value)}m, it must be 0 or more");
+            var size = value.Evaluate(context);
+            if (size < 0f)
+                throw new InvalidOperationException(
+                    $"{node}: the {what} is {PrimitiveShape.FormatSize(size, unit)}, it must be 0 or more");
 
-            return value;
+            return size;
         }
 
         public static string Format(float value)
@@ -38,33 +46,39 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    // Круг радиусом в метрах: circle 2m
-    [Script("circle", "circle [Radius]m")]
-    [ScriptInfo(ScriptCategory.Shapes, "Круг с центром в карте. Радиус — в метрах.")]
+    // Круг: circle 2m, circle 2 cells
+    [Script("circle", "circle [Radius] [Unit]")]
+    [ScriptInfo(ScriptCategory.Shapes, "Круг с центром в карте. Радиус — в метрах (m) или в клетках сетки (cells).")]
     public sealed class CircleNode : Evaluator<Shape>
     {
         public Evaluator<float> Radius;
 
+        [ScriptDefault(ShapeUnit.Meters)]
+        public ShapeUnit Unit;
+
         public override Shape Evaluate(ScriptContext context)
         {
-            return new CircleShape(ShapeNodeUtility.Meters(Radius.Evaluate(context), "circle", "radius"));
+            return new CircleShape(ShapeNodeUtility.GetSize(Radius, Unit, context, "circle", "radius"), Unit);
         }
     }
 
     /// <summary>
-    /// Квадрат: размер - половина стороны в метрах, поворот в градусах (необязательно), затем масштаб по осям X и Z графа
-    /// (необязательно). Ромб на сетке с неквадратным шагом - <c>square 1.06m rotated 45 scaled 1.5 2</c>.
+    /// Квадрат: размер - половина стороны, поворот в градусах (необязательно), затем масштаб по осям X и Z графа
+    /// (необязательно). <c>square 2 cells</c> - 5 x 5 клеток.
     /// </summary>
-    [Script("square", "square [Size]m")]
-    [Script("square", "square [Size]m rotated [Angle]")]
-    [Script("square", "square [Size]m scaled [ScaleX] [ScaleZ]")]
-    [Script("square", "square [Size]m rotated [Angle] scaled [ScaleX] [ScaleZ]")]
+    [Script("square", "square [Size] [Unit]")]
+    [Script("square", "square [Size] [Unit] rotated [Angle]")]
+    [Script("square", "square [Size] [Unit] scaled [ScaleX] [ScaleZ]")]
+    [Script("square", "square [Size] [Unit] rotated [Angle] scaled [ScaleX] [ScaleZ]")]
     [ScriptInfo(
         ScriptCategory.Shapes,
-        "Квадрат с центром в карте. Размер — половина стороны в метрах. Сначала поворот в градусах, затем растяжение вдоль осей X и Z поля.")]
+        "Квадрат с центром в карте. Размер — половина стороны, в m или cells. Сначала поворот в градусах, затем растяжение вдоль осей X и Z поля.")]
     public sealed class SquareNode : Evaluator<Shape>
     {
         public Evaluator<float> Size;
+
+        [ScriptDefault(ShapeUnit.Meters)]
+        public ShapeUnit Unit;
 
         [ScriptDefault(0f)]
         public Evaluator<float> Angle;
@@ -77,7 +91,7 @@ namespace TheGrowth.Model.Cards
 
         public override Shape Evaluate(ScriptContext context)
         {
-            var size = ShapeNodeUtility.Meters(Size.Evaluate(context), "square", "size");
+            var size = ShapeNodeUtility.GetSize(Size, Unit, context, "square", "size");
             var angle = ShapeNodeUtility.Get(Angle, context, 0f);
             var scaleX = ShapeNodeUtility.Get(ScaleX, context, 1f);
             var scaleZ = ShapeNodeUtility.Get(ScaleZ, context, 1f);
@@ -85,15 +99,33 @@ namespace TheGrowth.Model.Cards
                 throw new InvalidOperationException(
                     $"square: the scale is {ShapeNodeUtility.Format(scaleX)} {ShapeNodeUtility.Format(scaleZ)}, it must be above 0");
 
-            return new SquareShape(size, angle, scaleX, scaleZ);
+            return new SquareShape(size, angle, scaleX, scaleZ, Unit);
         }
     }
 
-    // Линия из центра под углом (градусы) на длину в метрах в обе стороны: line 90 4m
-    [Script("line", "line [Angle] [Length]m")]
+    // Ромб с диагоналями вдоль осей графа: rhombus 3 cells
+    [Script("rhombus", "rhombus [Size] [Unit]")]
     [ScriptInfo(
         ScriptCategory.Shapes,
-        "Линия шириной в карту: длина в метрах откладывается от карты в обе стороны. Угол в градусах: 0 — вдоль оси X поля, 90 — вдоль Z.")]
+        "Ромб с центром в карте, углы — на осях X и Z поля. Размер — от центра до угла, в m или cells.")]
+    public sealed class RhombusNode : Evaluator<Shape>
+    {
+        public Evaluator<float> Size;
+
+        [ScriptDefault(ShapeUnit.Meters)]
+        public ShapeUnit Unit;
+
+        public override Shape Evaluate(ScriptContext context)
+        {
+            return new RhombusShape(ShapeNodeUtility.GetSize(Size, Unit, context, "rhombus", "size"), Unit);
+        }
+    }
+
+    // Линия из центра под углом (градусы) на длину в обе стороны: line 90 4m, line 0 1 cells
+    [Script("line", "line [Angle] [Length] [Unit]")]
+    [ScriptInfo(
+        ScriptCategory.Shapes,
+        "Линия из карты в обе стороны. Длина — в m (шириной в карту) или cells: клеток вдоль линии. Угол в градусах: 0 — вдоль оси X поля, 90 — вдоль Z.")]
     public sealed class LineNode : Evaluator<Shape>
     {
         [ScriptDefault(0f)]
@@ -101,18 +133,22 @@ namespace TheGrowth.Model.Cards
 
         public Evaluator<float> Length;
 
+        [ScriptDefault(ShapeUnit.Meters)]
+        public ShapeUnit Unit;
+
         public override Shape Evaluate(ScriptContext context)
         {
             var angle = Angle.Evaluate(context);
-            return new LineShape(angle, ShapeNodeUtility.Meters(Length.Evaluate(context), "line", "length"), true);
+            var length = ShapeNodeUtility.GetSize(Length, Unit, context, "line", "length");
+            return new LineShape(angle, length, isTwoSided: true, Unit);
         }
     }
 
-    // Луч из центра под углом (градусы) на длину в метрах - в одну сторону: ray 0 3m
-    [Script("ray", "ray [Angle] [Length]m")]
+    // Луч из центра под углом (градусы) на длину в одну сторону: ray 0 3m, ray 90 2 cells
+    [Script("ray", "ray [Angle] [Length] [Unit]")]
     [ScriptInfo(
         ScriptCategory.Shapes,
-        "Луч шириной в карту: длина в метрах, в одну сторону от карты. Угол в градусах: 0 — в сторону +X поля, 90 — +Z, 180 — −X, 270 — −Z.")]
+        "Луч от карты в одну сторону. Длина — в m (шириной в карту) или cells: клеток вдоль луча. Угол в градусах: 0 — +X поля, 90 — +Z, 180 — −X, 270 — −Z.")]
     public sealed class RayNode : Evaluator<Shape>
     {
         [ScriptDefault(0f)]
@@ -120,10 +156,14 @@ namespace TheGrowth.Model.Cards
 
         public Evaluator<float> Length;
 
+        [ScriptDefault(ShapeUnit.Meters)]
+        public ShapeUnit Unit;
+
         public override Shape Evaluate(ScriptContext context)
         {
             var angle = Angle.Evaluate(context);
-            return new LineShape(angle, ShapeNodeUtility.Meters(Length.Evaluate(context), "ray", "length"), false);
+            var length = ShapeNodeUtility.GetSize(Length, Unit, context, "ray", "length");
+            return new LineShape(angle, length, isTwoSided: false, Unit);
         }
     }
 
@@ -176,8 +216,8 @@ namespace TheGrowth.Model.Cards
 
     /// <summary>
     /// Клетки поля, центры которых в фигуре с центром в клетке карты (плоскость XZ графа), по порядку графа; клетка карты
-    /// входит в фигуру-примитив. Ширина линий - ширина карты (<see cref="FieldConfig.CardSize"/>). Карта не на клетке поля -
-    /// пусто.
+    /// входит в фигуру-примитив. Размеры карты и клетки - из настроек поля (<see cref="FieldConfig"/>). Карта не на клетке
+    /// поля - пусто.
     /// </summary>
     [Script("slots_in_shape", "slots in [Shape] around [Card]")]
     [ScriptInfo(
@@ -192,19 +232,19 @@ namespace TheGrowth.Model.Cards
         {
             var system = context.Get<SlotSystem>();
             var center = system.GetSlot(Card.Evaluate(context));
-            var halfWidth = FieldConfig.GetCardSize(context.Get<IContentRegistry>()).x * 0.5f;
-            return GetCells(context, system.Expedition?.Field, center, halfWidth);
+            var metrics = FieldConfig.GetMetrics(context.Get<IContentRegistry>());
+            return GetCells(context, system.Expedition?.Field, center, metrics);
         }
 
         Evaluator<Entity> ICellArea.Center => Card;
 
-        public SlotSet GetCells(ScriptContext context, FieldSlots field, Slot center, float lineHalfWidth)
+        public SlotSet GetCells(ScriptContext context, FieldSlots field, Slot center, FieldMetrics metrics)
         {
             // До проверки поля: неверное значение - ошибка исполнения и без экспедиции
             var shape = Shape.Evaluate(context);
             return field == null || center == null || shape == null
                 ? SlotSet.Empty
-                : new SlotSet(field.GetCellsIn(shape, center, lineHalfWidth));
+                : new SlotSet(field.GetCellsIn(shape, center, metrics));
         }
     }
 

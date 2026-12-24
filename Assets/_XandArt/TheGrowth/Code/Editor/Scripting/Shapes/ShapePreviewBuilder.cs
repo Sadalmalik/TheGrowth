@@ -29,25 +29,25 @@ namespace TheGrowth.EditorTools.Scripting
         private static ShapePreviewBuilder m_Shared;
 
         private readonly ScriptRegistry m_Registry;
-        private readonly Vector2 m_Step;
+        private readonly FieldMetrics m_Metrics;
         private FieldSlots m_Field;
 
         // Клетки по строкам снизу вверх (от -Z), в строке слева направо
         private FieldSlots Field => m_Field ??= CreateField();
 
-        // step - шаг сетки в метрах: x - между столбцами, y - между строками
-        public ShapePreviewBuilder(ScriptRegistry registry, Vector2 step)
+        // Шаг сетки превью - размер клетки из metrics: x - между столбцами, y - между строками
+        public ShapePreviewBuilder(ScriptRegistry registry, FieldMetrics metrics)
         {
             m_Registry = registry ?? throw new ArgumentNullException(nameof(registry));
-            m_Step = step;
+            m_Metrics = metrics;
         }
 
-        // Построитель редактора - один, пока реестр и шаг сеток проекта те же: поле создается 5-20 мс
+        // Построитель редактора - один, пока реестр и настройки поля проекта те же: поле создается 5-20 мс
         public static ShapePreviewBuilder GetShared(ScriptRegistry registry)
         {
-            var step = GraphFieldSettings.CellSize;
-            if (m_Shared == null || m_Shared.m_Registry != registry || m_Shared.m_Step != step)
-                m_Shared = new ShapePreviewBuilder(registry, step);
+            var metrics = GraphFieldSettings.Metrics;
+            if (m_Shared == null || m_Shared.m_Registry != registry || !m_Shared.m_Metrics.Equals(metrics))
+                m_Shared = new ShapePreviewBuilder(registry, metrics);
 
             return m_Shared;
         }
@@ -219,7 +219,7 @@ namespace TheGrowth.EditorTools.Scripting
             SlotSet cells;
             try
             {
-                cells = area.GetCells(null, field, center, GraphFieldSettings.CardSize.x * 0.5f);
+                cells = area.GetCells(null, field, center, m_Metrics);
             }
             catch (Exception)
             {
@@ -248,7 +248,7 @@ namespace TheGrowth.EditorTools.Scripting
             foreach (var point in points.Where(point => GetExtent(point) <= radius))
                 grid[radius + point.x, radius - point.y] = true;
 
-            return new ShapePreview(figure.Nodes, m_Step, grid, isEmpty, extents.Contains(FieldRadius));
+            return new ShapePreview(figure.Nodes, m_Metrics.CellSize, grid, isEmpty, extents.Contains(FieldRadius));
         }
 
         // Клеток от карты до стороны квадрата, на которой лежит клетка
@@ -259,11 +259,12 @@ namespace TheGrowth.EditorTools.Scripting
 
         private FieldSlots CreateField()
         {
-            var corner = new Vector3(m_Step.x, 0f, m_Step.y) * FieldRadius;
+            var step = m_Metrics.CellSize;
+            var corner = new Vector3(step.x, 0f, step.y) * FieldRadius;
             var grid = GridGenerator.Generate(
                 GridType.Square,
                 1f,
-                m_Step,
+                step,
                 HexOrientation.VertexUp,
                 diagonals: false,
                 -corner,

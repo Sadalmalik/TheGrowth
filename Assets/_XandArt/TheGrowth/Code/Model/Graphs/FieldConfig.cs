@@ -30,7 +30,7 @@ namespace TheGrowth.Model.Graphs
 
         [SerializeField]
         [Min(MinGridStep)]
-        [Tooltip("Step of new grids in card sizes, 1 - cards edge to edge; placed grids keep their step.")]
+        [Tooltip("Step of new grids and cell size of shapes in card sizes, 1 - edge to edge; redraw placed grids after edits.")]
         private float m_GridStep = DefaultGridStep;
 
         // X - ширина карты (вдоль оси X графа), Y - длина (вдоль оси Z); стороны не меньше MinCardSide
@@ -41,16 +41,23 @@ namespace TheGrowth.Model.Graphs
         public float GridStep => Mathf.Max(MinGridStep, m_GridStep);
 
         // Размер клетки сетки в локальных единицах графа: X - шаг вдоль оси X, Y - вдоль оси Z
-        public Vector2 CellSize => CardSize * GridStep;
+        public Vector2 CellSize => Metrics.CellSize;
 
-        // Размер карты первого конфига реестра; конфига нет - DefaultCardSize (ошибку показывает валидатор)
+        public FieldMetrics Metrics => FieldMetrics.FromStep(CardSize, GridStep);
+
         public static Vector2 GetCardSize(IContentRegistry content)
+        {
+            return GetMetrics(content).CardSize;
+        }
+
+        // Размеры из первого конфига реестра; конфига нет - FieldMetrics.Default (ошибку показывает валидатор)
+        public static FieldMetrics GetMetrics(IContentRegistry content)
         {
             if (content == null)
                 throw new ArgumentNullException(nameof(content));
 
             var configs = content.GetAll<FieldConfig>();
-            return configs.Count > 0 && configs[0] != null ? configs[0].CardSize : DefaultCardSize;
+            return configs.Count > 0 && configs[0] != null ? configs[0].Metrics : FieldMetrics.Default;
         }
 
         // Только тесты

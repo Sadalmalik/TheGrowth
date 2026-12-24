@@ -11,6 +11,9 @@ namespace TheGrowth.Core.Scripting
     {
         public string Token { get; }
 
+        // Печатается слитно с предыдущим словом строки (2.5m); разбор принимает и с пробелом
+        public bool IsSuffix { get; set; }
+
         public ScriptTokenAttribute(string token)
         {
             if (string.IsNullOrWhiteSpace(token))

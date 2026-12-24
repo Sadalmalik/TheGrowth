@@ -148,8 +148,8 @@ namespace TheGrowth.Model.Slots
         /// Клетки, центры которых в фигуре с центром в клетке <paramref name="center"/> (плоскость XZ графа, высота не
         /// учитывается), по порядку графа; <paramref name="center"/> не клетка поля - пусто.
         /// </summary>
-        /// <param name="lineHalfWidth">Половина ширины линий фигуры - половина ширины карты (<see cref="FieldConfig.CardSize"/>).</param>
-        public List<Slot> GetCellsIn(Shape shape, Slot center, float lineHalfWidth)
+        /// <param name="metrics">Размеры карты и клетки поля (<see cref="FieldConfig.GetMetrics"/>).</param>
+        public List<Slot> GetCellsIn(Shape shape, Slot center, FieldMetrics metrics)
         {
             if (shape == null)
                 throw new ArgumentNullException(nameof(shape));
@@ -161,7 +161,7 @@ namespace TheGrowth.Model.Slots
             var origin = GetPlanePosition(center);
             foreach (var cell in m_Cells)
             {
-                if (shape.Contains(GetPlanePosition(cell) - origin, lineHalfWidth))
+                if (shape.Contains(GetPlanePosition(cell) - origin, metrics))
                     cells.Add(cell);
             }
 

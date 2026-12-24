@@ -1,5 +1,5 @@
 /// Соседние клетки по прямой, кроме монстров и препятствий
-AllowedMoves -> [[slots in [[line 0 2.25m] or [line 90 3m]] around [active card]] except [[slot of [active card]] or [[slots of [[cards tagged Monster] or [cards tagged Obstacle]]] or [free slots]]]]
+AllowedMoves -> [[slots in [[line 0 1 cells] or [line 90 1 cells]] around [active card]] except [[slot of [active card]] or [[slots of [[cards tagged Monster] or [cards tagged Obstacle]]] or [free slots]]]]
 
 OnPlacedFirstTime:
     // камера — к герою (E06)

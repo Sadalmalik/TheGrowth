@@ -418,11 +418,12 @@ namespace TheGrowth.Tests.EditMode.Cards
             return config;
         }
 
-        // Настройки поля в реестре: размер карты (x - ширина, y - длина)
-        public FieldConfig AddFieldConfig(Vector2 cardSize)
+        // Настройки поля в реестре: размер карты (x - ширина, y - длина) и шаг сетки в размерах карты
+        public FieldConfig AddFieldConfig(Vector2 cardSize, float gridStep = FieldConfig.DefaultGridStep)
         {
             var config = Add(Content.Asset<FieldConfig>("FieldConfig"));
             config.SetCardSize(cardSize);
+            config.SetGridStep(gridStep);
             return config;
         }
 

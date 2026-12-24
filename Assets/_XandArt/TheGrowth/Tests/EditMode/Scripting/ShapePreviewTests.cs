@@ -7,7 +7,6 @@ using System.Linq;
 using NUnit.Framework;
 using TheGrowth.Core.Scripting;
 using TheGrowth.EditorTools.Content;
-using TheGrowth.EditorTools.Graphs;
 using TheGrowth.EditorTools.Scripting;
 using TheGrowth.Model.Cards;
 using TheGrowth.Model.Graphs;
@@ -36,16 +35,23 @@ namespace TheGrowth.Tests.EditMode.Scripting
         public void SetUp()
         {
             m_Kit = new CardTestKit(5, 1.5f, 2f);
+            m_Kit.AddFieldConfig(FieldConfig.DefaultCardSize, gridStep: 1f);
 
             // Набор подменяет размер карты редактора на 1 x 1
             m_Kit.Graphs.CardSize(FieldConfig.DefaultCardSize);
-            m_Builder = new ShapePreviewBuilder(CardTestKit.Language, FieldConfig.DefaultCardSize);
+            m_Builder = CreateBuilder(gridStep: 1f);
         }
 
         [TearDown]
         public void TearDown()
         {
             m_Kit.Dispose();
+        }
+
+        private static ShapePreviewBuilder CreateBuilder(float gridStep)
+        {
+            var metrics = FieldMetrics.FromStep(FieldConfig.DefaultCardSize, gridStep);
+            return new ShapePreviewBuilder(CardTestKit.Language, metrics);
         }
 
         private ScriptFile Parse(string text, bool hasErrors = false)
@@ -107,6 +113,10 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [TestCase("square 2.47m rotated 45 scaled 1.5 2", Rhombus)]
         [TestCase("square 2.5m scaled 1.5 2", "#####/#####/##o##/#####/#####")]
         [TestCase("ray 90 4m", "..#../..#../..o../...../.....")]
+        [TestCase("rhombus 3 cells", Rhombus)]
+        [TestCase("ray 45 3 cells", "......#/.....#./....#../...o.../......./......./.......")]
+        [TestCase("[line 0 1 cells] or [line 90 1 cells]", Cross)]
+        [TestCase("[square 2 cells] except [circle 3m]", "#####/#...#/..o../#...#/#####")]
         public void Shape_Cells(string shape, string expected)
         {
             Assert.AreEqual(expected, Dump(Build($"slots in [{shape}] around [hero]")));
@@ -115,7 +125,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Step_ChangesCells()
         {
-            var builder = new ShapePreviewBuilder(CardTestKit.Language, new Vector2(2.1f, 2.8f));
+            var builder = CreateBuilder(gridStep: 1.4f);
 
             var preview = builder.Build(ParseSlots("slots in [square 2.47m rotated 45 scaled 1.5 2] around [hero]"));
 
@@ -124,10 +134,22 @@ namespace TheGrowth.Tests.EditMode.Scripting
         }
 
         [Test]
-        public void LineWidth_FromFieldConfig()
+        public void Step_SameCellsForSizeInCells()
         {
-            using (GraphFieldSettings.Override(new Vector2(4.2f, 2f), gridStep: 1f))
-                Assert.AreEqual("...../.###./.#o#./.###./.....", Dump(Build("slots in [line 0 1.5m] around [hero]")));
+            var builder = CreateBuilder(gridStep: 1.4f);
+
+            Assert.AreEqual(Rhombus, Dump(builder.Build(ParseSlots("slots in [rhombus 3 cells] around [hero]"))));
+        }
+
+        [Test]
+        public void LineWidth_FromCardSize()
+        {
+            var metrics = new FieldMetrics(new Vector2(4.2f, 2f), FieldConfig.DefaultCardSize);
+            var builder = new ShapePreviewBuilder(CardTestKit.Language, metrics);
+
+            var preview = builder.Build(ParseSlots("slots in [line 0 1.5m] around [hero]"));
+
+            Assert.AreEqual("...../.###./.#o#./.###./.....", Dump(preview));
         }
 
         [TestCase("slots in [circle 2.5m] around [active card]")]
@@ -136,6 +158,10 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [TestCase("slots in [line 0 1.5m] around [active card]")]
         [TestCase("slots in [square 2.47m rotated 45 scaled 1.5 2] around [active card]")]
         [TestCase("slots in [[circle 4m] except [square 1m scaled 1.5 2]] around [active card]")]
+        [TestCase("slots in [rhombus 3 cells] around [active card]")]
+        [TestCase("slots in [ray 45 3 cells] around [active card]")]
+        [TestCase("slots in [square 1 cells rotated 45 scaled 1 2] around [active card]")]
+        [TestCase("slots in [[square 2 cells] except [circle 3m]] around [active card]")]
         [TestCase("slots around [active card] within 2")]
         [TestCase("[slots in [square 2.5m scaled 1.5 2] around [active card]] except [slots around [active card] within 2]")]
         [TestCase("[slots around [active card] within 1] or [slots in [ray 0 3m] around [active card]]")]
@@ -283,6 +309,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
         [TestCase("slots in [] around [hero]")]
         [TestCase("slots in [circle []m] around [hero]")]
+        [TestCase("slots in [circle 1 []] around [hero]")]
         [TestCase("slots in [square 1m rotated []] around [hero]")]
         [TestCase("slots in [[circle 1m] or []] around [hero]")]
         [TestCase("slots in [circle 1m] around []")]
@@ -428,7 +455,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
             var figures = GetFigures(chain.Sections[0]);
             Assert.AreEqual(2, figures.Count);
             Assert.AreEqual("slots around hero within 1", ((ScriptBlockView)figures[0]).Block.Text);
-            Assert.AreEqual("ray 0 3m", ((ScriptGroupView)figures[1]).Group.Blocks.Single().Text);
+            Assert.AreEqual("ray 0 3 m", ((ScriptGroupView)figures[1]).Group.Blocks.Single().Text);
         }
 
         [UnityTest]

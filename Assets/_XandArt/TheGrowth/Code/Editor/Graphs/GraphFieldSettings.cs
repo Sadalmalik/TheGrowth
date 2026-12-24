@@ -25,7 +25,9 @@ namespace TheGrowth.EditorTools.Graphs
         public static float GridStep => m_Override?.GridStep ?? LoadGridStep();
 
         // Размер клетки новой сетки в локальных единицах графа: X - вдоль оси X, Y - вдоль оси Z
-        public static Vector2 CellSize => CardSize * GridStep;
+        public static Vector2 CellSize => Metrics.CellSize;
+
+        public static FieldMetrics Metrics => FieldMetrics.FromStep(CardSize, GridStep);
 
         // Конфиг настроек поля из реестра контента проекта или null
         public static FieldConfig FindConfig()

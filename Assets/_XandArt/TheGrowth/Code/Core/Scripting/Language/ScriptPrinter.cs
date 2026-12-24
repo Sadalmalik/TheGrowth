@@ -228,12 +228,33 @@ namespace TheGrowth.Core.Scripting
             foreach (var part in line.Parts)
             {
                 if (part.Text != null)
+                {
                     builder.Append(part.Text);
-                else
-                    builder.Append(PrintParam(part.Param, node));
+                    continue;
+                }
+
+                if (IsSuffix(part.Param, node))
+                    TrimEnd(builder);
+
+                builder.Append(PrintParam(part.Param, node));
             }
 
             return builder.ToString().Trim();
+        }
+
+        // Значение enum, которое пишется слитно с предыдущим (2.5m)
+        private static bool IsSuffix(ScriptParam param, object node)
+        {
+            return param.Value.Kind == ScriptValueKind.Enum
+                && !IsUnset(param, node)
+                && param.Value.Enum.TryGetMember(param.Field.GetValue(node), out ScriptEnumMember member)
+                && member.IsSuffix;
+        }
+
+        private static void TrimEnd(StringBuilder builder)
+        {
+            while (builder.Length > 0 && char.IsWhiteSpace(builder[builder.Length - 1]))
+                builder.Length--;
         }
 
         private string PrintParam(ScriptParam param, object node)

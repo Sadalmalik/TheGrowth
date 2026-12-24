@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TheGrowth.Core.Scripting
 {
@@ -121,7 +122,7 @@ namespace TheGrowth.Core.Scripting
                 ScriptValueKind.Double => "number",
                 ScriptValueKind.Boolean => "true or false",
                 ScriptValueKind.String => "string in quotes",
-                ScriptValueKind.Enum => $"{Type.Name} value",
+                ScriptValueKind.Enum => string.Join(" or ", Enum.Members.Select(member => member.PrintText)),
                 ScriptValueKind.Section => "section reference",
                 ScriptValueKind.Content => $"{Type.Name} id",
                 ScriptValueKind.Condition => "[condition] or $variable",

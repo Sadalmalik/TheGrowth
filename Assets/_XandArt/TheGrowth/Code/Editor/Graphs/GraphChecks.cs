@@ -59,7 +59,8 @@ namespace TheGrowth.EditorTools.Graphs
 
         /// <summary>
         /// Предупреждение - одно на граф - о сетках, поставленных не с шагом проекта <paramref name="projectStep"/>
-        /// (<see cref="FieldConfig.GridStep"/>): перечисляет их с шагами. Все сетки с шагом проекта - null.
+        /// (<see cref="FieldConfig.GridStep"/>): на них размеры фигур в клетках не совпадают с клетками. Все сетки с шагом
+        /// проекта - null.
         /// </summary>
         public static string CheckGridStep(GraphModel graph, float projectStep)
         {
@@ -77,7 +78,8 @@ namespace TheGrowth.EditorTools.Graphs
                 return null;
 
             var grids = string.Join(", ", mismatches);
-            return $"grid step differs from {nameof(FieldConfig)} (step {projectStep:0.###}), redraw to update: {grids}";
+            return $"grid step differs from {nameof(FieldConfig)} (step {projectStep:0.###}), " +
+                $"shape sizes in cells do not match these grids, redraw to update: {grids}";
         }
 
         private static void CheckLinks(GraphModel graph, HashSet<string> ids, List<string> errors)

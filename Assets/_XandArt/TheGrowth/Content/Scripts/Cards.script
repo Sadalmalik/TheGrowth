@@ -1,5 +1,5 @@
 RevealAround:
-    for each card in [cards in [slots in [square 1.5m scaled 1.5 2] around [active card]]]
+    for each card in [cards in [slots in [square 1 cells] around [active card]]]
         background
             reveal [iterating card]
     background

@@ -1,5 +1,6 @@
 using TheGrowth.Core.Entities;
 using TheGrowth.Core.Scripting;
+using TheGrowth.Model.Graphs;
 using TheGrowth.Model.Slots;
 
 namespace TheGrowth.Model.Cards
@@ -16,7 +17,7 @@ namespace TheGrowth.Model.Cards
         /// <param name="context">Для параметров узла; null - вне игры, параметр не литерал может бросить исключение.</param>
         /// <param name="field">null - экспедиции нет, набор пустой.</param>
         /// <param name="center">Слот карты; null или не клетка поля - набор пустой.</param>
-        /// <param name="lineHalfWidth">Половина ширины линий фигуры - половина ширины карты.</param>
-        SlotSet GetCells(ScriptContext context, FieldSlots field, Slot center, float lineHalfWidth);
+        /// <param name="metrics">Размеры карты и клетки поля - для фигур.</param>
+        SlotSet GetCells(ScriptContext context, FieldSlots field, Slot center, FieldMetrics metrics);
     }
 }

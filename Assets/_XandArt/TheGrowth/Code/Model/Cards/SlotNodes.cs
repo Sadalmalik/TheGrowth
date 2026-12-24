@@ -4,6 +4,7 @@ using TheGrowth.Core.Entities;
 using TheGrowth.Core.Rng;
 using TheGrowth.Core.Scripting;
 using TheGrowth.Core.Tags;
+using TheGrowth.Model.Graphs;
 using TheGrowth.Model.Slots;
 using UnityEngine;
 
@@ -209,13 +210,13 @@ namespace TheGrowth.Model.Cards
         {
             var system = context.Get<SlotSystem>();
             var center = system.GetSlot(Card.Evaluate(context));
-            return GetCells(context, system.Expedition?.Field, center, 0f);
+            return GetCells(context, system.Expedition?.Field, center, default);
         }
 
         Evaluator<Entity> ICellArea.Center => Card;
 
-        // Линий здесь нет: ширина не нужна
-        public SlotSet GetCells(ScriptContext context, FieldSlots field, Slot center, float lineHalfWidth)
+        // Расстояние - в переходах: размеры не нужны
+        public SlotSet GetCells(ScriptContext context, FieldSlots field, Slot center, FieldMetrics metrics)
         {
             var distance = Distance.Evaluate(context);
             if (field == null || center == null || distance < 1)

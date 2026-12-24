@@ -5,6 +5,7 @@ using TheGrowth.Model.Cards;
 using TheGrowth.Model.Heroes;
 using TheGrowth.Model.Slots;
 using TheGrowth.Tests.EditMode.Cards;
+using UnityEngine;
 
 namespace TheGrowth.Tests.EditMode.Heroes
 {
@@ -35,6 +36,7 @@ namespace TheGrowth.Tests.EditMode.Heroes
         public void SetUp()
         {
             m_Kit = new CardTestKit(5, 1.5f, 2f);
+            m_Kit.AddFieldConfig(new Vector2(1.5f, 2f), gridStep: 1f);
             m_Lucia = m_Kit.ContentModel("Entities/Heroes/Lucia.asset");
             m_Alfredo = m_Kit.ContentModel("Entities/Heroes/Alfredo.asset");
             m_Stefan = m_Kit.ContentModel("Entities/Heroes/Stefan.asset");

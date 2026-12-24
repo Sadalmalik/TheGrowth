@@ -1,4 +1,5 @@
 using System;
+using TheGrowth.Model.Graphs;
 using UnityEngine;
 
 namespace TheGrowth.Model.Shapes
@@ -6,21 +7,21 @@ namespace TheGrowth.Model.Shapes
     /// <summary>
     /// Фигура поля - область плоскости без позиции: значение узлов скриптов (<c>[circle 2m]</c>), на поле её ставит узел
     /// <c>slots in [Shape] around [Card]</c> (центр - позиция клетки карты). Плоскость - XZ локальных координат графа поля
-    /// (высота не учитывается), расстояния - в метрах (локальные единицы графа). Угол - в градусах: 0° - ось +X графа,
-    /// положительный - против часовой стрелки при взгляде сверху (90° - +Z). Границы включительно с допуском
-    /// <see cref="Tolerance"/>. Центр (смещение 0) входит в любую фигуру-примитив; операции (<see cref="Union"/>,
-    /// <see cref="Intersection"/>, <see cref="Difference"/>) - как над множествами точек, разность может его убрать.
-    /// Неизменяемые.
+    /// (высота не учитывается), размеры - в метрах (локальные единицы графа) или в клетках (<see cref="ShapeUnit"/>).
+    /// Угол - в градусах: 0° - ось +X графа, положительный - против часовой стрелки при взгляде сверху (90° - +Z). Границы
+    /// включительно с допуском (<see cref="Tolerance"/>, <see cref="PrimitiveShape.CellTolerance"/>). Центр (смещение 0)
+    /// входит в любую фигуру-примитив; операции (<see cref="Union"/>, <see cref="Intersection"/>, <see cref="Difference"/>) -
+    /// как над множествами точек, разность может его убрать. Неизменяемые.
     /// </summary>
     public abstract class Shape
     {
-        // Допуск границ, метры: точка на границе с погрешностью вычислений входит в фигуру
+        // Допуск границ в метрах: точка на границе с погрешностью вычислений входит в фигуру
         public const double Tolerance = 0.001;
 
         /// <summary>Точка в фигуре.</summary>
         /// <param name="point">Смещение от центра фигуры в плоскости графа, метры: x - по оси X графа, y - по оси Z.</param>
-        /// <param name="lineHalfWidth">Половина ширины линии (<see cref="LineShape"/>) - половина ширины карты поля.</param>
-        public abstract bool Contains(Vector2 point, float lineHalfWidth);
+        /// <param name="metrics">Размер карты (ширина линий) и клетки поля.</param>
+        public abstract bool Contains(Vector2 point, FieldMetrics metrics);
 
         public static Shape Union(Shape a, Shape b)
         {
@@ -65,13 +66,13 @@ namespace TheGrowth.Model.Shapes
                 m_Kind = kind;
             }
 
-            public override bool Contains(Vector2 point, float lineHalfWidth)
+            public override bool Contains(Vector2 point, FieldMetrics metrics)
             {
                 return m_Kind switch
                 {
-                    CombinationKind.Union => m_A.Contains(point, lineHalfWidth) || m_B.Contains(point, lineHalfWidth),
-                    CombinationKind.Intersection => m_A.Contains(point, lineHalfWidth) && m_B.Contains(point, lineHalfWidth),
-                    _ => m_A.Contains(point, lineHalfWidth) && !m_B.Contains(point, lineHalfWidth),
+                    CombinationKind.Union => m_A.Contains(point, metrics) || m_B.Contains(point, metrics),
+                    CombinationKind.Intersection => m_A.Contains(point, metrics) && m_B.Contains(point, metrics),
+                    _ => m_A.Contains(point, metrics) && !m_B.Contains(point, metrics),
                 };
             }
 
