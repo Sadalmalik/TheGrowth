@@ -17,6 +17,14 @@ namespace TheGrowth.Core.Scripting
             return m_UnsetParams != null && m_UnsetParams.Contains(param.Name);
         }
 
+        // Копия узла с теми же значениями параметров: вложенные узлы и блоки общие, отметки "не задан" свои
+        public ScriptNode Clone()
+        {
+            var copy = (ScriptNode)MemberwiseClone();
+            copy.m_UnsetParams = m_UnsetParams != null ? new List<string>(m_UnsetParams) : null;
+            return copy;
+        }
+
         // Значение параметра; снимает отметку "не задан"
         public void SetValue(ScriptParam param, object value)
         {

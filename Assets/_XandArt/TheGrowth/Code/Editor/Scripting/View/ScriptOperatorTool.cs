@@ -45,6 +45,18 @@ namespace TheGrowth.EditorTools.Scripting
             };
         }
 
+        // Порядок в меню: or, and, except
+        public static int GetOrder(ScriptTemplate template)
+        {
+            return template.Header.Elements[1].Literal.Text switch
+            {
+                Or => 0,
+                And => 1,
+                Except => 2,
+                _ => int.MaxValue,
+            };
+        }
+
         // Строка начинается и кончается параметром: границы вложенного такого же узла без скобок не видны
         public static bool IsInfix(ScriptTemplate template)
         {

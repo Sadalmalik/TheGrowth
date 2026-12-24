@@ -72,6 +72,22 @@ namespace TheGrowth.EditorTools.Scripting
             return Sections.SelectMany(section => section.GetBlocks());
         }
 
+        // Блок по Path, а если его нет - ближайший, внутри которого он был бы; null - нет и такого
+        public ScriptBlock FindBlock(string path)
+        {
+            var blocks = GetBlocks().ToList();
+            while (!string.IsNullOrEmpty(path))
+            {
+                var block = blocks.Find(item => item.Path == path);
+                if (block != null)
+                    return block;
+
+                path = path.Substring(0, Math.Max(path.LastIndexOf('/'), 0));
+            }
+
+            return null;
+        }
+
         // Первая строка с незаданным параметром или неразобранная; null - нет
         public ScriptRow FindFirstError()
         {

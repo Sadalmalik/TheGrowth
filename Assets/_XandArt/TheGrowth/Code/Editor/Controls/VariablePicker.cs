@@ -12,12 +12,14 @@ namespace TheGrowth.EditorTools.Controls
         /// <param name="current">Стоит сейчас - отмечена в списке; null - ничего.</param>
         /// <param name="present">Уже стоят в списке переменных - неактивны; null - нет.</param>
         /// <param name="canClear">Первым пунктом - <c>None</c> (значение null).</param>
+        /// <param name="filter">Только подходящие переменные (по типу); null - все.</param>
         public static List<SearchPopupItem> CreateItems(
             VariableCatalog catalog,
             VariableScope? scope,
             string current = null,
             ICollection<string> present = null,
-            bool canClear = false)
+            bool canClear = false,
+            Func<VariableDeclaration, bool> filter = null)
         {
             var items = new List<SearchPopupItem>();
             if (canClear)
@@ -25,7 +27,8 @@ namespace TheGrowth.EditorTools.Controls
 
             foreach (var declaration in catalog.Declarations)
             {
-                if (scope != null && declaration.Scope != scope)
+                bool isWrongScope = scope != null && declaration.Scope != scope;
+                if (isWrongScope || filter != null && !filter(declaration))
                     continue;
 
                 var name = declaration.Name;

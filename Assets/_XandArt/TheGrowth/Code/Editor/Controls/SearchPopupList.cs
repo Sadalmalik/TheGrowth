@@ -6,7 +6,8 @@ namespace TheGrowth.EditorTools.Controls
 {
     /// <summary>
     /// Состояние всплывающего списка без отрисовки: поиск, порядок по группам, выделенный пункт. Пункт подходит, если его имя
-    /// содержит все слова запроса без учета регистра. Стрелки пропускают неактивные пункты и с края переходят на другой край.
+    /// или описание содержат все слова запроса без учета регистра; сначала - те, у кого все слова в имени. Стрелки пропускают
+    /// неактивные пункты и с края переходят на другой край.
     /// </summary>
     public sealed class SearchPopupList
     {
@@ -35,13 +36,24 @@ namespace TheGrowth.EditorTools.Controls
         {
             var words = (query ?? string.Empty).Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
             m_Visible.Clear();
-            m_Visible.AddRange(m_Items.Where(item => IsMatch(item, words)));
+            m_Visible.AddRange(m_Items.Where(item => IsNameMatch(item, words)));
+            m_Visible.AddRange(m_Items.Where(item => !IsNameMatch(item, words) && IsMatch(item, words)));
             HighlightedIndex = FindInitial(words);
+        }
+
+        private static bool IsNameMatch(SearchPopupItem item, string[] words)
+        {
+            return words.All(word => Contains(item.Name, word));
         }
 
         private static bool IsMatch(SearchPopupItem item, string[] words)
         {
-            return words.All(word => item.Name.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0);
+            return words.All(word => Contains(item.Name, word) || Contains(item.Description, word));
+        }
+
+        private static bool Contains(string text, string word)
+        {
+            return text != null && text.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         // Без запроса - текущий пункт, с запросом - имя, начинающееся с него; иначе первый активный

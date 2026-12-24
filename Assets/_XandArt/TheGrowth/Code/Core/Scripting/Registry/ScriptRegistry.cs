@@ -527,6 +527,37 @@ namespace TheGrowth.Core.Scripting
             return from != null && to != null && m_Conversions.TryGetValue((from, to), out conversion);
         }
 
+        /// <summary>
+        /// Узел в том виде, в котором он стоит на месте типа <paramref name="type"/>: как есть, условие там, где ждут bool, - в
+        /// <see cref="ConditionValue"/>, эвалуатор другого типа - в преобразовании из расширений языка. false - не подходит.
+        /// </summary>
+        public bool TryConvert(ScriptValueType type, object node, out object value)
+        {
+            value = null;
+            if (type.Type.IsInstanceOfType(node))
+                value = node;
+            else if (node is Condition condition && type.Type.IsAssignableFrom(typeof(ConditionValue)))
+                value = new ConditionValue(condition);
+            else if (node is IEvaluator evaluator)
+                value = ConvertEvaluator(type, evaluator);
+
+            // Параметру-значению подходят не все эвалуаторы, а только его типов
+            if (type.Kind == ScriptValueKind.Value && value is IEvaluator result && !type.Typed.ContainsKey(result.ResultType))
+                value = null;
+
+            return value != null;
+        }
+
+        private object ConvertEvaluator(ScriptValueType type, IEvaluator evaluator)
+        {
+            if (type.Kind == ScriptValueKind.Owner)
+                return type.ResultType.IsAssignableFrom(evaluator.ResultType) ? evaluator : null;
+
+            return TryGetConversion(evaluator.ResultType, type.ResultType, out ScriptConversion conversion)
+                ? conversion.Wrap(evaluator)
+                : null;
+        }
+
         // Команды, заголовок которых начинается с токена, и команды, начинающиеся с параметра
         internal void GetCommandCandidates(Token first, List<ScriptTemplate> byLiteral, List<ScriptTemplate> byParam)
         {

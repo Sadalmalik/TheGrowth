@@ -412,6 +412,128 @@
     border-bottom-color: #F0A0A0;
 }
 
+/* Правка: ✕ и "+ operand" видны у блока под курсором и у выбранного, поле - на месте значения */
+
+.script-row__remove {
+    flex-shrink: 0;
+    height: 20px;
+    visibility: hidden;
+}
+
+.script-block--hovered > .script-row > .script-row__remove,
+.script-block--selected > .script-row > .script-row__remove {
+    visibility: visible;
+}
+
+.script-add {
+    display: none;
+}
+
+.script-block--selected > .script-group > .script-add {
+    display: flex;
+}
+
+.script-view--readonly .script-block--hovered > .script-row > .script-row__remove,
+.script-view--readonly .script-block--selected > .script-row > .script-row__remove {
+    visibility: hidden;
+}
+
+.script-view--readonly .script-block--selected > .script-group > .script-add {
+    display: none;
+}
+
+.script-add__button {
+    height: 18px;
+    margin: 1px 0;
+    padding: 0 4px;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0);
+    color: #B4B4B4;
+}
+
+.script-add__button:hover {
+    background-color: #4A5866;
+    color: #E6E6E6;
+}
+
+.script-segment--edited {
+    align-items: center;
+    height: auto;
+    padding: 0;
+    border-width: 0;
+}
+
+.script-segment--edited > .script-segment__text {
+    display: none;
+}
+
+.script-literal {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+}
+
+.script-literal__input {
+    height: 18px;
+    margin: 0;
+}
+
+.script-literal__input > .unity-base-text-field__input {
+    padding: 0 4px;
+    border-width: 1px;
+    border-color: #4C8BF5;
+    border-radius: 3px;
+    background-color: #2A2A2A;
+    color: #E0E0E0;
+    -unity-font-style: normal;
+}
+
+.script-literal__input.growth-error > .unity-base-text-field__input {
+    border-color: #E06C6C;
+}
+
+.script-literal__list {
+    width: 16px;
+    height: 18px;
+    padding: 0;
+    color: #B4B4B4;
+    cursor: link;
+    -unity-text-align: middle-center;
+}
+
+.script-literal__list:hover {
+    color: #E6E6E6;
+}
+
+.script-file__message {
+    margin: 6px 8px 0 8px;
+}
+
+/* Шаблон узла в списке выбора */
+
+.script-template {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.script-template > .script-segment > .unity-label {
+    white-space: nowrap;
+}
+
+.script-template > .script-segment {
+    border-bottom-width: 0;
+}
+
+.script-template > .script-segment:first-child {
+    margin-left: 0;
+}
+
+.script-template__tag {
+    color: #9DB8D4;
+}
+
 /* Исходный текст */
 
 .script-source {

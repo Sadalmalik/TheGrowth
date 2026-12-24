@@ -47,6 +47,9 @@ namespace TheGrowth.EditorTools.Scripting
         // except среди операндов or / and: рисуется с отступом и своей линией
         public bool IsIndented { get; internal set; }
 
+        // Есть кнопка ✕: выражение, которое можно убрать (ScriptTreeEditing.CanDelete)
+        public bool CanDelete { get; internal set; }
+
         public IReadOnlyList<ScriptRow> Rows => m_Rows;
 
         // Почему строка не разобрана; у остальных блоков пусто
@@ -63,6 +66,12 @@ namespace TheGrowth.EditorTools.Scripting
         internal void Add(ScriptRow row)
         {
             m_Rows.Add(row);
+        }
+
+        // Path блока, который стоит в параметре этого
+        public string GetChildPath(ScriptParam param, int? index = null)
+        {
+            return index != null ? $"{Path}/{param.Name}/{index}" : $"{Path}/{param.Name}";
         }
 
         // Блок и все вложенные, сверху вниз

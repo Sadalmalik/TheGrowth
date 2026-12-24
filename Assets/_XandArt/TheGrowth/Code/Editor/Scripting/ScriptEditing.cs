@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TheGrowth.Core.Scripting;
 
 namespace TheGrowth.EditorTools.Scripting
 {
     /// <summary>
-    /// Правка скрипта без интерфейса: разбор текста и каноническая печать - текст, который пишется в файл. Запись запрещена
-    /// (<see cref="WriteBlocker"/>), если ID конфигов и переменные разбираются заглушками: печать через заглушку стёрла бы их
-    /// (<c>[?]</c>).
+    /// Текст файла скрипта после правки: каноническая печать дерева с проверкой. Когда писать нельзя совсем -
+    /// <see cref="ScriptProjectLanguage.Blocker"/>.
     /// </summary>
     public sealed class ScriptEditing
     {
@@ -18,15 +18,66 @@ namespace TheGrowth.EditorTools.Scripting
             m_Language = language ?? throw new ArgumentNullException(nameof(language));
         }
 
-        // Почему файл нельзя записать; null - можно
-        public string WriteBlocker => m_Language.Blocker;
-
-        // Разбор text и каноническая печать; неразобранные строки в ней - исходным текстом, с ошибками структуры печати нет
-        public ScriptCanonicalText Process(string fileId, ScriptFileKind kind, string text)
+        /// <summary>
+        /// Каноническая печать дерева после правки (<see cref="ScriptTreeEditing"/>), проверенная разбором: текст читается
+        /// обратно в то же дерево, неразобранные строки те же. Иначе текста нет (<see cref="ScriptCanonicalText.IsValid"/>),
+        /// причина - первая из ошибок: такой файл потерял бы часть скрипта.
+        /// </summary>
+        public ScriptCanonicalText Print(ScriptFile file, ScriptFileKind kind)
         {
-            var result = m_Language.Parser.Parse(fileId, kind, text ?? string.Empty);
-            var canonical = result.IsWritable ? m_Language.Printer.Print(result.File) : null;
-            return new ScriptCanonicalText(canonical, result.Errors);
+            var text = m_Language.Printer.Print(file);
+            var result = m_Language.Parser.Parse(file.Id, kind, text);
+            bool isSame = result.IsWritable
+                && GetBrokenTexts(result.File).SequenceEqual(GetBrokenTexts(file))
+                && m_Language.Printer.Print(result.File) == text;
+            if (isSame)
+                return new ScriptCanonicalText(text, result.Errors);
+
+            // Ошибки строк, сломанных до правки, ни при чем
+            var old = new HashSet<string>(GetBrokenErrors(file));
+            var errors = result.Errors
+                .Where(error => error.Kind != ScriptErrorKind.UnsetParam && !old.Contains(error.Message))
+                .ToList();
+            if (errors.Count == 0)
+                errors.Add(new ScriptError(new ScriptLocation(file.Id, 0), 0, "the printed script reads back differently"));
+
+            return new ScriptCanonicalText(null, errors);
+        }
+
+        private IEnumerable<string> GetBrokenTexts(ScriptFile file)
+        {
+            var commands = file.Sections.SelectMany(section => GetBroken(section.Commands)).Select(command => command.Text);
+            var properties = file.Properties.Select(property => property.BrokenText).Where(text => text != null);
+            return properties.Concat(commands);
+        }
+
+        private IEnumerable<string> GetBrokenErrors(ScriptFile file)
+        {
+            var commands = file.Sections.SelectMany(section => GetBroken(section.Commands));
+            return file.Properties
+                .SelectMany(property => property.Errors)
+                .Concat(commands.SelectMany(command => command.Errors))
+                .Select(error => error.Message);
+        }
+
+        private IEnumerable<BrokenCommand> GetBroken(IEnumerable<Command> commands)
+        {
+            foreach (var command in commands)
+            {
+                if (command is BrokenCommand broken)
+                    yield return broken;
+
+                var template = m_Language.Parser.Registry.ChooseTemplate(command);
+                if (template == null)
+                    continue;
+
+                var blocks = template.Params
+                    .Where(param => param.IsBlock)
+                    .Select(param => param.Field.GetValue(command))
+                    .OfType<IEnumerable<Command>>();
+                foreach (var item in blocks.SelectMany(GetBroken))
+                    yield return item;
+            }
         }
     }
 

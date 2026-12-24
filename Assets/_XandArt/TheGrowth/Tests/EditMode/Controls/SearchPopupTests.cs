@@ -51,6 +51,23 @@ namespace TheGrowth.Tests.EditMode.Controls
         }
 
         [Test]
+        public void Query_ByDescription_NamesFirst()
+        {
+            var list = new SearchPopupList(new[]
+            {
+                new SearchPopupItem("hero") { Description = "Card of the player" },
+                new SearchPopupItem("free slots") { Description = "Slots without cards" },
+                new SearchPopupItem("top card"),
+            });
+
+            list.SetQuery("card");
+            Assert.That(Names(list), Is.EqualTo(new[] { "top card", "hero", "free slots" }));
+
+            list.SetQuery("slots without");
+            Assert.That(Names(list), Is.EqualTo(new[] { "free slots" }), "words from the name and the description");
+        }
+
+        [Test]
         public void Highlight_StartsAtCurrent_QueryPrefersPrefix()
         {
             var items = Items();

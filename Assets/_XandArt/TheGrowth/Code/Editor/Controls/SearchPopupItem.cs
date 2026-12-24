@@ -4,8 +4,8 @@ using UnityEngine.UIElements;
 namespace TheGrowth.EditorTools.Controls
 {
     /// <summary>
-    /// Пункт всплывающего списка (<see cref="SearchPopup"/>): имя (по нему идет поиск) и данные вызывающего; остальное
-    /// необязательно.
+    /// Пункт всплывающего списка (<see cref="SearchPopup"/>): имя и данные вызывающего; остальное необязательно. Поиск - по
+    /// имени и описанию.
     /// </summary>
     public sealed class SearchPopupItem
     {

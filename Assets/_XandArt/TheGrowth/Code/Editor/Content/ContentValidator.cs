@@ -478,7 +478,7 @@ namespace TheGrowth.EditorTools.Content
         }
 
         // Заголовки секций файла: нулевой отступ, Имя: (ScriptSyntax.TryGetSectionName)
-        private static IEnumerable<(string Name, int Line)> FindSections(string text)
+        internal static IEnumerable<(string Name, int Line)> FindSections(string text)
         {
             var lines = (text ?? string.Empty).Replace("\r\n", "\n").Split('\n');
             for (var i = 0; i < lines.Length; i++)

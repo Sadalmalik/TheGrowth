@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine.UIElements;
 
@@ -107,18 +108,37 @@ namespace TheGrowth.EditorTools.Scripting
             {
                 var view = new ScriptRowView(row, m_Owner.Tags);
                 view.EnableInClassList(HeadClass, m_TitleRow == null && m_Rows.Count == 0);
+                if (Block.CanDelete && m_Rows.Count == 0)
+                    view.AddRemoveButton(() => m_Owner.RequestDelete(Block));
+
                 m_Rows.Add(view);
                 m_Body.Add(view);
                 for (var i = 0; i < row.Groups.Count; i++)
                 {
                     var group = new ScriptGroupView(m_Owner, row.Groups[i]);
                     group.EnableInClassList("script-group--next", i > 0);
+                    if (row.Groups[i].Kind == ScriptGroupKind.Operands)
+                        group.Add(CreateAddRow("+ operand", () => m_Owner.RequestOperand(Block)));
+
                     m_Body.Add(group);
                 }
             }
 
             if (Block.IsBroken)
                 m_Body.Add(ScriptRowView.CreateErrorNote(Block.Errors));
+        }
+
+        // Строка-кнопка в конце группы; видна, пока блок выбран
+        private static VisualElement CreateAddRow(string text, Action clicked)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("script-row");
+            row.AddToClassList("script-add");
+            row.Add(ScriptRowView.CreateHandleSpace());
+            var button = new Button(clicked) { text = text };
+            button.AddToClassList("script-add__button");
+            row.Add(button);
+            return row;
         }
 
         internal static VisualElement CreateGroup()

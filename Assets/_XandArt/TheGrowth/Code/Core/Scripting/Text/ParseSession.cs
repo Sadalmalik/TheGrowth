@@ -74,6 +74,62 @@ namespace TheGrowth.Core.Scripting.Text
             return new ScriptParseResult(new ScriptFile(m_FileId, sections, m_Properties), m_Kind, errors);
         }
 
+        // Одно значение типа type вместо файла; false - причина в error. Незаданные параметры внутри - не ошибка
+        public bool TryReadValue(ScriptValueType type, string text, out object value, out string error)
+        {
+            var node = CreateValueNode(text);
+            value = CheckValue(type, node) ? ReadWholeValue(type, node) : null;
+            error = m_Errors.Where(item => item.Kind == ScriptErrorKind.Line).Select(item => item.Message).FirstOrDefault();
+            if (error != null)
+                value = null;
+
+            return value != null;
+        }
+
+        private static OutlineNode CreateValueNode(string text)
+        {
+            var content = (text ?? string.Empty).Trim();
+            return new OutlineNode
+            {
+                Line = 1,
+                Content = content,
+                Tokens = Tokenizer.Tokenize(content),
+            };
+        }
+
+        private bool CheckValue(ScriptValueType type, OutlineNode node)
+        {
+            var tokens = node.Tokens;
+            var count = tokens.Count;
+            if (count == 0 || count == 2 && LineMatcher.IsEmptyBrackets(tokens, 0, count))
+            {
+                Error(node, 0, $"the value is empty: expected {type.Describe()}");
+                return false;
+            }
+
+            if (ReportLexicalErrors(node, tokens, 0, count))
+                return false;
+
+            var matcher = new LineMatcher();
+            matcher.Reset(tokens, count, EndOfLine);
+            bool isMatch = type.Kind == ScriptValueKind.Owner
+                ? tokens[0].IsPunctuation("[") && LineMatcher.FindClose(tokens, 0, count) == count - 1
+                : matcher.MatchValue(type, 0);
+            if (!isMatch)
+                Error(node, 0, $"'{node.Content}' does not fit here: expected {type.Describe()}");
+
+            return isMatch;
+        }
+
+        private object ReadWholeValue(ScriptValueType type, OutlineNode node)
+        {
+            var count = node.Tokens.Count;
+            if (type.Kind == ScriptValueKind.Owner)
+                return ParseNode(type, node, 0, count);
+
+            return ReadValue(type, node, 0, count, out object value) ? value : null;
+        }
+
 #region Lines and sections
 
         private List<OutlineSection> ReadSections(string text)
@@ -1153,14 +1209,10 @@ namespace TheGrowth.Core.Scripting.Text
 
             CheckContext(match.Template, node, tokens[start].Start);
             Assign(instance, match, node);
-            if (instance is Condition condition && !type.Type.IsInstanceOfType(instance))
-                return new ConditionValue(condition);
 
-            if (instance is IEvaluator evaluator && !type.Type.IsInstanceOfType(instance)
-                && m_Registry.TryGetConversion(evaluator.ResultType, type.ResultType, out var conversion))
-                return conversion.Wrap(evaluator);
-
-            return instance;
+            // Шаблон - из кандидатов типа: значение подходит всегда
+            m_Registry.TryConvert(type, instance, out object value);
+            return value;
         }
 
         private ScriptNode CreateInstance(ScriptTemplate template, OutlineNode node, int position)

@@ -51,17 +51,47 @@ namespace TheGrowth.EditorTools.Scripting
             return type == typeof(CardSet) || type == typeof(SlotSet) || type == typeof(Shape);
         }
 
+        // Знак сравнения одним символом, как на экране
+        public static string FormatSign(string text)
+        {
+            return text switch
+            {
+                "<=" => "≤",
+                ">=" => "≥",
+                _ => text,
+            };
+        }
+
         // Имя параметра в строке: ScaleX - scale x; у операндов (A, B) и свойств - имя типа
         public static string GetName(ScriptPlace place)
         {
             var name = place.IsVariableOwner ? null : place.Param?.Name;
-            return name is { Length: > 1 } ? SplitWords(name) : GetTypeName(place.Type);
+            return GetName(name, place.Type);
         }
 
-        private static string GetTypeName(ScriptValueType type)
+        // Имя параметра в шаблоне узла, которого еще нет
+        public static string GetName(ScriptParam param)
         {
-            if (type.Kind == ScriptValueKind.Condition)
-                return "condition";
+            return GetName(param.Name, param.Value);
+        }
+
+        private static string GetName(string paramName, ScriptValueType type)
+        {
+            return paramName is { Length: > 1 } ? SplitWords(paramName) : GetTypeName(type);
+        }
+
+        // Что здесь стоит, одним словом: card, slots, condition
+        public static string GetTypeName(ScriptValueType type)
+        {
+            switch (type.Kind)
+            {
+                case ScriptValueKind.Condition:
+                    return "condition";
+                case ScriptValueKind.Section:
+                    return "section";
+                case ScriptValueKind.Variable:
+                    return "variable";
+            }
 
             var result = type.ResultType ?? type.Type;
             if (result == typeof(Entity) || result == typeof(IVariableOwner))
@@ -76,7 +106,12 @@ namespace TheGrowth.EditorTools.Scripting
             if (result == typeof(Slot) || result == typeof(Shape))
                 return SplitWords(result.Name);
 
-            return GetKind(type) == ScriptSegmentKind.Number ? "number" : "value";
+            return GetKind(type) switch
+            {
+                ScriptSegmentKind.Number => "number",
+                ScriptSegmentKind.Tag => "tag",
+                _ => "value",
+            };
         }
 
         private static string SplitWords(string name)

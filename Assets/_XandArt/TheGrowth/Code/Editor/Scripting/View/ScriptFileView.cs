@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Text;
 using TheGrowth.Core.Content;
 using TheGrowth.Core.Scripting;
 using TheGrowth.EditorTools.Content;
@@ -15,7 +14,7 @@ namespace TheGrowth.EditorTools.Scripting
     /// <summary>
     /// Файл скрипта в инспекторе: шапка (имя, счётчик ошибок, открыть файл) и <see cref="ScriptView"/>. Встраивается в любой
     /// инспектор UI Toolkit. Файл на диске и набор ID контента проверяются раз в <see cref="CheckInterval"/> мс: изменились -
-    /// редактор рисуется заново, свёрнутость и выбор остаются.
+    /// редактор рисуется заново, свёрнутость и выбор остаются. Правки - <see cref="Edit"/>.
     /// </summary>
     public sealed class ScriptFileView : VisualElement
     {
@@ -24,8 +23,12 @@ namespace TheGrowth.EditorTools.Scripting
         private readonly string m_Path;
         private readonly ScriptFileKind m_Kind;
         private readonly Button m_Errors;
+        private readonly HelpBox m_Message = new HelpBox();
+        private readonly ScriptFileHistory m_History;
+        private readonly ScriptValueEditing m_ValueEditing;
         private DateTime m_WriteTime;
         private Hash128 m_Dependencies;
+        private string m_EditError;
 
         /// <param name="assetPath">Файл <c>.script</c> или <c>.dialog</c> (<c>Assets/...</c>).</param>
         public ScriptFileView(string assetPath)
@@ -38,9 +41,16 @@ namespace TheGrowth.EditorTools.Scripting
             m_Errors = new Button(() => View.GoToFirstError());
             m_Errors.AddToClassList("script-file__errors");
             Add(CreateHeader());
+            m_Message.AddToClassList("script-file__message");
+            Add(m_Message);
             View.AddToClassList("script-file__view");
             View.LinkOpened += OpenSection;
             Add(View);
+
+            m_History = ScriptFileHistory.Get(assetPath);
+            m_ValueEditing = new ScriptValueEditing(this, m_Kind);
+            RegisterCallback<AttachToPanelEvent>(_ => m_History.Changed += HandleWritten);
+            RegisterCallback<DetachFromPanelEvent>(_ => HandleDetached());
 
             Check();
             schedule.Execute(Check).Every(CheckInterval);
@@ -51,10 +61,20 @@ namespace TheGrowth.EditorTools.Scripting
 
         public ScriptView View { get; } = new ScriptView();
 
+        // null - реестр команд с ошибками
+        public ScriptProjectLanguage Language { get; private set; }
+
+        private void HandleDetached()
+        {
+            m_History.Changed -= HandleWritten;
+            m_ValueEditing.Close();
+        }
+
         // Файл изменили или по ссылке из другого файла перешли к его секции (этот редактор мог быть уже открыт)
         internal void Check()
         {
             Refresh();
+            UpdateAccess();
             if (View.State.TargetSection is not { } target)
                 return;
 
@@ -65,45 +85,122 @@ namespace TheGrowth.EditorTools.Scripting
         // Перечитать файл, если он или набор ID контента изменились; true - нарисован заново
         public bool Refresh()
         {
+            return Refresh(canWait: false);
+        }
+
+        /// <param name="canWait">Файл занят - подождать; иначе его прочитает следующая проверка.</param>
+        private bool Refresh(bool canWait)
+        {
             var writeTime = File.GetLastWriteTimeUtc(m_Path);
             var dependencies = AssetDatabase.GetAssetDependencyHash(m_Path);
             if (View.Document != null && writeTime == m_WriteTime && dependencies == m_Dependencies)
                 return false;
 
-            string text;
-            try
-            {
-                text = File.Exists(m_Path) ? File.ReadAllText(m_Path, Encoding.UTF8) : null;
-            }
-            catch (IOException) when (View.Document != null)
-            {
-                // Файл еще пишут: следующая проверка прочитает
+            if (!canWait && View.Document != null && ScriptFileTool.IsLocked(m_Path))
                 return false;
-            }
 
-            m_WriteTime = writeTime;
+            var text = ScriptFileTool.Read(m_Path, out string readError, out bool isBusy);
+            if (isBusy && View.Document != null)
+                return false;
+
+            // Не прочитан при открытии: время не запоминается, следующая проверка прочитает
+            m_WriteTime = isBusy ? default : writeTime;
             m_Dependencies = dependencies;
-            var language = ScriptProjectLanguage.ForProject(out string error);
-            var document = CreateDocument(language, text, error);
+            Language = ScriptProjectLanguage.ForProject(out string error);
+            if (text != null)
+                m_History.Sync(text);
+
+            var document = text != null
+                ? CreateDocument(text, error)
+                : ScriptDocument.CreateBlocked(ScriptParser.GetFileId(m_Path), string.Empty, readError);
             if (IsSame(View.Document, document))
                 return false;
 
-            View.Show(document, language?.Tags);
+            m_EditError = null;
+            m_ValueEditing.Close();
+            View.Show(document, Language?.Tags);
             ShowErrorCount(document);
+            UpdateAccess();
             Refreshed?.Invoke();
             return true;
         }
 
-        private ScriptDocument CreateDocument(ScriptProjectLanguage language, string text, string error)
+        private ScriptDocument CreateDocument(string text, string error)
         {
             var fileId = ScriptParser.GetFileId(m_Path);
-            if (text == null)
-                return ScriptDocument.CreateBlocked(fileId, string.Empty, $"File not found: {m_Path}");
-
-            return language != null
-                ? ScriptDocument.Create(language, fileId, m_Kind, text)
+            return Language != null
+                ? ScriptDocument.Create(Language, fileId, m_Kind, text)
                 : ScriptDocument.CreateBlocked(fileId, text, $"The script registry is invalid:\n{error}");
         }
+
+#region Editing
+
+        /// <summary>
+        /// Изменить скрипт и записать файл одним шагом Undo: каноническая печать, переимпорт. false - файл прежний, причина - под
+        /// шапкой: Play, файл изменен снаружи (он показан заново, места <paramref name="change"/> - от прежнего дерева),
+        /// результат не читается обратно.
+        /// </summary>
+        /// <param name="undoName">Шаг в меню Edit.</param>
+        /// <param name="selectedPath">Блок для выбора после правки (<see cref="ScriptBlock.Path"/>); нет его - внешний.</param>
+        /// <param name="change">Правка дерева (<see cref="ScriptTreeEditing"/>): исходный файл не меняет.</param>
+        public bool Edit(string undoName, string selectedPath, Func<ScriptFile, ScriptFile> change)
+        {
+            m_EditError = GetEditError(undoName, selectedPath, change);
+            UpdateAccess();
+            return m_EditError == null;
+        }
+
+        private string GetEditError(string undoName, string selectedPath, Func<ScriptFile, ScriptFile> change)
+        {
+            var blocker = ScriptFileHistory.GetPlayModeBlocker() ?? View.Document.Blocker;
+            if (blocker != null)
+                return blocker;
+
+            if (Refresh(canWait: true))
+                return "The file was changed outside of the inspector and is shown again: repeat the edit.";
+
+            var document = View.Document;
+            var changed = change(document.File);
+            var printed = new ScriptEditing(Language).Print(changed, m_Kind);
+            if (!printed.IsValid)
+                return $"The edit is not written, the script would be broken: {printed.Errors[0].Message}";
+
+            if (printed.Text == Language.Printer.Print(document.File))
+                return null;
+
+            // До записи: выбор читают все редакторы файла, в том числе созданный заново после переимпорта
+            var selected = View.Selected;
+            View.State.SaveSelection(CreateDocument(printed.Text, null).FindBlock(selectedPath));
+            var error = m_History.Write(document.Text, printed.Text, undoName);
+            if (error != null)
+                View.State.SaveSelection(selected);
+
+            // В окне записанный файл уже показан по событию Changed
+            if (error != null || panel == null)
+                HandleWritten();
+
+            return error;
+        }
+
+        // Файл записан здесь, в другом инспекторе или через Undo
+        private void HandleWritten()
+        {
+            m_WriteTime = default;
+            Refresh(canWait: true);
+        }
+
+        // Можно ли править сейчас; почему нельзя или почему не записана последняя правка - под шапкой
+        private void UpdateAccess()
+        {
+            var blocker = ScriptFileHistory.GetPlayModeBlocker();
+            View.IsEditable = blocker == null && View.Document.Blocker == null;
+            var message = blocker ?? m_EditError;
+            m_Message.text = message;
+            m_Message.messageType = blocker != null ? HelpBoxMessageType.Info : HelpBoxMessageType.Warning;
+            m_Message.EnableInClassList("growth-hidden", message == null);
+        }
+
+#endregion
 
         // Время записи меняет и переимпорт, и сохранение без правок: рисовать заново нечего
         private static bool IsSame(ScriptDocument a, ScriptDocument b)

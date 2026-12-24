@@ -455,7 +455,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
             var figures = GetFigures(chain.Sections[0]);
             Assert.AreEqual(2, figures.Count);
             Assert.AreEqual("slots around hero within 1", ((ScriptBlockView)figures[0]).Block.Text);
-            Assert.AreEqual("ray 0 3 m", ((ScriptGroupView)figures[1]).Group.Blocks.Single().Text);
+            Assert.AreEqual("ray 0 3m", ((ScriptGroupView)figures[1]).Group.Blocks.Single().Text);
         }
 
         [UnityTest]

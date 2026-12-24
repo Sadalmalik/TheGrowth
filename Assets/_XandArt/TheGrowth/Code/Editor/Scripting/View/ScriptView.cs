@@ -21,11 +21,18 @@ namespace TheGrowth.EditorTools.Scripting
         private const string StylePath = ContentRegistryBuilder.ContentRoot + "/Code/Editor/Scripting/View/ScriptView.uss";
         private const string HoveredClass = "script-block--hovered";
         private const string SelectedClass = "script-block--selected";
+        private const string ReadOnlyClass = "script-view--readonly";
+
+        // Сдвиг указателя, после которого нажатие - уже не клик
+        private const float ClickDistance = 4f;
 
         private readonly Dictionary<ScriptBlock, ScriptBlockView> m_Blocks = new Dictionary<ScriptBlock, ScriptBlockView>();
         private readonly List<ScriptSectionView> m_Sections = new List<ScriptSectionView>();
         private ScriptBlockView m_Hovered;
         private ScriptRowView m_UnderlinedRow;
+        private ScriptSegmentView m_Pressed;
+        private Vector2 m_PressPosition;
+        private bool m_IsPressed;
 
         public ScriptView()
         {
@@ -34,10 +41,34 @@ namespace TheGrowth.EditorTools.Scripting
             RegisterCallback<PointerOverEvent>(evt => Hover(evt.target as VisualElement));
             RegisterCallback<PointerLeaveEvent>(_ => Hover(null));
             RegisterCallback<PointerDownEvent>(HandlePointerDown);
+            RegisterCallback<PointerUpEvent>(HandlePointerUp);
+
+            // Цель самого события меню - ScriptView; под курсором - цель нажатия
+            this.AddManipulator(new ContextualMenuManipulator(
+                evt => FillMenu(evt.menu, evt.triggerEvent?.target as VisualElement)));
         }
 
         // Ctrl+клик по ссылке на секцию другого файла
         public event Action<SectionRef> LinkOpened;
+
+        // Клик по сегменту, у которого есть место (ScriptSegment.Place)
+        public event Action<ScriptSegmentView> SegmentClicked;
+
+        // ✕ у блока
+        public event Action<ScriptBlock> DeleteRequested;
+
+        // "+ operand" у списка or / and
+        public event Action<ScriptBlock> OperandRequested;
+
+        // Контекстное меню блока; место - под курсором, null - у слов команды, комментария и неразобранной строки
+        public event Action<DropdownMenu, ScriptBlock, ScriptPlace> MenuOpening;
+
+        // false - только просмотр: кнопок правки нет, клик по параметру лишь выбирает блок
+        public bool IsEditable
+        {
+            get => !ClassListContains(ReadOnlyClass);
+            set => EnableInClassList(ReadOnlyClass, !value);
+        }
 
         public ScriptDocument Document { get; private set; }
 
@@ -70,6 +101,7 @@ namespace TheGrowth.EditorTools.Scripting
             m_Sections.Clear();
             m_Hovered = null;
             m_UnderlinedRow = null;
+            m_Pressed = null;
             Selected = null;
             Document = document;
             Tags = tags;
@@ -135,26 +167,89 @@ namespace TheGrowth.EditorTools.Scripting
                 m_UnderlinedRow?.Underline(null);
 
             m_UnderlinedRow = row;
-            row?.Underline(element.GetFirstOfType<ScriptSegmentView>()?.Segment.Place);
+            var place = element?.GetFirstOfType<ScriptSegmentView>()?.Segment.Place;
+            row?.Underline(IsEditable ? place : null);
+        }
+
+        internal void RequestDelete(ScriptBlock block)
+        {
+            DeleteRequested?.Invoke(block);
+        }
+
+        internal void RequestOperand(ScriptBlock block)
+        {
+            OperandRequested?.Invoke(block);
+        }
+
+        // null - блок не на экране: секция или блок с заголовком свернуты
+        internal ScriptBlockView FindView(ScriptBlock block)
+        {
+            return block != null && m_Blocks.TryGetValue(block, out ScriptBlockView view) ? view : null;
         }
 
         private void HandlePointerDown(PointerDownEvent evt)
         {
             var element = evt.target as VisualElement;
             var view = element?.GetFirstOfType<ScriptBlockView>();
-            if (evt.button != 0 || view == null)
+            m_IsPressed = false;
+            if (evt.button != 0 || !IsShown(view) || element.GetFirstOfType<ScriptLiteralField>() != null)
                 return;
 
-            var segment = element.GetFirstOfType<ScriptSegmentView>()?.Segment;
+            var segmentView = element.GetFirstOfType<ScriptSegmentView>();
+            var segment = segmentView?.Segment;
             if (evt.actionKey && segment is { Kind: ScriptSegmentKind.Link })
             {
                 OpenLink((SectionRef)segment.Place.GetValue());
                 return;
             }
 
+            m_IsPressed = true;
+            m_Pressed = segmentView;
+            m_PressPosition = evt.position;
             Select(view.Block);
             if (view.TitleRow != null && (element == view.TitleRow || view.TitleRow.Contains(element)))
                 view.SetExpanded(!view.IsExpanded);
+        }
+
+        // Клик - по нажатому сегменту: выбор блока сдвигает строки. Нажатие перерисовало скрипт - по сегменту под указателем
+        private void HandlePointerUp(PointerUpEvent evt)
+        {
+            bool isClick = m_IsPressed && Vector2.Distance(m_PressPosition, evt.position) < ClickDistance;
+            m_IsPressed = false;
+            if (evt.button != 0 || !isClick)
+                return;
+
+            var element = evt.target as VisualElement;
+            var segment = m_Pressed ?? element?.GetFirstOfType<ScriptSegmentView>();
+            var block = segment?.GetFirstAncestorOfType<ScriptBlockView>();
+            m_Pressed = null;
+            if (!IsShown(block))
+                return;
+
+            if (block.Block != Selected)
+                Select(block.Block);
+
+            if (IsEditable && segment.Segment.Place != null)
+                SegmentClicked?.Invoke(segment);
+        }
+
+        // Блок текущего документа: элементы прежнего еще приходят в событиях
+        private bool IsShown(ScriptBlockView view)
+        {
+            return view != null && FindView(view.Block) == view;
+        }
+
+        // Меню блока, в котором лежит element
+        internal void FillMenu(DropdownMenu menu, VisualElement element)
+        {
+            var view = element?.GetFirstOfType<ScriptBlockView>();
+            if (!IsShown(view) || element.GetFirstOfType<ScriptLiteralField>() != null)
+                return;
+
+            Select(view.Block);
+            var expression = view.Block is { Command: null, IsBroken: false } ? view.Block.Place : null;
+            var place = element.GetFirstOfType<ScriptSegmentView>()?.Segment.Place ?? expression;
+            MenuOpening?.Invoke(menu, view.Block, place);
         }
 
         // Ссылка call / goto: секция этого файла или LinkOpened

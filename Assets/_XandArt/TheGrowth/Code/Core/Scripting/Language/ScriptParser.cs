@@ -36,6 +36,20 @@ namespace TheGrowth.Core.Scripting
             return new ParseSession(Registry, Content, Variables, fileId, kind).Run(text);
         }
 
+        /// <summary>
+        /// Одно значение параметра типа <paramref name="type"/> в записи языка: литерал, <c>$имя</c>, <c>[узел]</c>. false -
+        /// причина в <paramref name="error"/>. Ограничения параметра (<see cref="ScriptParam.Filters"/>) не проверяются.
+        /// </summary>
+        public bool TryParseValue(
+            ScriptValueType type,
+            ScriptFileKind kind,
+            string text,
+            out object value,
+            out string error)
+        {
+            return new ParseSession(Registry, Content, Variables, "value", kind).TryReadValue(type, text, out value, out error);
+        }
+
         // Разбор по имени файла: ID - имя без расширения, тип - по расширению
         public ScriptParseResult ParseFile(string path, string text)
         {

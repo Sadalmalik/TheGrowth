@@ -16,12 +16,14 @@ namespace TheGrowth.EditorTools.Scripting
         private const string AnySlotText = "any slot";
 
         private readonly ScriptProjectLanguage m_Language;
+        private readonly ScriptTreeEditing m_Editing;
         private readonly Dictionary<string, int> m_CountsByTitle = new Dictionary<string, int>();
         private ScriptSectionBlock m_Section;
 
         public ScriptDocumentBuilder(ScriptProjectLanguage language)
         {
             m_Language = language;
+            m_Editing = new ScriptTreeEditing(language);
         }
 
         public IReadOnlyList<ScriptSectionBlock> Build(ScriptFile file)
@@ -117,7 +119,7 @@ namespace TheGrowth.EditorTools.Scripting
             for (var i = 0; i < (commands?.Count ?? 0); i++)
             {
                 var place = block.Place.GetChild(param, i);
-                group.Add(CreateCommand(commands[i], place, block, $"{block.Path}/{param.Name}/{i}"));
+                group.Add(CreateCommand(commands[i], place, block, block.GetChildPath(param, i)));
             }
 
             return group;
@@ -139,7 +141,7 @@ namespace TheGrowth.EditorTools.Scripting
         // Выражение отдельным блоком: свойство, параметр под строкой, операнд
         private ScriptBlock CreateExpression(ScriptPlace place, ScriptBlock parent, string path)
         {
-            var block = new ScriptBlock(m_Section, parent, place, path);
+            var block = new ScriptBlock(m_Section, parent, place, path) { CanDelete = m_Editing.CanDelete(place) };
             var node = place.IsUnset ? null : place.GetNode();
             var template = GetTemplate(node);
             var kind = ScriptOperatorTool.GetKind(template);
@@ -153,7 +155,7 @@ namespace TheGrowth.EditorTools.Scripting
             var left = place.GetChild(parameters[0]);
             var right = place.GetChild(parameters[1]);
             if (kind == ScriptOperatorKind.Except)
-                block.Lead = CreateExpression(left, block, $"{path}/{left.Param.Name}");
+                block.Lead = CreateExpression(left, block, block.GetChildPath(left.Param));
 
             var row = AddRow(block);
             row.Add(new ScriptSegment(ScriptSegmentKind.Keyword, template.Header.Elements[1].Literal.Text, place));
@@ -181,8 +183,7 @@ namespace TheGrowth.EditorTools.Scripting
         private ScriptGroup CreateExpressionGroup(ScriptPlace place, ScriptBlock parent)
         {
             var group = new ScriptGroup(ScriptGroupKind.Value, place);
-            var index = place.Index != null ? $"/{place.Index}" : string.Empty;
-            group.Add(CreateExpression(place, parent, $"{parent.Path}/{place.Param.Name}{index}"));
+            group.Add(CreateExpression(place, parent, parent.GetChildPath(place.Param, place.Index)));
             return group;
         }
 
@@ -278,13 +279,12 @@ namespace TheGrowth.EditorTools.Scripting
             // Знак сравнения - часть фразы, а не значение
             bool isSign = type.Kind == ScriptValueKind.Enum && !ScriptSyntax.IsIdentifier(text);
             var kind = isSign ? ScriptSegmentKind.Word : ScriptValueTool.GetKind(type);
-            var shown = text switch
-            {
-                "<=" => "≤",
-                ">=" => "≥",
-                _ => text,
-            };
-            row.Add(new ScriptSegment(kind, shown, place, isGlued));
+
+            // Единица - слитно с числом: 2.5m
+            bool isSuffix = type.Kind == ScriptValueKind.Enum
+                && type.Enum.TryGetMember(value, out ScriptEnumMember member)
+                && member.IsSuffix;
+            row.Add(new ScriptSegment(kind, ScriptValueTool.FormatSign(text), place, isGlued || isSuffix));
         }
 
 #endregion

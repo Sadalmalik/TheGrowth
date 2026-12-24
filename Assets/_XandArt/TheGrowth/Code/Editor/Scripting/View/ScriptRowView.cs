@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TheGrowth.Core.Scripting;
@@ -56,6 +57,14 @@ namespace TheGrowth.EditorTools.Scripting
             }
         }
 
+        // ✕ справа: видна у блока под курсором и выбранного, место занято всегда - строка не переносится иначе
+        public void AddRemoveButton(Action clicked)
+        {
+            var button = EditorControlTool.CreateIconButton("✕", "Delete", clicked);
+            button.AddToClassList("script-row__remove");
+            Add(button);
+        }
+
         // Место под хэндл слева: 10 px, чтобы строка под курсором не сдвигалась
         public static VisualElement CreateHandleSpace()
         {
@@ -106,6 +115,9 @@ namespace TheGrowth.EditorTools.Scripting
     // Сегмент строки: надпись цвета своего вида или чип тега
     public sealed class ScriptSegmentView : VisualElement
     {
+        private const string EditedClass = "script-segment--edited";
+        private const string SuffixName = "suffix";
+
         public ScriptSegmentView(ScriptSegment segment, TagCatalog tags)
         {
             Segment = segment;
@@ -119,6 +131,7 @@ namespace TheGrowth.EditorTools.Scripting
             }
 
             var label = new Label(segment.ToString()) { enableRichText = false };
+            label.AddToClassList("script-segment__text");
             if (segment.Kind == ScriptSegmentKind.Broken)
                 ScriptRowView.SetSourceFont(label);
 
@@ -126,5 +139,21 @@ namespace TheGrowth.EditorTools.Scripting
         }
 
         public ScriptSegment Segment { get; }
+
+        // Поле ввода вместо текста, знаки после значения (m, %) остаются; EndEdit возвращает как было
+        public void BeginEdit(ScriptLiteralField field)
+        {
+            AddToClassList(EditedClass);
+            Insert(0, field);
+            if (Segment.Suffix.Length > 0)
+                Add(new Label(Segment.Suffix) { name = SuffixName });
+        }
+
+        public void EndEdit()
+        {
+            RemoveFromClassList(EditedClass);
+            this.Q<ScriptLiteralField>()?.RemoveFromHierarchy();
+            this.Q<Label>(SuffixName)?.RemoveFromHierarchy();
+        }
     }
 }

@@ -185,6 +185,9 @@ namespace TheGrowth.Tests.EditMode.Controls
             Assert.IsFalse(items[0].IsEnabled);
             var all = VariablePicker.CreateItems(m_Kit.Variables, scope: null);
             Assert.That(all.Select(item => item.Group).Distinct(), Is.EqualTo(new[] { "game", "profile", "card" }));
+            var bools = VariablePicker.CreateItems(m_Kit.Variables, null, filter: item => item.Type == VariableType.Bool);
+            Assert.IsNotEmpty(bools);
+            Assert.IsTrue(bools.All(item => item.Note.StartsWith("bool")));
         }
 
         [Test]

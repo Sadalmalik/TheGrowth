@@ -92,6 +92,12 @@ namespace TheGrowth.Core.Scripting
             return PrintNode(null, node);
         }
 
+        // Значение параметра типа type, как оно пишется в строке; TryParseValue читает его обратно
+        public string PrintParamValue(ScriptValueType type, object value)
+        {
+            return value is IEvaluator or Condition ? PrintNode(null, value) : PrintLiteral(type, value);
+        }
+
 #region Commands
 
         private void AppendBlock(StringBuilder builder, IReadOnlyList<Command> commands, int depth)

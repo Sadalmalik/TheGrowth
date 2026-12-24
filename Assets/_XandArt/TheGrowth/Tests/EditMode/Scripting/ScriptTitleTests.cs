@@ -238,7 +238,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
             var language = ScriptProjectLanguage.ForProject(out string registryError);
             Assert.IsNull(registryError);
             var editing = new ScriptEditing(language);
-            Assert.IsNull(editing.WriteBlocker);
+            Assert.IsNull(language.Blocker);
 
             var paths = Directory.GetFiles(
                 $"{ContentRegistryBuilder.ContentRoot}/Content",
@@ -248,7 +248,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
             foreach (var path in paths)
             {
                 var text = File.ReadAllText(path);
-                var result = editing.Process(ScriptParser.GetFileId(path), ScriptFileKind.Script, text);
+                var file = language.Parser.Parse(ScriptParser.GetFileId(path), ScriptFileKind.Script, text).File;
+                var result = editing.Print(file, ScriptFileKind.Script);
 
                 Assert.IsTrue(result.IsValid, string.Join("\n", result.Errors));
                 var titles = GetTitles(text);

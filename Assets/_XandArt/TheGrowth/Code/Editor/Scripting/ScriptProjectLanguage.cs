@@ -1,19 +1,31 @@
 using System;
+using TheGrowth.Core.Content;
 using TheGrowth.Core.Scripting;
 using TheGrowth.Core.Tags;
+using TheGrowth.Core.Variables;
 using TheGrowth.EditorTools.Content;
+using UnityEditor;
 
 namespace TheGrowth.EditorTools.Scripting
 {
-    // Язык скриптов в редакторе: парсер и принтер с одними резолверами, теги
+    // Язык скриптов в редакторе: парсер и принтер с одними резолверами; теги, переменные и контент - для списков выбора
     public sealed class ScriptProjectLanguage
     {
         /// <param name="blocker">Почему дерево нельзя ни показать, ни записать; null - можно.</param>
-        public ScriptProjectLanguage(ScriptParser parser, TagCatalog tags = null, string blocker = null)
+        /// <param name="content">Конфиги и файлы скриптов для списков выбора; null - списки без них.</param>
+        public ScriptProjectLanguage(
+            ScriptParser parser,
+            TagCatalog tags = null,
+            string blocker = null,
+            IContentRegistry content = null)
         {
             Parser = parser ?? throw new ArgumentNullException(nameof(parser));
             Printer = new ScriptPrinter(parser.Registry, parser.Content, parser.Variables);
             Tags = tags ?? new TagCatalog(Array.Empty<TagDeclarations>());
+            Variables = content != null
+                ? VariableCatalog.FromContent(content)
+                : new VariableCatalog(Array.Empty<VariableDeclarations>());
+            Content = content;
             Blocker = blocker;
         }
 
@@ -22,6 +34,11 @@ namespace TheGrowth.EditorTools.Scripting
         public ScriptPrinter Printer { get; }
 
         public TagCatalog Tags { get; }
+
+        public VariableCatalog Variables { get; }
+
+        // null - реестра контента нет
+        public IContentRegistry Content { get; }
 
         public string Blocker { get; }
 
@@ -40,7 +57,8 @@ namespace TheGrowth.EditorTools.Scripting
             var content = ScriptImportValidator.GetContentResolver(path, out string warning);
             var variables = ScriptImportValidator.GetVariableResolver(path, out string variablesWarning);
             var parser = new ScriptParser(registry, content, variables);
-            return new ScriptProjectLanguage(parser, ContentCatalogTool.LoadTags(), warning ?? variablesWarning);
+            var assets = AssetDatabase.LoadAssetAtPath<ContentRegistry>(path);
+            return new ScriptProjectLanguage(parser, ContentCatalogTool.LoadTags(), warning ?? variablesWarning, assets);
         }
     }
 }
