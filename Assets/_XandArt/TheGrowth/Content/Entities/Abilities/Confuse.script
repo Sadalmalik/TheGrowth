@@ -1,5 +1,5 @@
 /// Квадрат вокруг героя
-AllowedMoves -> [slots in [square 2 cells] around [hero]]
+AllowedMoves -> [slots in [[[line 30 5 cells] or [line 150 5 cells]] or [line 270 4 cells]] around [hero]]
 
 OnPlaced:
     if [[card under [active card]] has tag Monster]

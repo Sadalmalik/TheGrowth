@@ -8,6 +8,7 @@ using TheGrowth.Game.Flow;
 using TheGrowth.Model.Cards;
 using TheGrowth.Model.Entities;
 using TheGrowth.Model.Expeditions;
+using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Cards;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -65,6 +66,24 @@ namespace TheGrowth.Tests.PlayMode.Flow
             Assert.AreEqual(0, pool.CountActive);
         }
 
+        // Герой встает среди закрытых карт: ход ждет волну, хотя Teleport уже возвращается в руку
+        [UnityTest]
+        public IEnumerator Teleport_ClosedCardsAround_TurnEnds()
+        {
+            yield return EnterExpedition();
+            var expedition = Flow.Session.Get<ExpeditionSystem>();
+            var teleport = Slots.Expedition.Hand.Entities.Single(card => card.Model.Id == "Teleport");
+            var target = expedition.GetAllowedMoves(teleport).OrderByDescending(CountClosedAround).First();
+            Assert.Greater(CountClosedAround(target), 0);
+            var turn = expedition.TurnNumber;
+
+            var play = expedition.Play(teleport, target).Preserve();
+            yield return WaitUntil(() => play.Status != UniTaskStatus.Pending);
+
+            Assert.AreSame(target, Slots.GetSlot(Slots.Expedition.Hero));
+            Assert.AreEqual(turn + 1, expedition.TurnNumber);
+        }
+
         [UnityTest]
         public IEnumerator FlippedBackHalfway_ShownRight()
         {
@@ -99,6 +118,20 @@ namespace TheGrowth.Tests.PlayMode.Flow
             yield return WaitUntil(() => wait.Status == UniTaskStatus.Succeeded);
 
             Assert.IsFalse(view.gameObject.activeSelf);
+        }
+
+        // Закрытые карты в соседних клетках, шаг сетки поля - 2.1 x 2.8 м
+        private int CountClosedAround(Slot slot)
+        {
+            var center = Presenter.FindSlot(slot.Id).transform.position;
+            return Slots.Expedition.Field.Cells.Count(cell =>
+            {
+                var offset = Presenter.FindSlot(cell.Id).transform.position - center;
+                return cell != slot
+                    && Mathf.Abs(offset.x) < 3f
+                    && Mathf.Abs(offset.z) < 4f
+                    && cell.Entities.Any(card => card.Get<CardBrain>() is { IsFaceUp: false });
+            });
         }
 
         private Entity GetFieldCard()

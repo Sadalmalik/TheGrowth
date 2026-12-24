@@ -224,10 +224,10 @@ namespace TheGrowth.Tests.EditMode.Cards
 
         // Карта под активной (b2) - сразу, вместе с первой картой волны
         [UnityTest]
-        public IEnumerator RevealAround_UnderAtOnce_AroundOneByOne_DoesNotWaitForFlips()
+        public IEnumerator RevealAround_OpensOneByOne_DoesNotWaitForFlips()
         {
             Open();
-            var closed = new[] { "b2", "a1", "b1", "c3" }
+            var closed = new[] { "a1", "b1", "b2", "c3" }
                 .Select(cell => m_Cards.Place(m_Kit.Alpha, cell, faceUp: false))
                 .ToArray();
             var active = m_Cards.Place(m_Kit.Plain, "b2");
@@ -246,7 +246,7 @@ namespace TheGrowth.Tests.EditMode.Cards
             }
 
             Assert.IsTrue(run.IsCompleted);
-            Assert.That(counts, Is.EqualTo(new[] { 2, 3, 4 }));
+            Assert.That(counts, Is.EqualTo(new[] { 1, 2, 3, 4 }));
             Assert.That(opened, Is.EqualTo(closed));
             Assert.That(m_Cards.Trace.Entries, Is.EqualTo(new[] { "Plain: next" }), "OnFlipped waits for the flips");
             Assert.IsFalse(m_Cards.Runner.IsIdle, "no save point until the flips end");
@@ -258,18 +258,16 @@ namespace TheGrowth.Tests.EditMode.Cards
         }
 
         [Test]
-        public void RevealAround_OpenCardsAndUnder_NoPause()
+        public void RevealAround_OpenCards_NoPause()
         {
             Open();
             foreach (var cell in new[] { "a1", "a2", "a3", "b1" })
                 m_Cards.Place(m_Kit.Alpha, cell);
 
-            var under = m_Cards.Place(m_Kit.Alpha, "b2", faceUp: false);
             var active = m_Cards.Place(m_Kit.Plain, "b2");
 
             var run = RunScript(active, "call Cards.RevealAround");
             Assert.IsTrue(run.IsCompleted, "nothing to open around");
-            Assert.IsTrue(CardSession.IsFaceUp(under));
 
             var closed = m_Cards.Place(m_Kit.Alpha, "c3", faceUp: false);
             RunScript(active, "call Cards.RevealAround");

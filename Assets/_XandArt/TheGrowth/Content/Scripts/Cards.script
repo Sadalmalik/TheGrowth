@@ -1,6 +1,4 @@
 RevealAround:
-    background
-        reveal [card under [active card]]
     for each card in [cards in [slots in [square 1 cells] around [active card]]]
         if [not [[iterating card] is revealed]]
             background

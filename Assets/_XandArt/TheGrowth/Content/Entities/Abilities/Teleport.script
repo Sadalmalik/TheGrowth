@@ -1,9 +1,11 @@
-/// Ромб вокруг героя, кроме препятствий и выхода
-AllowedMoves -> [[slots in [rhombus 3 cells] around [hero]] except [[slot of [hero]] or [[slots of [[cards tagged Obstacle] or [cards tagged Exit]]] or [free slots]]]]
+/// Круг вокруг героя, кроме препятствий и выхода
+AllowedMoves -> [[slots in [circle 3.5 cells] around [hero]] except [[slot of [hero]] or [[slots of [[cards tagged Obstacle] or [cards tagged Exit]]] or [free slots]]]]
 
 OnPlaced:
-    reveal [card under [active card]]
-    move [card under [active card]] to [slot of [hero]] without hooks
-    move [hero] to [slot of [active card]]
     // камера — к герою (E06)
-    call Abilities.Spend
+    background
+        reveal [card under [active card]]
+    parallel
+        move [card under [active card]] to [slot of [hero]] without hooks
+        move [hero] to [slot of [active card]]
+        call Abilities.Spend

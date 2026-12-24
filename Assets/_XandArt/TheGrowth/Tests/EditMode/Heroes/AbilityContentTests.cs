@@ -200,8 +200,11 @@ namespace TheGrowth.Tests.EditMode.Heroes
             var revolver = InHand(m_Revolver);
             var confuse = InHand(m_Confuse);
 
-            Assert.That(Moves(vision), Is.EqualTo(AllCells), "Vision: square 2 around the hero");
-            Assert.That(Moves(confuse), Is.EqualTo(AllCells), "Confuse: square 2 around the hero");
+            Assert.That(Moves(vision), Is.EqualTo(AllCells), "Vision: the whole field");
+            Assert.That(
+                Moves(confuse),
+                Is.EqualTo(new[] { "a3", "b1", "b2", "b3", "b4", "b5", "c2", "c3", "c4", "d1", "d2", "d3", "d4", "d5", "e3" }),
+                "Confuse: three lines through the hero");
             Assert.That(
                 Moves(revolver),
                 Is.EqualTo(new[] { "b2", "b3", "b4", "c2", "c4", "d2", "d3", "d4" }),
@@ -213,17 +216,14 @@ namespace TheGrowth.Tests.EditMode.Heroes
         }
 
         [Test]
-        public void Teleport_AllowedMoves_RhombusThree_WithoutObstaclesExitAndFree()
+        public void Teleport_AllowedMoves_Circle_WithoutObstaclesExitAndFree()
         {
             PlaceHero(m_Lucia);
             var teleport = InHand(m_Teleport);
             foreach (var cell in AllCells.Where(cell => cell != "c3"))
                 m_Cards.Place(m_Kit.Herb, cell);
 
-            Assert.That(
-                Moves(teleport),
-                Is.EqualTo(Except("a1", "a5", "c3", "e1", "e5")),
-                "rhombus 3 without the hero cell");
+            Assert.That(Moves(teleport), Is.EqualTo(Except("c3")), "circle 3.5 without the hero cell");
 
             m_Cards.Place(m_Kit.Rock, "a3");
             m_Cards.Place(m_Kit.Exit, "e3");
@@ -231,7 +231,7 @@ namespace TheGrowth.Tests.EditMode.Heroes
             m_Cards.Slots.Move(m_Cards.Cell("b3").Entities[0], m_Cards.Slots.Expedition.Discard);
             Assert.That(
                 Moves(teleport),
-                Is.EqualTo(Except("a1", "a5", "c3", "e1", "e5", "a3", "e3", "b3")),
+                Is.EqualTo(Except("c3", "a3", "e3", "b3")),
                 "monsters are allowed");
         }
 
@@ -341,10 +341,10 @@ namespace TheGrowth.Tests.EditMode.Heroes
         {
             PlaceHero(m_Lucia);
             var confuse = InHand(m_Confuse);
-            var monster = m_Cards.Place(m_Kit.Monster, "e5");
+            var monster = m_Cards.Place(m_Kit.Monster, "d5");
             m_Cards.Run(monster, "set [active card].charges to 0");
 
-            Play(confuse, "e5");
+            Play(confuse, "d5");
 
             Assert.AreEqual(1, m_Cards.Charges(monster), "the monster waits one step");
             Assert.AreEqual(2, m_Cards.Charges(confuse));
@@ -352,7 +352,7 @@ namespace TheGrowth.Tests.EditMode.Heroes
 
             CardSession.Complete(Cards.InvokeHook(monster, CardHooks.OnStep));
             Assert.AreSame(
-                m_Cards.Cell("e5"),
+                m_Cards.Cell("d5"),
                 m_Cards.Slots.GetSlot(monster),
                 "the monster spends its charge instead of moving");
         }
@@ -362,9 +362,9 @@ namespace TheGrowth.Tests.EditMode.Heroes
         {
             PlaceHero(m_Lucia);
             var confuse = InHand(m_Confuse);
-            m_Cards.Place(m_Kit.Herb, "a1");
+            m_Cards.Place(m_Kit.Herb, "b1");
 
-            Play(confuse, "a1");
+            Play(confuse, "b1");
 
             Assert.AreEqual(3, m_Cards.Charges(confuse));
             Assert.AreSame(Hand, m_Cards.Slots.GetSlot(confuse));
