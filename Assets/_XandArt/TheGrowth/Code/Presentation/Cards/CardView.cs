@@ -63,6 +63,7 @@ namespace TheGrowth.Presentation.Cards
         private VariableDeclaration m_NumberVariable;
         private CardBrain m_Brain;
         private CardAnimationSet m_Animations;
+        private FlipWave m_FlipWave;
 
         // Идущие анимации, которых ждет модель (сдвиг в слоте, наведение и повтор реакции к ним не относятся)
         private int m_AnimationCount;
@@ -96,13 +97,14 @@ namespace TheGrowth.Presentation.Cards
         // Показываемая карта; вьюха свободна - null
         public Entity Entity { get; private set; }
 
-        internal void Bind(Entity entity, CardViewConfig config, VariableCatalog variables)
+        internal void Bind(Entity entity, CardViewConfig config, VariableCatalog variables, FlipWave flipWave)
         {
             if (Entity != null)
                 throw new InvalidOperationException($"{name} already shows {Entity}");
 
             Entity = entity ?? throw new ArgumentNullException(nameof(entity));
             m_Animations = config.Animations;
+            m_FlipWave = flipWave;
             var visual = entity.Get<CardVisual>()?.Settings;
             var background = visual?.Background;
             SetSprite(m_Background, background != null ? background : config.DefaultBackground);
@@ -124,7 +126,17 @@ namespace TheGrowth.Presentation.Cards
 
         private void HandleFaceChanged(CardBrain brain)
         {
-            FlipAsync(brain.IsFaceUp).Forget();
+            // Не дождалась очереди и снова повернута стороной, которую показывает
+            if (FlipAnimator.IsDelayed)
+            {
+                CancelFlipAsync().Forget();
+                return;
+            }
+
+            // Очередь - только у стоящих карт: переворот на полпути не замирает, в полете карта переворачивается сразу
+            bool isStanding = !FlipAnimator.IsPlaying && !IsMoving;
+            var delay = isStanding ? m_FlipWave.TakeTurn() * m_Animations.FlipInterval : 0f;
+            FlipAsync(brain.IsFaceUp, delay).Forget();
         }
 
         private void HandleVariableChanged(VariableChanged change)
@@ -214,6 +226,7 @@ namespace TheGrowth.Presentation.Cards
             TiltAnimator.Stop();
             FlipAnimator.Stop();
             m_Animations = null;
+            m_FlipWave = null;
             ResetLayerOverrides();
             ResetNode(transform);
             ResetNode(m_Reaction);
@@ -268,6 +281,11 @@ namespace TheGrowth.Presentation.Cards
         public void MoveTo(Pose pose, AnimationProfile profile, AnimationProfile land = null)
         {
             ResetTilt();
+
+            // В полете карта переворачивается сразу, а не по очереди
+            if (FlipAnimator.IsDelayed)
+                FlipAsync(m_Brain.IsFaceUp, delay: 0f).Forget();
+
             MoveAsync(pose, profile, land, delay: 0f, isAwaited: true).Forget();
         }
 
@@ -324,8 +342,8 @@ namespace TheGrowth.Presentation.Cards
             }
         }
 
-        // Подъем на месте и поворот - один профиль
-        private async UniTaskVoid FlipAsync(bool isFaceUp)
+        // Подъем на месте и поворот - один профиль; delay секунд карта видна прежней стороной
+        private async UniTaskVoid FlipAsync(bool isFaceUp, float delay)
         {
             BeginAnimation();
             try
@@ -335,7 +353,23 @@ namespace TheGrowth.Presentation.Cards
                     Vector3.zero,
                     GetFlipRotation(isFaceUp),
                     m_Animations.MoveTime,
-                    CancellationToken.None);
+                    CancellationToken.None,
+                    delay);
+            }
+            finally
+            {
+                EndAnimation();
+            }
+        }
+
+        // Ожидание не завершается внутри события модели: за переворотом может начаться перемещение
+        private async UniTaskVoid CancelFlipAsync()
+        {
+            BeginAnimation();
+            try
+            {
+                FlipAnimator.Stop();
+                await UniTask.Yield();
             }
             finally
             {

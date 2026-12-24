@@ -33,6 +33,7 @@ namespace TheGrowth.Presentation.Cards
         private LocationRoot m_Root;
 #pragma warning restore CS0649
 
+        private readonly FlipWave m_FlipWave = new FlipWave();
         private CardViewConfig m_Config;
 
         // Локации без карт конфиг не нужен
@@ -71,7 +72,7 @@ namespace TheGrowth.Presentation.Cards
             var view = pool.Get(parent);
             m_Active.Add(view, pool);
             view.name = $"Card {card.InstanceId} {card.Model.Id}";
-            view.Bind(card, config, m_Variables);
+            view.Bind(card, config, m_Variables, m_FlipWave);
             return view;
         }
 
