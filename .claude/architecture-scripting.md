@@ -223,7 +223,7 @@ if [$trust_lucia > 3]
 | слот | `slot of [Card]`, `deck`, `hand`, `discard`, `backpack`, `inventory`, `nearest of [Slots] to [Card]`, `random slot of [Slots]` |
 | набор слотов | `field slots`, `free slots`, `slots tagged [Tag]`, `slots around [Card] within [Distance]`, `slots of [Cards]`, `[A] except [B]`, `[A] or [B]`, `[A] and [B]`, `slots in [Shape] around [Card]` (T075) |
 | число | `count of [Cards]`, `count of slots in [Slots]`, `random number from [A] to [B]` |
-| условие | `[Target] has tag [Tag]` (карта или слот), `[Slot] is empty`, `[Slot] is full` (T075), `[Value] exists` (карта или слот), `==` / `!=` (карты, слоты), `chance [Percent]%` |
+| условие | `[Target] has tag [Tag]` (карта или слот), `[Slot] is empty`, `[Slot] is full` (T075), `[Card] is revealed` (T121; пустая или уничтоженная карта — false, а `has tag` и `exists` для уничтоженной остаются истинными), `[Value] exists` (карта или слот), `==` / `!=` (карты, слоты), `chance [Percent]%` |
 | команда | `move [Card] to [Slot]`, `flip [Card]`, `reveal [Card]`, `hide [Card]`, `destroy [Card]`, `create [Model] in [Slot]` (`[ModelKind(Card)]`), `for each card in [Cards]` + блок |
 
 Отличия от предложения задачи:
@@ -245,8 +245,9 @@ if [$trust_lucia > 3]
 
 - `wait [Duration]s` (Core) — пауза в секундах масштабируемого игрового времени: `wait 0.1s`; 0 и меньше — без паузы. Разрешена везде. Отменяется вместе со скриптом сразу, не в следующем кадре. Это не ожидание игрока: точки сохранения во время паузы нет.
 - Не ждать команду — `background` с блоком, отдельной команды нет. Блок начинается синхронно: `reveal` в `background` меняет сторону карты в модели сразу, не ждутся только анимация и `OnFlipped`.
-- `Cards.RevealAround` открывает все карты одновременно и не ждёт переворотов. `OnFlipped` этих карт может сработать после конца хода (`end turn` и `end expedition` из него не принимаются) или не сработать, если карта уничтожена раньше.
-- Волна — `for each card` с `background` (`reveal [iterating card]`) и `wait 0.1s` внутри. `wait` откладывает и саму команду: карта, открытая после паузы, может пропустить `OnStep` этого хода. Одновременным переворотам `wait` не нужен: сдвиг на экране делает `Flip Interval` набора анимаций карт (T120).
+- `Cards.RevealAround` (T121) сразу открывает карту под активной, затем волной закрытые карты вокруг: `for each card`, внутри `if [not [[iterating card] is revealed]]` — `background` с `reveal [iterating card]` и `wait 0.05s`. Открытые карты паузы не добавляют, порядок — по клеткам графа. Скрипт ждёт волну, но не последние перевороты: ход, итог экспедиции и `Abilities.Spend` — после неё, поэтому открытый монстр действует в тот же ход.
+- Волна задаётся только скриптом, в коде вьюх очереди переворотов нет: все сразу — `background` без `wait`, группы — `wait` после группы, две волны — два `background` с циклами. `wait` откладывает и открытие карты в модели: если запустить саму волну в `background`, карта может пропустить `OnStep` этого хода.
+- `OnFlipped` карт волны может сработать во время волны, после неё, после конца хода (`end turn` и `end expedition` тогда не принимаются) или не сработать, если карта уничтожена раньше. Набор карт цикла определяется до начала: карту, которую `OnFlipped` переместил, цикл откроет на новом месте.
 
 #### Узлы ГСЧ (T072, 2026-11-04)
 

@@ -57,11 +57,6 @@ namespace TheGrowth.Presentation.Cards
         private AnimationProfile m_Flip;
 
         [SerializeField]
-        [Min(0f)]
-        [Tooltip("Pause in seconds between cards turned over at the same time, 0 - all at once")]
-        private float m_FlipInterval = 0.05f;
-
-        [SerializeField]
         [Tooltip("Reaction of a card created in a slot")]
         private AnimationProfile m_Appear;
 
@@ -111,7 +106,6 @@ namespace TheGrowth.Presentation.Cards
         public AnimationProfile Deal => m_Deal;
         public float DealInterval => m_DealInterval;
         public AnimationProfile Flip => m_Flip;
-        public float FlipInterval => m_FlipInterval;
         public AnimationProfile Appear => m_Appear;
         public AnimationProfile Disappear => m_Disappear;
         public Vector3 HoverOffset => m_HoverOffset;
@@ -128,7 +122,6 @@ namespace TheGrowth.Presentation.Cards
         {
             m_MoveTime = 0f;
             m_DealInterval = 0f;
-            SetFlipInterval(0f);
             SetShift(0f, ShiftOrder.FromChange);
         }
 
@@ -137,12 +130,6 @@ namespace TheGrowth.Presentation.Cards
         {
             m_ShiftInterval = interval;
             m_ShiftOrder = order;
-        }
-
-        // Только тесты
-        internal void SetFlipInterval(float interval)
-        {
-            m_FlipInterval = interval;
         }
     }
 }

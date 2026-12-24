@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -536,6 +537,8 @@ namespace TheGrowth.Tests.EditMode.Cards
     // Сессия теста карт: системы, клетки поля, создание карт без хуков, синхронный запуск
     public sealed class CardSession : IDisposable
     {
+        private const float Timeout = 10f;
+
         public CardSession(CardTestKit kit, ulong seed = CardTestKit.DefaultSeed) : this(kit, kit.NewSession(seed))
         {
         }
@@ -619,6 +622,22 @@ namespace TheGrowth.Tests.EditMode.Cards
         {
             var probe = Probe.Watch(task);
             Assert.IsTrue(probe.IsCompleted, "the task is not completed synchronously");
+            Assert.IsNull(probe.Exception, probe.Exception?.ToString());
+        }
+
+        // Задача завершилась без исключения за несколько кадров (в скрипте wait)
+        public static IEnumerator WaitComplete(UniTask task)
+        {
+            return WaitComplete(Probe.Watch(task));
+        }
+
+        public static IEnumerator WaitComplete(Probe probe)
+        {
+            var end = Time.realtimeSinceStartup + Timeout;
+            while (!probe.IsCompleted && Time.realtimeSinceStartup < end)
+                yield return null;
+
+            Assert.IsTrue(probe.IsCompleted, "timeout");
             Assert.IsNull(probe.Exception, probe.Exception?.ToString());
         }
 

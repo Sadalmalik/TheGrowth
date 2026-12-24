@@ -17,8 +17,8 @@ namespace TheGrowth.Tests.EditMode.Cards
 {
     /// <summary>
     /// Ожидание анимаций (<see cref="CardAnimationSystem"/>): модель меняется сразу, хуки - после анимации; раздача - с паузами;
-    /// без аниматора всё синхронно; уничтожение сессии прерывает ожидание. Скрипты контента: перевороты
-    /// <c>Cards.RevealAround</c> не задерживают ход и конец экспедиции.
+    /// без аниматора всё синхронно; уничтожение сессии прерывает ожидание. Скрипты контента: <c>Cards.RevealAround</c>
+    /// открывает закрытые карты по одной с паузой; ход и конец экспедиции ждут волну, но не последние перевороты.
     /// </summary>
     public sealed class CardAnimationTests
     {
@@ -220,20 +220,34 @@ namespace TheGrowth.Tests.EditMode.Cards
 #region Background flips
 
         private const float WaveTimeout = 10f;
+        private const float LongerThanPause = 0.2f;
 
-        [Test]
-        public void RevealAround_OpensAllAtOnce_ScriptGoesOn()
+        // Карта под активной (b2) - сразу, вместе с первой картой волны
+        [UnityTest]
+        public IEnumerator RevealAround_UnderAtOnce_AroundOneByOne_DoesNotWaitForFlips()
         {
             Open();
-            var closed = new[] { "a1", "b1", "b2", "c3" }
+            var closed = new[] { "b2", "a1", "b1", "c3" }
                 .Select(cell => m_Cards.Place(m_Kit.Alpha, cell, faceUp: false))
                 .ToArray();
             var active = m_Cards.Place(m_Kit.Plain, "b2");
+            var opened = RecordOpened(closed);
 
             var run = RunScript(active, "call Cards.RevealAround", "trace [active card] next");
 
+            // Дальше за кадр - не больше одной карты: пауза после каждой
+            var counts = new List<int> { opened.Count };
+            var end = Time.realtimeSinceStartup + WaveTimeout;
+            while (!run.IsCompleted && Time.realtimeSinceStartup < end)
+            {
+                yield return null;
+                if (opened.Count != counts.Last())
+                    counts.Add(opened.Count);
+            }
+
             Assert.IsTrue(run.IsCompleted);
-            Assert.IsTrue(closed.All(CardSession.IsFaceUp), "the model is open at once");
+            Assert.That(counts, Is.EqualTo(new[] { 2, 3, 4 }));
+            Assert.That(opened, Is.EqualTo(closed));
             Assert.That(m_Cards.Trace.Entries, Is.EqualTo(new[] { "Plain: next" }), "OnFlipped waits for the flips");
             Assert.IsFalse(m_Cards.Runner.IsIdle, "no save point until the flips end");
 
@@ -244,16 +258,45 @@ namespace TheGrowth.Tests.EditMode.Cards
         }
 
         [Test]
-        public void HeroStep_RevealedMonsterActsInSameTurn()
+        public void RevealAround_OpenCardsAndUnder_NoPause()
+        {
+            Open();
+            foreach (var cell in new[] { "a1", "a2", "a3", "b1" })
+                m_Cards.Place(m_Kit.Alpha, cell);
+
+            var under = m_Cards.Place(m_Kit.Alpha, "b2", faceUp: false);
+            var active = m_Cards.Place(m_Kit.Plain, "b2");
+
+            var run = RunScript(active, "call Cards.RevealAround");
+            Assert.IsTrue(run.IsCompleted, "nothing to open around");
+            Assert.IsTrue(CardSession.IsFaceUp(under));
+
+            var closed = m_Cards.Place(m_Kit.Alpha, "c3", faceUp: false);
+            RunScript(active, "call Cards.RevealAround");
+            Assert.IsTrue(CardSession.IsFaceUp(closed), "the open cards before it are passed at once");
+        }
+
+        // Монстр открывается последним: ход ждет всю волну
+        [UnityTest]
+        public IEnumerator HeroStep_RevealedMonsterActsInSameTurn()
         {
             var hero = StartExpedition();
             m_Cards.Place(m_Kit.Plain, "a2");
-            var monster = m_Cards.Place(m_Kit.Monster, "b2", faceUp: false);
+            m_Cards.Place(m_Kit.Plain, "b1", faceUp: false);
+            m_Cards.Place(m_Kit.Plain, "b2");
+            var monster = m_Cards.Place(m_Kit.Monster, "b3", faceUp: false);
 
             var play = Play(hero, "a2");
             m_Animator.Finish();
 
-            Assert.IsTrue(play.IsCompleted, "the turn does not wait for the flips");
+            Assert.IsFalse(play.IsCompleted);
+            Assert.IsFalse(CardSession.IsFaceUp(monster), "the monster waits for the pause");
+            Assert.AreEqual(1, m_Cards.Expedition.TurnNumber, "the turn waits for the wave");
+            Assert.IsFalse(m_Cards.Expedition.CanAct);
+            Assert.IsEmpty(m_Cards.Expedition.GetTakeableCards(), "the hero can't be taken during the wave");
+
+            yield return CardSession.WaitComplete(play);
+
             Assert.IsTrue(CardSession.IsFaceUp(monster));
             Assert.AreEqual(2, m_Cards.Charges(monster));
             Assert.AreEqual(2, m_Cards.Expedition.TurnNumber);
@@ -261,19 +304,26 @@ namespace TheGrowth.Tests.EditMode.Cards
 
             m_Animator.Finish();
             Assert.IsTrue(m_Cards.Expedition.CanAct);
+            Assert.That(m_Cards.Expedition.GetTakeableCards(), Does.Contain(hero));
         }
 
-        [Test]
-        public void HeroOnExit_ExpeditionEndsBeforeFlips()
+        [UnityTest]
+        public IEnumerator HeroOnExit_ExpeditionEndsAfterWaveBeforeFlips()
         {
             var hero = StartExpedition();
             m_Cards.Place(m_Kit.Exit, "a2");
-            m_Cards.Place(m_Kit.Beta, "b2", faceUp: false);
+            var closed = new[] { "b1", "b2" }.Select(cell => m_Cards.Place(m_Kit.Beta, cell, faceUp: false)).ToArray();
+            var opened = RecordOpened(closed);
 
             var play = Play(hero, "a2");
             m_Animator.Finish();
 
-            Assert.IsTrue(play.IsCompleted);
+            Assert.IsNull(m_Cards.Expedition.PendingEnd, "the result waits for the wave");
+            Assert.That(opened, Is.EqualTo(closed.Take(1)));
+
+            yield return CardSession.WaitComplete(play);
+
+            Assert.That(opened, Is.EqualTo(closed));
             Assert.AreEqual(ExpeditionResult.Victory, m_Cards.Expedition.PendingEnd?.Result);
             Assert.IsFalse(m_Cards.Runner.IsIdle, "the flips are still going");
 
@@ -285,15 +335,36 @@ namespace TheGrowth.Tests.EditMode.Cards
                 "the cards are destroyed with the expedition");
         }
 
+        // Ошибка в логе роняет тест сама
+        [UnityTest]
+        public IEnumerator RevealAround_SessionDisposedDuringWave_Stops()
+        {
+            var hero = StartExpedition();
+            m_Cards.Place(m_Kit.Plain, "a2");
+            var closed = new[] { "b1", "b2" }.Select(cell => m_Cards.Place(m_Kit.Beta, cell, faceUp: false)).ToArray();
+            var opened = RecordOpened(closed);
+            var play = Play(hero, "a2");
+            m_Animator.Finish();
+            Assert.AreEqual(1, opened.Count);
+
+            m_Cards.Dispose();
+            m_Cards = null;
+            Assert.IsInstanceOf<OperationCanceledException>(play.Exception, "canceled at once");
+
+            var end = Time.realtimeSinceStartup + LongerThanPause;
+            while (Time.realtimeSinceStartup < end)
+                yield return null;
+
+            Assert.AreEqual(1, opened.Count, "the wave is over");
+        }
+
         // Анимации не завершаются: волну ведет только wait
         [UnityTest]
         public IEnumerator Wave_ForEachWithBackgroundAndWait_OpensOneByOne()
         {
             Open();
             var cards = new[] { "a1", "a2", "a3" }.Select(cell => m_Cards.Place(m_Kit.Alpha, cell, faceUp: false)).ToArray();
-            var opened = new List<Entity>();
-            foreach (var card in cards)
-                card.GetRequired<CardBrain>().FaceChanged += _ => opened.Add(card);
+            var opened = RecordOpened(cards);
 
             var run = RunScript(
                 null,
@@ -303,13 +374,20 @@ namespace TheGrowth.Tests.EditMode.Cards
                 "    wait 0.05s");
 
             Assert.That(opened, Is.EqualTo(cards.Take(1)), "the next card waits for the pause");
-            var end = Time.realtimeSinceStartup + WaveTimeout;
-            while (!run.IsCompleted && Time.realtimeSinceStartup < end)
-                yield return null;
+            yield return CardSession.WaitComplete(run);
 
-            Assert.IsTrue(run.IsCompleted);
             Assert.That(opened, Is.EqualTo(cards));
             Assert.AreEqual(cards.Length, m_Cards.Runner.ActiveCount, "the flips are still going");
+        }
+
+        // Карты по порядку открытия в модели
+        private static List<Entity> RecordOpened(IEnumerable<Entity> cards)
+        {
+            var opened = new List<Entity>();
+            foreach (var card in cards)
+                card.GetRequired<CardBrain>().FaceChanged += _ => opened.Add(card);
+
+            return opened;
         }
 
         private Probe RunScript(Entity active, params string[] lines)

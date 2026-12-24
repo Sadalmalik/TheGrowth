@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using TheGrowth.Core.Entities;
+using TheGrowth.Model.Entities;
 
 namespace TheGrowth.Tests.EditMode.Cards
 {
@@ -285,6 +286,28 @@ namespace TheGrowth.Tests.EditMode.Cards
         }
 
         [Test]
+        public void IsRevealed_FaceUpCardOnly()
+        {
+            var card = m_Cards.Place(m_Kit.Plain, "b2");
+            var lines = new[]
+            {
+                "if [[active card] is revealed]",
+                "    trace [active card] revealed",
+                "if [not [[active card] is revealed]]",
+                "    trace [active card] closed",
+            };
+
+            Assert.That(Trace(card, lines), Is.EqualTo(new[] { "Plain: revealed" }));
+
+            card.GetRequired<CardBrain>().SetFaceUp(false);
+            Assert.That(Trace(card, lines), Is.EqualTo(new[] { "Plain: closed" }));
+
+            card.GetRequired<CardBrain>().SetFaceUp(true);
+            m_Cards.Entities.Destroy(card);
+            Assert.That(Trace(card, lines), Is.EqualTo(new[] { "Plain: closed" }), "a destroyed card is not revealed");
+        }
+
+        [Test]
         public void EmptyValues_ConditionsFalse_ExistsChecks()
         {
             var hero = Layout();
@@ -293,6 +316,8 @@ namespace TheGrowth.Tests.EditMode.Cards
                 hero,
                 "if [[covering card] has tag Hero]",
                 "    trace [active card] wrong tag",
+                "if [[covering card] is revealed]",
+                "    trace [active card] wrong revealed",
                 "if [[slot of [covering card]] is empty]",
                 "    trace [active card] wrong empty",
                 "if [[covering card] == [covering card]]",

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -180,8 +181,8 @@ namespace TheGrowth.Tests.EditMode.Expeditions
 
 #region Start
 
-        [Test]
-        public void Start_DealsDeck_HeroOnSpawn_AbilitiesInHand_HeroSetsTurns()
+        [UnityTest]
+        public IEnumerator Start_DealsDeck_HeroOnSpawn_AbilitiesInHand_HeroSetsTurns()
         {
             Open(
                 new DeckEntry(m_Kit.Exit),
@@ -189,8 +190,11 @@ namespace TheGrowth.Tests.EditMode.Expeditions
                 new DeckEntry(m_Kit.Herb, 2),
                 new DeckEntry(m_Kit.Herb, 3, true));
 
-            var hero = Start(m_Lucia, m_Vision, m_Talisman);
+            var hero = Slots.Create(m_Lucia, Slots.Inventory);
+            var abilities = new[] { m_Vision, m_Talisman }.Select(model => Slots.Create(model, Slots.Inventory)).ToArray();
+            yield return CardSession.WaitComplete(Expedition.Start(m_Kit.Location, hero, abilities));
 
+            AssertOneSlotEach();
             var expedition = Expedition.Slots;
             Assert.IsTrue(Expedition.IsActive);
             Assert.AreSame(Slots.Expedition, expedition);

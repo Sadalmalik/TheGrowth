@@ -22,7 +22,6 @@ MonoBehaviour:
   m_Deal: {fileID: 11400000, guid: 6f9164ad25fd05c4a962de4c1587a0d1, type: 2}
   m_DealInterval: 0.02
   m_Flip: {fileID: 11400000, guid: a8f9c7ab1a946f943b924f56ad11d3ca, type: 2}
-  m_FlipInterval: 0.05
   m_Appear: {fileID: 11400000, guid: f01ac605ab1b06b43920fcf2d190ce79, type: 2}
   m_Disappear: {fileID: 11400000, guid: 002448ca20e4cdf4f8174814fc93f3aa, type: 2}
   m_HoverOffset: {x: 0, y: 0.3, z: 0.3}

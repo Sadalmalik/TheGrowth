@@ -1,9 +1,11 @@
 RevealAround:
-    for each card in [cards in [slots in [square 1 cells] around [active card]]]
-        background
-            reveal [iterating card]
     background
         reveal [card under [active card]]
+    for each card in [cards in [slots in [square 1 cells] around [active card]]]
+        if [not [[iterating card] is revealed]]
+            background
+                reveal [iterating card]
+            wait 0.05s
 
 HeroStep:
     if [[card under [active card]] has tag Exit]

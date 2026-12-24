@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using TheGrowth.Core.Entities;
@@ -6,6 +7,7 @@ using TheGrowth.Model.Heroes;
 using TheGrowth.Model.Slots;
 using TheGrowth.Tests.EditMode.Cards;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace TheGrowth.Tests.EditMode.Heroes
 {
@@ -86,6 +88,13 @@ namespace TheGrowth.Tests.EditMode.Heroes
             CardSession.Complete(Cards.Move(ability, m_Cards.Cell(cell)));
         }
 
+        // Play, когда розыгрыш открывает карты волной
+        private IEnumerator PlayWave(Entity ability, string cell)
+        {
+            Assert.That(Moves(ability), Does.Contain(cell), $"{cell} is not an allowed move of {ability}");
+            yield return CardSession.WaitComplete(Cards.Move(ability, m_Cards.Cell(cell)));
+        }
+
         private static string[] Except(params string[] cells)
         {
             return AllCells.Except(cells).ToArray();
@@ -128,8 +137,8 @@ namespace TheGrowth.Tests.EditMode.Heroes
             Assert.That(Moves(hero), Is.EqualTo(new[] { "b3", "c4" }));
         }
 
-        [Test]
-        public void Heroes_Placed_RevealAroundAndUnder()
+        [UnityTest]
+        public IEnumerator Heroes_Placed_RevealAroundAndUnder()
         {
             foreach (var model in new[] { m_Lucia, m_Alfredo, m_Stefan })
             {
@@ -145,7 +154,7 @@ namespace TheGrowth.Tests.EditMode.Heroes
                 var diagonal = m_Cards.Place(m_Kit.Exit, "b4", false);
                 var far = m_Cards.Place(m_Kit.Exit, "e3", false);
 
-                CardSession.Complete(Cards.Move(hero, m_Cards.Cell("c3")));
+                yield return CardSession.WaitComplete(Cards.Move(hero, m_Cards.Cell("c3")));
 
                 Assert.IsTrue(CardSession.IsFaceUp(under), model.Id);
                 Assert.IsTrue(around.All(CardSession.IsFaceUp), model.Id);
@@ -153,7 +162,7 @@ namespace TheGrowth.Tests.EditMode.Heroes
                 Assert.IsFalse(CardSession.IsFaceUp(far), model.Id);
 
                 var near = m_Cards.Place(m_Kit.Exit, "a2", false);
-                CardSession.Complete(Cards.Move(hero, m_Cards.Cell("b2")));
+                yield return CardSession.WaitComplete(Cards.Move(hero, m_Cards.Cell("b2")));
                 Assert.IsTrue(CardSession.IsFaceUp(near), model.Id);
 
                 m_Cards.Slots.DestroyExpedition();
@@ -161,15 +170,21 @@ namespace TheGrowth.Tests.EditMode.Heroes
             }
         }
 
-        [Test]
-        public void Heroes_PlacedFirstTime_RevealAround()
+        [UnityTest]
+        public IEnumerator Heroes_PlacedFirstTime_RevealAround()
         {
-            var hero = PlaceHero(m_Lucia);
-            var near = m_Cards.Place(m_Kit.Herb, "c4", false);
+            foreach (var model in new[] { m_Lucia, m_Alfredo, m_Stefan })
+            {
+                var hero = PlaceHero(model);
+                var around = new[] { "b2", "c4", "d3" }.Select(cell => m_Cards.Place(m_Kit.Herb, cell, faceUp: false)).ToArray();
 
-            CardSession.Complete(Cards.InvokeHook(hero, CardHooks.OnPlacedFirstTime));
+                yield return CardSession.WaitComplete(Cards.InvokeHook(hero, CardHooks.OnPlacedFirstTime));
 
-            Assert.IsTrue(CardSession.IsFaceUp(near));
+                Assert.IsTrue(around.All(CardSession.IsFaceUp), model.Id);
+
+                m_Cards.Slots.DestroyExpedition();
+                m_Cards.Slots.CreateExpedition(m_Kit.Location);
+            }
         }
 
 #endregion
@@ -233,8 +248,8 @@ namespace TheGrowth.Tests.EditMode.Heroes
 
 #region Scenarios
 
-        [Test]
-        public void Vision_RevealsAroundAndUnder_SpendsCharge_BackToHand()
+        [UnityTest]
+        public IEnumerator Vision_RevealsAroundAndUnder_SpendsCharge_BackToHand()
         {
             PlaceHero(m_Lucia);
             var vision = InHand(m_Vision);
@@ -242,7 +257,7 @@ namespace TheGrowth.Tests.EditMode.Heroes
             var around = new[] { "a2", "b1", "b2" }.Select(cell => m_Cards.Place(m_Kit.Herb, cell, false)).ToArray();
             var far = m_Cards.Place(m_Kit.Herb, "a3", false);
 
-            Play(vision, "a1");
+            yield return PlayWave(vision, "a1");
 
             Assert.IsTrue(CardSession.IsFaceUp(under));
             Assert.IsTrue(around.All(CardSession.IsFaceUp));
@@ -253,15 +268,15 @@ namespace TheGrowth.Tests.EditMode.Heroes
             Assert.That(m_Cards.Cell("a1").Entities, Is.EqualTo(new[] { under }));
         }
 
-        [Test]
-        public void Vision_LastCharge_ToBackpackFaceDown()
+        [UnityTest]
+        public IEnumerator Vision_LastCharge_ToBackpackFaceDown()
         {
             PlaceHero(m_Lucia);
             var vision = InHand(m_Vision);
             m_Cards.Run(vision, "set [active card].charges to 1");
             m_Cards.Place(m_Kit.Herb, "a1", false);
 
-            Play(vision, "a1");
+            yield return PlayWave(vision, "a1");
 
             Assert.AreEqual(0, m_Cards.Charges(vision));
             Assert.AreSame(m_Cards.Slots.Expedition.Backpack, m_Cards.Slots.GetSlot(vision));
@@ -302,15 +317,15 @@ namespace TheGrowth.Tests.EditMode.Heroes
             Assert.That(m_Cards.Cell("b3").Entities, Is.EqualTo(new[] { herb }));
         }
 
-        [Test]
-        public void Teleport_SwapsHeroWithCard()
+        [UnityTest]
+        public IEnumerator Teleport_SwapsHeroWithCard()
         {
             var hero = PlaceHero(m_Lucia);
             var teleport = InHand(m_Teleport);
             var herb = m_Cards.Place(m_Kit.Herb, "a2", false);
             var near = m_Cards.Place(m_Kit.Herb, "a1", false);
 
-            Play(teleport, "a2");
+            yield return PlayWave(teleport, "a2");
 
             Assert.That(m_Cards.Cell("a2").Entities, Is.EqualTo(new[] { hero }), m_Cards.Describe());
             Assert.That(m_Cards.Cell("c3").Entities, Is.EqualTo(new[] { herb }), m_Cards.Describe());

@@ -1,6 +1,7 @@
 using TheGrowth.Core.Entities;
 using TheGrowth.Core.Scripting;
 using TheGrowth.Core.Tags;
+using TheGrowth.Model.Entities;
 using TheGrowth.Model.Slots;
 
 namespace TheGrowth.Model.Cards
@@ -26,6 +27,20 @@ namespace TheGrowth.Model.Cards
                 Slot slot => slot.HasTag(Tag.Name),
                 _ => false,
             };
+        }
+    }
+
+    // Карта лежит лицом вверх. Пустая или уничтоженная карта - false
+    [Script("is_revealed", "[Card] is revealed")]
+    [ScriptInfo(ScriptCategory.CardOrSlot, "Карта открыта (лежит лицом вверх). Если карты нет или она уничтожена — ложь.")]
+    public sealed class IsRevealedCondition : Condition
+    {
+        public Evaluator<Entity> Card;
+
+        public override bool Check(ScriptContext context)
+        {
+            var card = Card.Evaluate(context);
+            return CardCommandUtility.IsAlive(card) && card.Get<CardBrain>() is { IsFaceUp: true };
         }
     }
 

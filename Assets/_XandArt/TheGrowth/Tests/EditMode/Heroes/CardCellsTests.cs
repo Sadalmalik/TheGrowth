@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -12,6 +13,7 @@ using TheGrowth.Model.Slots;
 using TheGrowth.Tests.EditMode.Cards;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace TheGrowth.Tests.EditMode.Heroes
 {
@@ -35,19 +37,28 @@ namespace TheGrowth.Tests.EditMode.Heroes
         [TestCase("Abilities/Talisman")]
         public void AllowedMoves_SameAsOnOtherGrid(string path)
         {
-            var expected = GetCells(path, isTestLocation: false, GetMoves);
+            var expected = GetMoves(path, isTestLocation: false);
 
-            Assert.AreEqual(expected, GetCells(path, isTestLocation: true, GetMoves));
+            Assert.AreEqual(expected, GetMoves(path, isTestLocation: true));
         }
 
-        [TestCase("Heroes/Alfredo")]
-        [TestCase("Heroes/Lucia")]
-        [TestCase("Heroes/Stefan")]
-        public void RevealedAround_SameAsOnOtherGrid(string path)
+        [UnityTest]
+        public IEnumerator RevealedAround_SameAsOnOtherGrid(
+            [Values("Heroes/Alfredo", "Heroes/Lucia", "Heroes/Stefan")] string path)
         {
-            var expected = GetCells(path, isTestLocation: false, Reveal);
+            var revealed = new List<string>();
+            foreach (bool isTestLocation in new[] { false, true })
+            {
+                using var board = new Board(path, isTestLocation);
+                var hero = board.PlaceCards();
+                yield return CardSession.WaitComplete(board.Cards.Cards.InvokeHook(hero, CardHooks.OnPlacedFirstTime));
 
-            Assert.AreEqual(expected, GetCells(path, isTestLocation: true, Reveal));
+                var cells = board.Field.Cells.Where(
+                    cell => cell.Entities.Any(card => card != hero && CardSession.IsFaceUp(card)));
+                revealed.Add(board.Print(cells));
+            }
+
+            Assert.AreEqual(revealed[0], revealed[1]);
         }
 
         [TestCase("Heroes/Alfredo")]
@@ -55,63 +66,15 @@ namespace TheGrowth.Tests.EditMode.Heroes
         [TestCase("Heroes/Stefan")]
         public void HeroMoves_NextCells(string path)
         {
-            Assert.AreEqual(".#./#o#/.#.", GetCells(path, isTestLocation: true, GetMoves));
+            Assert.AreEqual(".#./#o#/.#.", GetMoves(path, isTestLocation: true));
         }
 
-        private static IEnumerable<Slot> GetMoves(CardSession cards, Entity card)
+        private static string GetMoves(string path, bool isTestLocation)
         {
-            Assert.IsTrue(cards.Cards.TryEvaluate<SlotSet>(card, CardProperties.AllowedMoves, out SlotSet moves));
-            return moves;
-        }
-
-        private static IEnumerable<Slot> Reveal(CardSession cards, Entity hero)
-        {
-            CardSession.Complete(cards.Cards.InvokeHook(hero, CardHooks.OnPlacedFirstTime));
-            return cards.Slots.Expedition.Field.Cells.Where(
-                cell => cell.Entities.Any(card => card != hero && CardSession.IsFaceUp(card)));
-        }
-
-        // Карта - герой посреди поля или способность в руке, герой тогда - тестовый
-        private static string GetCells(
-            string path,
-            bool isTestLocation,
-            Func<CardSession, Entity, IEnumerable<Slot>> getCells)
-        {
-            using var kit = new CardTestKit(9, 3f, 3.5f);
-            var config = isTestLocation
-                ? AssetDatabase.LoadAssetAtPath<FieldConfig>(GraphSceneSetup.FieldConfigPath)
-                : kit.AddFieldConfig(new Vector2(1.5f, 1.75f), gridStep: 2f);
-            Assert.IsNotNull(config, GraphSceneSetup.FieldConfigPath);
-            if (isTestLocation)
-                kit.Add(config);
-
-            var model = kit.ContentModel($"Entities/{path}.asset");
-            using var cards = new CardSession(kit);
-            if (isTestLocation)
-            {
-                var location = AssetDatabase.LoadAssetAtPath<LocationModel>(LocationPath);
-                Assert.IsNotNull(location, LocationPath);
-                cards.Slots.DestroyExpedition();
-                cards.Slots.CreateExpedition(location);
-            }
-
-            var field = cards.Slots.Expedition.Field;
-            var center = field.Cells.FirstOrDefault(cell => IsSurrounded(field, cell, config.CellSize));
-            if (center == null)
-                Assert.Ignore($"no cell has all the neighbours within {Radius} cells");
-
-            foreach (var cell in field.Cells.Where(cell => cell != center))
-                cards.Place(kit.Herb, cell, faceUp: false);
-
-            bool isHero = path.StartsWith("Heroes/", StringComparison.Ordinal);
-            var hero = cards.PlaceHero(isHero ? model : kit.Hero, center.GraphSlot.Id);
-            var card = isHero ? hero : cards.Slots.Create(model, cards.Slots.Expedition.Hand);
-            var points = getCells(cards, card)
-                .Select(cell => Vector2Int.RoundToInt(GetOffset(cell, center, config.CellSize)))
-                .Where(point => GetExtent(point) <= Radius)
-                .ToHashSet();
-            Assert.IsNotEmpty(points);
-            return Dump(points);
+            using var board = new Board(path, isTestLocation);
+            var card = board.PlaceCards();
+            Assert.IsTrue(board.Cards.Cards.TryEvaluate<SlotSet>(card, CardProperties.AllowedMoves, out SlotSet moves));
+            return board.Print(moves);
         }
 
         private static bool IsSurrounded(FieldSlots field, Slot center, Vector2 cellSize)
@@ -151,6 +114,72 @@ namespace TheGrowth.Tests.EditMode.Heroes
                 return isInside ? '@' : 'o';
 
             return isInside ? '#' : '.';
+        }
+
+        // Поле с картами вокруг карты контента: граф TestLocation или ровная сетка с другим шагом
+        private sealed class Board : IDisposable
+        {
+            private readonly CardTestKit m_Kit = new CardTestKit(9, 3f, 3.5f);
+            private readonly FieldConfig m_Config;
+            private readonly EntityModel m_Model;
+            private readonly bool m_IsHero;
+            private Slot m_Center;
+
+            public Board(string path, bool isTestLocation)
+            {
+                m_Config = isTestLocation
+                    ? AssetDatabase.LoadAssetAtPath<FieldConfig>(GraphSceneSetup.FieldConfigPath)
+                    : m_Kit.AddFieldConfig(new Vector2(1.5f, 1.75f), gridStep: 2f);
+                Assert.IsNotNull(m_Config, GraphSceneSetup.FieldConfigPath);
+                if (isTestLocation)
+                    m_Kit.Add(m_Config);
+
+                m_Model = m_Kit.ContentModel($"Entities/{path}.asset");
+                m_IsHero = path.StartsWith("Heroes/", StringComparison.Ordinal);
+                Cards = new CardSession(m_Kit);
+                if (!isTestLocation)
+                    return;
+
+                var location = AssetDatabase.LoadAssetAtPath<LocationModel>(LocationPath);
+                Assert.IsNotNull(location, LocationPath);
+                Cards.Slots.DestroyExpedition();
+                Cards.Slots.CreateExpedition(location);
+            }
+
+            public CardSession Cards { get; }
+
+            public FieldSlots Field => Cards.Slots.Expedition.Field;
+
+            // Карта - герой посреди поля или способность в руке, герой тогда - тестовый
+            public Entity PlaceCards()
+            {
+                m_Center = Field.Cells.FirstOrDefault(cell => IsSurrounded(Field, cell, m_Config.CellSize));
+                if (m_Center == null)
+                    Assert.Ignore($"no cell has all the neighbours within {Radius} cells");
+
+                foreach (var cell in Field.Cells.Where(cell => cell != m_Center))
+                    Cards.Place(m_Kit.Herb, cell, faceUp: false);
+
+                var hero = Cards.PlaceHero(m_IsHero ? m_Model : m_Kit.Hero, m_Center.GraphSlot.Id);
+                return m_IsHero ? hero : Cards.Slots.Create(m_Model, Cards.Slots.Expedition.Hand);
+            }
+
+            // Клетки набора в пределах Radius от героя
+            public string Print(IEnumerable<Slot> cells)
+            {
+                var points = cells
+                    .Select(cell => Vector2Int.RoundToInt(GetOffset(cell, m_Center, m_Config.CellSize)))
+                    .Where(point => GetExtent(point) <= Radius)
+                    .ToHashSet();
+                Assert.IsNotEmpty(points);
+                return Dump(points);
+            }
+
+            public void Dispose()
+            {
+                Cards.Dispose();
+                m_Kit.Dispose();
+            }
         }
     }
 }

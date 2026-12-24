@@ -1,9 +1,11 @@
+using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using TheGrowth.Core.Entities;
 using TheGrowth.Model.Cards;
 using TheGrowth.Model.Slots;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace TheGrowth.Tests.EditMode.Cards
 {
@@ -219,8 +221,8 @@ namespace TheGrowth.Tests.EditMode.Cards
 
 #region Hero
 
-        [Test]
-        public void Hero_Placed_RevealsCardsAroundAndUnder()
+        [UnityTest]
+        public IEnumerator Hero_Placed_RevealsCardsAroundAndUnder()
         {
             var hero = m_Cards.PlaceHero(m_Lucia, "a1");
             var under = m_Cards.Place(m_Kit.Monster, "a2", false);
@@ -233,20 +235,20 @@ namespace TheGrowth.Tests.EditMode.Cards
             }.Select(cell => m_Cards.Place(m_Kit.Exit, cell, false)).ToArray();
             var far = new[] { "c1", "c2", "c3" }.Select(cell => m_Cards.Place(m_Kit.Exit, cell, false)).ToArray();
 
-            CardSession.Complete(Cards.Move(hero, m_Cards.Cell("a2")));
+            yield return CardSession.WaitComplete(Cards.Move(hero, m_Cards.Cell("a2")));
 
             Assert.IsTrue(CardSession.IsFaceUp(under), "the card under the hero");
             Assert.IsTrue(around.All(CardSession.IsFaceUp), "the cards around the hero (square 1, diagonals too)");
             Assert.IsFalse(far.Any(CardSession.IsFaceUp));
         }
 
-        [Test]
-        public void Hero_PlacedFirstTime_RevealsAround()
+        [UnityTest]
+        public IEnumerator Hero_PlacedFirstTime_RevealsAround()
         {
             var hero = m_Cards.PlaceHero(m_Lucia, "a1");
             var near = m_Cards.Place(m_Kit.Herb, "a2", false);
 
-            CardSession.Complete(Cards.InvokeHook(hero, CardHooks.OnPlacedFirstTime));
+            yield return CardSession.WaitComplete(Cards.InvokeHook(hero, CardHooks.OnPlacedFirstTime));
 
             Assert.IsTrue(CardSession.IsFaceUp(near));
         }
