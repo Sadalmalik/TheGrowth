@@ -70,7 +70,7 @@ namespace TheGrowth.Tests.EditMode.Decks
             var errors = Validate().Where(error => error.Kind == ContentErrorKind.WrongModelKind).ToArray();
 
             Assert.AreEqual(1, errors.Length, string.Join("\n", errors));
-            StringAssert.Contains("m_Entries[0].m_Model", errors[0].Message);
+            StringAssert.Contains("m_Entries.Array.data[0].m_Model", errors[0].Message);
         }
 
         [Test]

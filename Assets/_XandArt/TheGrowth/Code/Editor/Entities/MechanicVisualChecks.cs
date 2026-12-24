@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TheGrowth.Core.Entities;
+using TheGrowth.EditorTools.Content;
 using TheGrowth.Presentation.Mechanics;
 
 namespace TheGrowth.EditorTools.Entities
@@ -11,21 +12,31 @@ namespace TheGrowth.EditorTools.Entities
     /// </summary>
     public static class MechanicVisualChecks
     {
-        public static List<(string Message, bool IsWarning)> Check(EntityModel model)
+        public static List<ConfigProblem> Check(EntityModel model)
         {
             if (model == null)
                 throw new ArgumentNullException(nameof(model));
 
-            var problems = new List<(string, bool)>();
+            var problems = new List<ConfigProblem>();
             var visual = model.FindSettings<MechanicVisualSettings>();
             if (model.Kind != EntityKind.Mechanic)
             {
                 if (visual != null)
-                    problems.Add(($"a {model.Kind.ToText()} has a mechanic visual component", false));
+                    problems.Add(
+                        new ConfigProblem(
+                            ContentErrorKind.InvalidVisual,
+                            $"a {model.Kind.ToText()} has a mechanic visual component",
+                            EntityModelFields.GetComponentPath(model, visual)));
             }
             else if (visual == null || visual.Prefab == null)
             {
-                problems.Add(("the mechanic has no visual prefab", true));
+                var path = visual != null ? EntityModelFields.GetComponentPath(model, visual, "m_Prefab") : null;
+                problems.Add(
+                    new ConfigProblem(
+                        ContentErrorKind.InvalidVisual,
+                        "the mechanic has no visual prefab",
+                        path,
+                        isWarning: true));
             }
 
             return problems;

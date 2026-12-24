@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
@@ -10,6 +11,7 @@ using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
 
 namespace TheGrowth.Tests.EditMode.Controls
 {
@@ -57,6 +59,21 @@ namespace TheGrowth.Tests.EditMode.Controls
             Assert.That(m_Kit.Model.Tags, Is.EqualTo(new[] { "Hero", "Exit" }));
             Undo.PerformUndo();
             Assert.That(m_Kit.Model.Tags, Is.EqualTo(new[] { "Hero" }));
+        }
+
+        [Test]
+        public void List_SetCatalog_RebuildsChipsOnlyForNewErrors()
+        {
+            m_Kit = new ControlsTestKit(new[] { "Hero" });
+            var field = new TagListField(m_Kit.TagsProperty, new TagCatalog(Array.Empty<TagDeclarations>()));
+            Assert.IsTrue(ControlsTestKit.HasError(field.Q<TagChip>()));
+
+            field.SetCatalog(m_Kit.Tags);
+            var chip = field.Q<TagChip>();
+            Assert.IsFalse(ControlsTestKit.HasError(chip));
+
+            field.SetCatalog(m_Kit.Tags);
+            Assert.AreSame(chip, field.Q<TagChip>());
         }
 
         [Test]

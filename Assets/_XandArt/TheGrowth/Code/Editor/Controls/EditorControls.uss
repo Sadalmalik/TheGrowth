@@ -48,6 +48,7 @@
 
 .growth-icon-button:disabled {
     color: #5E5E5E;
+    opacity: 1;
 }
 
 .growth-multi-edit-note {

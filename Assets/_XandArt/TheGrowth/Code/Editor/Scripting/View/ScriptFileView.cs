@@ -46,6 +46,9 @@ namespace TheGrowth.EditorTools.Scripting
             schedule.Execute(Check).Every(CheckInterval);
         }
 
+        // Файл нарисован заново: View.Document другой
+        public event Action Refreshed;
+
         public ScriptView View { get; } = new ScriptView();
 
         // Файл изменили или по ссылке из другого файла перешли к его секции (этот редактор мог быть уже открыт)
@@ -87,6 +90,7 @@ namespace TheGrowth.EditorTools.Scripting
 
             View.Show(document, language?.Tags);
             ShowErrorCount(document);
+            Refreshed?.Invoke();
             return true;
         }
 

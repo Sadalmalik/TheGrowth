@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TheGrowth.Architecture.Events;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Core.Content;
@@ -216,7 +217,7 @@ namespace TheGrowth.Model.Entities
             m_Schemas.Add(model, schema);
 
             var errors = new List<string>(schema.Errors);
-            errors.AddRange(ComponentChecks.Check(model));
+            errors.AddRange(ComponentChecks.Check(model).Select(error => error.Message));
             foreach (var type in RequiredComponents.GetMissing(model))
                 errors.Add(
                     $"required component {type.Name} of a {model.Kind.ToText()} is missing (rebuild the content registry to add it)");

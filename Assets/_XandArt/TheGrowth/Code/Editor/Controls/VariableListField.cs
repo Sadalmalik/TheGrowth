@@ -21,8 +21,10 @@ namespace TheGrowth.EditorTools.Controls
         private const float TypeWidth = 44f;
 
         private readonly SerializedProperty m_Variables;
-        private readonly VariableCatalog m_Catalog;
         private readonly VariableScope m_Scope;
+        private VariableCatalog m_Catalog;
+
+        private event Action CatalogChanged;
 
         public VariableListField(
             SerializedProperty variables,
@@ -47,6 +49,15 @@ namespace TheGrowth.EditorTools.Controls
         }
 
         public PropertyTable Table { get; }
+
+        public void SetCatalog(VariableCatalog catalog)
+        {
+            m_Catalog = catalog;
+
+            // Сначала таблица: ячейки удаленных строк отписываются
+            Table.Refresh();
+            CatalogChanged?.Invoke();
+        }
 
         public void AddVariable(string name)
         {
@@ -85,9 +96,9 @@ namespace TheGrowth.EditorTools.Controls
         {
             var label = new Label();
             label.AddToClassList("growth-variable__type");
-            Follow(label, variable, name =>
+            FollowDeclaration(label, variable, declaration =>
             {
-                label.text = m_Catalog.TryGet(name, out VariableDeclaration declaration) ? declaration.Type.ToText() : "?";
+                label.text = declaration?.Type.ToText() ?? "?";
                 label.tooltip = declaration?.Description;
             });
             return label;
@@ -96,11 +107,10 @@ namespace TheGrowth.EditorTools.Controls
         private VisualElement CreateValue(SerializedProperty variable)
         {
             var field = new VariableValueField(variable.FindPropertyRelative(ValueField));
-            Follow(field, variable, name =>
-            {
-                m_Catalog.TryGet(name, out VariableDeclaration declaration);
-                field.SetType(declaration?.Type, declaration?.DefaultValue, "default");
-            });
+            FollowDeclaration(
+                field,
+                variable,
+                declaration => field.SetType(declaration?.Type, declaration?.DefaultValue, "default"));
             return field;
         }
 
@@ -109,6 +119,36 @@ namespace TheGrowth.EditorTools.Controls
             var name = variable.FindPropertyRelative(NameField);
             changed(name.stringValue);
             cell.TrackPropertyValue(name, property => changed(property.stringValue));
+        }
+
+        // changed - объявление стало другим, null - не объявлена. Прежнее не повторяется: сбросился бы набираемый текст
+        private void FollowDeclaration(
+            VisualElement cell,
+            SerializedProperty variable,
+            Action<VariableDeclaration> changed)
+        {
+            string shown = null;
+            Follow(cell, variable, Show);
+            cell.RegisterCallback<AttachToPanelEvent>(_ => CatalogChanged += Update);
+            cell.RegisterCallback<DetachFromPanelEvent>(_ => CatalogChanged -= Update);
+
+            void Update()
+            {
+                Show(GetName(variable));
+            }
+
+            void Show(string name)
+            {
+                m_Catalog.TryGet(name, out VariableDeclaration declaration);
+                var state = declaration != null
+                    ? $"{declaration.Type}|{declaration.DefaultText}|{declaration.Description}"
+                    : string.Empty;
+                if (state == shown)
+                    return;
+
+                shown = state;
+                changed(declaration);
+            }
         }
 
         private string GetNameError(SerializedProperty variable, int index)

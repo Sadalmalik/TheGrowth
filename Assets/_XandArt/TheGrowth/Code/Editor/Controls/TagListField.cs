@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using TheGrowth.Core.Tags;
 using UnityEditor;
 using UnityEditor.UIElements;
@@ -12,8 +14,8 @@ namespace TheGrowth.EditorTools.Controls
     public sealed class TagListField : VisualElement
     {
         private readonly SerializedProperty m_Tags;
-        private readonly TagCatalog m_Catalog;
         private readonly VisualElement m_Chips = new VisualElement();
+        private TagCatalog m_Catalog;
 
         /// <param name="label">Подпись слева; null - без подписи.</param>
         public TagListField(SerializedProperty tags, TagCatalog catalog, string label = null)
@@ -25,6 +27,21 @@ namespace TheGrowth.EditorTools.Controls
             Add(label != null ? new FieldRow(label, m_Chips) : m_Chips);
             Refresh();
             this.TrackPropertyValue(m_Tags, _ => Refresh());
+        }
+
+        // Реестр изменился. Чипы создаются заново, только если изменились ошибки: иначе потерялся бы начатый клик
+        public void SetCatalog(TagCatalog catalog)
+        {
+            var tags = EditorControlTool.GetStrings(m_Tags);
+            bool isChanged = !GetErrors(tags, m_Catalog).SequenceEqual(GetErrors(tags, catalog));
+            m_Catalog = catalog;
+            if (isChanged)
+                Refresh();
+        }
+
+        private static IEnumerable<string> GetErrors(IReadOnlyList<string> tags, TagCatalog catalog)
+        {
+            return tags.Select((_, index) => TagPicker.GetError(tags, index, catalog));
         }
 
         public void Refresh()

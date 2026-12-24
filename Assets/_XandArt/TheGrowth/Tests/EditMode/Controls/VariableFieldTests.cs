@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using NUnit.Framework;
 using TheGrowth.Core.Entities;
@@ -133,6 +134,28 @@ namespace TheGrowth.Tests.EditMode.Controls
                 "2 — default",
                 field.Q<VariableValueField>().Q<TextField>().textEdition.placeholder,
                 "the default of the declaration");
+        }
+
+        [Test]
+        public void List_SetCatalog_UpdatesErrorTypeAndDefault_KeepsRows()
+        {
+            m_Kit = new ControlsTestKit(null, new EntityVariable("charges"));
+            var empty = new VariableCatalog(Array.Empty<VariableDeclarations>());
+            var field = new VariableListField(m_Kit.VariablesProperty, empty, VariableScope.Card, "Variables");
+            var window = ControlsTestKit.OpenWindow(field);
+            var type = field.Q<Label>(className: "growth-variable__type");
+            var name = field.Q(className: "growth-variable__name").parent;
+            Assert.AreEqual("?", type.text);
+            Assert.IsTrue(ControlsTestKit.HasError(name));
+
+            field.SetCatalog(m_Kit.Variables);
+
+            Assert.AreEqual("int", type.text);
+            Assert.IsFalse(ControlsTestKit.HasError(name));
+            var text = field.Q<TextField>();
+            Assert.AreEqual("2 — default", text.textEdition.placeholder);
+            Assert.AreSame(type, field.Q<Label>(className: "growth-variable__type"));
+            window.Close();
         }
 
         [Test]

@@ -12,8 +12,8 @@ namespace TheGrowth.EditorTools.Entities
     /// <summary>
     /// Правка конфигов сущностей без инспектора (её же вызывают инспектор, пресеты и сборка реестра; тестируется): пресет
     /// вида, смена вида, обязательные компоненты вида (<see cref="RequiredComponents"/>) - дописывание недостающих и запрет
-    /// удаления, добавление компонента по типу (один на ключ), порядок; типы компонентов для меню и их проверка. Undo и
-    /// запись ассета - у вызывающего.
+    /// удаления, добавление компонента по типу (один на ключ), порядок; типы компонентов для меню и их проверка. Компоненты
+    /// пропавших типов (<see cref="MissingComponentTool"/>) не сдвигаются. Undo и запись ассета - у вызывающего.
     /// </summary>
     public static class EntityModelEditing
     {
@@ -57,11 +57,9 @@ namespace TheGrowth.EditorTools.Entities
             return missing;
         }
 
-        // В конфиге есть компоненты, тип которых пропал (переименован без [MovedFrom], удален)
         public static bool HasMissingTypes(EntityModel model)
         {
-            return EditorUtility.IsPersistent(model)
-                && SerializationUtility.HasManagedReferencesWithMissingTypes(model);
+            return MissingComponentTool.Find(model).Count > 0;
         }
 
 #endregion
@@ -89,13 +87,13 @@ namespace TheGrowth.EditorTools.Entities
             }
 
             if (!IsRequired(model, index))
-                return true;
+                return CanShift(model, index + 1, model.Components.Count - 1, out reason);
 
             reason = $"{GetDisplayName(model.Components[index].GetType())} is required for a {model.Kind.ToText()}";
             return false;
         }
 
-        // Удалить компонент; обязательный не удаляется - false
+        // Удалить компонент; нельзя (CanRemove) - false
         public static bool Remove(EntityModel model, int index)
         {
             if (!CanRemove(model, index, out _))
@@ -132,13 +130,27 @@ namespace TheGrowth.EditorTools.Entities
             return settings;
         }
 
-        // Переставить компонент; индексы вне списка - false
+        public static bool CanMove(EntityModel model, int from, int to, out string reason)
+        {
+            var count = model.Components.Count;
+            reason = null;
+            if (to < 0)
+                reason = "The component is the first";
+            else if (to >= count)
+                reason = "The component is the last";
+            else if (from < 0 || from >= count)
+                reason = $"no component {from}";
+
+            return reason == null && CanShift(model, Math.Min(from, to), Math.Max(from, to), out reason);
+        }
+
+        // Переставить компонент; нельзя (CanMove) или место то же - false
         public static bool Move(EntityModel model, int from, int to)
         {
-            var list = model.ComponentList;
-            if (from < 0 || from >= list.Count || to < 0 || to >= list.Count || from == to)
+            if (from == to || !CanMove(model, from, to, out _))
                 return false;
 
+            var list = model.ComponentList;
             var settings = list[from];
             list.RemoveAt(from);
             list.Insert(to, settings);
@@ -153,6 +165,22 @@ namespace TheGrowth.EditorTools.Entities
                 name = name.Substring(0, name.Length - "Settings".Length);
 
             return ObjectNames.NicifyVariableName(name);
+        }
+
+        // Номера компонентов first..last можно менять: данные пропавшего типа привязаны к номеру (MissingComponentTool)
+        private static bool CanShift(EntityModel model, int first, int last, out string reason)
+        {
+            reason = null;
+            foreach (int index in MissingComponentTool.Find(model))
+            {
+                if (index < first || index > last)
+                    continue;
+
+                reason = $"The place of component {index} (missing type) would change and its data would be lost";
+                return false;
+            }
+
+            return true;
         }
 
 #endregion

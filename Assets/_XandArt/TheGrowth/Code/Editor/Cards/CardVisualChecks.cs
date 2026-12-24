@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TheGrowth.Core.Entities;
+using TheGrowth.EditorTools.Content;
+using TheGrowth.EditorTools.Entities;
 using TheGrowth.Presentation.Cards;
 
 namespace TheGrowth.EditorTools.Cards
@@ -13,54 +15,77 @@ namespace TheGrowth.EditorTools.Cards
     /// </summary>
     public static class CardVisualChecks
     {
-        public static List<(string Message, bool IsWarning)> Check(EntityModel model)
+        public static List<ConfigProblem> Check(EntityModel model)
         {
             if (model == null)
                 throw new ArgumentNullException(nameof(model));
 
-            var problems = new List<(string, bool)>();
+            var problems = new List<ConfigProblem>();
             var visual = model.FindSettings<CardVisualSettings>();
             if (visual == null)
             {
                 if (model.Kind == EntityKind.Card)
-                    problems.Add(("the card has no visual component", true));
+                    problems.Add(CreateWarning("the card has no visual component"));
 
                 return problems;
             }
 
+            var path = EntityModelFields.GetComponentPath(model, visual);
             if (model.Kind != EntityKind.Card)
-                problems.Add(($"a {model.Kind.ToText()} has a card visual component", false));
+                problems.Add(CreateError($"a {model.Kind.ToText()} has a card visual component", path));
 
             var number = visual.NumberVariable;
             if (!string.IsNullOrEmpty(number) && model.Variables.All(variable => variable.Name != number))
-                problems.Add(($"the number of the card shows '{number}', the card has no such variable", false));
+                problems.Add(
+                    CreateError(
+                        $"the number of the card shows '{number}', the card has no such variable",
+                        $"{path}.m_NumberVariable"));
 
             if (visual.Prefab != null)
             {
+                var prefabPath = $"{path}.m_Prefab";
                 if (!visual.Prefab.HasNodes)
-                    problems.Add(($"the view prefab '{visual.Prefab.name}' has empty animation nodes", false));
+                    problems.Add(CreateError($"the view prefab '{visual.Prefab.name}' has empty animation nodes", prefabPath));
 
                 if (visual.ShowAsWindow && visual.Prefab.WindowMaterial == null)
-                    problems.Add(($"the view prefab '{visual.Prefab.name}' has no window material", false));
+                    problems.Add(CreateError($"the view prefab '{visual.Prefab.name}' has no window material", prefabPath));
 
                 return problems;
             }
 
             if (visual.Picture == null)
-                problems.Add(("the card visual has no picture", true));
+                problems.Add(CreateWarning("the card visual has no picture", $"{path}.m_Picture"));
 
             if (visual.Frame == null)
-                problems.Add(("the card visual has no frame", true));
+                problems.Add(CreateWarning("the card visual has no frame", $"{path}.m_Frame"));
 
             if (!visual.ShowAsWindow)
                 return problems;
 
+            var backgroundPath = $"{path}.m_Background";
             if (visual.Background == null)
-                problems.Add(("the window card has no background", true));
+            {
+                problems.Add(CreateWarning("the window card has no background", backgroundPath));
+            }
             else if (visual.Frame != null && visual.Background.bounds.size != visual.Frame.bounds.size)
-                problems.Add(($"the window background '{visual.Background.name}' and the frame have different sizes", true));
+            {
+                problems.Add(
+                    CreateWarning(
+                        $"the window background '{visual.Background.name}' and the frame have different sizes",
+                        backgroundPath));
+            }
 
             return problems;
+        }
+
+        private static ConfigProblem CreateError(string message, string path)
+        {
+            return new ConfigProblem(ContentErrorKind.InvalidVisual, message, path);
+        }
+
+        private static ConfigProblem CreateWarning(string message, string path = null)
+        {
+            return new ConfigProblem(ContentErrorKind.InvalidVisual, message, path, isWarning: true);
         }
     }
 }

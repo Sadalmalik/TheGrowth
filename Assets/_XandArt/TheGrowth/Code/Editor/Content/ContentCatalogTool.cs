@@ -8,7 +8,7 @@ using UnityEditor;
 
 namespace TheGrowth.EditorTools.Content
 {
-    // Реестр контента проекта для инспекторов: теги, переменные, конфиги; реестра нет - пусто
+    // Реестр контента проекта для инспекторов: теги, переменные, конфиги, ID файлов скриптов; реестра нет - пусто
     public static class ContentCatalogTool
     {
         public static TagCatalog LoadTags()
@@ -20,6 +20,13 @@ namespace TheGrowth.EditorTools.Content
         public static VariableCatalog LoadVariables()
         {
             return new VariableCatalog(LoadAssets<VariableDeclarations>());
+        }
+
+        public static HashSet<string> LoadScriptIds()
+        {
+            var registry = LoadRegistry();
+            var ids = registry != null ? registry.Scripts.Select(script => script.Id) : Enumerable.Empty<string>();
+            return new HashSet<string>(ids, StringComparer.Ordinal);
         }
 
         // Конфиги типа в порядке реестра

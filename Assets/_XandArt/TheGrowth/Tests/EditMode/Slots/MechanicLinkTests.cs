@@ -125,7 +125,7 @@ namespace TheGrowth.Tests.EditMode.Slots
 
             var errors = ModelKindChecks.Check(m_Kit.Graph);
             Assert.AreEqual(1, errors.Count, string.Join("\n", errors));
-            StringAssert.Contains("m_Mechanic", errors[0]);
+            StringAssert.Contains("m_Mechanic", errors[0].PropertyPath);
             Assert.IsEmpty(GraphChecks.Check(m_Kit.Graph), "the kind is not a graph integrity error");
         }
     }

@@ -6,12 +6,10 @@ using TheGrowth.Core.Entities;
 using TheGrowth.Core.Scripting;
 using TheGrowth.Core.Tags;
 using TheGrowth.Core.Variables;
-using TheGrowth.EditorTools.Cards;
 using TheGrowth.EditorTools.Decks;
 using TheGrowth.EditorTools.Entities;
 using TheGrowth.EditorTools.Expeditions;
 using TheGrowth.EditorTools.Graphs;
-using TheGrowth.EditorTools.Heroes;
 using TheGrowth.EditorTools.Scripting;
 using TheGrowth.Model.Decks;
 using TheGrowth.Model.Expeditions;
@@ -33,7 +31,7 @@ namespace TheGrowth.EditorTools.Content
     /// сеток не как в <see cref="FieldConfig"/>), пропавшие ссылки,
     /// конфиги и файлы скриптов проекта вне реестра, графы сцен локаций, на которые локация не ссылается, настройки поля
     /// (<see cref="FieldConfig"/> - ровно один в реестре проекта), ёмкость слотов (<see cref="SlotsConfig"/> - так же), конфиги
-    /// сущностей (<see cref="EntityModelChecks"/>), карты героев и способностей (<see cref="HeroChecks"/>, с предупреждениями),
+    /// сущностей (<see cref="EntityModelChecks"/>, с предупреждениями),
     /// вид конфигов сущностей в полях с <see cref="ModelKindAttribute"/> (<see cref="ModelKindChecks"/>), типы компонентов
     /// сущностей (только в проекте), файлы скриптов сущностей (свойства - только в файлах сущностей), секции файла игровых
     /// событий <c>Game.script</c> (только события <see cref="GameEvents"/>),
@@ -61,8 +59,9 @@ namespace TheGrowth.EditorTools.Content
         {
             var errors = new List<ContentError>();
             assets ??= Array.Empty<ContentAsset>();
+            scripts ??= Array.Empty<ScriptFileEntry>();
             ValidateAssets(assets, errors);
-            ValidateScripts(scripts ?? Array.Empty<ScriptFileEntry>(), errors);
+            ValidateScripts(scripts, errors);
             var variables = new VariableCatalog(assets.OfType<VariableDeclarations>());
             ValidateVariables(variables, errors);
             var tags = new TagCatalog(assets.OfType<TagDeclarations>());
@@ -87,16 +86,14 @@ namespace TheGrowth.EditorTools.Content
                 "[Game]/Card View Config",
                 errors);
             ValidateCardViewConfigs(assets, isComplete, errors);
-            ValidateEntities(assets, tags, variables, errors);
-            ValidateHeroes(assets, errors);
-            ValidateVisuals(assets, isComplete, errors);
-            ValidateEntityScripts(assets, scripts ?? Array.Empty<ScriptFileEntry>(), errors);
-            ValidateGameScript(scripts ?? Array.Empty<ScriptFileEntry>(), errors);
+            ValidateEntities(assets, tags, variables, scripts, isComplete, errors);
+            ValidateEntityScripts(assets, scripts, errors);
+            ValidateGameScript(scripts, errors);
             ValidateModelKinds(assets, errors);
             ValidateDecks(assets, errors);
             ValidatePresets(assets, errors);
             if (CountErrors(errors) == 0)
-                ValidateSpawnSlots(assets, scripts ?? Array.Empty<ScriptFileEntry>(), errors);
+                ValidateSpawnSlots(assets, scripts, errors);
 
             return errors;
         }
@@ -184,18 +181,9 @@ namespace TheGrowth.EditorTools.Content
                     continue;
                 }
 
-                if (string.IsNullOrEmpty(asset.Id))
+                if (ContentIdChecks.Check(asset) is { } idError)
                 {
-                    errors.Add(Error(ContentErrorKind.EmptyId, asset, $"{asset.GetType().Name} has empty id"));
-                    continue;
-                }
-
-                if (!ContentAsset.IsValidId(asset.Id))
-                {
-                    errors.Add(Error(
-                        ContentErrorKind.InvalidId,
-                        asset,
-                        $"{asset.GetType().Name} id '{asset.Id}' is not an identifier (letters, digits, '_', not starting with a digit)"));
+                    errors.Add(Error(asset, idError));
                     continue;
                 }
 
@@ -335,8 +323,8 @@ namespace TheGrowth.EditorTools.Content
                     errors.Add(
                         new ContentError(ContentErrorKind.InvalidGraph, GetPath(graph), stepWarning, graph, isWarning: true));
 
-                foreach (var message in ModelKindChecks.Check(graph))
-                    errors.Add(Error(ContentErrorKind.WrongModelKind, graph, message));
+                foreach (var problem in ModelKindChecks.Check(graph))
+                    errors.Add(Error(graph, problem));
             }
         }
 
@@ -396,43 +384,22 @@ namespace TheGrowth.EditorTools.Content
             }
         }
 
-        // Конфиги сущностей: вид, компоненты, обязательные компоненты вида, теги, переменные
+        // Конфиги сущностей. Предупреждения о виде - только в реестре проекта: тестовые сущности обычно без вида
         private static void ValidateEntities(
             IReadOnlyList<ContentAsset> assets,
             TagCatalog tags,
             VariableCatalog variables,
-            List<ContentError> errors)
-        {
-            foreach (var model in assets.OfType<EntityModel>())
-            {
-                foreach (var message in EntityModelChecks.Check(model, tags, variables))
-                    errors.Add(Error(ContentErrorKind.InvalidEntity, model, message));
-            }
-        }
-
-        // Карты героев и способностей: ошибки и предупреждения HeroChecks
-        private static void ValidateHeroes(IReadOnlyList<ContentAsset> assets, List<ContentError> errors)
-        {
-            foreach (var model in assets.OfType<EntityModel>())
-            {
-                foreach (var (message, isWarning) in HeroChecks.Check(model))
-                    errors.Add(
-                        new ContentError(ContentErrorKind.InvalidHero, GetPath(model), message, model, isWarning));
-            }
-        }
-
-        // Предупреждения - только в реестре проекта: тестовые сущности обычно без вида
-        private static void ValidateVisuals(
-            IReadOnlyList<ContentAsset> assets,
+            IReadOnlyList<ScriptFileEntry> scripts,
             bool isComplete,
             List<ContentError> errors)
         {
+            var scriptIds = new HashSet<string>(scripts.Select(entry => entry.Id), StringComparer.Ordinal);
             foreach (var model in assets.OfType<EntityModel>())
             {
-                foreach (var (message, isWarning) in CardVisualChecks.Check(model).Concat(MechanicVisualChecks.Check(model)))
+                foreach (var problem in EntityModelChecks.Check(model, tags, variables, scriptIds))
                 {
-                    if (!isWarning || isComplete)
-                        errors.Add(new ContentError(ContentErrorKind.InvalidVisual, GetPath(model), message, model, isWarning));
+                    if (isComplete || problem is not { Kind: ContentErrorKind.InvalidVisual, IsWarning: true })
+                        errors.Add(Error(model, problem));
                 }
             }
         }
@@ -462,30 +429,17 @@ namespace TheGrowth.EditorTools.Content
         }
 
         /// <summary>
-        /// Файлы скриптов сущностей: файл конфига есть в реестре; свойства (<c>Имя -> [...]</c>) - только в файлах, привязанных
-        /// к сущностям (<see cref="EntityModel.ScriptId"/>).
+        /// Свойства (<c>Имя -> [...]</c>) - только в файлах скриптов, привязанных к сущностям (<see cref="EntityModel.ScriptId"/>).
         /// </summary>
         private static void ValidateEntityScripts(
             IReadOnlyList<ContentAsset> assets,
             IReadOnlyList<ScriptFileEntry> scripts,
             List<ContentError> errors)
         {
-            var bound = new HashSet<string>(StringComparer.Ordinal);
-            var known = new HashSet<string>(scripts.Select(entry => entry.Id), StringComparer.Ordinal);
-            foreach (var model in assets.OfType<EntityModel>())
-            {
-                if (string.IsNullOrEmpty(model.ScriptId))
-                    continue;
-
-                bound.Add(model.ScriptId);
-                if (!known.Contains(model.ScriptId))
-                    errors.Add(
-                        Error(
-                            ContentErrorKind.InvalidScript,
-                            model,
-                            $"script file '{model.ScriptId}' of the entity is not in the registry (run [TheGrowth]/Content/Rebuild Registry)"));
-            }
-
+            var scriptIds = assets.OfType<EntityModel>()
+                .Select(model => model.ScriptId)
+                .Where(id => !string.IsNullOrEmpty(id));
+            var bound = new HashSet<string>(scriptIds, StringComparer.Ordinal);
             foreach (var entry in scripts)
             {
                 if (entry.Text == null || entry.Kind != ScriptFileKind.Script || bound.Contains(entry.Id))
@@ -545,16 +499,16 @@ namespace TheGrowth.EditorTools.Content
             }
         }
 
-        // Ссылки на конфиги сущностей в полях с ModelKindAttribute: вид конфига подходит полю
+        // Ссылки на конфиги сущностей в полях с ModelKindAttribute; у самих сущностей их проверяет EntityModelChecks
         private static void ValidateModelKinds(IReadOnlyList<ContentAsset> assets, List<ContentError> errors)
         {
             foreach (var asset in assets)
             {
-                if (asset == null)
+                if (asset == null || asset is EntityModel)
                     continue;
 
-                foreach (var message in ModelKindChecks.Check(asset))
-                    errors.Add(Error(ContentErrorKind.WrongModelKind, asset, message));
+                foreach (var problem in ModelKindChecks.Check(asset))
+                    errors.Add(Error(asset, problem));
             }
         }
 
@@ -642,6 +596,13 @@ namespace TheGrowth.EditorTools.Content
         private static ContentError Error(ContentErrorKind kind, Object asset, string message)
         {
             return new ContentError(kind, GetPath(asset), message, asset);
+        }
+
+        // Текст ошибки ссылки сам поле не называет
+        private static ContentError Error(Object asset, ConfigProblem problem)
+        {
+            var message = problem.Kind == ContentErrorKind.WrongModelKind ? problem.ToString() : problem.Message;
+            return new ContentError(problem.Kind, GetPath(asset), message, asset, problem.IsWarning);
         }
 
         private static string Describe(ContentAsset asset)

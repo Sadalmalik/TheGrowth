@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using TheGrowth.Core.Entities;
+using TheGrowth.EditorTools.Content;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -17,12 +18,12 @@ namespace TheGrowth.EditorTools.Entities
     {
         private const int MaxDepth = 10;
 
-        public static List<string> Check(Object asset)
+        public static List<ConfigProblem> Check(Object asset)
         {
             if (asset == null)
                 throw new ArgumentNullException(nameof(asset));
 
-            var errors = new List<string>();
+            var errors = new List<ConfigProblem>();
             Walk(asset, string.Empty, 0, new HashSet<object>(), errors);
             return errors;
         }
@@ -32,7 +33,7 @@ namespace TheGrowth.EditorTools.Entities
             string path,
             int depth,
             HashSet<object> visited,
-            List<string> errors)
+            List<ConfigProblem> errors)
         {
             if (depth > MaxDepth)
                 return;
@@ -46,7 +47,7 @@ namespace TheGrowth.EditorTools.Entities
                 if (value is IList list && value is not string)
                 {
                     for (var i = 0; i < list.Count; i++)
-                        Visit(list[i], $"{name}[{i}]", kind, isReference, depth, visited, errors);
+                        Visit(list[i], $"{name}.Array.data[{i}]", kind, isReference, depth, visited, errors);
                 }
                 else
                 {
@@ -62,7 +63,7 @@ namespace TheGrowth.EditorTools.Entities
             bool isReference,
             int depth,
             HashSet<object> visited,
-            List<string> errors)
+            List<ConfigProblem> errors)
         {
             switch (value)
             {
@@ -71,7 +72,7 @@ namespace TheGrowth.EditorTools.Entities
                 case EntityModel model:
                     var error = kind?.Check(model);
                     if (error != null)
-                        errors.Add($"{path}: {error}");
+                        errors.Add(new ConfigProblem(ContentErrorKind.WrongModelKind, error, path));
 
                     return;
                 case Object:

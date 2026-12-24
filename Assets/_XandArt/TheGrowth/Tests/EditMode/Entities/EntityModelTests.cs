@@ -6,9 +6,15 @@ using TheGrowth.Core.Content;
 using TheGrowth.Core.Entities;
 using TheGrowth.Core.Tags;
 using TheGrowth.Core.Variables;
+using TheGrowth.EditorTools.Cards;
 using TheGrowth.EditorTools.Content;
 using TheGrowth.EditorTools.Entities;
+using TheGrowth.EditorTools.Heroes;
 using TheGrowth.Model.Entities;
+using TheGrowth.Model.Heroes;
+using TheGrowth.Presentation.Cards;
+using TheGrowth.Presentation.Mechanics;
+using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -171,6 +177,66 @@ namespace TheGrowth.Tests.EditMode.Entities
         }
 
         [Test]
+        public void FindErrors_PathsOfFields()
+        {
+            var card = m_Kit.Model("Broken", EntityKind.Mechanic, "Hero", "UnknownTag");
+            card.VariableList.Add(new EntityVariable("no_such_variable"));
+            card.ComponentList.Add(new HeroCardSettings());
+            card.ComponentList.Add(new CardVisualSettings(null, null, null, "charges"));
+            card.ComponentList.Add(new LinkSettings { Modifier = m_Kit.Monster });
+            card.ComponentList.Add(null);
+            card.SetId("Broken card");
+            card.SetScript("NoFile");
+            var tags = new TagCatalog(new[] { m_Kit.Tags });
+
+            var errors = EntityModelChecks.FindErrors(card, tags, m_Kit.Catalog, Array.Empty<string>());
+
+            Assert.That(errors.Select(error => error.PropertyPath), Is.EquivalentTo(new[]
+            {
+                "m_Id",
+                "m_ScriptId",
+                "m_Tags.Array.data[1]",
+                "m_Variables",
+                "m_Components.Array.data[0]",
+                "m_Components.Array.data[0].m_Character",
+                "m_Components.Array.data[1]",
+                "m_Components.Array.data[1].m_NumberVariable",
+                "m_Components.Array.data[2].Modifier",
+                "m_Components.Array.data[3]",
+            }));
+            Assert.That(errors.Select(error => error.IsWarning), Is.All.False);
+            using var serialized = new SerializedObject(card);
+            foreach (var error in errors)
+                Assert.IsNotNull(serialized.FindProperty(error.PropertyPath), error.ToString());
+        }
+
+        [Test]
+        public void Checks_WarningPaths_AreFields()
+        {
+            var card = m_Kit.Model("Warned", EntityKind.Card);
+            card.ComponentList.Add(new HeroCardSettings());
+            card.ComponentList.Add(new CardVisualSettings(null, null, null, showAsWindow: true));
+            var wall = m_Kit.Model("Bare", EntityKind.Mechanic);
+            wall.ComponentList.Add(new MechanicVisualSettings());
+            var warnings = HeroChecks.Check(card).Concat(CardVisualChecks.Check(card)).Where(problem => problem.IsWarning);
+
+            Assert.That(warnings.Select(problem => problem.PropertyPath), Is.EquivalentTo(new[]
+            {
+                "m_Tags",
+                "m_Components.Array.data[2].m_Picture",
+                "m_Components.Array.data[2].m_Frame",
+                "m_Components.Array.data[2].m_Background",
+            }));
+            using var serialized = new SerializedObject(card);
+            foreach (var warning in warnings)
+                Assert.IsNotNull(serialized.FindProperty(warning.PropertyPath), warning.ToString());
+
+            var path = MechanicVisualChecks.Check(wall).Single().PropertyPath;
+            using var serializedWall = new SerializedObject(wall);
+            Assert.IsNotNull(serializedWall.FindProperty(path), path);
+        }
+
+        [Test]
         public void Validator_TagsAndVariables()
         {
             var card = m_Kit.Model("Tagged", EntityKind.Card, "Hero", "UnknownTag", "Hero");
@@ -212,9 +278,9 @@ namespace TheGrowth.Tests.EditMode.Entities
 
             Assert.That(errors, Is.EquivalentTo(new[]
             {
-                "Modifiers[1]: 'Hero' is a card, expected modifier",
+                "Modifiers.Array.data[1]: 'Hero' is a card, expected modifier",
                 "Nested.Mechanic: 'Hero' is a card, expected mechanic",
-                "m_Components[1].Modifier: 'Monster' is a card, expected modifier",
+                "m_Components.Array.data[1].Modifier: 'Monster' is a card, expected modifier",
             }));
 
             links.Placed = m_Kit.Poison;
@@ -265,17 +331,17 @@ namespace TheGrowth.Tests.EditMode.Entities
         [Test]
         public void ProjectSamples_AreValid()
         {
-            var registry = UnityEditor.AssetDatabase.LoadAssetAtPath<ContentRegistry>(
-                ContentRegistryBuilder.RegistryPath);
+            var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
             var models = registry.GetAll<EntityModel>();
             var tags = TagCatalog.FromContent(registry);
             var variables = VariableCatalog.FromContent(registry);
+            var scriptIds = ContentCatalogTool.LoadScriptIds();
 
             Assert.That(
                 models.Select(model => model.Id),
                 Is.SupersetOf(new[] { "Lucia", "Monster", "Herb", "Empty", "Exit", "Poison", "Wall" }));
             foreach (var model in models)
-                Assert.IsEmpty(EntityModelChecks.Check(model, tags, variables), model.ToString());
+                Assert.IsEmpty(EntityModelChecks.FindErrors(model, tags, variables, scriptIds), model.ToString());
 
             Assert.IsTrue(
                 registry.Get<EntityModel>("Monster").Variables.Any(

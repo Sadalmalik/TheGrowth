@@ -10,13 +10,13 @@ namespace TheGrowth.EditorTools.Controls
     // Выбор тега из реестра во всплывающем списке; проверка имени тега
     public static class TagPicker
     {
-        // Ошибка имени тега; null - тег объявлен
+        // Ошибка имени тега; null - тег объявлен. Без catalog реестр не сверяется
         public static string GetError(string tag, TagCatalog catalog)
         {
             if (string.IsNullOrEmpty(tag))
                 return "tag is empty";
 
-            return catalog.Contains(tag) ? null : $"tag '{tag}' is not declared";
+            return catalog == null || catalog.Contains(tag) ? null : $"tag '{tag}' is not declared";
         }
 
         // То же для строки списка index: еще и повтор тега, который стоит раньше
