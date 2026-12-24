@@ -30,7 +30,7 @@ namespace TheGrowth.EditorTools.Scripting
             foreach (var property in file.Properties)
             {
                 m_Language.Parser.Registry.TryGetProperty(property.Name, out ScriptPropertyDeclaration declaration);
-                m_Section = new ScriptSectionBlock(property, declaration?.Value);
+                m_Section = new ScriptSectionBlock(property, declaration?.Value) { Preview = CreatePreview(property) };
                 m_Section.Group.Add(CreateProperty(property, m_Section.Group.Place));
                 sections.Add(m_Section);
             }
@@ -48,6 +48,12 @@ namespace TheGrowth.EditorTools.Scripting
             }
 
             return sections;
+        }
+
+        private ShapePreview CreatePreview(ScriptProperty property)
+        {
+            var builder = ShapePreviewBuilder.GetShared(m_Language.Parser.Registry);
+            return property.IsUnset ? null : builder.Build(property.Value);
         }
 
         private ScriptBlock CreateProperty(ScriptProperty property, ScriptPlace place)

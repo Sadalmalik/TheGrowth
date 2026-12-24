@@ -41,6 +41,9 @@ namespace TheGrowth.EditorTools.Scripting
         // Команды секции или выражение свойства
         public ScriptGroup Group { get; }
 
+        // Фигура выражения свойства; null - нет или не показать
+        public ShapePreview Preview { get; internal set; }
+
         public int LineCount => Group.Blocks.Sum(block => block.LineCount);
 
         public IEnumerable<ScriptBlock> GetBlocks()

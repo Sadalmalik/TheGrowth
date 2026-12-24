@@ -1,3 +1,5 @@
+using System.Linq;
+using TheGrowth.Core.Scripting;
 using TheGrowth.EditorTools.Controls;
 using UnityEngine.UIElements;
 
@@ -9,6 +11,9 @@ namespace TheGrowth.EditorTools.Scripting
     /// </summary>
     public sealed class ScriptSectionView : VisualElement
     {
+        // В более узкой секции превью - под деревом
+        private const float MinWidthForSide = 380f;
+
         private readonly ScriptView m_Owner;
         private readonly SectionBox m_Box;
         private readonly VisualElement m_Body = new VisualElement();
@@ -30,7 +35,7 @@ namespace TheGrowth.EditorTools.Scripting
             }
 
             Summary.AddToClassList("script-section__summary");
-            Summary.Add(new Label(ScriptView.FormatLines(section.LineCount)) { pickingMode = PickingMode.Ignore });
+            Summary.Add(CreateSummary(section));
 
             // Клик по правой части заголовка тоже сворачивает: кнопок здесь нет
             Summary.pickingMode = PickingMode.Ignore;
@@ -38,6 +43,9 @@ namespace TheGrowth.EditorTools.Scripting
             m_Box.Buttons.Add(Summary);
 
             m_Body.AddToClassList("script-section__body");
+            if (section.Preview != null)
+                m_Body.RegisterCallback<GeometryChangedEvent>(PlaceSide);
+
             Side.AddToClassList("script-section__side");
             m_Body.Add(Side);
             m_Box.Add(m_Body);
@@ -57,11 +65,24 @@ namespace TheGrowth.EditorTools.Scripting
 
         public VisualElement Header => m_Box.Q(className: "growth-section__header");
 
-        // Справа в заголовке свернутой секции: число строк
+        // Справа в заголовке свернутой секции: миниатюра фигуры или число строк
         public VisualElement Summary { get; } = new VisualElement();
 
-        // Справа от блоков развернутой секции: превью фигуры
+        // Справа от блоков развернутой секции, в узком инспекторе - под ними: превью фигуры
         public VisualElement Side { get; } = new VisualElement();
+
+        private static VisualElement CreateSummary(ScriptSectionBlock section)
+        {
+            if (section.Preview is { IsEmpty: false })
+                return new ShapeGridView(section.Preview, isMiniature: true);
+
+            return new Label(ScriptView.FormatLines(section.LineCount)) { pickingMode = PickingMode.Ignore };
+        }
+
+        private void PlaceSide(GeometryChangedEvent evt)
+        {
+            m_Body.EnableInClassList("script-section__body--narrow", evt.newRect.width < MinWidthForSide);
+        }
 
         private void HandleExpandedChanged(bool isExpanded)
         {
@@ -73,6 +94,26 @@ namespace TheGrowth.EditorTools.Scripting
             m_Tree = new ScriptGroupView(m_Owner, Section.Group);
             m_Tree.AddToClassList("script-section__tree");
             m_Body.Insert(0, m_Tree);
+            if (Section.Preview == null)
+                return;
+
+            Side.Add(new ShapePreviewView(Section.Preview));
+            HighlightFigures();
+        }
+
+        // Фигура под строкой - вместе с линией слева, операнд - только фоном: линия у операндов общая
+        private void HighlightFigures()
+        {
+            foreach (var view in m_Tree.Query<ScriptBlockView>().ToList())
+            {
+                if (view.Block.Place.GetNode() is not ScriptNode node || !Section.Preview.Nodes.Contains(node))
+                    continue;
+
+                var element = view.parent is ScriptGroupView { Group: { Kind: ScriptGroupKind.Value } } group
+                    ? group
+                    : (VisualElement)view;
+                element.AddToClassList("script-figure");
+            }
         }
     }
 }

@@ -200,7 +200,7 @@ namespace TheGrowth.Model.Cards
     [ScriptInfo(
         ScriptCategory.NearCard,
         "Клетки поля не дальше указанного числа переходов от карты, без её собственной. Стены на связях нужно обходить, карты проходу не мешают.")]
-    public sealed class SlotsAroundEvaluator : Evaluator<SlotSet>
+    public sealed class SlotsAroundEvaluator : Evaluator<SlotSet>, ICellArea
     {
         public Evaluator<Entity> Card;
         public Evaluator<int> Distance;
@@ -208,14 +208,21 @@ namespace TheGrowth.Model.Cards
         public override SlotSet Evaluate(ScriptContext context)
         {
             var system = context.Get<SlotSystem>();
-            var field = system.Expedition?.Field;
-            var from = system.GetSlot(Card.Evaluate(context));
+            var center = system.GetSlot(Card.Evaluate(context));
+            return GetCells(context, system.Expedition?.Field, center, 0f);
+        }
+
+        Evaluator<Entity> ICellArea.Center => Card;
+
+        // Линий здесь нет: ширина не нужна
+        public SlotSet GetCells(ScriptContext context, FieldSlots field, Slot center, float lineHalfWidth)
+        {
             var distance = Distance.Evaluate(context);
-            if (field == null || from == null || distance < 1)
+            if (field == null || center == null || distance < 1)
                 return SlotSet.Empty;
 
-            var distances = field.GetDistances(from, distance);
-            return new SlotSet(field.Cells.Where(cell => cell != from && distances.ContainsKey(cell)));
+            var distances = field.GetDistances(center, distance);
+            return new SlotSet(field.Cells.Where(cell => cell != center && distances.ContainsKey(cell)));
         }
     }
 
@@ -237,45 +244,50 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    // Слоты A, которых нет в B; порядок A
-    [Script("slots_except", "[A] except [B]")]
-    [ScriptInfo(ScriptCategory.Combine, "Слоты первого набора, которых нет во втором.")]
-    public sealed class SlotsExcept : Evaluator<SlotSet>
+    // Операция над двумя наборами слотов
+    public abstract class SlotSetOperation : Evaluator<SlotSet>
     {
         public Evaluator<SlotSet> A;
         public Evaluator<SlotSet> B;
 
         public override SlotSet Evaluate(ScriptContext context)
         {
-            return A.Evaluate(context).Except(B.Evaluate(context));
+            return Combine(A.Evaluate(context), B.Evaluate(context));
+        }
+
+        public abstract SlotSet Combine(SlotSet a, SlotSet b);
+    }
+
+    // Слоты A, которых нет в B; порядок A
+    [Script("slots_except", "[A] except [B]")]
+    [ScriptInfo(ScriptCategory.Combine, "Слоты первого набора, которых нет во втором.")]
+    public sealed class SlotsExcept : SlotSetOperation
+    {
+        public override SlotSet Combine(SlotSet a, SlotSet b)
+        {
+            return a.Except(b);
         }
     }
 
     // Слоты A, затем слоты B, которых нет в A
     [Script("slots_or", "[A] or [B]")]
     [ScriptInfo(ScriptCategory.Combine, "Слоты, которые есть хотя бы в одном из наборов, без повторов.")]
-    public sealed class SlotsOr : Evaluator<SlotSet>
+    public sealed class SlotsOr : SlotSetOperation
     {
-        public Evaluator<SlotSet> A;
-        public Evaluator<SlotSet> B;
-
-        public override SlotSet Evaluate(ScriptContext context)
+        public override SlotSet Combine(SlotSet a, SlotSet b)
         {
-            return A.Evaluate(context).Or(B.Evaluate(context));
+            return a.Or(b);
         }
     }
 
     // Слоты A, которые есть и в B; порядок A
     [Script("slots_and", "[A] and [B]")]
     [ScriptInfo(ScriptCategory.Combine, "Слоты, которые есть в обоих наборах.")]
-    public sealed class SlotsAnd : Evaluator<SlotSet>
+    public sealed class SlotsAnd : SlotSetOperation
     {
-        public Evaluator<SlotSet> A;
-        public Evaluator<SlotSet> B;
-
-        public override SlotSet Evaluate(ScriptContext context)
+        public override SlotSet Combine(SlotSet a, SlotSet b)
         {
-            return A.Evaluate(context).And(B.Evaluate(context));
+            return a.And(b);
         }
     }
 

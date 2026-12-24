@@ -183,22 +183,28 @@ namespace TheGrowth.Model.Cards
     [ScriptInfo(
         ScriptCategory.NearCard,
         "Клетки поля, центр которых попадает в фигуру вокруг карты, вместе с её собственной; стены не мешают. Если карта не на поле — пусто.")]
-    public sealed class SlotsInShapeEvaluator : Evaluator<SlotSet>
+    public sealed class SlotsInShapeEvaluator : Evaluator<SlotSet>, ICellArea
     {
         public Evaluator<Shape> Shape;
         public Evaluator<Entity> Card;
 
         public override SlotSet Evaluate(ScriptContext context)
         {
-            var shape = Shape.Evaluate(context);
             var system = context.Get<SlotSystem>();
-            var field = system.Expedition?.Field;
             var center = system.GetSlot(Card.Evaluate(context));
-            if (field == null || center == null || shape == null)
-                return SlotSet.Empty;
-
             var halfWidth = FieldConfig.GetCardSize(context.Get<IContentRegistry>()).x * 0.5f;
-            return new SlotSet(field.GetCellsIn(shape, center, halfWidth));
+            return GetCells(context, system.Expedition?.Field, center, halfWidth);
+        }
+
+        Evaluator<Entity> ICellArea.Center => Card;
+
+        public SlotSet GetCells(ScriptContext context, FieldSlots field, Slot center, float lineHalfWidth)
+        {
+            // До проверки поля: неверное значение - ошибка исполнения и без экспедиции
+            var shape = Shape.Evaluate(context);
+            return field == null || center == null || shape == null
+                ? SlotSet.Empty
+                : new SlotSet(field.GetCellsIn(shape, center, lineHalfWidth));
         }
     }
 
