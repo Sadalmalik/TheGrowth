@@ -73,6 +73,7 @@ namespace TheGrowth.Tests.EditMode.Flow
                 hub,
                 LocationTestKit.Location(m_Kit, "hub2", "Hub2Scene"),
                 LocationTestKit.Location(m_Kit, "expedition", "ExpeditionScene", LocationType.Expedition),
+                LocationTestKit.Views(m_Kit),
             }, new[] { m_Kit.Script(GameEvents.ScriptId, "OnHubEntered:\n    autosave\n") });
 
             m_Scenes = new FakeSceneService(m_Journal);

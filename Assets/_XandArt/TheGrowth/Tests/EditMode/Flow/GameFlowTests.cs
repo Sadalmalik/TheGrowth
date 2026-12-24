@@ -47,6 +47,7 @@ namespace TheGrowth.Tests.EditMode.Flow
                 LocationTestKit.Location(m_Kit, "no_root", "NoRootScene"),
                 LocationTestKit.Location(m_Kit, "failing", "FailingScene"),
                 LocationTestKit.Location(m_Kit, "no_scene", ""),
+                LocationTestKit.Views(m_Kit),
             });
 
             m_Scenes = new FakeSceneService(m_Journal);

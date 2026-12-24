@@ -12,8 +12,8 @@ namespace TheGrowth.Presentation.Locations
     /// Корень сцены локации: ровно один, на корневом объекте сцены. Связывает сцену с кодом без статики и без поиска
     /// по сценам: <c>GameFlow</c> берёт его из корневых объектов загруженной сцены (<see cref="Find"/>) и передаёт
     /// в <see cref="LocationScope.Create"/> (<see cref="Initialize"/>). Корень регистрируется в контейнере локации
-    /// (системы локации получают его через <c>[Inject] LocationRoot</c> - якоря слотов, камера, позже), а при
-    /// <c>Init</c> контейнера инжектит и инициализирует <see cref="ILocationBehaviour"/> под собой, включая неактивные.
+    /// (системы локации получают его через <c>[Inject] LocationRoot</c>), а при <c>Init</c> контейнера инжектит
+    /// и инициализирует <see cref="ILocationBehaviour"/> под собой, включая неактивные.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class LocationRoot : MonoBehaviour, IShared
@@ -49,6 +49,9 @@ namespace TheGrowth.Presentation.Locations
 
             // Системы уничтожаются в обратном порядке: пул нужен поведениям сцены до конца
             scope.Container.Add(new CardViewPool());
+
+            // До корня: он собирает поведения камеры вместе с остальными
+            scope.Container.Add(new LocationViewSpawner());
             scope.Container.Add(this);
 
             // После поведений сцены: вьюхи клеток уже созданы

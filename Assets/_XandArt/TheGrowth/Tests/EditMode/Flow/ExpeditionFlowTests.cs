@@ -88,6 +88,7 @@ namespace TheGrowth.Tests.EditMode.Flow
             m_Kit.Script(GameEvents.ScriptId, gameScript);
             var hub = m_Kit.Add(LocationTestKit.Location(m_Kit.Content, "hub", "HubScene"));
             m_Kit.Add(LocationTestKit.Location(m_Kit.Content, "hub2", "Hub2Scene"));
+            m_Kit.Add(LocationTestKit.Views(m_Kit.Content));
             var expedition = new SerializedObject(m_Kit.Location);
             expedition.FindProperty("m_Type").intValue = (int)LocationType.Expedition;
             expedition.ApplyModifiedPropertiesWithoutUndo();

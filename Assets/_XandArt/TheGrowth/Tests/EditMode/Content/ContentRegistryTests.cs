@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using TheGrowth.Architecture.IOC;
@@ -30,6 +31,16 @@ namespace TheGrowth.Tests.EditMode.Content
         public void TearDown()
         {
             m_Kit.Dispose();
+        }
+
+        [Test]
+        public void GetSingle_None_ErrorNamesType()
+        {
+            Assert.AreSame(m_Forest, m_Registry.GetSingle<TestLocationModel>());
+
+            var empty = m_Kit.Registry(new ContentAsset[] { m_Monster });
+            var exception = Assert.Throws<InvalidOperationException>(() => empty.GetSingle<TestLocationModel>());
+            Assert.AreEqual("No TestLocationModel in the content registry", exception.Message);
         }
 
         [Test]

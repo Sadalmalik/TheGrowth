@@ -33,7 +33,9 @@ namespace TheGrowth.Tests.EditMode.Presentation
         [Test]
         public void Move_StopsAtBorders_ThenDamps()
         {
+            var area = new GameObject("Area").AddComponent<CameraArea>();
             var camera = new GameObject("Camera").AddComponent<LocationCamera>();
+            camera.Initialize(area);
             try
             {
                 for (var i = 0; i < 600; i++)
@@ -50,7 +52,20 @@ namespace TheGrowth.Tests.EditMode.Presentation
             finally
             {
                 Object.DestroyImmediate(camera.gameObject);
+                Object.DestroyImmediate(area.gameObject);
             }
+        }
+
+        [Test]
+        public void Drag_NoArea_CameraStays()
+        {
+            using var scene = new DragScene();
+            scene.Location.Initialize(area: null);
+
+            scene.Location.Drag(new Vector2(600f, 300f), new Vector2(900f, 550f));
+            scene.Location.Move(Vector2.right, 1f);
+
+            Assert.AreEqual(Vector3.zero, scene.Location.transform.position);
         }
 
         [Test]
@@ -107,6 +122,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
         {
             private readonly Container m_Container = new Container(null, "Test");
             private readonly RenderTexture m_Texture = new RenderTexture((int)Screen.x, (int)Screen.y, 0);
+            private readonly CameraArea m_Area = new GameObject("Area").AddComponent<CameraArea>();
             private readonly Camera m_Camera;
 
             public LocationCamera Location { get; }
@@ -119,6 +135,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
                 m_Container.Add(new GamepadCursor());
                 Location = new GameObject("Location Camera").AddComponent<LocationCamera>();
                 m_Container.InjectAt(Location);
+                Location.Initialize(m_Area);
 
                 m_Camera = new GameObject("Camera").AddComponent<Camera>();
                 m_Camera.targetTexture = m_Texture;
@@ -146,6 +163,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
             {
                 m_Camera.targetTexture = null;
                 Object.DestroyImmediate(Location.gameObject);
+                Object.DestroyImmediate(m_Area.gameObject);
                 Object.DestroyImmediate(m_Texture);
                 m_Container.Dispose();
             }

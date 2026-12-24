@@ -55,7 +55,7 @@ namespace TheGrowth.Tests.EditMode.UI
             m_SessionObservers = new List<SessionUIObserver>();
 
             var hub = LocationTestKit.Location(m_Kit, "hub", "HubScene");
-            var registry = m_Kit.Registry(new ContentAsset[] { hub });
+            var registry = m_Kit.Registry(new ContentAsset[] { hub, LocationTestKit.Views(m_Kit) });
             m_Scenes = new FakeSceneService(m_Journal);
             m_Scenes.Add("HubScene", () => m_Objects.Scene("hub", m_Journal));
 

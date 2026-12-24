@@ -18,6 +18,8 @@ using TheGrowth.Model.Graphs;
 using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Cards;
+using TheGrowth.Presentation.Locations;
+using TheGrowth.Presentation.Slots;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -30,8 +32,9 @@ namespace TheGrowth.EditorTools.Content
     /// (граф помнит сцену локации, один граф - одна локация, данные графа - <see cref="GraphChecks"/>; предупреждение - шаг
     /// сеток не как в <see cref="FieldConfig"/>), пропавшие ссылки,
     /// конфиги и файлы скриптов проекта вне реестра, графы сцен локаций, на которые локация не ссылается, настройки поля
-    /// (<see cref="FieldConfig"/> - ровно один в реестре проекта), ёмкость слотов (<see cref="SlotsConfig"/> - так же), конфиги
-    /// сущностей (<see cref="EntityModelChecks"/>, с предупреждениями),
+    /// (<see cref="FieldConfig"/> - ровно один в реестре проекта), ёмкость слотов (<see cref="SlotsConfig"/> - так же), камеры
+    /// локаций (<see cref="LocationViewConfig"/> - так же, камера для каждого типа локации;
+    /// предупреждение - у экспедиции нет слота руки), конфиги сущностей (<see cref="EntityModelChecks"/>, с предупреждениями),
     /// вид конфигов сущностей в полях с <see cref="ModelKindAttribute"/> (<see cref="ModelKindChecks"/>), типы компонентов
     /// сущностей (только в проекте), файлы скриптов сущностей (свойства - только в файлах сущностей), секции файла игровых
     /// событий <c>Game.script</c> (только события <see cref="GameEvents"/>),
@@ -86,6 +89,13 @@ namespace TheGrowth.EditorTools.Content
                 "[Game]/Card View Config",
                 errors);
             ValidateCardViewConfigs(assets, isComplete, errors);
+            ValidateSingle<LocationViewConfig>(
+                assets,
+                isComplete,
+                ContentErrorKind.InvalidLocationViewConfig,
+                "[Game]/Location View Config",
+                errors);
+            ValidateLocationViewConfigs(assets, errors);
             ValidateEntities(assets, tags, variables, scripts, isComplete, errors);
             ValidateEntityScripts(assets, scripts, errors);
             ValidateGameScript(assets, scripts, errors);
@@ -382,6 +392,47 @@ namespace TheGrowth.EditorTools.Content
                 if (config.Animations == null)
                     errors.Add(Error(ContentErrorKind.InvalidCardViewConfig, config, "no card animation set"));
             }
+        }
+
+        // Без камеры в локацию этого типа не войти
+        private static void ValidateLocationViewConfigs(IReadOnlyList<ContentAsset> assets, List<ContentError> errors)
+        {
+            foreach (var config in assets.OfType<LocationViewConfig>())
+            {
+                foreach (LocationType type in Enum.GetValues(typeof(LocationType)))
+                {
+                    var entries = config.Entries.Where(entry => entry.Type == type).ToList();
+                    if (entries.Count > 1)
+                    {
+                        errors.Add(Error(
+                            ContentErrorKind.InvalidLocationViewConfig,
+                            config,
+                            $"more than one entry for {type} locations"));
+                    }
+                    else if (entries.Count == 0 || entries[0].Camera == null)
+                    {
+                        errors.Add(Error(
+                            ContentErrorKind.InvalidLocationViewConfig,
+                            config,
+                            $"no camera prefab for {type} locations"));
+                    }
+                    else if (type == LocationType.Expedition && !HasHand(entries[0].Screen))
+                    {
+                        errors.Add(new ContentError(
+                            ContentErrorKind.InvalidLocationViewConfig,
+                            GetPath(config),
+                            $"screen objects for {type} locations have no {nameof(SlotView)} of slot '{SlotIds.Hand}'",
+                            config,
+                            isWarning: true));
+                    }
+                }
+            }
+        }
+
+        private static bool HasHand(GameObject screen)
+        {
+            return screen != null
+                && screen.GetComponentsInChildren<SlotView>(includeInactive: true).Any(view => view.SlotId == SlotIds.Hand);
         }
 
         // Конфиги сущностей. Предупреждения о виде - только в реестре проекта: тестовые сущности обычно без вида

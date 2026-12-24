@@ -11,6 +11,7 @@ using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Cards;
 using TheGrowth.Tests.EditMode.Content;
+using TheGrowth.Tests.EditMode.Locations;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -274,10 +275,11 @@ namespace TheGrowth.Tests.EditMode.Graphs
             cards.Set(
                 AssetDatabase.LoadAssetAtPath<CardView>("Assets/_XandArt/TheGrowth/Prefabs/Cards/CardView.prefab"),
                 m_Content.Track(ScriptableObject.CreateInstance<CardAnimationSet>()));
+            var views = LocationTestKit.Views(m_Content, hasHand: true);
 
             Assert.IsEmpty(
-                ContentValidator.Validate(new ContentAsset[] { config, slots, cards }, null, true),
-                "the complete content also needs one SlotsConfig and one CardViewConfig");
+                ContentValidator.Validate(new ContentAsset[] { config, slots, cards, views }, null, true),
+                "the complete content also needs one SlotsConfig, CardViewConfig and LocationViewConfig");
             Assert.AreEqual(FieldConfig.DefaultCardSize, config.CardSize, "1.5 x 2 by default");
             Assert.AreEqual(FieldConfig.DefaultGridStep, config.GridStep, "1.4 by default");
         }

@@ -21,7 +21,8 @@ namespace TheGrowth.EditorTools.Flow
     /// (<c>TestLocation</c>) и тестового хаба (<c>TestHub</c>, стартовая локация) с конфигами (<see cref="LocationModel"/>,
     /// <see cref="GameConfig"/>), сборка реестра контента. Существующие сцены и ассеты не перезаписываются (префабы UI и
     /// таблица вьюх создаются, если таблицы нет). Сцены добавляются в Build Settings: Main - первой (стартовая сцена сборки),
-    /// остальные - в конец. Запуск: меню или batchmode <c>-executeMethod TheGrowth.EditorTools.Flow.FlowSceneSetup.CreateAll</c>.
+    /// остальные - в конец. Камеры в сценах локаций нет: её создаёт <see cref="LocationViewSpawner"/>.
+    /// Запуск: меню или batchmode <c>-executeMethod TheGrowth.EditorTools.Flow.FlowSceneSetup.CreateAll</c>.
     /// UI существующей сцены Main пересоздаётся <see cref="RebuildMainUI"/>.
     /// </summary>
     public static class FlowSceneSetup
@@ -178,11 +179,8 @@ namespace TheGrowth.EditorTools.Flow
             var root = new GameObject("TestLocation");
             root.AddComponent<LocationRoot>();
 
-            var camera = new GameObject("Camera").AddComponent<Camera>();
-            camera.transform.SetParent(root.transform, false);
-            camera.transform.SetPositionAndRotation(new Vector3(0f, 6f, -8f), Quaternion.Euler(35f, 0f, 0f));
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.16f, 0.22f, 0.24f);
+            var area = new GameObject("Camera Area").AddComponent<CameraArea>();
+            area.transform.SetParent(root.transform, false);
 
             var light = new GameObject("Light").AddComponent<Light>();
             light.transform.SetParent(root.transform, false);
@@ -211,7 +209,7 @@ namespace TheGrowth.EditorTools.Flow
             EndScene(scene, TestLocationScenePath);
         }
 
-        // Сцена хаба: корень с LocationRoot, камера, свет, земля
+        // Сцена хаба: корень с LocationRoot, свет, земля
         private static void CreateTestHubScene()
         {
             if (!BeginScene(TestHubScenePath, out var scene))
@@ -219,12 +217,6 @@ namespace TheGrowth.EditorTools.Flow
 
             var root = new GameObject("TestHub");
             root.AddComponent<LocationRoot>();
-
-            var camera = new GameObject("Camera").AddComponent<Camera>();
-            camera.transform.SetParent(root.transform, false);
-            camera.transform.SetPositionAndRotation(new Vector3(0f, 6f, -8f), Quaternion.Euler(35f, 0f, 0f));
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.24f, 0.2f, 0.16f);
 
             var light = new GameObject("Light").AddComponent<Light>();
             light.transform.SetParent(root.transform, false);

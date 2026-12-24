@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TheGrowth.Architecture.IOC;
@@ -31,7 +32,7 @@ namespace TheGrowth.Tests.EditMode.Locations
             m_Kit = new ContentTestKit();
             m_Objects = new LocationTestKit();
             m_Model = LocationTestKit.Location(m_Kit, "test_location", "TestScene");
-            m_Global = m_Kit.Global(m_Kit.Registry(new ContentAsset[] { m_Model }));
+            m_Global = m_Kit.Global(m_Kit.Registry(new ContentAsset[] { m_Model, LocationTestKit.Views(m_Kit) }));
             m_Session = Session.Create(m_Global, new SaveGame());
             m_Journal = new List<string>();
         }
@@ -76,7 +77,10 @@ namespace TheGrowth.Tests.EditMode.Locations
             Assert.That(m_Journal, Is.EqualTo(new[] { "root:init", "a:init", "b:init", "c:init", "d:init" }));
             Assert.AreSame(scope, root.Scope);
             Assert.AreSame(root, scope.Get<LocationRoot>(), "the root is a service of the location container");
-            Assert.That(root.Behaviours, Is.EqualTo(behaviours));
+            Assert.That(
+                root.Behaviours.Take(behaviours.Length),
+                Is.EqualTo(behaviours),
+                "the camera is after the scene behaviours");
             foreach (var behaviour in behaviours)
             {
                 Assert.AreEqual(scope.Lifetime, behaviour.Token, $"{behaviour.Id}: location token");

@@ -10,6 +10,7 @@ using TheGrowth.Model.Locations;
 using TheGrowth.Presentation.Cards;
 using TheGrowth.Presentation.Locations;
 using TheGrowth.Tests.EditMode.Cards;
+using TheGrowth.Tests.EditMode.Locations;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -44,6 +45,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
             animations.SetInstant();
             m_Kit.Add(m_Kit.Content.Asset<CardViewConfig>("CardViewConfig"))
                 .Set(m_Prefab, animations, m_DefaultBackground);
+            m_Kit.Add(LocationTestKit.Views(m_Kit.Content));
         }
 
         [TearDown]
@@ -313,7 +315,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
         public void ProjectConfig_HasPrefabAndBackground()
         {
             var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
-            var config = CardViewConfig.Get(registry);
+            var config = registry.GetSingle<CardViewConfig>();
 
             Assert.IsTrue(config.Prefab.HasNodes);
             Assert.IsNotNull(config.DefaultBackground);

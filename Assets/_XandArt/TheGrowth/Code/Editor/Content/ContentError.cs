@@ -34,6 +34,12 @@ namespace TheGrowth.EditorTools.Content
         // Вьюхи карт (CardViewConfig): в реестре проекта нет ни одного или их несколько
         InvalidCardViewConfig,
 
+        /// <summary>
+        /// Камеры локаций (LocationViewConfig): в реестре проекта нет ни одного конфига или их несколько; у типа локации нет
+        /// камеры или несколько строк; предупреждение - в объектах экрана экспедиции нет слота руки.
+        /// </summary>
+        InvalidLocationViewConfig,
+
         // Вид карты (CardVisualChecks) или объекта механики (MechanicVisualChecks); предупреждение - вида нет или он неполный
         InvalidVisual,
 

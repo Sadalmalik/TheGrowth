@@ -1,4 +1,3 @@
-using System;
 using TheGrowth.Core.Content;
 using UnityEngine;
 
@@ -31,17 +30,6 @@ namespace TheGrowth.Presentation.Cards
         public Sprite DefaultBackground => m_DefaultBackground;
         public float Thickness => m_Thickness;
         public CardAnimationSet Animations => m_Animations;
-
-        public static CardViewConfig Get(IContentRegistry content)
-        {
-            if (content == null)
-                throw new ArgumentNullException(nameof(content));
-
-            var configs = content.GetAll<CardViewConfig>();
-            return configs.Count > 0 && configs[0] != null
-                ? configs[0]
-                : throw new InvalidOperationException($"No {nameof(CardViewConfig)} in the content registry");
-        }
 
         // Только тесты
         internal void Set(CardView prefab, CardAnimationSet animations = null, Sprite defaultBackground = null)

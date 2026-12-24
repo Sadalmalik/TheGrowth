@@ -36,7 +36,7 @@ Boot ──► MainMenu ◄────────────────┐
 
 ### Связь сцены с кодом: `LocationRoot` (решено 2026-10-17)
 
-- У каждой сцены локации ровно один корневой компонент `LocationRoot` на корневом объекте сцены (вешать скрипты на сам ассет сцены Unity не умеет). В нём — ссылки на якоря слотов, камеру, интерактивные объекты. Валидатор проверяет, что он есть и он один.
+- У каждой сцены локации ровно один корневой компонент `LocationRoot` на корневом объекте сцены (вешать скрипты на сам ассет сцены Unity не умеет). Ссылок на объекты сцены в нём нет: системы локации находят нужное под корнем (`SlotView`, `CameraArea`). Камеры в сцене нет, её создаёт `LocationViewSpawner` (T123). Валидатор проверяет, что он есть и он один.
 - После загрузки сцены `GameFlow` берёт `LocationRoot` из корневых объектов сцены (без поиска по всем сценам), создаёт `LocationScope` и передаёт ему.
 - Компоненты сцены, которым нужны зависимости, реализуют интерфейс (`ILocationBehaviour`). Корень находит их под собой, включая неактивные, инжектит и инициализирует в определённом порядке. Порядок явный, неактивные объекты инициализируются вместе со всеми, статики нет.
 - `WidgetBase` (инжект в `Awake` из статического контейнера) и `InjectedMonoBehaviour` из GeekyHouse (контейнер по имени сцены) не используются.
@@ -49,7 +49,7 @@ Boot ──► MainMenu ◄────────────────┐
 |---|---|---|
 | Global | всё время работы приложения | `GameFlow`, `SceneService`, `SaveService` (IO, слоты), `SettingsService`, `AudioService`, `UIRoot`/`UIManager`, `InputService` |
 | Session | от NewGame/LoadGame до ExitToMenu | системы модели: `CardRegistry`, `SlotSystem`, `StorySystem`, `QuestSystem`, `VariablesSystem`, `CraftSystem`, `ExpeditionSystem`, `ScriptRunner`, `Rng` |
-| Location | пока загружена сцена локации | презентеры сцены: привязка `SlotView`, `CardViewPool`, `CardInteraction`, камера локации |
+| Location | пока загружена сцена локации | презентеры сцены: `LocationViewSpawner` (камера и рука), привязка `SlotView`, `CardViewPool`, `CardInteraction` |
 
 Правила:
 - Объект живёт в самом узком scope, где он нужен. Всё сессионное уничтожается вместе с сессией.
@@ -159,7 +159,7 @@ CreateSession(SaveGame save)
 - **Таймер** — `AutosaveTimer` (Game, глобальная область, `GameStarter` тикает в `Update`): интервал `GameConfig.AutosaveInterval` (300 с; 0 — выключен), часы — `Func<double>` конструктора (по умолчанию `Time.realtimeSinceStartupAsDouble`, в тестах — подменные). Время копится только в Hub и Expedition при `!GameFlow.IsPaused`; по истечении — один `SaveGameRequest.Autosave()`, пока он не исполнен — новых нет (`IsPending`). Любое успешное сохранение (`GameFlow.Saved`, ручное и автосейв выхода тоже) обнуляет время; запрос таймера, завершившийся без записи, — тоже (следующая попытка — через интервал); новая сессия (новая игра, загрузка — `GameFlow.SessionCreated`) — тоже (2026-11-22). `IsPaused` выставляет UI (решено 2026-11-22): `SessionUIObserver` держит `IUIFlow.IsPaused` = «окно паузы открыто»; `GameFlow.DestroySession` снимает паузу.
 - `GameConfig`: `StartLocation` — `TestHub`; `AutosaveInterval` — в секундах.
 - Пресеты `TestLocation` (`Content/Locations/`): `TestLocation_Lucia` (по умолчанию) — Lucia; Vision, Teleport, Talisman; `TestLocation_Stefan` — Stefan; Revolver, Teleport, Talisman. ID пресетов уникальны на весь проект, поэтому имя — с префиксом локации.
-- `FlowSceneSetup.CreateAll` создаёт и `TestHub` (сцена: корень с `LocationRoot`, камера, свет, земля; локация типа Hub) и добавляет сцену в Build Settings; `TestLocation` создаётся типом Expedition.
+- `FlowSceneSetup.CreateAll` создаёт и `TestHub` (сцена: корень с `LocationRoot`, свет, земля; локация типа Hub) и добавляет сцену в Build Settings; `TestLocation` создаётся типом Expedition, с объектом `CameraArea`.
 
 ## Набросок кода
 

@@ -9,7 +9,8 @@ namespace TheGrowth.Presentation.Locations
     /// Камера локации: движется над полем в плоскости XZ, когда указатель или точка геймпада (<see cref="GamepadCursor"/>) у
     /// края экрана, и с клавиатуры; палец сдвигает её вместе с полем (<see cref="Drag"/>). Не выходит за границы.
     /// Компонент - на корне камеры: рука и всё, что стоит на экране, - его дочерние объекты. Ввод заблокирован
-    /// (<see cref="InputService"/>) - камера останавливается.
+    /// (<see cref="InputService"/>) - камера останавливается. Старт и границы - из сцены (<see cref="CameraArea"/>); без них
+    /// камера стоит в начале координат. Создаёт её <see cref="LocationViewSpawner"/>.
     /// </summary>
     // До CardPointer и CardGamepad - взятая карта не отстает от указателя на кадр
     [DefaultExecutionOrder(-10)]
@@ -40,14 +41,6 @@ namespace TheGrowth.Presentation.Locations
         [Tooltip("Part of the velocity lost per 1/60 second")]
         private float m_Damping = 0.03f;
 
-        [Header("Borders")]
-        [SerializeField]
-        [Tooltip("Center of the area the camera moves in, world X and Z")]
-        private Vector2 m_BordersCenter;
-
-        [SerializeField]
-        private Vector2 m_BordersSize = new Vector2(24f, 20f);
-
 #pragma warning disable CS0649 // заполняется контейнером через [Inject]
         [Inject]
         private InputService m_Input;
@@ -59,7 +52,16 @@ namespace TheGrowth.Presentation.Locations
         private InputAction m_MoveAction;
         private Vector3 m_Velocity;
 
+        // null - камера не двигается
+        private CameraArea m_Area;
+
         public Camera Camera => m_Camera;
+
+        internal void Initialize(CameraArea area)
+        {
+            m_Area = area;
+            transform.position = area != null ? area.Clamp(area.StartPosition) : Vector3.zero;
+        }
 
         public void OnLocationInit()
         {
@@ -101,7 +103,7 @@ namespace TheGrowth.Presentation.Locations
             m_Velocity *= Mathf.Pow(1f - m_Damping, deltaTime * DampingRate);
             m_Velocity += new Vector3(direction.x, 0f, direction.y) * (m_Acceleration * deltaTime);
             m_Velocity = Vector3.ClampMagnitude(m_Velocity, m_MaxVelocity);
-            transform.position = ClampToBorders(transform.position + m_Velocity * deltaTime);
+            MoveTo(transform.position + m_Velocity * deltaTime);
         }
 
         // Точка поля, которая была на экране под from, оказывается под to; у границы камера останавливается, инерции нет
@@ -113,7 +115,13 @@ namespace TheGrowth.Presentation.Locations
                 return;
 
             m_Velocity = Vector3.zero;
-            transform.position = ClampToBorders(transform.position + start - end);
+            MoveTo(transform.position + start - end);
+        }
+
+        private void MoveTo(Vector3 position)
+        {
+            if (m_Area != null)
+                transform.position = m_Area.Clamp(position);
         }
 
         // Поле - плоскость y = 0
@@ -164,21 +172,6 @@ namespace TheGrowth.Presentation.Locations
                 return pointer / padding - 1f;
 
             return pointer > size - padding ? (pointer - size) / padding + 1f : 0f;
-        }
-
-        private Vector3 ClampToBorders(Vector3 position)
-        {
-            var extents = m_BordersSize * 0.5f;
-            position.x = Mathf.Clamp(position.x, m_BordersCenter.x - extents.x, m_BordersCenter.x + extents.x);
-            position.z = Mathf.Clamp(position.z, m_BordersCenter.y - extents.y, m_BordersCenter.y + extents.y);
-            return position;
-        }
-
-        private void OnDrawGizmosSelected()
-        {
-            Gizmos.DrawWireCube(
-                new Vector3(m_BordersCenter.x, 0f, m_BordersCenter.y),
-                new Vector3(m_BordersSize.x, 0.5f, m_BordersSize.y));
         }
     }
 }

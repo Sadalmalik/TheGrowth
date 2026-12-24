@@ -12,6 +12,9 @@ namespace TheGrowth.Tests.EditMode.Locations
     // Конфиги локаций в памяти и "сцены" локаций - корневые объекты в памяти с уничтожением в Dispose
     public sealed class LocationTestKit
     {
+        private const string HandPath = "Assets/_XandArt/TheGrowth/Prefabs/Expedition/Hand.prefab";
+        private const string CameraPath = "Assets/_XandArt/TheGrowth/Prefabs/Locations/LocationCamera.prefab";
+
         private readonly List<GameObject> m_Objects = new List<GameObject>();
 
         public static LocationModel Location(
@@ -34,6 +37,18 @@ namespace TheGrowth.Tests.EditMode.Locations
             var serialized = new SerializedObject(config);
             serialized.FindProperty("m_StartLocation").objectReferenceValue = startLocation;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            return config;
+        }
+
+        // Для входа в локацию любого типа, камера - из проекта. Рука - по запросу: ее картам нужен CardViewConfig
+        public static LocationViewConfig Views(ContentTestKit kit, bool hasHand = false)
+        {
+            var hand = hasHand ? AssetDatabase.LoadAssetAtPath<GameObject>(HandPath) : null;
+            var camera = AssetDatabase.LoadAssetAtPath<LocationCamera>(CameraPath);
+            var config = kit.Asset<LocationViewConfig>("LocationViewConfig");
+            config.Set(
+                new LocationViewEntry(LocationType.Hub, camera),
+                new LocationViewEntry(LocationType.Expedition, camera, hand));
             return config;
         }
 

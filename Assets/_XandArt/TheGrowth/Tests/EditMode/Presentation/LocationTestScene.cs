@@ -5,6 +5,7 @@ using TheGrowth.Presentation.Cards;
 using TheGrowth.Presentation.Locations;
 using TheGrowth.Presentation.Slots;
 using TheGrowth.Tests.EditMode.Cards;
+using TheGrowth.Tests.EditMode.Locations;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -52,6 +53,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
             animations.SetInstant();
             kit.Add(kit.Content.Asset<CardViewConfig>("CardViewConfig"))
                 .Set(AssetDatabase.LoadAssetAtPath<CardView>(PrefabPath), animations);
+            kit.Add(LocationTestKit.Views(kit.Content));
         }
 
         public void Dispose()
