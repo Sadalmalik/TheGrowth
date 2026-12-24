@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TheGrowth.Core.Tags;
 using TheGrowth.Model.Graphs;
+using UnityEngine;
 
 namespace TheGrowth.EditorTools.Graphs
 {
@@ -10,10 +11,12 @@ namespace TheGrowth.EditorTools.Graphs
     /// связи с пропавшими слотами, петли и дубли связей, слоты пропавших сеток, пустые сетки, повторяющиеся и
     /// необъявленные теги слотов. Вид конфигов в полях с <c>[ModelKind]</c> (объект механики связи) -
     /// <c>ModelKindChecks</c>. Редактор поля этих ошибок не создаёт - они появляются при правке ассета руками или
-    /// слиянии веток.
+    /// слиянии веток. Отдельно - предупреждение о шаге поставленных сеток (<see cref="CheckGridStep"/>).
     /// </summary>
     public static class GraphChecks
     {
+        private const float StepTolerance = 1e-3f;
+
         // Сообщения об ошибках; tags null - теги не сверяются с реестром
         public static List<string> Check(GraphModel graph, TagCatalog tags = null)
         {
@@ -52,6 +55,29 @@ namespace TheGrowth.EditorTools.Graphs
 
             CheckLinks(graph, ids, errors);
             return errors;
+        }
+
+        /// <summary>
+        /// Предупреждение - одно на граф - о сетках, поставленных не с шагом проекта <paramref name="projectStep"/>
+        /// (<see cref="FieldConfig.GridStep"/>): перечисляет их с шагами. Все сетки с шагом проекта - null.
+        /// </summary>
+        public static string CheckGridStep(GraphModel graph, float projectStep)
+        {
+            if (graph == null)
+                throw new ArgumentNullException(nameof(graph));
+
+            var mismatches = new List<string>();
+            foreach (var grid in graph.Grids)
+            {
+                if (Mathf.Abs(grid.Step - projectStep) > StepTolerance)
+                    mismatches.Add($"'{grid.Id}' (step {grid.Step:0.###})");
+            }
+
+            if (mismatches.Count == 0)
+                return null;
+
+            var grids = string.Join(", ", mismatches);
+            return $"grid step differs from {nameof(FieldConfig)} (step {projectStep:0.###}), redraw to update: {grids}";
         }
 
         private static void CheckLinks(GraphModel graph, HashSet<string> ids, List<string> errors)

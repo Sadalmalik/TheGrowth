@@ -227,6 +227,34 @@ namespace TheGrowth.Tests.EditMode.Graphs
             Assert.IsEmpty(ContentValidator.ValidateProject(registry, TempFolder));
         }
 
+        [Test]
+        public void GridStep_DiffersFromFieldConfig_OneWarningPerGraph()
+        {
+            var graph = m_Kit.Graph("ForestScene");
+            var location = LocationTestKitGraph("forest", "ForestScene", graph);
+            var config = m_Content.Asset<FieldConfig>("FieldConfig");
+            config.SetGridStep(1.4f);
+            var steps = new[] { 1.4001f, 1.1f, 2f };
+            var grids = new GraphGrid[steps.Length];
+            for (var i = 0; i < steps.Length; i++)
+            {
+                m_Kit.GridStep(steps[i]);
+                var from = new Vector3(0f, 0f, i * 10f);
+                grids[i] = GraphEditing.AddGrid(graph, from, from + Vector3.right * 4f);
+            }
+
+            var errors = GraphErrors(location, config);
+
+            Assert.AreEqual(1, errors.Length, string.Join("\n", errors));
+            Assert.IsTrue(errors[0].IsWarning, "the build is not stopped");
+            Assert.AreSame(graph, errors[0].Context);
+            StringAssert.Contains($"FieldConfig (step {1.4f})", errors[0].Message);
+            StringAssert.Contains($"'{grids[1].Id}' (step {1.1f})", errors[0].Message);
+            StringAssert.Contains($"'{grids[2].Id}' (step {2f})", errors[0].Message);
+            StringAssert.DoesNotContain(grids[0].Id, errors[0].Message, "within the tolerance");
+            Assert.IsEmpty(GraphErrors(location), "no config - nothing to compare with");
+        }
+
 #endregion
 
 
@@ -251,6 +279,21 @@ namespace TheGrowth.Tests.EditMode.Graphs
                 ContentValidator.Validate(new ContentAsset[] { config, slots, cards }, null, true),
                 "the complete content also needs one SlotsConfig and one CardViewConfig");
             Assert.AreEqual(FieldConfig.DefaultCardSize, config.CardSize, "1.5 x 2 by default");
+            Assert.AreEqual(FieldConfig.DefaultGridStep, config.GridStep, "1.4 by default");
+        }
+
+        [Test]
+        public void FieldConfig_CellSize_IsCardSizeTimesStep_StepIsPositive()
+        {
+            var config = m_Content.Asset<FieldConfig>("FieldConfig");
+            config.SetCardSize(new Vector2(1.5f, 2f));
+            config.SetGridStep(1.4f);
+
+            Assert.AreEqual(2.1f, config.CellSize.x, 1e-5f);
+            Assert.AreEqual(2.8f, config.CellSize.y, 1e-5f);
+
+            config.SetGridStep(-1f);
+            Assert.AreEqual(FieldConfig.MinGridStep, config.GridStep);
         }
 
         [Test]
@@ -277,20 +320,41 @@ namespace TheGrowth.Tests.EditMode.Graphs
         }
 
         [Test]
-        public void Project_HasOneFieldConfigInContent_EditorUsesItsCardSize()
+        public void Project_HasOneFieldConfigInContent_EditorUsesIt()
         {
             var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
             var configs = registry.GetAll<FieldConfig>();
 
             Assert.AreEqual(1, configs.Count);
             Assert.AreEqual(GraphSceneSetup.FieldConfigPath, AssetDatabase.GetAssetPath(configs[0]));
-            Assert.AreSame(configs[0], GraphCardSize.FindConfig());
+            Assert.AreSame(configs[0], GraphFieldSettings.FindConfig());
             Assert.IsEmpty(
                 ContentValidator.ValidateProject(registry).Where(
                     error => error.Kind == ContentErrorKind.InvalidFieldConfig));
+
+            // Без подмены набора: значения - из конфига проекта
+            m_Kit.Dispose();
+            Assert.AreEqual(configs[0].CardSize, GraphFieldSettings.CardSize);
+            Assert.AreEqual(configs[0].GridStep, GraphFieldSettings.GridStep);
+            Assert.AreEqual(configs[0].CellSize, GraphFieldSettings.CellSize);
         }
 
 #endregion
+
+        [Test]
+        public void FillTestGraph_ProjectStep_ExitLinkedToTheGrid()
+        {
+            m_Kit.CardSize(FieldConfig.DefaultCardSize);
+            m_Kit.GridStep(FieldConfig.DefaultGridStep);
+            var graph = m_Kit.Graph();
+
+            GraphSceneSetup.FillTestGraph(graph);
+
+            Assert.AreEqual(12 + 1, graph.Slots.Count, "4 x 3 cells and the exit");
+            Assert.AreEqual(FieldConfig.DefaultGridStep, graph.Grids[0].Step);
+            var exit = graph.Slots.Single(slot => slot.HasTag(GraphSceneSetup.ExitTag));
+            Assert.AreEqual(1, GraphTestKit.Degree(graph, exit.Id), "autoconnect: the neighbour cell only");
+        }
 
         [Test]
         public void TestLocation_HasGraphNextToScene_WithSpawn()

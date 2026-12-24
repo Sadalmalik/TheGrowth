@@ -29,8 +29,8 @@ namespace TheGrowth.EditorTools.Graphs
         public const string PlayerSpawnTag = "PlayerSpawn";
         public const string ExitTag = "Exit";
 
-        // Шаг сетки тестового поля в размерах карты: небольшие зазоры между картами
-        public const float TestGridStep = 1.1f;
+        // Радиус автоконнекта в шагах сетки: соседи крестом (1) входят, по диагонали (√2) - нет
+        private const float CrossNeighbourFactor = 1.15f;
 
         [MenuItem("[TheGrowth]/Graph/Setup Test Location Graph")]
         public static void SetupTestLocation()
@@ -46,22 +46,21 @@ namespace TheGrowth.EditorTools.Graphs
         }
 
         /// <summary>
-        /// Поле тестовой локации: сетка 4*3 с шагом <see cref="TestGridStep"/> с центром в начале координат графа (высоты
-        /// клеток - рейкастом по <paramref name="ground"/>), спавн игрока на её левом крае, выход - одиночный слот справа через шаг.
+        /// Поле тестовой локации: сетка 4*3 с шагом проекта (<see cref="GraphFieldSettings.GridStep"/>) с центром в начале координат
+        /// графа (высоты клеток - рейкастом по <paramref name="ground"/>), спавн игрока на её левом крае, выход - одиночный слот
+        /// справа через шаг.
         /// </summary>
         internal static void FillTestGraph(GraphModel model, GroundRaycast ground = null)
         {
             var settings = model.EditorSettings;
             settings.MinRadius = 1f;
             settings.AutoConnect = true;
-            settings.AutoConnectRadius = 1.3f;
+            settings.AutoConnectRadius = GraphFieldSettings.GridStep * CrossNeighbourFactor;
             settings.GridType = GridType.Square;
-            settings.GridStep = TestGridStep;
             settings.Diagonals = false;
             settings.GridRaycastHeight = 1f;
 
-            var cardSize = GraphCardSize.Current;
-            var cell = new Vector2(TestGridStep * cardSize.x, TestGridStep * cardSize.y);
+            var cell = GraphFieldSettings.CellSize;
             var half = new Vector3(cell.x * 1.5f, 0f, cell.y);
             GraphEditing.AddGrid(model, -half, half, ground);
 
@@ -171,7 +170,7 @@ namespace TheGrowth.EditorTools.Graphs
             var config = ScriptableObject.CreateInstance<FieldConfig>();
             config.SetId("FieldConfig");
             AssetDatabase.CreateAsset(config, FieldConfigPath);
-            Debug.Log($"[Graph] {FieldConfigPath} created (card size {config.CardSize.x} x {config.CardSize.y})");
+            Debug.Log($"[Graph] {FieldConfigPath} created (card size {config.CardSize}, grid step {config.GridStep})");
         }
 
         private static void CreateTags()

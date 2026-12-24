@@ -46,9 +46,10 @@ namespace TheGrowth.EditorTools.Graphs
     /// Операции правки графа без сцены и без Undo (тестируются в EditMode): слоты, связи, сетки-группы (натягивание, сдвиг,
     /// поворот), теги и кисть тегов, автоконнект, минимальный радиус. Настройки (радиусы, параметры сетки, кисть) - из
     /// <see cref="GraphModel.EditorSettings"/>; радиусы - в размерах карты (<see cref="CardDistance"/>, размер -
-    /// <see cref="GraphCardSize.Current"/>). Высоты клеток сеток - рейкастом по геометрии (<see cref="GroundRaycast"/>; не
-    /// передан - геометрии нет). ID слотов, связей и сеток - случайные, <see cref="IdLength"/> символов <c>[a-z0-9]</c> с
-    /// буквы, уникальны в пределах графа. Инструменты Scene View вызывают их через <see cref="GraphActions"/> (Undo).
+    /// <see cref="GraphFieldSettings.CardSize"/>), шаг новых сеток - <see cref="GraphFieldSettings.GridStep"/>. Высоты клеток сеток -
+    /// рейкастом по геометрии (<see cref="GroundRaycast"/>; не передан - геометрии нет). ID слотов, связей и сеток -
+    /// случайные, <see cref="IdLength"/> символов <c>[a-z0-9]</c> с буквы, уникальны в пределах графа. Инструменты Scene View
+    /// вызывают их через <see cref="GraphActions"/> (Undo).
     /// </summary>
     public static class GraphEditing
     {
@@ -165,7 +166,7 @@ namespace TheGrowth.EditorTools.Graphs
         // Слот, из-за которого в точке нельзя поставить слот (ближе минимального радиуса в размерах карты), или null
         public static GraphSlot FindBlocking(GraphModel graph, Vector3 position, string ignoreSlotId = null)
         {
-            return FindBlocking(graph, position, ignoreSlotId, GraphCardSize.Current);
+            return FindBlocking(graph, position, ignoreSlotId, GraphFieldSettings.CardSize);
         }
 
         public static bool CanPlace(GraphModel graph, Vector3 position, string ignoreSlotId = null)
@@ -180,7 +181,7 @@ namespace TheGrowth.EditorTools.Graphs
             float radius,
             string ignoreSlotId = null)
         {
-            return FindInRadius(graph, position, radius, ignoreSlotId, GraphCardSize.Current);
+            return FindInRadius(graph, position, radius, ignoreSlotId, GraphFieldSettings.CardSize);
         }
 
         // С кем автоконнект свяжет новый слот в этой точке; автоконнект выключен - пусто
@@ -335,14 +336,14 @@ namespace TheGrowth.EditorTools.Graphs
             return new Vector3(cell.x, hit ?? startHeight, cell.z);
         }
 
-        // План сетки по настройкам графа от from до to (локальные координаты)
+        // План сетки по настройкам графа и шагу проекта от from до to (локальные координаты)
         public static GridPlan PlanGrid(GraphModel graph, Vector3 from, Vector3 to, GroundRaycast ground = null)
         {
             var settings = graph.EditorSettings;
-            var cardSize = GraphCardSize.Current;
+            var cardSize = GraphFieldSettings.CardSize;
             var shape = GridGenerator.Generate(
                 settings.GridType,
-                settings.GridStep,
+                GraphFieldSettings.GridStep,
                 cardSize,
                 settings.HexOrientation,
                 settings.Diagonals,
@@ -394,9 +395,14 @@ namespace TheGrowth.EditorTools.Graphs
 
             var settings = graph.EditorSettings;
             var used = CollectIds(graph);
-            var grid = new GraphGrid(NewId(
-                used,
-                m_Random), settings.GridType, settings.GridStep, from, to, settings.HexOrientation, settings.Diagonals,
+            var grid = new GraphGrid(
+                NewId(used, m_Random),
+                settings.GridType,
+                GraphFieldSettings.GridStep,
+                from,
+                to,
+                settings.HexOrientation,
+                settings.Diagonals,
                 settings.GridRaycastHeight);
             graph.GridList.Add(grid);
 
@@ -499,7 +505,7 @@ namespace TheGrowth.EditorTools.Graphs
             for (var i = 0; i < slots.Count; i++)
                 positions[i] = PlaceOnGround(transform(slots[i].Position), startHeight, grid.RaycastHeight, ground);
 
-            var cardSize = GraphCardSize.Current;
+            var cardSize = GraphFieldSettings.CardSize;
             var radius = GetBlockingRadius(graph);
             foreach (var other in graph.Slots)
             {

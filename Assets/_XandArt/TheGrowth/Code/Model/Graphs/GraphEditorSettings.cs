@@ -5,9 +5,10 @@ using UnityEngine;
 namespace TheGrowth.Model.Graphs
 {
     /// <summary>
-    /// Настройки инструментов редактора поля для этого графа (масштаб у локаций разный). На игру не влияют. Радиусы и шаг
-    /// сетки - в размерах карты (<see cref="FieldConfig.CardSize"/>): смещение по X делится на ширину карты, по Z - на длину,
-    /// по Y - в локальных единицах графа. Высота рейкаста сетки и радиус кисти тегов - в локальных единицах графа.
+    /// Настройки инструментов редактора поля для этого графа (масштаб у локаций разный). На игру не влияют. Радиусы - в
+    /// размерах карты (<see cref="FieldConfig.CardSize"/>): смещение по X делится на ширину карты, по Z - на длину, по Y - в
+    /// локальных единицах графа. Высота рейкаста сетки и радиус кисти тегов - в локальных единицах графа. Шаг сеток - общий
+    /// для проекта (<see cref="FieldConfig.GridStep"/>).
     /// </summary>
     [Serializable]
     public sealed class GraphEditorSettings
@@ -18,7 +19,7 @@ namespace TheGrowth.Model.Graphs
 
         [SerializeField]
         [Tooltip("In card sizes.")]
-        private float m_AutoConnectRadius = 1.3f;
+        private float m_AutoConnectRadius = 1.6f;
 
         [SerializeField]
         [Tooltip("In card sizes. A slot is not placed closer to another slot; grid cells closer to existing slots are skipped. 0 - off.")]
@@ -26,10 +27,6 @@ namespace TheGrowth.Model.Graphs
 
         [SerializeField]
         private GridType m_GridType;
-
-        [SerializeField]
-        [Tooltip("In card sizes: along X - step * card width, along Z - step * card length. 1 - cards edge to edge.")]
-        private float m_GridStep = 1.1f;
 
         [SerializeField]
         private HexOrientation m_HexOrientation;
@@ -74,13 +71,6 @@ namespace TheGrowth.Model.Graphs
         {
             get => m_GridType;
             set => m_GridType = value;
-        }
-
-        // Множитель размера карты: по X - шаг * ширина карты, по Z - шаг * длина
-        public float GridStep
-        {
-            get => m_GridStep;
-            set => m_GridStep = Mathf.Max(0f, value);
         }
 
         public HexOrientation HexOrientation

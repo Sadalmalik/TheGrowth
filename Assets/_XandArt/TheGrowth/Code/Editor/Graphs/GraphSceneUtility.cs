@@ -69,7 +69,7 @@ namespace TheGrowth.EditorTools.Graphs
         {
             var transform = graph.transform;
             var ray = HandleUtility.GUIPointToWorldRay(mouse);
-            var half = GraphCardSize.Current * 0.5f;
+            var half = GraphFieldSettings.CardSize * 0.5f;
             GraphSlot best = null;
             var bestEnter = float.PositiveInfinity;
             var bestCenter = float.PositiveInfinity;
@@ -197,7 +197,7 @@ namespace TheGrowth.EditorTools.Graphs
                         Handles.DrawLine(a, b, MechanicLinkWidth);
                 }
 
-                var cardSize = GraphCardSize.Current;
+                var cardSize = GraphFieldSettings.CardSize;
                 var up = graph.transform.up;
                 var radius = model.EditorSettings.MinRadius * 0.5f;
                 foreach (var slot in model.Slots)
@@ -263,7 +263,7 @@ namespace TheGrowth.EditorTools.Graphs
 
         public static void DrawOutline(Graph graph, Vector3 local, Color color, float width = 3f)
         {
-            FillCorners(graph, local, GraphCardSize.Current);
+            FillCorners(graph, local, GraphFieldSettings.CardSize);
             Handles.color = color;
             Handles.DrawAAPolyLine(width, m_Corners);
         }

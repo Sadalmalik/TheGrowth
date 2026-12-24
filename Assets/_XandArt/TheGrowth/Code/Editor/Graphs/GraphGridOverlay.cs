@@ -7,9 +7,9 @@ using UnityEngine.UIElements;
 namespace TheGrowth.EditorTools.Graphs
 {
     /// <summary>
-    /// Настройки сетки в Scene View - видны, пока активен инструмент Grid: тип, шаг (в размерах карты: по X - шаг * ширина
-    /// карты, по Z - шаг * длина), высота рейкаста клеток, у квадратной - диагонали, у гекса - ориентация. Хранятся в
-    /// конфиге графа, правка отменяется Ctrl+Z.
+    /// Настройки сетки в Scene View - видны, пока активен инструмент Grid: тип, высота рейкаста клеток, у квадратной -
+    /// диагонали, у гекса - ориентация; хранятся в конфиге графа, правка отменяется Ctrl+Z. Шаг и размер клетки - общие для
+    /// проекта (<see cref="FieldConfig"/>), только для чтения, с кнопкой перехода к конфигу.
     /// </summary>
     [Overlay(typeof(SceneView), OverlayId, "Graph Grid", true)]
     public sealed class GraphGridOverlay : IMGUIOverlay, ITransientOverlay
@@ -18,7 +18,11 @@ namespace TheGrowth.EditorTools.Graphs
 
         private static readonly GUIContent StepLabel = new GUIContent(
             "Step",
-            "In card sizes: along X — step × card width, along Z — step × card length. 1 — cards edge to edge");
+            "In card sizes, edited in Field Config; in brackets - the cell size along X and Z in local units");
+
+        private static readonly GUIContent SelectConfigLabel = new GUIContent(
+            "Select Field Config",
+            "The card size and the grid step of the project");
 
         private static readonly GUIContent RaycastHeightLabel = new GUIContent(
             "Raycast height",
@@ -59,13 +63,6 @@ namespace TheGrowth.EditorTools.Graphs
             {
                 EditorGUI.BeginChangeCheck();
                 var type = (GridType)EditorGUILayout.EnumPopup("Type", settings.GridType);
-                float step;
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    step = EditorGUILayout.FloatField(StepLabel, settings.GridStep);
-                    GraphToolsOverlay.UnitLabel();
-                }
-
                 var raycastHeight = EditorGUILayout.FloatField(RaycastHeightLabel, settings.GridRaycastHeight);
                 var diagonals = settings.Diagonals;
                 var orientation = settings.HexOrientation;
@@ -78,18 +75,36 @@ namespace TheGrowth.EditorTools.Graphs
                 {
                     GraphActions.RecordSettings(model);
                     settings.GridType = type;
-                    settings.GridStep = step;
                     settings.GridRaycastHeight = raycastHeight;
                     settings.Diagonals = diagonals;
                     settings.HexOrientation = orientation;
                     EditorUtility.SetDirty(model);
                 }
 
-                if (!(settings.GridStep > 0f))
-                    EditorGUILayout.HelpBox("The step must be greater than 0", MessageType.Warning);
+                DrawStep();
             }
 
             EditorGUIUtility.labelWidth = labelWidth;
+        }
+
+        private static void DrawStep()
+        {
+            EditorGUILayout.LabelField(StepLabel, new GUIContent(GetStepText()));
+            var config = GraphFieldSettings.FindConfig();
+            using (new EditorGUI.DisabledScope(config == null))
+            {
+                if (!GUILayout.Button(SelectConfigLabel))
+                    return;
+
+                Selection.activeObject = config;
+                EditorGUIUtility.PingObject(config);
+            }
+        }
+
+        internal static string GetStepText()
+        {
+            var cell = GraphFieldSettings.CellSize;
+            return $"{GraphFieldSettings.GridStep:0.###} cards ({cell.x:0.###} × {cell.y:0.###})";
         }
 
         // Объекты Unity сравниваются через ==: в редакторе пустая ссылка может быть "фальшивым null"

@@ -414,7 +414,7 @@ namespace TheGrowth.EditorTools.Graphs
         private static void DrawPlan(Graph graph, GridPlan plan, Vector3 from, Vector3 to)
         {
             var positions = plan.Positions;
-            var cardSize = GraphCardSize.Current;
+            var cardSize = GraphFieldSettings.CardSize;
             GraphSceneUtility.DrawBounds(
                 graph,
                 from,

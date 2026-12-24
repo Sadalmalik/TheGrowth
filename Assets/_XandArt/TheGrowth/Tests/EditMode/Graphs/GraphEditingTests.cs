@@ -226,7 +226,7 @@ namespace TheGrowth.Tests.EditMode.Graphs
             settings.MinRadius = 1f;
             settings.AutoConnect = true;
             settings.AutoConnectRadius = 1.3f;
-            settings.GridStep = 1.1f;
+            m_Kit.GridStep(1.1f);
             var first = GraphEditing.AddGrid(m_Graph, Vector3.zero, new Vector3(1.65f, 0f, 2.2f));
             Assert.AreEqual(
                 4,
@@ -251,15 +251,16 @@ namespace TheGrowth.Tests.EditMode.Graphs
         public void DefaultSettings_AutoConnectsNearestGridNeighbours_MinRadiusKeepsCardsApart()
         {
             var settings = new GraphEditorSettings();
+            var step = FieldConfig.DefaultGridStep;
 
-            Assert.Greater(settings.GridStep, 1f, "small gaps between cards");
+            Assert.Greater(step, 1f, "gaps between cards");
             Assert.That(
                 settings.AutoConnectRadius,
-                Is.InRange(settings.GridStep, settings.GridStep * Mathf.Sqrt(2f) - 0.01f),
+                Is.InRange(step, step * Mathf.Sqrt(2f) - 0.01f),
                 "cross neighbours, not diagonals");
             Assert.That(
                 settings.MinRadius,
-                Is.InRange(1f, settings.GridStep),
+                Is.InRange(1f, step),
                 "cards do not overlap along the axes; grid slots stay movable");
         }
 
@@ -269,11 +270,39 @@ namespace TheGrowth.Tests.EditMode.Graphs
 #region Grids
 
         [Test]
+        public void GridStep_IsProjectWide_PlacedGridsKeepTheirs()
+        {
+            m_Kit.CardSize(Card);
+            m_Kit.GridStep(1.4f);
+            var first = GraphEditing.AddGrid(m_Graph, Vector3.zero, new Vector3(2.1f, 0f, 2.8f));
+            var slots = GraphEditing.GetGridSlots(m_Graph, first.Id);
+            var positions = slots.Select(slot => slot.Position).ToArray();
+            Assert.AreEqual(4, slots.Count, "2 x 2 cells of 2.1 x 2.8");
+            GraphTestKit.SlotAt(m_Graph, new Vector3(2.1f, 0f, 2.8f));
+
+            m_Kit.GridStep(2f);
+            var second = GraphEditing.AddGrid(m_Kit.Graph(), Vector3.zero, new Vector3(3f, 0f, 4f));
+
+            Assert.AreEqual(2f, second.Step, "a new grid of any graph takes the project step");
+            Assert.AreEqual(1.4f, first.Step);
+            Assert.That(slots.Select(slot => slot.Position), Is.EqualTo(positions));
+        }
+
+        [Test]
+        public void GridOverlay_ShowsStepAndCellSize()
+        {
+            m_Kit.CardSize(Card);
+            m_Kit.GridStep(1.4f);
+
+            Assert.AreEqual($"{1.4f} cards ({2.1f} × {2.8f})", GraphGridOverlay.GetStepText());
+        }
+
+        [Test]
         public void AddGrid_CreatesGroup_WithParameters_SlotsAndLinks()
         {
+            m_Kit.GridStep(2f);
             var settings = m_Graph.EditorSettings;
             settings.GridType = GridType.Square;
-            settings.GridStep = 2f;
             settings.Diagonals = true;
             var from = new Vector3(0f, 1f, 0f);
             var to = new Vector3(-4f, 1f, 2f);
@@ -318,7 +347,6 @@ namespace TheGrowth.Tests.EditMode.Graphs
         public void AddGrid_MinRadius_SkipsOnlyCellsNearExistingSlots_NotEachOther()
         {
             m_Graph.EditorSettings.MinRadius = 5f;
-            m_Graph.EditorSettings.GridStep = 1f;
 
             var grid = GraphEditing.AddGrid(m_Graph, Vector3.zero, new Vector3(2f, 0f, 0f));
 

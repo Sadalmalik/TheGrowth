@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheGrowth.Model::TheGrowth.Model.Graphs.FieldConfig
   m_Id: FieldConfig
   m_CardSize: {x: 1.5, y: 2}
+  m_GridStep: 1.4

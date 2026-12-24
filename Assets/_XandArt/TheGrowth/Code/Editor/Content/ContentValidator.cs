@@ -29,7 +29,8 @@ namespace TheGrowth.EditorTools.Content
     /// <summary>
     /// Проверки контента: ID конфигов (пустой, не идентификатор, дубль в области ID), ID файлов скриптов,
     /// объявления переменных (<see cref="VariableCatalog"/>) и тегов (<see cref="TagCatalog"/>), графы полей локаций
-    /// (граф помнит сцену локации, один граф - одна локация, данные графа - <see cref="GraphChecks"/>), пропавшие ссылки,
+    /// (граф помнит сцену локации, один граф - одна локация, данные графа - <see cref="GraphChecks"/>; предупреждение - шаг
+    /// сеток не как в <see cref="FieldConfig"/>), пропавшие ссылки,
     /// конфиги и файлы скриптов проекта вне реестра, графы сцен локаций, на которые локация не ссылается, настройки поля
     /// (<see cref="FieldConfig"/> - ровно один в реестре проекта), ёмкость слотов (<see cref="SlotsConfig"/> - так же), конфиги
     /// сущностей (<see cref="EntityModelChecks"/>), карты героев и способностей (<see cref="HeroChecks"/>, с предупреждениями),
@@ -293,12 +294,13 @@ namespace TheGrowth.EditorTools.Content
             }
         }
 
-        // Граф локации: помнит ее сцену, не принадлежит другой локации, данные целы, теги слотов объявлены
+        // Граф локации: помнит ее сцену, не принадлежит другой локации, данные целы, теги слотов объявлены, шаг сеток - общий
         private static void ValidateGraphs(
             IReadOnlyList<ContentAsset> assets,
             TagCatalog tags,
             List<ContentError> errors)
         {
+            var fieldConfig = assets.OfType<FieldConfig>().FirstOrDefault(config => config != null);
             var owners = new Dictionary<GraphModel, LocationModel>();
             foreach (var location in assets.OfType<LocationModel>())
             {
@@ -327,6 +329,11 @@ namespace TheGrowth.EditorTools.Content
 
                 foreach (var message in GraphChecks.Check(graph, tags))
                     errors.Add(Error(ContentErrorKind.InvalidGraph, graph, message));
+
+                var stepWarning = fieldConfig != null ? GraphChecks.CheckGridStep(graph, fieldConfig.GridStep) : null;
+                if (stepWarning != null)
+                    errors.Add(
+                        new ContentError(ContentErrorKind.InvalidGraph, GetPath(graph), stepWarning, graph, isWarning: true));
 
                 foreach (var message in ModelKindChecks.Check(graph))
                     errors.Add(Error(ContentErrorKind.WrongModelKind, graph, message));

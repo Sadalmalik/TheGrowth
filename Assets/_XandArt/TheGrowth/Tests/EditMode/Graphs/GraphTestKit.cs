@@ -17,7 +17,8 @@ namespace TheGrowth.Tests.EditMode.Graphs
 {
     /// <summary>
     /// Графы полей в памяти с уничтожением в <see cref="Dispose"/>; проверки целостности и степеней слотов. Пока набор жив,
-    /// размер карты редактора поля - 1 * 1 (расстояния в размерах карты равны обычным), <see cref="CardSize"/> меняет его.
+    /// размер карты редактора поля - 1 * 1 (расстояния в размерах карты равны обычным), шаг новых сеток - 1;
+    /// <see cref="CardSize"/> и <see cref="GridStep"/> меняют их.
     /// </summary>
     public sealed class GraphTestKit : IDisposable
     {
@@ -26,13 +27,19 @@ namespace TheGrowth.Tests.EditMode.Graphs
 
         public GraphTestKit()
         {
-            CardSize(Vector2.one);
+            m_Overrides.Add(GraphFieldSettings.Override(Vector2.one, 1f));
         }
 
         // Размер карты редактора поля до Dispose
         public void CardSize(Vector2 size)
         {
-            m_Overrides.Add(GraphCardSize.Override(size));
+            m_Overrides.Add(GraphFieldSettings.Override(size, GraphFieldSettings.GridStep));
+        }
+
+        // Шаг новых сеток до Dispose
+        public void GridStep(float step)
+        {
+            m_Overrides.Add(GraphFieldSettings.Override(GraphFieldSettings.CardSize, step));
         }
 
         // Объект сцены с графом (позиции слотов - в его локальных координатах), уничтожается в Dispose
@@ -54,7 +61,7 @@ namespace TheGrowth.Tests.EditMode.Graphs
             return item;
         }
 
-        // Пустой граф: минимальный радиус 0, автоконнект выключен, квадратная сетка с шагом 1
+        // Пустой граф: минимальный радиус 0, автоконнект выключен, сетка квадратная
         public GraphModel Graph(string sceneName = null, string name = "TestGraph")
         {
             var graph = ScriptableObject.CreateInstance<GraphModel>();
@@ -66,7 +73,6 @@ namespace TheGrowth.Tests.EditMode.Graphs
             settings.AutoConnect = false;
             settings.AutoConnectRadius = 0f;
             settings.GridType = GridType.Square;
-            settings.GridStep = 1f;
             settings.Diagonals = false;
             return graph;
         }
