@@ -6,8 +6,8 @@ using UnityEngine.UIElements;
 namespace TheGrowth.EditorTools.Scripting
 {
     /// <summary>
-    /// Клетки превью: карта, фигура, остальные. Размер клеток подбирается так, чтобы сетка любого размера занимала одно и то же
-    /// место: развернутая - справа от дерева, миниатюра - в заголовке свернутой секции. Клики пропускает.
+    /// Клетки превью: в фигуре и остальные, у клетки карты - рамка. Размер клеток подбирается так, чтобы сетка любого размера
+    /// занимала одно и то же место: развернутая - справа от дерева, миниатюра - в заголовке свернутой секции. Клики пропускает.
     /// </summary>
     public sealed class ShapeGridView : VisualElement
     {
@@ -53,12 +53,26 @@ namespace TheGrowth.EditorTools.Scripting
             var element = new VisualElement { pickingMode = PickingMode.Ignore };
             element.AddToClassList("shape-grid__cell");
             element.EnableInClassList("shape-grid__cell--center", isCenter);
-            element.EnableInClassList("shape-grid__cell--inside", !isCenter && preview.Contains(column, row));
-            element.style.left = (size.x + gap) * column;
-            element.style.top = (size.y + gap) * row;
-            element.style.width = size.x;
-            element.style.height = size.y;
+            element.EnableInClassList("shape-grid__cell--inside", preview.Contains(column, row));
+
+            // Рамка занимает промежуток вокруг клетки: заливка - того же размера, что у остальных
+            var outset = isCenter ? gap : 0;
+            element.style.left = (size.x + gap) * column - outset;
+            element.style.top = (size.y + gap) * row - outset;
+            element.style.width = size.x + outset * 2;
+            element.style.height = size.y + outset * 2;
+            if (isCenter)
+                SetFrame(element, Mathf.Max(1, gap));
+
             return element;
+        }
+
+        private static void SetFrame(VisualElement element, int width)
+        {
+            element.style.borderLeftWidth = width;
+            element.style.borderTopWidth = width;
+            element.style.borderRightWidth = width;
+            element.style.borderBottomWidth = width;
         }
 
         private static int GetGap(int size)

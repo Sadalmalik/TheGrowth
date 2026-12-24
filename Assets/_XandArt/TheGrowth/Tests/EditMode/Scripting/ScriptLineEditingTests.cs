@@ -541,10 +541,10 @@ namespace TheGrowth.Tests.EditMode.Scripting
             list.PickHighlighted();
         }
 
-        private static Button[] GetAddButtons(VisualElement element)
+        private Button[] GetAddButtons(VisualElement element)
         {
             return element.Query<Button>(className: "script-add__button")
-                .Where(button => button.parent.resolvedStyle.display == DisplayStyle.Flex)
+                .Where(button => button.parent.resolvedStyle.display == DisplayStyle.Flex && View.IsUnfolded(button))
                 .ToList()
                 .ToArray();
         }
@@ -556,9 +556,11 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Assert.IsEmpty(GetAddButtons(View));
 
             yield return SelectAndWait("S/1");
-            Assert.That(GetAddButtons(View).Select(button => button.text), Is.EqualTo(new[] { "+ command", "+ else" }));
+            var buttons = GetAddButtons(View);
+            Assert.That(buttons.Select(button => button.text), Is.EqualTo(new[] { "+ command", "+ else", "+ command" }));
+            Assert.Greater(buttons[0].worldBound.xMin, buttons[2].worldBound.xMin, "the first is inside the block");
 
-            Click(GetAddButtons(View)[1]);
+            Click(buttons[1]);
             Pick("end turn");
             var added = Text.Replace("        autosave\n", "        autosave\n    else\n        end turn\n");
             Assert.AreEqual("S/1/OnFalse/0", View.Selected.Path);
@@ -571,16 +573,71 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Assert.AreEqual(added.Replace("else\n        end turn\n", "else\n        end turn\n        autosave\n"), FileText);
         }
 
+        // Комментарий, неразобранные строки, команды с одним и двумя блоками: кнопка после команды - последняя
+        [UnityTest]
+        public IEnumerator AddButton_AfterAnyCommand()
+        {
+            var commands = new[]
+            {
+                "    // note\n",
+                "    else\n        autosave\n",
+                "    if []\n        autosave\n    else\n        reveal [hero]\n",
+                "    jump [x\n        autosave\n",
+                "    background\n        autosave\n",
+            };
+            yield return Open("S:\n" + string.Concat(commands));
+
+            // Снизу вверх: номера команд выше не меняются
+            for (var i = commands.Length - 1; i >= 0; i--)
+            {
+                yield return SelectAndWait($"S/{i}");
+                Click(GetAddButtons(View).Last());
+                Pick("end turn");
+                Assert.IsNull(GetMessage());
+                Assert.AreEqual($"S/{i + 1}", View.Selected.Path);
+                commands[i] += "    end turn\n";
+                Assert.AreEqual("S:\n" + string.Concat(commands), FileText);
+            }
+        }
+
+        // Узел, операнд и неразобранное свойство - не строки списка команд
+        [UnityTest]
+        public IEnumerator AddButton_NotAfterExpression()
+        {
+            yield return Open("AllowedMoves -> [bad]\n\nS:\n    if [[chance 1%] or [chance 2%]]\n        autosave\n");
+
+            yield return SelectAndWait("S/0/Condition");
+            Assert.AreEqual("+ operand", GetAddButtons(View).Single().text);
+
+            yield return SelectAndWait("S/0/Condition/0");
+            Assert.IsEmpty(GetAddButtons(View));
+
+            yield return SelectAndWait("AllowedMoves ->/0");
+            Assert.IsEmpty(GetAddButtons(View));
+        }
+
         [UnityTest]
         public IEnumerator AddButtons_TitledBlock()
         {
-            yield return Open("S:\n    /// Title\n    if []\n        autosave\n");
+            const string text = "S:\n    /// Title\n    if []\n        autosave\n";
+            yield return Open(text);
             FindView("S/0").SetExpanded(true);
             yield return SelectAndWait("S/0");
 
-            Assert.That(GetAddButtons(View).Select(button => button.text), Is.EqualTo(new[] { "+ command", "+ else" }));
+            Assert.That(
+                GetAddButtons(View).Select(button => button.text),
+                Is.EqualTo(new[] { "+ command", "+ else", "+ command" }));
             var remove = FindView("S/0").Query(className: "script-row__remove").ToList();
             Assert.AreEqual(Visibility.Visible, remove[0].resolvedStyle.visibility);
+
+            // Свернутая: новая команда - после нее, а не внутри
+            FindView("S/0").SetExpanded(false);
+            yield return null;
+            yield return null;
+            Click(GetAddButtons(View).Single());
+            Pick("end turn");
+            AssertStep(text + "    end turn\n", text);
+            Assert.IsFalse(FindView("S/0").IsExpanded);
         }
 
         [UnityTest]

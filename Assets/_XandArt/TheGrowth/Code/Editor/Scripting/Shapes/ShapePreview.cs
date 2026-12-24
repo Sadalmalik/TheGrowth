@@ -38,7 +38,7 @@ namespace TheGrowth.EditorTools.Scripting
         // Столбец и строка карты
         public int Center => Size / 2;
 
-        // Кроме клетки карты, на самой большой сетке клеток фигуры нет
+        // На самой большой сетке нет ни одной клетки фигуры
         public bool IsEmpty { get; }
 
         // Фигура больше самой большой сетки

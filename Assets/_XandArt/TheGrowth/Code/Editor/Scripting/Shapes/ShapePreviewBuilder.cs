@@ -14,7 +14,8 @@ namespace TheGrowth.EditorTools.Scripting
 {
     /// <summary>
     /// Превью фигуры выражения. Клетки считают узлы игры (<see cref="ICellArea"/>, <see cref="SlotSetOperation"/>) на пустом поле
-    /// со связями по сторонам клеток. Рисуется только геометрия: операнды без фигур - условия по картам - пропускаются.
+    /// со связями по сторонам клеток. Рисуется только геометрия: операнды без фигур - условия по картам - пропускаются, кроме
+    /// <c>slot of</c> карты, вокруг которой фигура: это клетка карты.
     /// </summary>
     public sealed class ShapePreviewBuilder
     {
@@ -34,6 +35,9 @@ namespace TheGrowth.EditorTools.Scripting
 
         // Клетки по строкам снизу вверх (от -Z), в строке слева направо
         private FieldSlots Field => m_Field ??= CreateField();
+
+        // Средняя клетка поля: в ней карта, вокруг которой фигура
+        private Slot CardCell => Field.Cells[Field.Cells.Count / 2];
 
         // Шаг сетки превью - размер клетки из metrics: x - между столбцами, y - между строками
         public ShapePreviewBuilder(ScriptRegistry registry, FieldMetrics metrics)
@@ -55,13 +59,26 @@ namespace TheGrowth.EditorTools.Scripting
         // null - фигуры нет или ее не показать: разные карты, незнакомый узел, вычитание с условием, параметр не вычислить
         public ShapePreview Build(object expression)
         {
-            return TryGetFigure(expression, out Figure figure) && figure != null ? CreatePreview(figure) : null;
+            var center = FindCenter(expression);
+            return TryGetFigure(expression, center, out Figure figure) && figure != null ? CreatePreview(figure) : null;
         }
 
 #region Expression
 
-        // false - фигура есть, но показать ее нельзя; figure = null - в узле только условия по картам
-        private bool TryGetFigure(object value, out Figure figure)
+        // Карта, вокруг которой первая фигура выражения; null - фигур нет
+        private Evaluator<Entity> FindCenter(object value)
+        {
+            var node = ScriptPlace.Unwrap(value);
+            return node is ICellArea area
+                ? area.Center
+                : GetValues(node).Select(FindCenter).FirstOrDefault(center => center != null);
+        }
+
+        /// <summary>
+        /// false - фигура есть, но показать ее нельзя; <paramref name="figure"/> = null - в узле только условия по картам.
+        /// </summary>
+        /// <param name="center">Карта фигуры всего выражения (<see cref="FindCenter"/>).</param>
+        private bool TryGetFigure(object value, Evaluator<Entity> center, out Figure figure)
         {
             figure = null;
             var node = ScriptPlace.Unwrap(value);
@@ -74,11 +91,14 @@ namespace TheGrowth.EditorTools.Scripting
                     figure = CreateFigure(area);
                     return figure != null;
                 case SlotsExcept except:
-                    return TrySubtract(except, out figure);
+                    return TrySubtract(except, center, out figure);
                 case SlotsOr or SlotsAnd:
-                    return TryCombine((SlotSetOperation)node, out figure);
+                    return TryCombine((SlotSetOperation)node, center, out figure);
+                case SlotOfEvaluator { Card: { } card } when center != null && IsSameCard(card, center):
+                    figure = new Figure(SlotSet.Of(CardCell), center, Array.Empty<ScriptNode>());
+                    return true;
                 case SlotsOfEvaluator slotsOf when ScriptPlace.Unwrap(slotsOf.Cards) is CardsInEvaluator cardsIn:
-                    if (!TryGetFigure(cardsIn.Slots, out figure))
+                    if (!TryGetFigure(cardsIn.Slots, center, out figure))
                         return false;
 
                     // Только клетки, где есть карты
@@ -95,10 +115,10 @@ namespace TheGrowth.EditorTools.Scripting
                 figure.IsExact = false;
         }
 
-        private bool TryCombine(SlotSetOperation operation, out Figure figure)
+        private bool TryCombine(SlotSetOperation operation, Evaluator<Entity> center, out Figure figure)
         {
             figure = null;
-            if (!TryGetFigure(operation.A, out Figure a) || !TryGetFigure(operation.B, out Figure b))
+            if (!TryGetFigure(operation.A, center, out Figure a) || !TryGetFigure(operation.B, center, out Figure b))
                 return false;
 
             if (a == null || b == null)
@@ -112,9 +132,9 @@ namespace TheGrowth.EditorTools.Scripting
             return figure != null;
         }
 
-        private bool TrySubtract(SlotsExcept except, out Figure figure)
+        private bool TrySubtract(SlotsExcept except, Evaluator<Entity> center, out Figure figure)
         {
-            if (!TryGetFigure(except.A, out figure))
+            if (!TryGetFigure(except.A, center, out figure))
                 return false;
 
             // A except [B or C] - то же, что [A except B] except C: условие среди операндов фигуре не мешает
@@ -122,7 +142,7 @@ namespace TheGrowth.EditorTools.Scripting
             CollectOrOperands(except.B, operands);
             foreach (var operand in operands)
             {
-                if (!TryGetFigure(operand, out Figure removed))
+                if (!TryGetFigure(operand, center, out Figure removed))
                     return false;
 
                 if (removed == null)
@@ -214,12 +234,10 @@ namespace TheGrowth.EditorTools.Scripting
             if (HasUnset(area))
                 return null;
 
-            var field = Field;
-            var center = field.Cells[field.Cells.Count / 2];
             SlotSet cells;
             try
             {
-                cells = area.GetCells(null, field, center, m_Metrics);
+                cells = area.GetCells(null, Field, CardCell, m_Metrics);
             }
             catch (Exception)
             {
@@ -241,7 +259,7 @@ namespace TheGrowth.EditorTools.Scripting
             }
 
             var extents = points.Select(GetExtent).ToArray();
-            bool isEmpty = !extents.Any(extent => extent is > 0 and <= MaxRadius);
+            bool isEmpty = !extents.Any(extent => extent <= MaxRadius);
             var radius = isEmpty ? MinRadius : Mathf.Clamp(extents.Max(), MinRadius, MaxRadius);
             var size = radius * 2 + 1;
             var grid = new bool[size, size];

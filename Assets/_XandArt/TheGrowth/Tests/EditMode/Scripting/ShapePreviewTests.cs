@@ -19,8 +19,8 @@ using UnityEngine.UIElements;
 namespace TheGrowth.Tests.EditMode.Scripting
 {
     /// <summary>
-    /// Превью фигуры: сетка строками сверху вниз (<c>o</c> - карта, <c>#</c> - в фигуре), те же клетки, что в игре, выбор узлов
-    /// для выделения, выражения без превью, размеры элемента, превью в редакторе скрипта.
+    /// Превью фигуры: сетка строками сверху вниз (<c>#</c> - в фигуре, <c>o</c> - карта, у элемента <c>@</c> - карта в фигуре),
+    /// те же клетки, что в игре, выбор узлов для выделения, выражения без превью, размеры элемента, превью в редакторе скрипта.
     /// </summary>
     public sealed class ShapePreviewTests
     {
@@ -163,6 +163,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [TestCase("slots in [square 1 cells rotated 45 scaled 1 2] around [active card]")]
         [TestCase("slots in [[square 2 cells] except [circle 3m]] around [active card]")]
         [TestCase("slots around [active card] within 2")]
+        [TestCase("[slots in [rhombus 1 cells] around [active card]] except [slot of [active card]]")]
+        [TestCase("[slots around [active card] within 1] or [slot of [active card]]")]
+        [TestCase("[slot of [active card]] and [slots in [rhombus 1 cells] around [active card]]")]
         [TestCase("[slots in [square 2.5m scaled 1.5 2] around [active card]] except [slots around [active card] within 2]")]
         [TestCase("[slots around [active card] within 1] or [slots in [ray 0 3m] around [active card]]")]
         [TestCase("[slots in [square 1m scaled 1.5 2] around [active card]] and [slots in [ray 0 3m] around [active card]]")]
@@ -180,14 +183,13 @@ namespace TheGrowth.Tests.EditMode.Scripting
                 for (var column = 0; column < 5; column++)
                 {
                     var offset = preview.Center - 2;
-                    bool isCard = row == 2 && column == 2;
-                    if (!isCard && preview.Contains(column + offset, row + offset))
+                    if (preview.Contains(column + offset, row + offset))
                         cells.Add($"{"abcde"[row]}{column + 1}");
                 }
             }
 
             var traced = trace.Single().Substring("slots: ".Length).Split(',');
-            Assert.That(cells, Is.EquivalentTo(traced.Where(cell => cell != "c3")));
+            Assert.That(cells, Is.EquivalentTo(traced));
             Assert.IsNotEmpty(cells);
         }
 
@@ -214,7 +216,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
         [TestCase("slots in [[circle 100m] except [circle 50m]] around [hero]", TestName = "Empty_TooFar")]
         [TestCase("slots in [[line 0 16.5m] except [line 0 15m]] around [hero]", TestName = "Empty_NextToLargestGrid")]
-        [TestCase("slots in [circle 1m] around [hero]", TestName = "Empty_OnlyCardCell")]
+        [TestCase("[slots in [circle 1m] around [hero]] except [slot of [hero]]", TestName = "Empty_CardCellRemoved")]
         [TestCase("slots around [hero] within 0", TestName = "Empty_NoSteps")]
         public void Empty(string slots)
         {
@@ -223,6 +225,43 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Assert.IsTrue(preview.IsEmpty);
             Assert.AreEqual("...../...../..o../...../.....", Dump(preview));
             Assert.AreEqual("no cells within 10", new ShapePreviewView(preview).Q<Label>().text);
+        }
+
+        [Test]
+        public void OnlyCardCell_IsNotEmpty()
+        {
+            var preview = Build("slots in [circle 1m] around [hero]");
+
+            Assert.IsFalse(preview.IsEmpty);
+            Assert.AreEqual(5, preview.Size);
+            Assert.IsTrue(preview.Contains(preview.Center, preview.Center));
+            Assert.AreEqual("shape", new ShapePreviewView(preview).Q<Label>().text);
+        }
+
+        // slot of другой карты - условие: где она, без игры не узнать
+        [TestCase("slots in [rhombus 1 cells] around [hero]", true)]
+        [TestCase("[slots in [rhombus 1 cells] around [hero]] except [slot of [hero]]", false)]
+        [TestCase("[slots in [rhombus 1 cells] around [hero]] except [[free slots] or [slot of [hero]]]", false)]
+        [TestCase("[slots in [rhombus 1 cells] around [hero]] except [slot of [active card]]", true)]
+        [TestCase("[[slot of [hero]] or [free slots]] or [slots around [hero] within 1]", true)]
+        [TestCase("[slot of [hero]] or [[free slots] or [slots around [hero] within 1]]", true)]
+        public void SlotOf_CardCell(string slots, bool isInside)
+        {
+            var preview = Build(slots);
+
+            Assert.AreEqual(Cross, Dump(preview));
+            Assert.AreEqual(isInside, preview.Contains(preview.Center, preview.Center));
+        }
+
+        [TestCase("[slots in [rhombus 1 cells] around [hero]] and [[slot of [hero]] and [free slots]]")]
+        [TestCase("[[slots in [rhombus 1 cells] around [hero]] and [slot of [hero]]] and [free slots]")]
+        [TestCase("[slot of [hero]] except [slots around [hero] within 1]")]
+        public void SlotOf_OnlyCardCell(string slots)
+        {
+            var preview = Build(slots);
+
+            Assert.AreEqual("...../...../..o../...../.....", Dump(preview));
+            Assert.IsTrue(preview.Contains(preview.Center, preview.Center));
         }
 
 #endregion
@@ -280,6 +319,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
 #region No preview
 
         [TestCase("free slots", TestName = "NoPreview_NoFigure")]
+        [TestCase("slot of [hero]", TestName = "NoPreview_OnlySlotOf")]
         [TestCase("slots in [circle -1m] around [hero]", TestName = "NoPreview_NegativeRadius")]
         [TestCase("slots in [square 1m scaled 0 1] around [hero]", TestName = "NoPreview_ZeroScale")]
         [TestCase("slots around [hero] within [random number from 1 to 3]", TestName = "NoPreview_RandomSteps")]
@@ -313,6 +353,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [TestCase("slots in [square 1m rotated []] around [hero]")]
         [TestCase("slots in [[circle 1m] or []] around [hero]")]
         [TestCase("slots in [circle 1m] around []")]
+        [TestCase("[slot of [hero]] or [slots in [circle 1m] around []]")]
         [TestCase("slots around [hero] within []")]
         [TestCase("[slots around [hero] within 1] or []")]
         [TestCase("[slots around [hero] within 1] except []")]
@@ -335,15 +376,73 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
 #region View
 
-        [Test]
-        public void View_CellsAsInPreview()
+        [TestCase("slots around [hero] within 1", 'o')]
+        [TestCase("[slots around [hero] within 1] or [slot of [hero]]", '@')]
+        public void View_CellsAsInPreview(string slots, char cardCell)
         {
-            var view = new ShapePreviewView(Build("slots around [hero] within 1"));
+            var view = new ShapePreviewView(Build(slots));
 
-            var cells = view.Query(className: "shape-grid__cell").ToList();
-            var symbols = string.Concat(cells.Select(cell => GetSymbol(cell)));
-            Assert.AreEqual(Cross.Replace("/", string.Empty), symbols);
+            var symbols = string.Concat(GetCells(view).Select(cell => GetSymbol(cell)));
+            Assert.AreEqual(Cross.Replace("/", string.Empty).Replace('o', cardCell), symbols);
             Assert.That(view.Query<Label>().ToList().Select(label => label.text), Is.EqualTo(new[] { "slots", "1.5 × 2 m" }));
+        }
+
+        // Клеток по стороне - 5, 9, 21, у миниатюры - 5 и 7: с 9 клеток рамка в ней закрывает заливку
+        [TestCase(2, false)]
+        [TestCase(4, false)]
+        [TestCase(10, false)]
+        [TestCase(2, true)]
+        [TestCase(3, true)]
+        public void View_CardCell_FrameAroundFill(int radius, bool isMiniature)
+        {
+            var cells = GetCells(new ShapeGridView(Build($"slots in [square {radius} cells] around [hero]"), isMiniature));
+            var side = radius * 2 + 1;
+            Assert.AreEqual(side * side, cells.Count);
+            var card = cells[cells.Count / 2].style;
+            var other = cells[0].style;
+
+            var frame = card.borderLeftWidth.value;
+            Assert.Greater(frame, 0f);
+            Assert.AreEqual(other.width.value.value, card.width.value.value - frame * 2f);
+            Assert.AreEqual(other.height.value.value, card.height.value.value - frame * 2f);
+        }
+
+        [UnityTest]
+        public IEnumerator View_CardCell_FillAsOthers_FrameOwnColor()
+        {
+            var inside = new ShapeGridView(Build("slots in [square 1 cells] around [hero]"));
+            var outside = new ShapeGridView(Build("[slots in [square 1 cells] around [hero]] except [slot of [hero]]"));
+            var root = new VisualElement();
+            root.Add(inside);
+            root.Add(outside);
+            var window = ControlsTestKit.OpenWindow(root);
+            try
+            {
+                yield return ControlsTestKit.WaitFor(() => ControlsTestKit.IsLaidOut(outside));
+
+                // Клетки 5 x 5: угловая - вне фигуры, 11 - слева от карты, 12 - карта
+                var cells = GetCells(inside);
+                var empty = cells[0].resolvedStyle.backgroundColor;
+                var filled = cells[11].resolvedStyle.backgroundColor;
+                var cardInside = cells[12].resolvedStyle;
+                var cardOutside = GetCells(outside)[12].resolvedStyle;
+                Assert.AreNotEqual(empty, filled);
+                Assert.AreEqual(filled, cardInside.backgroundColor);
+                Assert.AreEqual(empty, cardOutside.backgroundColor);
+
+                var frame = cardOutside.borderTopColor;
+                Assert.That(frame, Is.Not.EqualTo(empty).And.Not.EqualTo(filled));
+                Assert.AreEqual(frame, cardInside.borderTopColor);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+
+        private static List<VisualElement> GetCells(VisualElement grid)
+        {
+            return grid.Query(className: "shape-grid__cell").ToList();
         }
 
         [Test]
@@ -373,10 +472,11 @@ namespace TheGrowth.Tests.EditMode.Scripting
 
         private static char GetSymbol(VisualElement cell)
         {
+            bool isInside = cell.ClassListContains("shape-grid__cell--inside");
             if (cell.ClassListContains("shape-grid__cell--center"))
-                return 'o';
+                return isInside ? '@' : 'o';
 
-            return cell.ClassListContains("shape-grid__cell--inside") ? '#' : '.';
+            return isInside ? '#' : '.';
         }
 
 #endregion
@@ -437,7 +537,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Section_EmptyPreview_LineCountAndGrid()
         {
-            var section = Show("AllowedMoves -> [slots in [circle 1m] around [hero]]\n").Sections[0];
+            var section = Show("AllowedMoves -> [slots around [hero] within 0]\n").Sections[0];
 
             Assert.That(section.Summary.Q<Label>().text, Does.Contain("line"));
             Assert.AreEqual(1, section.Side.childCount);

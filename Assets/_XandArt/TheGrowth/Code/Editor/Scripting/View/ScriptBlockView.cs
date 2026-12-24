@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine.UIElements;
 
 namespace TheGrowth.EditorTools.Scripting
@@ -144,11 +143,10 @@ namespace TheGrowth.EditorTools.Scripting
                 m_Body.Add(ScriptRowView.CreateErrorNote(Block.Errors));
         }
 
-        // У команды без блоков "+ command" - следующая за ней; у остальных - внутри блоков
+        // "+ command" под командой: новая встает сразу после нее, а не в ее блоки
         private void AddNextRow()
         {
-            bool hasBlocks = Block.Rows.SelectMany(row => row.Groups).Any(group => group.Kind == ScriptGroupKind.Commands);
-            if (Block.Command != null && !hasBlocks)
+            if (Block.Command != null)
                 Add(CreateCommandRow(m_Owner, Block.Place.GetList(), Block.Place.Index.Value + 1));
         }
 
