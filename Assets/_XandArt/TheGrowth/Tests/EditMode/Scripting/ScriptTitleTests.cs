@@ -235,8 +235,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
         [Test]
         public void Print_ContentScripts_KeepTitles()
         {
-            var editing = ScriptEditing.ForProject(out string registryError);
+            var language = ScriptProjectLanguage.ForProject(out string registryError);
             Assert.IsNull(registryError);
+            var editing = new ScriptEditing(language);
             Assert.IsNull(editing.WriteBlocker);
 
             var paths = Directory.GetFiles(

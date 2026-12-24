@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using TheGrowth.EditorTools.Controls;
 using UnityEditor;
@@ -31,6 +32,27 @@ namespace TheGrowth.Tests.EditMode.Controls
             Assert.IsTrue(child.hierarchy.parent.ClassListContains("growth-hidden"));
             Assert.IsFalse(new SectionBox("Card Visual", StateKey).IsExpanded);
             Assert.IsTrue(new SectionBox("Card Visual").IsExpanded, "no key, no memory");
+        }
+
+        [Test]
+        public void Default_IsNotRemembered()
+        {
+            Assert.IsFalse(new SectionBox("Card Visual", StateKey, expanded: false).IsExpanded);
+
+            Assert.IsTrue(new SectionBox("Card Visual", StateKey, expanded: true).IsExpanded);
+        }
+
+        [Test]
+        public void ExpandedChanged_OnEveryChange()
+        {
+            var box = new SectionBox("Card Visual");
+            var changes = new List<bool>();
+            box.ExpandedChanged += changes.Add;
+
+            box.IsExpanded = false;
+            box.IsExpanded = true;
+
+            Assert.That(changes, Is.EqualTo(new[] { false, true }));
         }
 
         [UnityTest]

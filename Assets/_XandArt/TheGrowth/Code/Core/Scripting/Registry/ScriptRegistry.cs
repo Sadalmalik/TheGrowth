@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -472,6 +473,45 @@ namespace TheGrowth.Core.Scripting
 
             templates = Array.Empty<ScriptTemplate>();
             return false;
+        }
+
+        /// <summary>
+        /// Шаблон, которым узел записывается: самый подробный, у которого записаны все параметры (<c>[]</c> - тоже запись); иначе -
+        /// с наименьшим числом пропущенных. null - шаблонов у узла нет.
+        /// </summary>
+        public ScriptTemplate ChooseTemplate(object node)
+        {
+            if (!TryGetTemplates(node?.GetType(), out IReadOnlyList<ScriptTemplate> templates))
+                return null;
+
+            ScriptTemplate best = null;
+            var bestMissing = int.MaxValue;
+            foreach (var template in templates)
+            {
+                var missing = template.Params.Count(param => !IsWritten(param, (ScriptNode)node));
+                if (missing >= bestMissing)
+                    continue;
+
+                best = template;
+                bestMissing = missing;
+            }
+
+            return best;
+        }
+
+        private static bool IsWritten(ScriptParam param, ScriptNode node)
+        {
+            if (param.IsBlock || node.IsUnset(param))
+                return true;
+
+            return param.Field.GetValue(node) switch
+            {
+                null => false,
+                UnityEngine.Object asset => asset != null,
+                ICollection collection => collection.Count > 0,
+                SectionRef section => !section.IsEmpty,
+                _ => true,
+            };
         }
 
         public bool TryGetProperty(string name, out ScriptPropertyDeclaration property)

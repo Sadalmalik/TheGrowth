@@ -206,56 +206,15 @@ namespace TheGrowth.Core.Scripting
             builder.Append(' ', depth * ScriptSyntax.IndentWidth).Append(text.TrimEnd()).Append('\n');
         }
 
-        // Самый подробный шаблон, у которого записаны все параметры ([] - тоже запись); иначе - с наименьшим числом пропущенных
         private ScriptTemplate ChooseTemplate(object node)
         {
-            if (!m_Registry.TryGetTemplates(node.GetType(), out var templates) || templates.Count == 0)
-                throw new InvalidOperationException(
-                    $"{node.GetType().FullName} has no [Script] template in the registry");
-
-            ScriptTemplate best = null;
-            var bestMissing = int.MaxValue;
-            foreach (var template in templates)
-            {
-                var missing = 0;
-                foreach (var param in template.Params)
-                {
-                    if (!CanPrint(param, node))
-                        missing++;
-                }
-
-                if (missing == 0)
-                    return template;
-
-                if (missing >= bestMissing)
-                    continue;
-
-                best = template;
-                bestMissing = missing;
-            }
-
-            return best;
+            return m_Registry.ChooseTemplate(node)
+                ?? throw new InvalidOperationException($"{node.GetType().FullName} has no [Script] template in the registry");
         }
 
         private static bool IsUnset(ScriptParam param, object node)
         {
             return node is ScriptNode scriptNode && scriptNode.IsUnset(param);
-        }
-
-        private static bool CanPrint(ScriptParam param, object node)
-        {
-            if (param.IsBlock || IsUnset(param, node))
-                return true;
-
-            var value = param.Field.GetValue(node);
-            return value switch
-            {
-                null => false,
-                UnityEngine.Object unityObject => unityObject != null,
-                ICollection collection => collection.Count > 0,
-                SectionRef section => !section.IsEmpty,
-                _ => true,
-            };
         }
 
 #endregion
@@ -348,7 +307,8 @@ namespace TheGrowth.Core.Scripting
             return true;
         }
 
-        private string PrintLiteral(ScriptValueType type, object value)
+        // Литерал; значение, которое не записать, - ScriptSyntax.UnknownValue
+        internal string PrintLiteral(ScriptValueType type, object value)
         {
             switch (type.Kind)
             {

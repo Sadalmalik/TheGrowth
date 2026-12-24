@@ -1,0 +1,231 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TheGrowth.Core.Scripting;
+using TheGrowth.Core.Tags;
+using TheGrowth.EditorTools.Content;
+using TheGrowth.EditorTools.Controls;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace TheGrowth.EditorTools.Scripting
+{
+    /// <summary>
+    /// Скрипт блоками (<see cref="ScriptDocument"/>): секции плитками, строки текстом, подсветка под курсором, выбор, свёртка,
+    /// переход по ссылкам <c>call</c>. По элементу строки находятся узел и параметр: <see cref="ScriptSegmentView.Segment"/>,
+    /// <see cref="ScriptBlockView.Block"/>. О файле на диске не знает (<see cref="ScriptFileView"/>).
+    /// </summary>
+    public sealed class ScriptView : VisualElement
+    {
+        private const string StylePath = ContentRegistryBuilder.ContentRoot + "/Code/Editor/Scripting/View/ScriptView.uss";
+        private const string HoveredClass = "script-block--hovered";
+        private const string SelectedClass = "script-block--selected";
+
+        private readonly Dictionary<ScriptBlock, ScriptBlockView> m_Blocks = new Dictionary<ScriptBlock, ScriptBlockView>();
+        private readonly List<ScriptSectionView> m_Sections = new List<ScriptSectionView>();
+        private ScriptBlockView m_Hovered;
+        private ScriptRowView m_UnderlinedRow;
+
+        public ScriptView()
+        {
+            AddStyles(this);
+            AddToClassList("script-view");
+            RegisterCallback<PointerOverEvent>(evt => Hover(evt.target as VisualElement));
+            RegisterCallback<PointerLeaveEvent>(_ => Hover(null));
+            RegisterCallback<PointerDownEvent>(HandlePointerDown);
+        }
+
+        // Ctrl+клик по ссылке на секцию другого файла
+        public event Action<SectionRef> LinkOpened;
+
+        public ScriptDocument Document { get; private set; }
+
+        public ScriptViewState State { get; private set; }
+
+        public TagCatalog Tags { get; private set; }
+
+        // Секции на экране; пусто, если вместо дерева исходный текст
+        public IReadOnlyList<ScriptSectionView> Sections => m_Sections;
+
+        // Выбранный блок; null - нет
+        public ScriptBlock Selected { get; private set; }
+
+        internal static void AddStyles(VisualElement element)
+        {
+            EditorControlTool.AddStyles(element);
+            element.styleSheets.Add(AssetDatabase.LoadAssetAtPath<StyleSheet>(StylePath));
+        }
+
+        internal static string FormatLines(int count)
+        {
+            return count == 1 ? "1 line" : $"{count} lines";
+        }
+
+        // Нарисовать файл; свернутость и выбор - сохраненные (ScriptViewState)
+        public void Show(ScriptDocument document, TagCatalog tags)
+        {
+            Clear();
+            m_Blocks.Clear();
+            m_Sections.Clear();
+            m_Hovered = null;
+            m_UnderlinedRow = null;
+            Selected = null;
+            Document = document;
+            Tags = tags;
+            State = new ScriptViewState(document.FileId);
+            if (document.Blocker != null)
+            {
+                Add(new ScriptSourceView(document));
+                return;
+            }
+
+            if (document.Sections.Count == 0)
+            {
+                var empty = new Label("The script is empty");
+                empty.AddToClassList("script-view__empty");
+                Add(empty);
+                return;
+            }
+
+            foreach (var section in document.Sections)
+            {
+                var view = new ScriptSectionView(this, section);
+                m_Sections.Add(view);
+                Add(view);
+            }
+
+            // Сразу на новом месте: следующая правка файла ищет блок уже от него
+            var selected = State.FindSelection(document);
+            if (selected != null)
+                Select(selected);
+        }
+
+        internal void Register(ScriptBlockView view)
+        {
+            m_Blocks[view.Block] = view;
+            view.EnableInClassList(SelectedClass, view.Block == Selected);
+        }
+
+        // null - снять выбор
+        public void Select(ScriptBlock block)
+        {
+            if (Selected != null && m_Blocks.TryGetValue(Selected, out ScriptBlockView previous))
+                previous.RemoveFromClassList(SelectedClass);
+
+            Selected = block;
+            State.SaveSelection(block);
+            if (block != null && m_Blocks.TryGetValue(block, out ScriptBlockView view))
+                view.AddToClassList(SelectedClass);
+        }
+
+        // Элемент под курсором: блок, в котором он лежит, подсвечен целиком, параметр подчеркнут; null - курсора нет
+        public void Hover(VisualElement element)
+        {
+            var block = element?.GetFirstOfType<ScriptBlockView>();
+            if (block != m_Hovered)
+            {
+                m_Hovered?.RemoveFromClassList(HoveredClass);
+                block?.AddToClassList(HoveredClass);
+                m_Hovered = block;
+            }
+
+            var row = element?.GetFirstOfType<ScriptRowView>();
+            if (row != m_UnderlinedRow)
+                m_UnderlinedRow?.Underline(null);
+
+            m_UnderlinedRow = row;
+            row?.Underline(element.GetFirstOfType<ScriptSegmentView>()?.Segment.Place);
+        }
+
+        private void HandlePointerDown(PointerDownEvent evt)
+        {
+            var element = evt.target as VisualElement;
+            var view = element?.GetFirstOfType<ScriptBlockView>();
+            if (evt.button != 0 || view == null)
+                return;
+
+            var segment = element.GetFirstOfType<ScriptSegmentView>()?.Segment;
+            if (evt.actionKey && segment is { Kind: ScriptSegmentKind.Link })
+            {
+                OpenLink((SectionRef)segment.Place.GetValue());
+                return;
+            }
+
+            Select(view.Block);
+            if (view.TitleRow != null && (element == view.TitleRow || view.TitleRow.Contains(element)))
+                view.SetExpanded(!view.IsExpanded);
+        }
+
+        // Ссылка call / goto: секция этого файла или LinkOpened
+        public void OpenLink(SectionRef target)
+        {
+            if (target.File == null || target.File == Document.FileId)
+                GoToSection(target.Section);
+            else
+                LinkOpened?.Invoke(target);
+        }
+
+        // Развернуть секцию и прокрутить к ней; false - такой секции нет (предупреждение в логе)
+        public bool GoToSection(string name)
+        {
+            var view = m_Sections.FirstOrDefault(item => item.Section.Section != null && item.Section.Name == name);
+            if (view == null)
+            {
+                Debug.LogWarning($"[Scripts] Section '{name}' is not found in '{Document.FileId}'");
+                return false;
+            }
+
+            view.IsExpanded = true;
+            ScrollTo(view.Header);
+            return true;
+        }
+
+        // Выбрать первую строку с ошибкой и показать ее; в исходном тексте - прокрутить к строке
+        public void GoToFirstError()
+        {
+            if (this.Q<ScriptSourceView>()?.FirstError is { } line)
+            {
+                ScrollTo(line);
+                return;
+            }
+
+            var row = Document.FindFirstError();
+            if (row == null)
+                return;
+
+            Select(row.Block);
+            Reveal(row.Block);
+        }
+
+        // Развернуть все, внутри чего лежит блок, и прокрутить к его первой строке
+        public ScriptBlockView Reveal(ScriptBlock block)
+        {
+            m_Sections.First(view => view.Section == block.Section).IsExpanded = true;
+            var parents = new Stack<ScriptBlock>();
+            for (var current = block; current != null; current = current.Parent)
+                parents.Push(current);
+
+            foreach (var parent in parents)
+                m_Blocks[parent].SetExpanded(true);
+
+            var result = m_Blocks[block];
+            ScrollTo(result.Head);
+            return result;
+        }
+
+        private void ScrollTo(VisualElement element)
+        {
+            // Редактор еще не в окне: прокручивать нечего
+            if (panel == null)
+            {
+                RegisterCallbackOnce<AttachToPanelEvent>(_ => ScrollTo(element));
+                return;
+            }
+
+            var scroll = GetFirstAncestorOfType<ScrollView>();
+            if (scroll != null)
+                EditorControlTool.ScrollTo(scroll, element);
+        }
+    }
+}

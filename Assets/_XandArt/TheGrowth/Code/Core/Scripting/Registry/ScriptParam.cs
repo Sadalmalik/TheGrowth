@@ -53,6 +53,30 @@ namespace TheGrowth.Core.Scripting
             Filters = field.GetCustomAttributes(true).OfType<IScriptValueFilter>().ToArray();
         }
 
+        /// <summary>
+        /// Тип значения параметра у узла. С <see cref="TypeSource"/> - по источнику: тип переменной, результат значения или
+        /// эвалуатора; источник не задан или его тип неизвестен (заглушка резолвера) - <see cref="Value"/>. null - значения типа
+        /// источника здесь не поддерживаются (или параметр - блок).
+        /// </summary>
+        public ScriptValueType GetValueType(ScriptNode node)
+        {
+            var sourceType = GetSourceType(node);
+            if (sourceType == null)
+                return Value;
+
+            return Value.Typed.TryGetValue(sourceType, out ScriptValueType type) ? type : null;
+        }
+
+        internal Type GetSourceType(ScriptNode node)
+        {
+            return TypeSource?.Field.GetValue(node) switch
+            {
+                IVariableTarget variable => variable.ValueType,
+                IEvaluator evaluator => evaluator.ResultType,
+                _ => null,
+            };
+        }
+
         // Подходит ли Default типу параметра: литерал параметра или константа эвалуатора
         internal bool IsDefaultValid()
         {

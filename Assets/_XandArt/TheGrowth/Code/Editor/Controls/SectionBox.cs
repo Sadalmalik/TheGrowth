@@ -1,3 +1,4 @@
+using System;
 using UnityEditor;
 using UnityEngine.UIElements;
 
@@ -41,8 +42,13 @@ namespace TheGrowth.EditorTools.Controls
 
             m_Body.AddToClassList("growth-section__body");
             hierarchy.Add(m_Body);
-            IsExpanded = stateKey != null ? SessionState.GetBool(stateKey, expanded) : expanded;
+
+            // Без записи: значение по умолчанию - не выбор пользователя
+            ApplyExpanded(stateKey != null ? SessionState.GetBool(stateKey, expanded) : expanded);
         }
+
+        // Свернули или развернули - после создания раздела
+        public event Action<bool> ExpandedChanged;
 
         public override VisualElement contentContainer => m_Body;
 
@@ -61,13 +67,20 @@ namespace TheGrowth.EditorTools.Controls
             get => m_IsExpanded;
             set
             {
-                m_IsExpanded = value;
-                m_Arrow.text = value ? "▾" : "▸";
-                m_Body.EnableInClassList("growth-hidden", !value);
-                EnableInClassList("growth-section--collapsed", !value);
+                ApplyExpanded(value);
                 if (m_StateKey != null)
                     SessionState.SetBool(m_StateKey, value);
+
+                ExpandedChanged?.Invoke(value);
             }
+        }
+
+        private void ApplyExpanded(bool isExpanded)
+        {
+            m_IsExpanded = isExpanded;
+            m_Arrow.text = isExpanded ? "▾" : "▸";
+            m_Body.EnableInClassList("growth-hidden", !isExpanded);
+            EnableInClassList("growth-section--collapsed", !isExpanded);
         }
     }
 }

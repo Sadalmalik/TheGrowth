@@ -20,7 +20,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         private static ScriptEditing Editing(Type probe, string writeBlocker = null)
         {
             var registry = Registry(probe);
-            return new ScriptEditing(new ScriptParser(registry), new ScriptPrinter(registry), writeBlocker);
+            return new ScriptEditing(new ScriptProjectLanguage(new ScriptParser(registry), blocker: writeBlocker));
         }
 
         [Test]

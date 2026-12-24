@@ -741,8 +741,18 @@ namespace TheGrowth.Core.Scripting.Text
                     continue;
 
                 var span = match.Spans[slot];
-                if (TryGetSourceType(param, target, node, span, out var type))
+                var type = param.GetValueType(target);
+                if (type != null)
+                {
                     AssignParam(target, param, span, node, type);
+                    continue;
+                }
+
+                var sourceType = param.GetSourceType(target);
+                Error(
+                    node,
+                    node.Tokens[span.Start].Start,
+                    $"values of type {sourceType.Name} are not supported here (from [{param.TypeSource.Name}])");
             }
         }
 
@@ -813,38 +823,6 @@ namespace TheGrowth.Core.Scripting.Text
             }
 
             return valid;
-        }
-
-        /// <summary>
-        /// Тип значения параметра по источнику: тип переменной, результат значения или эвалуатора. Источник не разобран или
-        /// тип неизвестен (заглушка резолвера) - значение разбирается со своим типом, чтобы показать ошибки в нём самом.
-        /// </summary>
-        private bool TryGetSourceType(
-            ScriptParam param,
-            ScriptNode target,
-            OutlineNode node,
-            ParamSpan span,
-            out ScriptValueType type)
-        {
-            type = param.Value;
-            var resultType = param.TypeSource.Field.GetValue(target) switch
-            {
-                IVariableTarget variable => variable.ValueType,
-                IEvaluator evaluator => evaluator.ResultType,
-                _ => null,
-            };
-
-            if (resultType == null)
-                return true;
-
-            if (param.Value.Typed.TryGetValue(resultType, out type))
-                return true;
-
-            Error(
-                node,
-                node.Tokens[span.Start].Start,
-                $"values of type {resultType.Name} are not supported here (from [{param.TypeSource.Name}])");
-            return false;
         }
 
         private static List<ParamSpan> SplitList(List<Token> tokens, ParamSpan span)
