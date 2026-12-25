@@ -1,6 +1,6 @@
 ---
 type: task
-status: review
+status: done
 kind: feature
 area: cards
 priority: high
