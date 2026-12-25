@@ -1,0 +1,5 @@
+skeleton.png
+size:354,504
+filter:Linear,Linear
+Skill_Vision
+bounds:2,2,350,500
