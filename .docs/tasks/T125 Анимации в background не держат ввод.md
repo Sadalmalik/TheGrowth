@@ -1,6 +1,6 @@
 ---
 type: task
-status: review
+status: done
 kind: bug
 area: scripting
 priority: high
