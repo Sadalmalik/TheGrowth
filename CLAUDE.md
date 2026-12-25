@@ -2,7 +2,7 @@
 
 Карточная игра с визуальными новеллами и ветвящимся сюжетом. Карты работают как фишки на поле. Стилизация — карты Таро и гадальные карты. Product name в Unity — Thraumatrope. Делается автором и друзьями вечерами, цель — релиз в Steam. Аудитория — девушки, далёкие от IT (моддинга нет).
 
-Unity 6000.3 (C# 9). Платформы: PC (Steam), вероятно Android, iOS, Web (itch.io); macOS нет. Плагины: DOTween, Naninovel (уходим — своя диалоговая система). Odin удалён вместе с кодом прототипа (E04, 2026-11-22). UniTask, R3 + ObservableCollections (NuGetForUnity), Input System (режим `Both`). Планируется Spine.
+Unity 6000.3 (C# 9). Платформы: PC (Steam), вероятно Android, iOS, Web (itch.io); macOS нет. Плагины: DOTween, Naninovel (уходим — своя диалоговая система). Odin удалён вместе с кодом прототипа (E04, 2026-11-22). UniTask, R3 + ObservableCollections (NuGetForUnity), Input System (режим `Both`). spine-unity 4.3 (UPM, вместе с шейдерами URP).
 
 Код: `Assets/_XandArt/TheGrowth/Code`. Контент: `Assets/_XandArt/TheGrowth`. Прототип — в ветке `main` (в `develop` удалён).
 

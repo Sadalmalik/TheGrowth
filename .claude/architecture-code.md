@@ -60,7 +60,7 @@ Integrations  Steam · аналитика (Amplitude, ...) · хранилища
 
 Версии (T067, 2026-10-20): Input System 1.19.0 (режим `Both`), NuGetForUnity 4.5.0 (git-пакет; NuGet-пакеты — `Assets/Packages/`, список — `Assets/packages.config`), R3 1.3.1 + R3.Unity (git), ObservableCollections 3.3.4 + ObservableCollections.R3 3.3.4. Model закрыта `overrideReferences` — из предкомпилированных только `Newtonsoft.Json.dll` (нет R3, DOTween).
 
-Сторонние: Architecture — DOTween (процедурные анимации), UniTask, R3 и ObservableCollections (база MVVM, решено 2026-10-20) — с ними все слои выше; Core — Newtonsoft; Presentation — DOTween (Spine позже); UI — DOTween; Presentation/UI — Spine (позже).
+Сторонние: Architecture — DOTween (процедурные анимации), UniTask, R3 и ObservableCollections (база MVVM, решено 2026-10-20) — с ними все слои выше; Core — Newtonsoft; Presentation — DOTween, Spine (ссылка на сборку `spine-unity` — с T100); UI — DOTween; Presentation/UI — Spine (позже).
 
 ## Папки
 
