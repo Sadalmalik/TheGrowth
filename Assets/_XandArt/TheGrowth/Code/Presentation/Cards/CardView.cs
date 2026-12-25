@@ -422,10 +422,10 @@ namespace TheGrowth.Presentation.Cards
                 m_Spine.SetFocused(isFocused);
         }
 
-        // Анимация модели один раз; прервана или вьюха отвязана - тоже завершено
-        public UniTask PlaySpine(string animation)
+        // Анимация модели один раз; false - прервана, true - доиграла, вьюха отвязана или модели нет
+        public UniTask<bool> PlaySpine(string animation)
         {
-            return m_Spine != null ? m_Spine.Play(animation) : UniTask.CompletedTask;
+            return m_Spine != null ? m_Spine.Play(animation) : UniTask.FromResult(true);
         }
 
         // Прервать эту анимацию; идет другая - ничего

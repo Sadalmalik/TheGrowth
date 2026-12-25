@@ -115,6 +115,12 @@ namespace TheGrowth.Tests.EditMode.Scripting
             return new WaitCommand { Name = name, Gate = gate, ForPlayer = forPlayer };
         }
 
+        // Команда показа: ждет открытия ворот
+        protected static WaitCommand Show(string name, Gate gate)
+        {
+            return new WaitCommand { Name = name, Gate = gate, ForShow = true };
+        }
+
         protected static ThrowCommand Throw(string message, int line = 0)
         {
             return new ThrowCommand

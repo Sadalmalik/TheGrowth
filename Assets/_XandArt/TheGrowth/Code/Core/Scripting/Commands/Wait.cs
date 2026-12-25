@@ -11,6 +11,8 @@ namespace TheGrowth.Core.Scripting
         [ScriptDefault(1f)]
         public Evaluator<float> Duration;
 
+        public override bool IsPresentation => true;
+
         public override UniTask Execute(ScriptContext context)
         {
             var duration = Duration.Evaluate(context);

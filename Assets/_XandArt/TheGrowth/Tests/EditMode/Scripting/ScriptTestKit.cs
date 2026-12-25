@@ -54,6 +54,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
         public string Name;
         public Gate Gate;
         public bool ForPlayer;
+        public bool ForShow;
+
+        public override bool IsPresentation => ForShow;
 
         public override async UniTask Execute(ScriptContext context)
         {

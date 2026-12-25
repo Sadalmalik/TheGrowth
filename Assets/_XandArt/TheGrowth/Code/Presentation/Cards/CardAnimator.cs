@@ -39,10 +39,10 @@ namespace TheGrowth.Presentation.Cards
             return view != null ? view.WaitIdle() : UniTask.CompletedTask;
         }
 
-        public UniTask PlaySpine(Entity entity, string animation)
+        public UniTask<bool> PlaySpine(Entity entity, string animation)
         {
             var view = m_Presenter.FindCard(entity);
-            return view != null ? view.PlaySpine(animation) : UniTask.CompletedTask;
+            return view != null ? view.PlaySpine(animation) : UniTask.FromResult(true);
         }
 
         public UniTask WaitDealInterval(Entity card)

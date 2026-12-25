@@ -9,6 +9,8 @@ namespace TheGrowth.Core.Scripting
         // Текст после // как есть (с ведущим пробелом, если он был)
         public string Text;
 
+        public override bool IsPresentation => true;
+
         protected override void Run(ScriptContext context)
         {
         }

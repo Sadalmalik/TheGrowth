@@ -28,6 +28,9 @@ namespace TheGrowth.Core.Scripting
         // Токен отмены запуска: scope, отмена области исполнителя или его уничтожение, ошибка, Cancel
         public CancellationToken Cancellation { get; }
 
+        // Фоновый блок только из команд показа, на игру не влияет
+        public bool IsPresentation { get; }
+
         public bool IsWaitingForPlayer
             => m_WaitDepth > 0;
 
@@ -41,11 +44,17 @@ namespace TheGrowth.Core.Scripting
 
         internal ScriptRun Root { get; }
 
-        internal ScriptExecution(int id, string name, CancellationToken scope, CancellationToken lifetime)
+        internal ScriptExecution(
+            int id,
+            string name,
+            CancellationToken scope,
+            CancellationToken lifetime,
+            bool isPresentation)
         {
             Id = id;
             Name = name;
             Scope = scope;
+            IsPresentation = isPresentation;
             m_Lifetime = lifetime;
             Cancellation = m_Cancellation.Token;
             Root = new ScriptRun(this, true);

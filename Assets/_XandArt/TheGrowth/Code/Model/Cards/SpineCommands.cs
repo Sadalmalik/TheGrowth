@@ -32,7 +32,10 @@ namespace TheGrowth.Model.Cards
         }
     }
 
-    // Проиграть анимацию один раз и дождаться конца; сущность не показана - сразу
+    /// <summary>
+    /// Проиграть анимацию один раз и дождаться конца; сущность не показана - сразу. Прервала другая анимация: обычный скрипт
+    /// идёт дальше, фоновый показ (<see cref="ScriptExecution.IsPresentation"/>) отменяется - его остаток перебил бы новую.
+    /// </summary>
     [Script("spine_play", "spine play [Animation] in [Target]")]
     [ScriptInfo(
         ScriptCategory.Cards,
@@ -42,12 +45,17 @@ namespace TheGrowth.Model.Cards
         public string Animation;
         public Evaluator<Entity> Target;
 
-        public override UniTask Execute(ScriptContext context)
+        public override bool IsPresentation => true;
+
+        public override async UniTask Execute(ScriptContext context)
         {
             var target = Target.Evaluate(context);
-            return SpineCommandUtility.TryGetAnimated(this, target, Animation, "spine play", out _)
-                ? context.Get<CardAnimationSystem>().PlaySpine(target, Animation)
-                : UniTask.CompletedTask;
+            if (!SpineCommandUtility.TryGetAnimated(this, target, Animation, "spine play", out _))
+                return;
+
+            bool isCompleted = await context.Get<CardAnimationSystem>().PlaySpine(target, Animation);
+            if (!isCompleted && context.Execution.IsPresentation)
+                context.Execution.Cancel();
         }
     }
 

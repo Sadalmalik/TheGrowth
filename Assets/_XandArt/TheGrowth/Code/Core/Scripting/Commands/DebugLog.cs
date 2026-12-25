@@ -8,6 +8,8 @@ namespace TheGrowth.Core.Scripting
     {
         public string Message;
 
+        public override bool IsPresentation => true;
+
         protected override void Run(ScriptContext context)
         {
             Debug.Log(Message);

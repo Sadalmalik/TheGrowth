@@ -43,7 +43,7 @@ namespace TheGrowth.Presentation.Cards
         private IContentRegistry m_Content;
 #pragma warning restore CS0649
 
-        // Модель карту не тронет: скриптов нет, ввод заблокирован
+        // Модель карту не тронет: идти может только фоновый показ, ввод заблокирован
         private Entity m_Card;
 
         private IDisposable m_InputBlock;

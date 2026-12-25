@@ -46,7 +46,7 @@ namespace TheGrowth.Presentation.SpineModels
 
         // Идущая разовая анимация и ее ожидание; нет - null
         private TrackEntry m_Playing;
-        private UniTaskCompletionSource m_Completion;
+        private UniTaskCompletionSource<bool> m_Completion;
 
         public string InitialIdle => m_InitialIdle;
         public IReadOnlyList<string> HiddenSlots => m_HiddenSlots;
@@ -114,7 +114,7 @@ namespace TheGrowth.Presentation.SpineModels
                 m_Model.ClearState();
             }
 
-            completion?.TrySetResult();
+            completion?.TrySetResult(true);
         }
 
         // Анимация может вернуть слоту картинку, поэтому каждый кадр
@@ -164,19 +164,19 @@ namespace TheGrowth.Presentation.SpineModels
             return focus ?? Find(m_State.Idle) ?? Find(m_InitialIdle);
         }
 
-        // Один раз; завершено, когда доиграла, прервана или показ закончен. Анимации нет - сразу
-        public UniTask Play(string animation)
+        // Один раз; false - прервана, true - доиграла, показ закончен или анимации нет
+        public UniTask<bool> Play(string animation)
         {
             var found = Find(animation);
             if (found == null)
-                return UniTask.CompletedTask;
+                return UniTask.FromResult(true);
 
             var interrupted = m_Completion;
-            var completion = new UniTaskCompletionSource();
+            var completion = new UniTaskCompletionSource<bool>();
             m_Completion = completion;
             m_Playing = m_Model.AnimationState.SetAnimation(Track, found, loop: false);
             m_Playing.Complete += HandleComplete;
-            interrupted?.TrySetResult();
+            interrupted?.TrySetResult(false);
             return completion.Task;
         }
 
@@ -184,26 +184,23 @@ namespace TheGrowth.Presentation.SpineModels
         private void HandleComplete(TrackEntry entry)
         {
             if (entry == m_Playing)
-                Stop();
+                Finish(isCompleted: true);
         }
 
         // Прервать разовую анимацию с этим именем
         public void Stop(string animation)
         {
-            if (m_Playing?.Animation.Name == animation)
-                Stop();
+            if (m_Playing != null && m_Playing.Animation.Name == animation)
+                Finish(isCompleted: false);
         }
 
-        private void Stop()
+        private void Finish(bool isCompleted)
         {
-            if (m_Playing == null)
-                return;
-
             var completion = m_Completion;
             m_Completion = null;
             m_Playing = null;
             PlayBase();
-            completion.TrySetResult();
+            completion.TrySetResult(isCompleted);
         }
     }
 }

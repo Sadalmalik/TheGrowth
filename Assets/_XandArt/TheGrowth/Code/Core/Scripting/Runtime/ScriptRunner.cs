@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using TheGrowth.Architecture.IOC;
@@ -40,14 +41,29 @@ namespace TheGrowth.Core.Scripting
 
         public int ActiveCount => m_Executions.Count;
 
-        // Активных запусков нет или все ждут игрока
+        // Есть запуск, влияющий на игру, в том числе ждущий игрока; фоновый показ не считается
+        public bool HasGameplayRuns
+        {
+            get
+            {
+                foreach (var execution in m_Executions)
+                {
+                    if (!execution.IsPresentation)
+                        return true;
+                }
+
+                return false;
+            }
+        }
+
+        // Запусков, влияющих на игру, нет или все они ждут игрока
         public bool IsIdle
         {
             get
             {
                 foreach (var execution in m_Executions)
                 {
-                    if (!execution.IsWaitingForPlayer)
+                    if (execution is { IsPresentation: false, IsWaitingForPlayer: false })
                         return false;
                 }
 
@@ -57,8 +73,8 @@ namespace TheGrowth.Core.Scripting
 
         /// <summary>
         /// Исполнитель стал простаивающим (<see cref="IsIdle"/>): запуск завершился или начал ждать игрока. Вызывается
-        /// синхронно в этот момент, до продолжения кода, ждавшего запуск; ошибка обработчика - в лог. Для точки
-        /// сохранения (<c>GameFlow</c>).
+        /// синхронно в этот момент, до продолжения кода, ждавшего запуск; ошибка обработчика - в лог. Конец фонового показа
+        /// (<see cref="ScriptExecution.IsPresentation"/>) события не даёт. Для точки сохранения (<c>GameFlow</c>).
         /// </summary>
         public event Action BecameIdle;
 
@@ -142,7 +158,8 @@ namespace TheGrowth.Core.Scripting
 
         /// <summary>
         /// Фоновый запуск блока: отдельный запуск, не ожидается. Отмена связана со scope запуска,
-        /// из которого он начат, а не с самим запуском.
+        /// из которого он начат, а не с самим запуском. Блок только из команд показа (<see cref="Command.IsPresentation"/>)
+        /// на игру не влияет (<see cref="ScriptExecution.IsPresentation"/>).
         /// </summary>
         public ScriptExecution StartBackground(IReadOnlyList<Command> block, ScriptContext context)
         {
@@ -154,17 +171,22 @@ namespace TheGrowth.Core.Scripting
 
             var parent = context.Execution;
             var name = parent == null ? "background" : $"{parent.Name}/background";
-            var execution = CreateExecution(name, context, parent?.Scope ?? CancellationToken.None);
+            bool isPresentation = block.All(command => command is { IsPresentation: true });
+            var execution = CreateExecution(name, context, parent?.Scope ?? CancellationToken.None, isPresentation);
             execution.Root.Frames.Add(ScriptFrame.ForRootBlock(context.CurrentFile, block));
             RunExecution(execution).Forget();
             return execution;
         }
 
-        private ScriptExecution CreateExecution(string name, ScriptContext parent, CancellationToken scope)
+        private ScriptExecution CreateExecution(
+            string name,
+            ScriptContext parent,
+            CancellationToken scope,
+            bool isPresentation = false)
         {
             var context = parent ?? RootContext ?? throw new InvalidOperationException($"{nameof(ScriptRunner)} is not initialized");
             var lifetime = m_Lifetime?.Token ?? throw new InvalidOperationException($"{nameof(ScriptRunner)} is not initialized");
-            var execution = new ScriptExecution(++m_LastExecutionId, name, scope, lifetime);
+            var execution = new ScriptExecution(++m_LastExecutionId, name, scope, lifetime, isPresentation);
             execution.Root.Context = context.ForRun(execution, execution.Root);
             m_Executions.Add(execution);
             return execution;
@@ -191,7 +213,8 @@ namespace TheGrowth.Core.Scripting
             {
                 m_Executions.Remove(execution);
                 execution.Finish();
-                NotifyIfIdle();
+                if (!execution.IsPresentation)
+                    NotifyIfIdle();
             }
         }
 

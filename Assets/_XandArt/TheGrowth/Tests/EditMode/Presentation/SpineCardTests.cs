@@ -126,6 +126,54 @@ namespace TheGrowth.Tests.EditMode.Presentation
             Assert.IsTrue(second.IsCompleted);
         }
 
+        // Остаток прерванного показа перебил бы новую анимацию
+        [Test]
+        public void PlayInBackground_NewShow_CancelsPrevious()
+        {
+            RunShow("Action_1", "Action_2");
+            Advance(0.5f);
+
+            RunShow("Idle_2", "Inspect");
+
+            Assert.AreEqual("Idle_2", Current);
+            Assert.AreEqual(1, m_Cards.Runner.ActiveCount, "the previous show is canceled");
+            Advance(1.1f);
+            Assert.AreEqual("Inspect", Current, "the new show goes on");
+            Advance(1.1f);
+            Assert.AreEqual("Idle*", Current);
+            Assert.AreEqual(0, m_Cards.Runner.ActiveCount);
+        }
+
+        [Test]
+        public void PlayInBackground_Inspected_ShowIsCancelled()
+        {
+            RunShow("Action_1", "Action_2");
+
+            Assert.IsTrue(Inspect());
+
+            Assert.AreEqual("Inspect", Current);
+            Assert.AreEqual(0, m_Cards.Runner.ActiveCount);
+        }
+
+        [Test]
+        public void Play_Interrupted_OtherScriptsContinue()
+        {
+            Run("spine play \"Action_1\" in [active card]", "trace [active card] script");
+            Run("background", "    spine play \"Action_2\" in [active card]", "    trace [active card] background");
+            Assert.AreEqual("Animated: script", m_Cards.Trace.ToString());
+
+            RunShow("Action_1");
+
+            Assert.AreEqual("Animated: script | Animated: background", m_Cards.Trace.ToString());
+            Assert.AreEqual("Action_1", Current);
+        }
+
+        private void RunShow(params string[] animations)
+        {
+            var commands = animations.Select(animation => $"    spine play \"{animation}\" in [active card]");
+            Run(commands.Prepend("background").ToArray());
+        }
+
         // Скрипт продолжается вызовом следующей анимации прямо из завершения прежней
         [Test]
         public void Play_OneAfterAnother()
@@ -408,7 +456,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
             Run("spine set \"Idle_2\" in [active card]");
             var previous = m_Card.Get<CardVisual>();
             view.SetFocused(true);
-            var play = Probe.Watch(view.PlaySpine("Action_1"));
+            var play = Probe.Watch(view.PlaySpine("Action_1").AsUniTask());
 
             m_Cards.Slots.Move(m_Card, m_Cards.Slots.Inventory);
             Assert.IsNull(view.Entity);

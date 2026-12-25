@@ -12,8 +12,8 @@ namespace TheGrowth.Model.Cards
         // Анимаций сущности нет или она не показана - завершено сразу. Сущность может быть уже уничтожена
         UniTask Wait(Entity entity);
 
-        // Проиграть анимацию модели один раз до конца; сущность не показана - завершено сразу
-        UniTask PlaySpine(Entity entity, string animation);
+        // Проиграть анимацию модели один раз; false - прервана, true - доиграла или сущность не показана
+        UniTask<bool> PlaySpine(Entity entity, string animation);
 
         // Пауза между картами раздачи; карта не показана - без паузы
         UniTask WaitDealInterval(Entity card);

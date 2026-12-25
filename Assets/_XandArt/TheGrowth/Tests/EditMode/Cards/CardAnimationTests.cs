@@ -9,6 +9,7 @@ using TheGrowth.Model.Cards;
 using TheGrowth.Model.Decks;
 using TheGrowth.Model.Entities;
 using TheGrowth.Model.Expeditions;
+using TheGrowth.Tests.EditMode.Presentation;
 using TheGrowth.Tests.EditMode.Scripting;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -19,6 +20,7 @@ namespace TheGrowth.Tests.EditMode.Cards
     /// Ожидание анимаций (<see cref="CardAnimationSystem"/>): модель меняется сразу, хуки - после анимации; раздача - с паузами;
     /// без аниматора всё синхронно; уничтожение сессии прерывает ожидание. Скрипты контента: <c>Cards.RevealAround</c>
     /// открывает закрытые карты по одной с паузой; ход и конец экспедиции ждут волну, но не последние перевороты.
+    /// <c>background</c> только с анимациями моделей и паузами не держит ни ход, ни ввод, ни точку сохранения.
     /// </summary>
     public sealed class CardAnimationTests
     {
@@ -418,24 +420,158 @@ namespace TheGrowth.Tests.EditMode.Cards
 
 #endregion
 
+
+#region Background show
+
+        private const string PlayAction = "spine play \"Action_1\" in [active card]";
+
+        // После перемещения - анимация, которую никто не ждет
+        private const string ShowingMonsterScript =
+            "OnStep:\n" +
+            "    call Monsters.CrossMovement\n" +
+            "    background\n" +
+            "        " + PlayAction + "\n" +
+            "        " + PlayAction + "\n" +
+            "    if [[card under [active card]] == [hero]]\n" +
+            "        end expedition with defeat\n";
+
+        [Test]
+        public void ShowInBackground_NextMonsterAndPlayerDoNotWait()
+        {
+            using var spine = new SpineTestKit();
+            var model = AddShowingMonster(spine);
+            var hero = StartOpenedExpedition();
+            m_Cards.Place(m_Kit.Plain, "a2");
+            var first = m_Cards.Place(model, "c2");
+            var second = m_Cards.Place(model, "c3");
+            var idle = 0;
+            m_Cards.Runner.BecameIdle += () => idle++;
+
+            var play = Play(hero, "a2");
+            m_Animator.Finish();
+            Assert.AreSame(m_Cards.Cell("b2"), m_Cards.Slots.GetSlot(first));
+            Assert.AreSame(m_Cards.Cell("c3"), m_Cards.Slots.GetSlot(second), "waits for the move of the first one");
+
+            m_Animator.Finish();
+            Assert.AreEqual(1, m_Animator.SpineCount);
+            Assert.AreSame(m_Cards.Cell("b3"), m_Cards.Slots.GetSlot(second), "does not wait for the animation");
+
+            m_Animator.Finish();
+            Assert.IsTrue(play.IsCompleted);
+            Assert.AreEqual(2, m_Cards.Runner.ActiveCount, "both animations are still going");
+            Assert.IsTrue(m_Cards.Expedition.CanAct);
+            Assert.IsTrue(m_Cards.Runner.IsIdle);
+            Assert.AreEqual(1, idle);
+
+            // Следующий ход - во время анимаций прежнего
+            m_Cards.Place(m_Kit.Plain, "a1");
+            var next = Play(hero, "a1");
+            for (var i = 0; i < 3; i++)
+                m_Animator.Finish();
+
+            Assert.IsTrue(next.IsCompleted);
+            Assert.AreEqual(3, m_Cards.Expedition.TurnNumber);
+            Assert.AreEqual(4, m_Cards.Runner.ActiveCount);
+            Assert.AreEqual(2, idle);
+
+            m_Animator.FinishSpine();
+            m_Animator.FinishSpine();
+            Assert.AreEqual(0, m_Cards.Runner.ActiveCount);
+            Assert.AreEqual(2, idle, "the end of an animation is not a new save point");
+        }
+
+        [TestCase("wait 100s", true)]
+        [TestCase("// comment", true)]
+        [TestCase("log \"message\"", true)]
+        [TestCase("spine play \"Action_2\" in [active card]", true)]
+        [TestCase("reveal [active card]", false)]
+        [TestCase("spine set \"Idle_2\" in [active card]", false)]
+        [TestCase("trace [active card] next", false)]
+        public void ShowInBackground_WithCommand_CanAct(string command, bool canAct)
+        {
+            using var spine = new SpineTestKit();
+            var model = AddShowingMonster(spine);
+            StartOpenedExpedition();
+            var monster = m_Cards.Place(model, "c3");
+
+            RunScript(monster, "background", $"    {PlayAction}", $"    {command}");
+
+            Assert.AreEqual(1, m_Cards.Runner.ActiveCount);
+            Assert.AreEqual(canAct, m_Cards.Expedition.CanAct);
+            Assert.AreEqual(canAct, m_Cards.Runner.IsIdle);
+
+            m_Animator.FinishSpine();
+            Assert.IsTrue(m_Cards.Expedition.CanAct);
+        }
+
+        // Монстр наступает на героя: его карта уничтожена вместе с полем, остаток блока ничего не делает
+        [Test]
+        public void ShowInBackground_ExpeditionEnds_RestDoesNothing()
+        {
+            using var spine = new SpineTestKit();
+            var model = AddShowingMonster(spine);
+            var hero = StartOpenedExpedition();
+            m_Cards.Place(m_Kit.Plain, "a2");
+            m_Cards.Place(model, "a3");
+
+            var play = Play(hero, "a2");
+            m_Animator.Finish();
+            m_Animator.Finish();
+
+            Assert.IsTrue(play.IsCompleted);
+            Assert.AreEqual(ExpeditionResult.Defeat, m_Cards.Expedition.PendingEnd?.Result);
+            Assert.IsTrue(m_Cards.Runner.IsIdle);
+            Assert.AreEqual(1, m_Cards.Runner.ActiveCount);
+
+            m_Animator.FinishSpine();
+            Assert.AreEqual(0, m_Animator.SpineCount);
+            Assert.AreEqual(0, m_Cards.Runner.ActiveCount);
+        }
+
+        // Закрытых карт нет: ход героя не ждет волну
+        private Entity StartOpenedExpedition()
+        {
+            var hero = StartExpedition();
+            foreach (var card in m_Cards.Slots.Expedition.Field.Cells.SelectMany(cell => cell.Entities))
+                card.GetRequired<CardBrain>().SetFaceUp(true);
+
+            return hero;
+        }
+
+        private EntityModel AddShowingMonster(SpineTestKit spine)
+        {
+            var model = spine.Model(m_Kit, "ShowingMonster");
+            model.TagList.Add("Monster");
+            m_Kit.Script(model.Id, ShowingMonsterScript);
+            model.SetScript(model.Id);
+            return model;
+        }
+
+#endregion
+
         private int CountOnField()
         {
             return m_Cards.Slots.Expedition.Field.Cells.Sum(cell => cell.Count);
         }
 
-        // Ждет Finish: завершает все текущие ожидания
+        // Ждет Finish и, для анимаций моделей, FinishSpine: они завершают все текущие ожидания
         private sealed class FakeAnimator : ICardAnimator
         {
             private readonly List<UniTaskCompletionSource> m_Waiting = new List<UniTaskCompletionSource>();
+            private readonly List<UniTaskCompletionSource<bool>> m_Spine = new List<UniTaskCompletionSource<bool>>();
+
+            public int SpineCount => m_Spine.Count;
 
             public UniTask Wait(Entity entity)
             {
                 return WaitDealInterval(entity);
             }
 
-            public UniTask PlaySpine(Entity entity, string animation)
+            public UniTask<bool> PlaySpine(Entity entity, string animation)
             {
-                return WaitDealInterval(entity);
+                var source = new UniTaskCompletionSource<bool>();
+                m_Spine.Add(source);
+                return source.Task;
             }
 
             public UniTask WaitDealInterval(Entity card)
@@ -451,6 +587,14 @@ namespace TheGrowth.Tests.EditMode.Cards
                 m_Waiting.Clear();
                 foreach (var source in waiting)
                     source.TrySetResult();
+            }
+
+            public void FinishSpine()
+            {
+                var waiting = m_Spine.ToArray();
+                m_Spine.Clear();
+                foreach (var source in waiting)
+                    source.TrySetResult(true);
             }
         }
     }

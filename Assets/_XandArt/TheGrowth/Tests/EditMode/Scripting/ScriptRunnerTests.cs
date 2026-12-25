@@ -259,6 +259,90 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Assert.That(Trace.Entries, Is.EqualTo(new[] { "bg", "main" }));
         }
 
+        [Test]
+        public void Background_OnlyShow_RunnerIsIdle_BecameIdleOnce()
+        {
+            var gate = new Gate();
+            var idle = 0;
+            Runner.BecameIdle += () => idle++;
+            var file = AddFile("test", Section("Start", InBackground(Show("a", gate), Show("b", gate)), Mark("main")));
+
+            RunFile(file);
+
+            Assert.AreEqual(1, Runner.ActiveCount);
+            Assert.IsTrue(Runner.ActiveExecutions[0].IsPresentation);
+            Assert.IsFalse(Runner.HasGameplayRuns);
+            Assert.IsTrue(Runner.IsIdle);
+            Assert.AreEqual(1, idle, "the script itself");
+
+            gate.Open();
+            gate.Open();
+
+            Assert.That(Trace.Entries, Is.EqualTo(new[] { "a", "main", "a:done", "b", "b:done" }));
+            Assert.AreEqual(0, Runner.ActiveCount);
+            Assert.AreEqual(1, idle, "the runner was idle already");
+        }
+
+        [Test]
+        public void Background_OnlyShow_EndsDuringOtherRun_BecameIdleAfterThatRun()
+        {
+            var show = new Gate();
+            var gate = new Gate();
+            var idle = 0;
+            Runner.BecameIdle += () => idle++;
+            var file = AddFile("test", Section("Start", InBackground(Show("bg", show)), Wait("main", gate)));
+
+            RunFile(file);
+            Assert.IsTrue(Runner.HasGameplayRuns);
+            Assert.IsFalse(Runner.IsIdle);
+
+            show.Open();
+            Assert.AreEqual(1, Runner.ActiveCount);
+            Assert.AreEqual(0, idle);
+
+            gate.Open();
+            Assert.AreEqual(1, idle);
+        }
+
+        // Команды, вложенные в другие, исполнитель не разбирает
+        [Test]
+        public void Background_ShowWithOtherCommands_KeepsRunnerBusy()
+        {
+            var gate = new Gate();
+            var others = new Command[]
+            {
+                Mark("other"),
+                InBackground(Show("nested", gate)),
+                InParallel(Show("nested", gate)),
+                If(true, Block(Show("nested", gate))),
+            };
+            foreach (var other in others)
+            {
+                var name = other.GetType().Name;
+                RunFile(AddFile("test", Section("Start", InBackground(Show("bg", gate), other))));
+
+                Assert.IsTrue(Runner.HasGameplayRuns, name);
+                Assert.IsFalse(Runner.IsIdle, name);
+
+                gate.Open();
+                gate.Open();
+                Assert.AreEqual(0, Runner.ActiveCount, name);
+            }
+        }
+
+        [Test]
+        public void Background_OnlyShow_CancelledWithScope()
+        {
+            using var scope = new CancellationTokenSource();
+            var file = AddFile("test", Section("Start", InBackground(Show("bg", new Gate()))));
+            RunFile(file, token: scope.Token);
+            Assert.AreEqual(1, Runner.ActiveCount);
+
+            scope.Cancel();
+
+            Assert.AreEqual(0, Runner.ActiveCount);
+        }
+
 #endregion
 
 
@@ -281,6 +365,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Assert.AreEqual(1, Runner.ActiveCount);
             Assert.IsTrue(Runner.ActiveExecutions[0].IsWaitingForPlayer);
             Assert.IsTrue(Runner.IsIdle);
+            Assert.IsTrue(Runner.HasGameplayRuns, "a dialog is not a show");
 
             RunFile(file, "Busy");
             Assert.IsFalse(Runner.IsIdle);

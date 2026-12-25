@@ -23,6 +23,12 @@ namespace TheGrowth.Core.Scripting
         // Первый незаданный параметр ([]) в выражениях команды, без вложенных команд; null - нет. Обновляется только при разборе
         public string UnsetParamError { get; set; }
 
+        /// <summary>
+        /// Команда показа: не меняет состояние игры, поэтому <c>background</c> только из таких команд не держит ввод карт и
+        /// точку сохранения (<see cref="ScriptExecution.IsPresentation"/>).
+        /// </summary>
+        public virtual bool IsPresentation => false;
+
         public abstract UniTask Execute(ScriptContext context);
     }
 }

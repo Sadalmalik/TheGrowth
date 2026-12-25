@@ -38,9 +38,16 @@ namespace TheGrowth.Model.Cards
             return m_Animator != null ? WaitAsync(m_Animator.Wait(entity)) : UniTask.CompletedTask;
         }
 
-        public UniTask PlaySpine(Entity entity, string animation)
+        // false - анимацию прервала другая
+        public async UniTask<bool> PlaySpine(Entity entity, string animation)
         {
-            return m_Animator != null ? WaitAsync(m_Animator.PlaySpine(entity, animation)) : UniTask.CompletedTask;
+            var animator = m_Animator;
+            if (animator == null)
+                return true;
+
+            bool isCompleted = await animator.PlaySpine(entity, animation);
+            CheckAttached(animator);
+            return isCompleted;
         }
 
         public UniTask WaitDealInterval(Entity card)
@@ -52,6 +59,11 @@ namespace TheGrowth.Model.Cards
         {
             var animator = m_Animator;
             await animation;
+            CheckAttached(animator);
+        }
+
+        private void CheckAttached(ICardAnimator animator)
+        {
             if (m_Animator != animator)
                 throw new OperationCanceledException("The card animator is detached");
         }
