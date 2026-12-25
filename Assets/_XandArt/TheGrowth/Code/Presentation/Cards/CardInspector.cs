@@ -1,4 +1,5 @@
 using System;
+using Cysharp.Threading.Tasks;
 using TheGrowth.Architecture.Input;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Core.Content;
@@ -14,10 +15,14 @@ namespace TheGrowth.Presentation.Cards
     /// <summary>
     /// Осмотр карты (область локации), общий для устройств ввода: карта подлетает к камере, вращается и возвращается в свой слот.
     /// Осматривать можно карту лицом вверх, пока доступны действия с картами и ничего не взято. На время осмотра игровой ввод
-    /// заблокирован - камера стоит, поле недоступно. Закончить может и UI: состояние - <see cref="CardInspection"/>.
+    /// заблокирован - камера стоит, поле недоступно. Закончить может и UI: состояние - <see cref="CardInspection"/>. Модель
+    /// карты, подлетев, один раз играет <see cref="InspectAnimation"/>.
     /// </summary>
     public sealed class CardInspector : SharedObject
     {
+        // У модели ее может не быть
+        public const string InspectAnimation = "Inspect";
+
 #pragma warning disable CS0649 // заполняется контейнером через [Inject]
         [Inject]
         private CardInspection m_Inspection;
@@ -73,9 +78,17 @@ namespace TheGrowth.Presentation.Cards
             m_Card = card;
             m_Angles = Vector2.zero;
             m_Presenter.Hold(card);
-            view.MoveToWorld(GetPose(view, camera), m_Cards.Config.Animations.InspectIn);
+            FlyToCameraAsync(view, camera).Forget();
             m_Inspection.Open(card);
             return true;
+        }
+
+        // Закрыт раньше, чем карта подлетела, - перемещение прервано возвратом
+        private async UniTaskVoid FlyToCameraAsync(CardView view, Camera camera)
+        {
+            bool isCompleted = await view.MoveToWorld(GetPose(view, camera), m_Cards.Config.Animations.InspectIn);
+            if (isCompleted)
+                await view.PlaySpine(InspectAnimation);
         }
 
         // Лицом к камере, на расстоянии, с которого карта занимает заданную часть высоты экрана
@@ -113,6 +126,10 @@ namespace TheGrowth.Presentation.Cards
             m_Card = null;
             m_InputBlock.Dispose();
             m_InputBlock = null;
+            var view = m_Presenter.FindCard(card);
+            if (view != null)
+                view.StopSpine(InspectAnimation);
+
             m_Presenter.Release(card);
         }
 

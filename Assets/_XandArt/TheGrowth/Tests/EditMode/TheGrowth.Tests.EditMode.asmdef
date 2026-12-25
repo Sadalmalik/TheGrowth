@@ -15,7 +15,9 @@
         "TheGrowth.Tests.Support",
         "UniTask",
         "UnityEngine.UI",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "spine-unity",
+        "spine-csharp"
     ],
     "includePlatforms": [
         "Editor"

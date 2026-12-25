@@ -5,6 +5,7 @@ using TheGrowth.Architecture.Input;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Core.Content;
 using TheGrowth.Core.Entities;
+using TheGrowth.Model.Entities;
 using TheGrowth.Model.Expeditions;
 using TheGrowth.Model.Graphs;
 using TheGrowth.Model.Slots;
@@ -67,6 +68,9 @@ namespace TheGrowth.Presentation.Cards
         // Карта под указателем, которую можно взять
         public Entity Hovered { get; private set; }
 
+        // Открытая карта под указателем или выделенная тапом, даже если взять ее нельзя
+        public Entity Focused { get; private set; }
+
         public Entity Held { get; private set; }
 
         // Выделенная тапом карта: приподнята, ее допустимые места подсвечены
@@ -75,6 +79,7 @@ namespace TheGrowth.Presentation.Cards
         public override void Dispose()
         {
             Hovered = null;
+            Focused = null;
             Held = null;
             Selected = null;
             m_SelectedSlot = null;
@@ -87,12 +92,16 @@ namespace TheGrowth.Presentation.Cards
         {
             Deselect();
             bool isActive = IsActive;
+            bool canPoint = Held == null && isActive;
+
+            // Карта могла открыться под указателем
+            SetFocused(canPoint ? card : null);
             if (card == m_Pointed && isActive == m_WasActive)
                 return;
 
             m_Pointed = card;
             m_WasActive = isActive;
-            SetHovered(Held == null && isActive && CanTake(card) ? card : null);
+            SetHovered(canPoint && CanTake(card) ? card : null);
         }
 
         // Выделение остается
@@ -100,6 +109,28 @@ namespace TheGrowth.Presentation.Cards
         {
             m_Pointed = null;
             SetHovered(null);
+            SetFocused(Selected);
+        }
+
+        // Закрытая карта не выделяется
+        private void SetFocused(Entity card)
+        {
+            if (card?.Get<CardBrain>() is not { IsFaceUp: true })
+                card = null;
+
+            if (Focused == card)
+                return;
+
+            Focus(Focused, isFocused: false);
+            Focused = card;
+            Focus(Focused, isFocused: true);
+        }
+
+        private void Focus(Entity card, bool isFocused)
+        {
+            var view = card != null ? m_Presenter.FindCard(card) : null;
+            if (view != null)
+                view.SetFocused(isFocused);
         }
 
         private void SetHovered(Entity card)
@@ -158,6 +189,7 @@ namespace TheGrowth.Presentation.Cards
 
             Deselect();
             SetHovered(null);
+            SetFocused(null);
             m_Allowed = allowed;
             foreach (var slot in m_Allowed)
                 SetTarget(slot);
@@ -332,6 +364,7 @@ namespace TheGrowth.Presentation.Cards
             m_SelectedSlot = m_Slots.GetSlot(card);
             m_SelectedTurn = m_Expedition.TurnNumber;
             Hover(card, isHovered: true);
+            SetFocused(card);
         }
 
         // Ход мог пройти между кадрами, а модель - переместить или уничтожить карту
@@ -353,6 +386,7 @@ namespace TheGrowth.Presentation.Cards
             m_SelectedSlot = null;
             ClearTargets();
             Hover(card, isHovered: false);
+            SetFocused(null);
         }
 
 #endregion

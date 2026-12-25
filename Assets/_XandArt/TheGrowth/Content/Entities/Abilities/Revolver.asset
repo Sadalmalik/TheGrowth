@@ -33,7 +33,7 @@ MonoBehaviour:
         m_Picture: {fileID: 21300000, guid: 952cc7f7e532cbd42b73d2b8d610f1bf, type: 3}
         m_Frame: {fileID: 21300000, guid: 1a13a3121ab1db44faa347b66c95cf02, type: 3}
         m_NumberVariable: charges
-        m_Prefab: {fileID: 0}
+        m_Prefab: {fileID: 5216112654167678900, guid: 1548161b29c2dfa49a4876e1e92307f1, type: 3}
     - rid: 7411699558765830040
       type: {class: CardBrainSettings, ns: TheGrowth.Model.Entities, asm: TheGrowth.Model}
       data:

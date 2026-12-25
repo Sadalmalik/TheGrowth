@@ -433,6 +433,11 @@ namespace TheGrowth.Tests.EditMode.Cards
                 return WaitDealInterval(entity);
             }
 
+            public UniTask PlaySpine(Entity entity, string animation)
+            {
+                return WaitDealInterval(entity);
+            }
+
             public UniTask WaitDealInterval(Entity card)
             {
                 var source = new UniTaskCompletionSource();

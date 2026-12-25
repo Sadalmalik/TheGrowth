@@ -5,13 +5,15 @@ using TheGrowth.Core.Entities;
 using TheGrowth.EditorTools.Content;
 using TheGrowth.EditorTools.Entities;
 using TheGrowth.Presentation.Cards;
+using TheGrowth.Presentation.SpineModels;
 
 namespace TheGrowth.EditorTools.Cards
 {
     /// <summary>
     /// Проверки вида карты (<see cref="CardVisualSettings"/>) для валидатора контента: вид - только у карты, переменная числа
-    /// есть у карты, в своём префабе заданы узлы (ошибки); у карты нет вида, картинки или рамки (карта
-    /// показывается заглушкой или без слоя), фона окна нет или его размер не как у рамки (предупреждения).
+    /// есть у карты, в своём префабе заданы узлы и модель Spine с начальной анимацией покоя и скрытыми слотами (ошибки); у
+    /// карты нет вида, картинки или рамки (карта показывается заглушкой или без слоя), фона окна нет или его размер не как
+    /// у рамки (предупреждения).
     /// </summary>
     public static class CardVisualChecks
     {
@@ -50,6 +52,7 @@ namespace TheGrowth.EditorTools.Cards
                 if (visual.ShowAsWindow && visual.Prefab.WindowMaterial == null)
                     problems.Add(CreateError($"the view prefab '{visual.Prefab.name}' has no window material", prefabPath));
 
+                CheckSpine(visual.Prefab, prefabPath, problems);
                 return problems;
             }
 
@@ -76,6 +79,36 @@ namespace TheGrowth.EditorTools.Cards
             }
 
             return problems;
+        }
+
+        private static void CheckSpine(CardView prefab, string path, List<ConfigProblem> problems)
+        {
+            var spine = prefab.Spine;
+            var animators = prefab.GetComponentsInChildren<SpineAnimator>(includeInactive: true);
+            if (animators.Any(animator => animator != spine))
+                problems.Add(
+                    CreateError($"the view prefab '{prefab.name}' has a SpineAnimator that is not set in the view", path));
+
+            if (spine == null)
+                return;
+
+            if (!spine.HasModel)
+            {
+                problems.Add(CreateError($"the view prefab '{prefab.name}' has no Spine model", path));
+                return;
+            }
+
+            if (!spine.HasAnimation(spine.InitialIdle))
+                problems.Add(
+                    CreateError(
+                        $"the view prefab '{prefab.name}': the Spine model has no initial idle animation '{spine.InitialIdle}'",
+                        path));
+
+            foreach (var slotName in spine.HiddenSlots.Where(name => !spine.HasSlot(name)))
+                problems.Add(
+                    CreateError(
+                        $"the view prefab '{prefab.name}': the Spine model has no hidden slot '{slotName}'",
+                        path));
         }
 
         private static ConfigProblem CreateError(string message, string path)

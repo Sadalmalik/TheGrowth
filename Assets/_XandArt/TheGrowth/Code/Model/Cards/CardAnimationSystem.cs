@@ -38,6 +38,11 @@ namespace TheGrowth.Model.Cards
             return m_Animator != null ? WaitAsync(m_Animator.Wait(entity)) : UniTask.CompletedTask;
         }
 
+        public UniTask PlaySpine(Entity entity, string animation)
+        {
+            return m_Animator != null ? WaitAsync(m_Animator.PlaySpine(entity, animation)) : UniTask.CompletedTask;
+        }
+
         public UniTask WaitDealInterval(Entity card)
         {
             return m_Animator != null ? WaitAsync(m_Animator.WaitDealInterval(card)) : UniTask.CompletedTask;

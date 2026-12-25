@@ -1,6 +1,7 @@
 using System;
 using TheGrowth.Core.Entities;
 using TheGrowth.Core.Variables;
+using TheGrowth.Model.Entities;
 using UnityEngine;
 
 namespace TheGrowth.Presentation.Cards
@@ -74,8 +75,49 @@ namespace TheGrowth.Presentation.Cards
         }
     }
 
-    // Состояния нет, вьюха читает только настройки
-    public sealed class CardVisual : ComponentBehaviour<CardVisualSettings>
+    /// <summary>
+    /// Вид карты в игре: анимация покоя модели Spine из своего префаба (<see cref="CardView.Spine"/>). Состояние в сейве -
+    /// <see cref="CardVisualSave"/> под ключом <c>visual</c>, только если скрипт менял анимацию.
+    /// </summary>
+    public sealed class CardVisual : ComponentBehaviour<CardVisualSettings, CardVisualSave>, ISpineAnimated
     {
+        public string Idle { get; private set; }
+
+        // При загрузке события нет
+        public event Action<ISpineAnimated> IdleChanged;
+
+        public bool HasAnimation(string name)
+        {
+            var spine = Settings.Prefab != null ? Settings.Prefab.Spine : null;
+            return spine != null && spine.HasAnimation(name);
+        }
+
+        public void SetIdle(string name)
+        {
+            if (Idle == name)
+                return;
+
+            Idle = name;
+            IdleChanged?.Invoke(this);
+        }
+
+        protected override CardVisualSave WriteState()
+        {
+            return Idle != null ? new CardVisualSave { Idle = Idle } : null;
+        }
+
+        protected override void ReadState(CardVisualSave state)
+        {
+            // Имя остается в сейве: экспорт мог потерять анимацию временно
+            Idle = state.Idle;
+            if (!HasAnimation(Idle))
+                Debug.LogWarning($"[Spine] {Entity}: the saved idle animation '{Idle}' is not in the model");
+        }
+    }
+
+    // DTO состояния CardVisual. Имена полей - ключи JSON: переименование поля - миграция
+    public sealed class CardVisualSave
+    {
+        public string Idle;
     }
 }

@@ -8,7 +8,8 @@ using TheGrowth.Presentation.Slots;
 namespace TheGrowth.Presentation.Cards
 {
     /// <summary>
-    /// Ожидание анимаций карт локации для модели. Сами анимации запускает <see cref="SlotPresenter"/> по событиям модели.
+    /// Ожидание анимаций карт локации для модели. Сами анимации запускает <see cref="SlotPresenter"/> по событиям модели,
+    /// анимации моделей Spine - скрипты.
     /// Уничтожается раньше презентера: выход из локации отменяет ожидания, а не завершает их.
     /// </summary>
     public sealed class CardAnimator : SharedObject, ICardAnimator
@@ -36,6 +37,12 @@ namespace TheGrowth.Presentation.Cards
         {
             var view = m_Presenter.FindAnimatedCard(entity);
             return view != null ? view.WaitIdle() : UniTask.CompletedTask;
+        }
+
+        public UniTask PlaySpine(Entity entity, string animation)
+        {
+            var view = m_Presenter.FindCard(entity);
+            return view != null ? view.PlaySpine(animation) : UniTask.CompletedTask;
         }
 
         public UniTask WaitDealInterval(Entity card)

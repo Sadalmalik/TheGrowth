@@ -5,6 +5,7 @@ using TheGrowth.Architecture.ProceduralAnim;
 using TheGrowth.Core.Entities;
 using TheGrowth.Core.Variables;
 using TheGrowth.Model.Entities;
+using TheGrowth.Presentation.SpineModels;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -56,6 +57,10 @@ namespace TheGrowth.Presentation.Cards
         [Tooltip("Material of the background of a window card, with the mask and the proportions of this prefab.")]
         private Material m_WindowMaterial;
 
+        [SerializeField]
+        [Tooltip("Spine model of the card, can be empty")]
+        private SpineAnimator m_Spine;
+
         // Значения префаба на время показа карты
         private Material m_BackgroundMaterial;
         private int m_FrameOrder;
@@ -76,6 +81,7 @@ namespace TheGrowth.Presentation.Cards
         public Transform Flip => m_Flip;
         public bool HasNodes => m_Reaction != null && m_Tilt != null && m_Flip != null;
         public Material WindowMaterial => m_WindowMaterial;
+        public SpineAnimator Spine => m_Spine;
 
         // Едет; карта, которая еще ждет очереди сдвига, стоит
         public bool IsMoving => MovementAnimator.IsPlaying && !MovementAnimator.IsDelayed;
@@ -120,6 +126,8 @@ namespace TheGrowth.Presentation.Cards
                 m_Brain.FaceChanged += HandleFaceChanged;
 
             SetFaceUp(m_Brain?.IsFaceUp ?? true);
+            if (m_Spine != null)
+                m_Spine.Show(entity.GetRequired<CardVisual>());
         }
 
         private void HandleFaceChanged(CardBrain brain)
@@ -213,6 +221,9 @@ namespace TheGrowth.Presentation.Cards
             ReactionAnimator.Stop();
             TiltAnimator.Stop();
             FlipAnimator.Stop();
+            if (m_Spine != null)
+                m_Spine.Clear();
+
             m_Animations = null;
             ResetLayerOverrides();
             ResetNode(transform);
@@ -293,7 +304,8 @@ namespace TheGrowth.Presentation.Cards
                     .Forget();
         }
 
-        private async UniTaskVoid MoveAsync(
+        // true - доехала, false - перемещение прервано
+        private async UniTask<bool> MoveAsync(
             Pose pose,
             AnimationProfile profile,
             AnimationProfile land,
@@ -316,6 +328,8 @@ namespace TheGrowth.Presentation.Cards
 
                 if (isCompleted)
                     await ReactionAnimator.React(land, CancellationToken.None);
+
+                return isCompleted;
             }
             finally
             {
@@ -366,15 +380,16 @@ namespace TheGrowth.Presentation.Cards
             m_Tilt.localRotation = tilt;
         }
 
-        // Перемещение к месту в мировых координатах; родитель прежний
-        public void MoveToWorld(Pose pose, AnimationProfile profile)
+        // Перемещение к месту в мировых координатах, родитель прежний; true - доехала, false - прервано
+        public UniTask<bool> MoveToWorld(Pose pose, AnimationProfile profile)
         {
             var parent = transform.parent;
-            MoveTo(
-                new Pose(
-                    parent.InverseTransformPoint(pose.position),
-                    Quaternion.Inverse(parent.rotation) * pose.rotation),
-                profile);
+            var target = new Pose(
+                parent.InverseTransformPoint(pose.position),
+                Quaternion.Inverse(parent.rotation) * pose.rotation);
+
+            ResetTilt();
+            return MoveAsync(target, profile, land: null, delay: 0f, isAwaited: true);
         }
 
         // Наклон без анимации; снимает его следующее перемещение
@@ -398,6 +413,26 @@ namespace TheGrowth.Presentation.Cards
                     m_Animations.MoveTime,
                     CancellationToken.None)
                 .Forget();
+        }
+
+        // Карта под указателем: анимация модели, подъема нет
+        public void SetFocused(bool isFocused)
+        {
+            if (m_Spine != null)
+                m_Spine.SetFocused(isFocused);
+        }
+
+        // Анимация модели один раз; прервана или вьюха отвязана - тоже завершено
+        public UniTask PlaySpine(string animation)
+        {
+            return m_Spine != null ? m_Spine.Play(animation) : UniTask.CompletedTask;
+        }
+
+        // Прервать эту анимацию; идет другая - ничего
+        public void StopSpine(string animation)
+        {
+            if (m_Spine != null)
+                m_Spine.Stop(animation);
         }
 
         // Реакция на месте; loop - до StopReaction

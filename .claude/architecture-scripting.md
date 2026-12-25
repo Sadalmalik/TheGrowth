@@ -224,12 +224,12 @@ if [$trust_lucia > 3]
 | набор слотов | `field slots`, `free slots`, `slots tagged [Tag]`, `slots around [Card] within [Distance]`, `slots of [Cards]`, `[A] except [B]`, `[A] or [B]`, `[A] and [B]`, `slots in [Shape] around [Card]` (T075) |
 | число | `count of [Cards]`, `count of slots in [Slots]`, `random number from [A] to [B]` |
 | условие | `[Target] has tag [Tag]` (карта или слот), `[Slot] is empty`, `[Slot] is full` (T075), `[Card] is revealed` (T121; пустая или уничтоженная карта — false, а `has tag` и `exists` для уничтоженной остаются истинными), `[Value] exists` (карта или слот), `==` / `!=` (карты, слоты), `chance [Percent]%` |
-| команда | `move [Card] to [Slot]`, `flip [Card]`, `reveal [Card]`, `hide [Card]`, `destroy [Card]`, `create [Model] in [Slot]` (`[ModelKind(Card)]`), `for each card in [Cards]` + блок |
+| команда | `move [Card] to [Slot]`, `flip [Card]`, `reveal [Card]`, `hide [Card]`, `destroy [Card]`, `create [Model] in [Slot]` (`[ModelKind(Card)]`), `for each card in [Cards]` + блок; `spine play [Animation] in [Target]`, `spine set [Animation] in [Target]` (T100: имя анимации — строкой в кавычках; первая ждёт конца анимации, вторая меняет `Idle`; нет такой анимации — предупреждение в лог, скрипт идёт дальше; сущность не показана — `play` не ждёт, `set` запоминается) |
 
 Отличия от предложения задачи:
 - `count of slots in [Slots]` вместо `count of [Slots]`: скелет `count of []` с результатом int совпал бы с `count of [Cards]`.
 - `has tag` и `exists` — по одному шаблону на карту и слот (параметр-значение с ограничением типа результата): два шаблона `[] has tag []` совпали бы скелетом.
-- Контекст: `move`, `flip`, `reveal`, `hide` — только вне диалогов; `create`, `destroy`, `for each card` — везде (в диалоге могут выдать карту в инвентарь).
+- Контекст: `move`, `flip`, `reveal`, `hide` — только вне диалогов; `create`, `destroy`, `for each card`, `spine play`, `spine set` — везде (в диалоге могут выдать карту в инвентарь).
 - `hero` — `ExpeditionSlots.Hero`; героя нет — пусто. Сбрасывается при уничтожении карты, перемещении её из слотов экспедиции и вместе с экспедицией.
 - `cards tagged [Tag]` — все карты с тегом на поле, а не только верхние (в прототипе — `OnTop`). Поэтому клетка, где монстр или препятствие лежит под другой картой, тоже исключается из ходов героя и монстра. Набора «верхние карты» нет: отдельный узел не заводили.
 - `nearest`: слоты, недостижимые по графу (не клетки поля, клетки без пути), не учитываются; свой слот карты — 0 шагов.

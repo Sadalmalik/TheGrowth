@@ -148,6 +148,8 @@ namespace TheGrowth.Tests.EditMode.Cards
                 "    hide [top card of [deck]]",
                 "    destroy [card under [hero]]",
                 "    create Herb in [backpack]",
+                "    spine play \"Action_1\" in [active card]",
+                "    spine set \"Idle_2\" in [hero]",
                 "    for each card in [cards tagged Monster]",
                 "        reveal [iterating card]",
                 "        move [iterating card] to [slot of [hero]]"));
