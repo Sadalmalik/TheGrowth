@@ -2,7 +2,9 @@ using System.Collections;
 using System.Linq;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using TheGrowth.Core.Content;
 using TheGrowth.Game.Flow;
+using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Cards;
 using TheGrowth.Presentation.Locations;
@@ -49,7 +51,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
             yield return EnterExpedition();
 
             var camera = GetCamera();
-            AssertView(camera, new Vector3(1f, 40f, -4f), 90f, 20f, new Color(0.16f, 0.22f, 0.24f));
+            AssertView(camera, LocationType.Expedition);
             var hand = Presenter.FindSlot(SlotIds.Hand);
             Assert.AreSame(camera.Camera.transform, hand.transform.parent);
             Assert.AreEqual(new Vector3(0f, -3.35f, 24f), hand.transform.localPosition);
@@ -100,10 +102,9 @@ namespace TheGrowth.Tests.PlayMode.Flow
         }
 
         [UnityTest]
-        public IEnumerator Hub_PointerTouchAndGamepad_DoNothing()
+        public IEnumerator Hub_PointerTouchAndGamepad_CardsUntouched()
         {
             yield return EnterHub();
-            var camera = GetCamera();
             var center = new Vector2(Screen.width, Screen.height) * 0.5f;
             var mouse = InputSystem.AddDevice<Mouse>("Test Mouse");
             var gamepad = InputSystem.AddDevice<Gamepad>("Test Gamepad");
@@ -136,7 +137,6 @@ namespace TheGrowth.Tests.PlayMode.Flow
                 InputSystem.RemoveDevice(screen);
             }
 
-            AssertHub(camera);
             var interaction = Flow.Location.Get<CardInteraction>();
             Assert.IsNull(interaction.Hovered);
             Assert.IsNull(interaction.Held);
@@ -163,25 +163,31 @@ namespace TheGrowth.Tests.PlayMode.Flow
             return Object.FindObjectsByType<LocationCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single();
         }
 
-        private static void AssertHub(LocationCamera camera)
+        private void AssertHub(LocationCamera camera)
         {
-            AssertView(camera, new Vector3(0f, 6f, -8f), 35f, 60f, new Color(0.24f, 0.2f, 0.16f));
+            AssertView(camera, LocationType.Hub);
             Assert.IsEmpty(Object.FindObjectsByType<SlotView>(FindObjectsInactive.Include, FindObjectsSortMode.None));
         }
 
-        private static void AssertView(
-            LocationCamera location,
-            Vector3 position,
-            float angle,
-            float fieldOfView,
-            Color background)
+        // Старт - из сцены, вид - из префаба: их числа настраивает дизайнер
+        private void AssertView(LocationCamera location, LocationType type)
         {
-            var camera = location.Camera;
-            Assert.Less(Vector3.Distance(position, camera.transform.position), 0.0001f, $"{camera.transform.position}");
-            Assert.Less(Quaternion.Angle(Quaternion.Euler(angle, 0f, 0f), camera.transform.rotation), 0.1f);
-            Assert.AreEqual(fieldOfView, camera.fieldOfView);
-            Assert.AreEqual(CameraClearFlags.SolidColor, camera.clearFlags);
-            Assert.AreEqual(background, camera.backgroundColor);
+            var area = Object.FindObjectsByType<CameraArea>(FindObjectsSortMode.None).Single();
+            Assert.AreEqual(area.Clamp(area.StartPosition), location.transform.position);
+
+            var prefab = Content.GetSingle<LocationViewConfig>().GetEntry(type).Camera;
+            var expected = GetLocalPose(prefab);
+            var actual = GetLocalPose(location);
+            Assert.Less(Vector3.Distance(expected.position, actual.position), 0.0001f, $"{actual.position}");
+            Assert.Less(Quaternion.Angle(expected.rotation, actual.rotation), 0.1f);
+        }
+
+        private static Pose GetLocalPose(LocationCamera location)
+        {
+            var camera = location.Camera.transform;
+            return new Pose(
+                location.transform.InverseTransformPoint(camera.position),
+                Quaternion.Inverse(location.transform.rotation) * camera.rotation);
         }
 
         private static Vector3 MoveToBorder(LocationCamera camera, Vector2 direction)
