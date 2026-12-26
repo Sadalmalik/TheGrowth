@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 096521a92e5d778499e431d66def14bf, type: 3}
+  m_Name: TestLocation
+  m_EditorClassIdentifier: TheGrowth.Model::TheGrowth.Model.Locations.LocationModel
+  m_Id: TestLocation
+  m_SceneName: TestLocation
+  m_Type: 1
+  m_Picture: {fileID: 21300000, guid: ff69f492fb55fc942831f2d0f0a4bc92, type: 3}
+  m_Graph: {fileID: 11400000, guid: a0a8364c4b8b5274d9c6eb5b5fea8284, type: 2}
+  m_Deck: {fileID: 11400000, guid: 7393a785369e43c486250035e53fb2e8, type: 2}
+  m_Presets:
+  - {fileID: 11400000, guid: e2b360d5179443e0a6cde4453d0d577f, type: 2}
+  - {fileID: 11400000, guid: 1a1471a094d745118528f5502daab565, type: 2}

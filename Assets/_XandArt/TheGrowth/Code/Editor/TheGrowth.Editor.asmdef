@@ -1,0 +1,27 @@
+{
+    "name": "TheGrowth.Editor",
+    "rootNamespace": "TheGrowth.Editor",
+    "references": [
+        "TheGrowth.Game",
+        "TheGrowth.UI",
+        "TheGrowth.Presentation",
+        "TheGrowth.Model",
+        "TheGrowth.Core",
+        "TheGrowth.Architecture",
+        "UnityEngine.UI",
+        "UniTask",
+        "Unity.TextMeshPro",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

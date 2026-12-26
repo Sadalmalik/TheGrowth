@@ -1,0 +1,68 @@
+/* Вид разделов - общий, growth-section (EditorControls.uss) */
+
+/* Раздел не сворачивается кликом: заголовок под курсором не меняется */
+.animation-profile .growth-section__header:hover {
+    background-color: #353535;
+}
+
+.animation-profile__title {
+    width: 128px;
+    flex-shrink: 0;
+}
+
+.animation-profile__type {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 5px;
+}
+
+.animation-profile__section--none .unity-base-popup-field__text {
+    color: #A8A8A8;
+}
+
+.animation-profile__row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 20px;
+    margin-top: 2px;
+}
+
+.animation-profile__row > Label {
+    color: #A8A8A8;
+}
+
+.animation-profile__row > .animation-profile__label {
+    width: 128px;
+    flex-shrink: 0;
+    padding: 0;
+    color: #C4C4C4;
+}
+
+.animation-profile__part {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    margin-right: 5px;
+}
+
+/* У поля внутри PropertyField свои отступы: 3px слева, -2px справа */
+.animation-profile__row > .animation-profile__part.unity-base-field {
+    margin: 0 3px;
+}
+
+.animation-profile__part > .unity-base-field__label {
+    min-width: 0;
+    padding: 0 4px 0 0;
+    -unity-text-align: middle-left;
+    color: #A8A8A8;
+}
+
+.animation-profile__time > .animation-profile__part {
+    flex-grow: 0;
+    flex-basis: 72px;
+}
+
+.animation-profile__choice--no-effect .unity-base-popup-field__text {
+    color: #8E8E8E;
+    -unity-font-style: italic;
+}

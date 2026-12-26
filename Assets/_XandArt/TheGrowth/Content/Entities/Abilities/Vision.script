@@ -1,0 +1,6 @@
+/// Квадрат вокруг героя
+AllowedMoves -> [slots in [square 4.5m scaled 1.5 2] around [hero]]
+
+OnPlaced:
+    call Cards.RevealAround
+    call Abilities.Spend

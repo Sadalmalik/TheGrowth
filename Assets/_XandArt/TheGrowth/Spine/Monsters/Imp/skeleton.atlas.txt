@@ -1,0 +1,48 @@
+skeleton.png
+size:1619,724
+filter:Linear,Linear
+Layer 1
+bounds:1284,6,90,89
+offsets:1,1,92,91
+Layer 2
+bounds:1376,24,29,56
+offsets:1,1,31,58
+rotate:90
+Map_of_the_forest_bg_frame
+bounds:2,2,720,1280
+rotate:90
+body
+bounds:1284,224,228,227
+rotate:90
+ear_1
+bounds:1551,134,65,89
+offsets:3,0,68,89
+ear_2
+bounds:1513,342,104,110
+eye2
+bounds:1513,225,30,49
+offsets:1,0,31,49
+rotate:90
+eye_1
+bounds:1532,505,76,75
+rotate:90
+eyelid_1
+bounds:1376,55,32,40
+eyelid_1 Copy
+bounds:1532,471,32,37
+rotate:90
+eyelid_2
+bounds:1551,46,86,65
+rotate:90
+eyelid_2 Copy
+bounds:1513,257,89,83
+head
+bounds:1284,454,246,268
+horn_1
+bounds:1442,31,107,191
+horn_2
+bounds:1532,583,72,139
+offsets:1,1,74,142
+jaw
+bounds:1284,97,156,125
+offsets:0,45,156,170

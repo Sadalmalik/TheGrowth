@@ -1,0 +1,22 @@
+{
+    "name": "TheGrowth.Game",
+    "rootNamespace": "TheGrowth.Game",
+    "references": [
+        "TheGrowth.UI",
+        "TheGrowth.Presentation",
+        "TheGrowth.Model",
+        "TheGrowth.Core",
+        "TheGrowth.Architecture",
+        "TheGrowth.Integrations.SaveFiles",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

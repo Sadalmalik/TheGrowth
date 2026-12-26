@@ -1,0 +1,24 @@
+{
+    "name": "TheGrowth.Presentation",
+    "rootNamespace": "TheGrowth.Presentation",
+    "references": [
+        "TheGrowth.Model",
+        "TheGrowth.Core",
+        "TheGrowth.Architecture",
+        "UniTask",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "Unity.InputSystem",
+        "spine-unity",
+        "spine-csharp"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

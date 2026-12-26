@@ -1,0 +1,23 @@
+{
+    "name": "TheGrowth.Tests.Support",
+    "rootNamespace": "TheGrowth.Tests.Support",
+    "references": [
+        "TheGrowth.Architecture",
+        "TheGrowth.Core",
+        "TheGrowth.Model",
+        "TheGrowth.Presentation",
+        "TheGrowth.UI",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

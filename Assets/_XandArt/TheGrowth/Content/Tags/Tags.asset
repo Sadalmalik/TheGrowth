@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 800726d6e6aa1aa41a3b502eed1be763, type: 3}
+  m_Name: Tags
+  m_EditorClassIdentifier: TheGrowth.Core::TheGrowth.Core.Tags.TagDeclarations
+  m_Id: Tags
+  m_Tags:
+  - m_Name: PlayerSpawn
+    m_Description: Slot where the hero card is placed at the start of an expedition.
+  - m_Name: Exit
+    m_Description: 'On a slot: the exit card can be spawned here. On a card: the exit card.'
+  - m_Name: Hero
+    m_Description: Hero card of the expedition.
+  - m_Name: Monster
+    m_Description: Monster card.
+  - m_Name: Resource
+    m_Description: 'Resource card: collected into the backpack.'
+  - m_Name: Obstacle
+    m_Description: 'Obstacle card: the hero and monsters can''t move to a cell with it. Mechanic object on a link: the link can''t be passed.'

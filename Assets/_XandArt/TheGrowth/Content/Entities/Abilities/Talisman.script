@@ -1,0 +1,6 @@
+/// На героя
+AllowedMoves -> [slot of [hero]]
+
+OnPlaced:
+    add 3 to turns left
+    call Abilities.Spend

@@ -1,0 +1,1058 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b206c580a2abdef4782764cc12ef77c6, type: 3}
+  m_Name: TestLocation2_Graph
+  m_EditorClassIdentifier: TheGrowth.Model::TheGrowth.Model.Graphs.GraphModel
+  m_SceneName: TestLocation
+  m_Slots:
+  - m_Id: av48w5
+    m_Position: {x: -10.272568, y: -0.000000059604645, z: -9.274768}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: vhevdi
+    m_Position: {x: -8.172565, y: 0.000000059604645, z: -9.274768}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: dx4cog
+    m_Position: {x: -6.072568, y: 0.000000059604645, z: -9.274768}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: q3f54s
+    m_Position: {x: -3.9725666, y: 0.000000059604645, z: -9.274768}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: trgp4h
+    m_Position: {x: -1.8725672, y: 0.000000059604645, z: -9.274768}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: qfkmki
+    m_Position: {x: 0.2274332, y: 0, z: -9.274768}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: ming46
+    m_Position: {x: 2.3274312, y: 0, z: -9.274768}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: q0j7tx
+    m_Position: {x: 4.427431, y: 0, z: -9.274768}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: w5yej1
+    m_Position: {x: 6.5274315, y: 0, z: -9.274768}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: oe1mhe
+    m_Position: {x: 8.62743, y: 0, z: -9.274768}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: rom788
+    m_Position: {x: 10.72743, y: 0, z: -9.274768}
+    m_Tags:
+    - Resource
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: z2nwug
+    m_Position: {x: 12.827431, y: 0, z: -9.274768}
+    m_Tags:
+    - Resource
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: vp8jjd
+    m_Position: {x: -10.272568, y: -0.000000059604645, z: -6.4747686}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: g38tu9
+    m_Position: {x: -8.172565, y: 0.000000059604645, z: -6.4747686}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: ns6s2f
+    m_Position: {x: -6.072568, y: 0.000000059604645, z: -6.4747686}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: leajsq
+    m_Position: {x: -3.9725666, y: 0.000000059604645, z: -6.4747686}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: oz2k80
+    m_Position: {x: -1.8725672, y: 0.000000059604645, z: -6.4747686}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: hikrl3
+    m_Position: {x: 0.2274332, y: 0, z: -6.4747686}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: vk5xdn
+    m_Position: {x: 2.3274312, y: 0, z: -6.4747686}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: ef4noq
+    m_Position: {x: 4.427431, y: 0, z: -6.4747686}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: bqahgq
+    m_Position: {x: 6.5274315, y: 0, z: -6.4747686}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: eu6rzt
+    m_Position: {x: 8.62743, y: 0, z: -6.4747686}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: i84hil
+    m_Position: {x: 10.72743, y: 0, z: -6.4747686}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: ragczr
+    m_Position: {x: 12.827431, y: 0, z: -6.4747686}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: g2bxcn
+    m_Position: {x: -10.272568, y: -0.000000059604645, z: -3.6747677}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: pgkljs
+    m_Position: {x: -8.172565, y: 0.000000059604645, z: -3.6747677}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: scc4l1
+    m_Position: {x: -6.072568, y: 0.000000059604645, z: -3.6747677}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: xlullf
+    m_Position: {x: -3.9725666, y: 0.000000059604645, z: -3.6747677}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: n86syo
+    m_Position: {x: -1.8725672, y: 0.000000059604645, z: -3.6747677}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: g90t8n
+    m_Position: {x: 0.2274332, y: 0, z: -3.6747677}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: ksrt5t
+    m_Position: {x: 2.3274312, y: 0, z: -3.6747677}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: g9ymrg
+    m_Position: {x: 4.427431, y: 0, z: -3.6747677}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: g3ypfo
+    m_Position: {x: 6.5274315, y: 0, z: -3.6747677}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: x7r5ee
+    m_Position: {x: 8.62743, y: 0, z: -3.6747677}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: mdr6cj
+    m_Position: {x: 10.72743, y: 0, z: -3.6747677}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: ugezp3
+    m_Position: {x: 12.827431, y: 0, z: -3.6747677}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: hnpbcl
+    m_Position: {x: -10.272568, y: -0.000000059604645, z: -0.87476885}
+    m_Tags:
+    - PlayerSpawn
+    m_Grid: ydl5uz
+  - m_Id: lgqzi5
+    m_Position: {x: -8.172565, y: 0.000000059604645, z: -0.87476885}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: s43lwa
+    m_Position: {x: -6.072568, y: 0.000000059604645, z: -0.87476885}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: xsnmc2
+    m_Position: {x: -3.9725666, y: 0.000000059604645, z: -0.87476885}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: bn7puk
+    m_Position: {x: -1.8725672, y: 0.000000059604645, z: -0.87476885}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: buo5f2
+    m_Position: {x: 0.2274332, y: 0, z: -0.87476885}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: z55fp8
+    m_Position: {x: 2.3274312, y: 0, z: -0.87476885}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: r15wgi
+    m_Position: {x: 4.427431, y: 0, z: -0.87476885}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: lqtd26
+    m_Position: {x: 6.5274315, y: 0, z: -0.87476885}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: l7kx9y
+    m_Position: {x: 8.62743, y: 0, z: -0.87476885}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: kbvgxy
+    m_Position: {x: 10.72743, y: 0, z: -0.87476885}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: m3ybm1
+    m_Position: {x: 12.827431, y: 0, z: -0.87476885}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: d1dpyl
+    m_Position: {x: -10.272568, y: 0.000000059604645, z: 1.9252307}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: xpgy9d
+    m_Position: {x: -8.172565, y: 0.000000059604645, z: 1.9252307}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: t81rqh
+    m_Position: {x: -6.072568, y: 0.000000059604645, z: 1.9252307}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: mm5g0n
+    m_Position: {x: -3.9725666, y: 0.000000059604645, z: 1.9252307}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: jregfn
+    m_Position: {x: -1.8725672, y: 0.000000059604645, z: 1.9252307}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: ood29b
+    m_Position: {x: 0.2274332, y: 0, z: 1.9252307}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: v9i90t
+    m_Position: {x: 2.3274312, y: 0, z: 1.9252307}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: nzcspy
+    m_Position: {x: 4.427431, y: 0, z: 1.9252307}
+    m_Tags:
+    - Exit
+    m_Grid: ydl5uz
+  - m_Id: x9nrta
+    m_Position: {x: 6.5274315, y: 0, z: 1.9252307}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: x7azch
+    m_Position: {x: 8.62743, y: 0, z: 1.9252307}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: e0k3fu
+    m_Position: {x: 10.72743, y: 0, z: 1.9252307}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: z89zyq
+    m_Position: {x: 12.827431, y: 0, z: 1.9252307}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: zswmya
+    m_Position: {x: -10.272568, y: 0.000000059604645, z: 4.72523}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: i4cpkf
+    m_Position: {x: -8.172565, y: 0.000000059604645, z: 4.72523}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: zc5d5b
+    m_Position: {x: -6.072568, y: 0.000000059604645, z: 4.72523}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: bd7b29
+    m_Position: {x: -3.9725666, y: 0.000000059604645, z: 4.72523}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: gyussq
+    m_Position: {x: -1.8725672, y: 0.000000059604645, z: 4.72523}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: sgl7sb
+    m_Position: {x: 0.2274332, y: 0, z: 4.72523}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: kti9oi
+    m_Position: {x: 2.3274312, y: 0, z: 4.72523}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: d1pe4c
+    m_Position: {x: 4.427431, y: 0, z: 4.72523}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: s6c8yu
+    m_Position: {x: 6.5274315, y: 0, z: 4.72523}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: n7zwca
+    m_Position: {x: 8.62743, y: 0, z: 4.72523}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: l3mv0d
+    m_Position: {x: 10.72743, y: 0, z: 4.72523}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: vct3zl
+    m_Position: {x: 12.827431, y: 0, z: 4.72523}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: ubyy6b
+    m_Position: {x: -10.272568, y: 0.000000059604645, z: 7.5252295}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: oe4r2v
+    m_Position: {x: -8.172565, y: 0.000000059604645, z: 7.5252295}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: k0s0ou
+    m_Position: {x: -6.072568, y: 0.000000059604645, z: 7.5252295}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: i1ritv
+    m_Position: {x: -3.9725666, y: 0.000000059604645, z: 7.5252295}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: xtamk1
+    m_Position: {x: -1.8725672, y: 0.000000059604645, z: 7.5252295}
+    m_Tags:
+    - Resource
+    m_Grid: ydl5uz
+  - m_Id: n5g0fw
+    m_Position: {x: 0.2274332, y: 0, z: 7.5252295}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: x4byc8
+    m_Position: {x: 2.3274312, y: 0, z: 7.5252295}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: e8a0h9
+    m_Position: {x: 4.427431, y: 0, z: 7.5252295}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: pdx9s7
+    m_Position: {x: 6.5274315, y: 0, z: 7.5252295}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: wusd2m
+    m_Position: {x: 8.62743, y: 0, z: 7.5252295}
+    m_Tags:
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: ai3c87
+    m_Position: {x: 10.72743, y: 0, z: 7.5252295}
+    m_Tags:
+    - Resource
+    - Monster
+    m_Grid: ydl5uz
+  - m_Id: kxv54u
+    m_Position: {x: 12.827431, y: 0, z: 7.5252295}
+    m_Tags:
+    - Resource
+    - Monster
+    m_Grid: ydl5uz
+  m_Links:
+  - m_Id: nxzscv
+    m_SlotA: av48w5
+    m_SlotB: vhevdi
+    m_Mechanic: {fileID: 0}
+  - m_Id: pfma0h
+    m_SlotA: av48w5
+    m_SlotB: vp8jjd
+    m_Mechanic: {fileID: 0}
+  - m_Id: dtni5v
+    m_SlotA: vhevdi
+    m_SlotB: dx4cog
+    m_Mechanic: {fileID: 0}
+  - m_Id: d2bzx4
+    m_SlotA: vhevdi
+    m_SlotB: g38tu9
+    m_Mechanic: {fileID: 0}
+  - m_Id: dd9clu
+    m_SlotA: dx4cog
+    m_SlotB: q3f54s
+    m_Mechanic: {fileID: 0}
+  - m_Id: k0idr4
+    m_SlotA: dx4cog
+    m_SlotB: ns6s2f
+    m_Mechanic: {fileID: 0}
+  - m_Id: gmr6sx
+    m_SlotA: q3f54s
+    m_SlotB: trgp4h
+    m_Mechanic: {fileID: 0}
+  - m_Id: a9rw8p
+    m_SlotA: q3f54s
+    m_SlotB: leajsq
+    m_Mechanic: {fileID: 0}
+  - m_Id: og190c
+    m_SlotA: trgp4h
+    m_SlotB: qfkmki
+    m_Mechanic: {fileID: 0}
+  - m_Id: n3a4o9
+    m_SlotA: trgp4h
+    m_SlotB: oz2k80
+    m_Mechanic: {fileID: 0}
+  - m_Id: qs41w9
+    m_SlotA: qfkmki
+    m_SlotB: ming46
+    m_Mechanic: {fileID: 0}
+  - m_Id: zacsat
+    m_SlotA: qfkmki
+    m_SlotB: hikrl3
+    m_Mechanic: {fileID: 0}
+  - m_Id: chkozx
+    m_SlotA: ming46
+    m_SlotB: q0j7tx
+    m_Mechanic: {fileID: 0}
+  - m_Id: jsftse
+    m_SlotA: ming46
+    m_SlotB: vk5xdn
+    m_Mechanic: {fileID: 0}
+  - m_Id: up9gux
+    m_SlotA: q0j7tx
+    m_SlotB: w5yej1
+    m_Mechanic: {fileID: 0}
+  - m_Id: vn7ska
+    m_SlotA: q0j7tx
+    m_SlotB: ef4noq
+    m_Mechanic: {fileID: 0}
+  - m_Id: uinrx7
+    m_SlotA: w5yej1
+    m_SlotB: oe1mhe
+    m_Mechanic: {fileID: 0}
+  - m_Id: jbgh5s
+    m_SlotA: w5yej1
+    m_SlotB: bqahgq
+    m_Mechanic: {fileID: 0}
+  - m_Id: ueems6
+    m_SlotA: oe1mhe
+    m_SlotB: rom788
+    m_Mechanic: {fileID: 0}
+  - m_Id: vcaz8g
+    m_SlotA: oe1mhe
+    m_SlotB: eu6rzt
+    m_Mechanic: {fileID: 0}
+  - m_Id: a2qoyw
+    m_SlotA: rom788
+    m_SlotB: z2nwug
+    m_Mechanic: {fileID: 11400000, guid: 3932f12e3e3179e4382d5a7ab04fb2e8, type: 2}
+  - m_Id: pv7jvq
+    m_SlotA: rom788
+    m_SlotB: i84hil
+    m_Mechanic: {fileID: 0}
+  - m_Id: g44hgq
+    m_SlotA: z2nwug
+    m_SlotB: ragczr
+    m_Mechanic: {fileID: 0}
+  - m_Id: zvtqoq
+    m_SlotA: vp8jjd
+    m_SlotB: g38tu9
+    m_Mechanic: {fileID: 0}
+  - m_Id: or5byh
+    m_SlotA: vp8jjd
+    m_SlotB: g2bxcn
+    m_Mechanic: {fileID: 0}
+  - m_Id: adjhr4
+    m_SlotA: g38tu9
+    m_SlotB: ns6s2f
+    m_Mechanic: {fileID: 0}
+  - m_Id: m8ntvk
+    m_SlotA: g38tu9
+    m_SlotB: pgkljs
+    m_Mechanic: {fileID: 0}
+  - m_Id: pssxdx
+    m_SlotA: ns6s2f
+    m_SlotB: leajsq
+    m_Mechanic: {fileID: 0}
+  - m_Id: bw6t0n
+    m_SlotA: ns6s2f
+    m_SlotB: scc4l1
+    m_Mechanic: {fileID: 0}
+  - m_Id: qtoa4g
+    m_SlotA: leajsq
+    m_SlotB: oz2k80
+    m_Mechanic: {fileID: 0}
+  - m_Id: tu60js
+    m_SlotA: leajsq
+    m_SlotB: xlullf
+    m_Mechanic: {fileID: 0}
+  - m_Id: ecma0i
+    m_SlotA: oz2k80
+    m_SlotB: hikrl3
+    m_Mechanic: {fileID: 0}
+  - m_Id: co9j56
+    m_SlotA: oz2k80
+    m_SlotB: n86syo
+    m_Mechanic: {fileID: 0}
+  - m_Id: x6oh9c
+    m_SlotA: hikrl3
+    m_SlotB: vk5xdn
+    m_Mechanic: {fileID: 0}
+  - m_Id: iqm6u8
+    m_SlotA: hikrl3
+    m_SlotB: g90t8n
+    m_Mechanic: {fileID: 0}
+  - m_Id: lrdg3b
+    m_SlotA: vk5xdn
+    m_SlotB: ef4noq
+    m_Mechanic: {fileID: 0}
+  - m_Id: j5iaqa
+    m_SlotA: vk5xdn
+    m_SlotB: ksrt5t
+    m_Mechanic: {fileID: 0}
+  - m_Id: ha5xqm
+    m_SlotA: ef4noq
+    m_SlotB: bqahgq
+    m_Mechanic: {fileID: 0}
+  - m_Id: knxsd8
+    m_SlotA: ef4noq
+    m_SlotB: g9ymrg
+    m_Mechanic: {fileID: 0}
+  - m_Id: utu4o3
+    m_SlotA: bqahgq
+    m_SlotB: eu6rzt
+    m_Mechanic: {fileID: 0}
+  - m_Id: eksouj
+    m_SlotA: bqahgq
+    m_SlotB: g3ypfo
+    m_Mechanic: {fileID: 0}
+  - m_Id: d6v86a
+    m_SlotA: eu6rzt
+    m_SlotB: i84hil
+    m_Mechanic: {fileID: 0}
+  - m_Id: r6pn79
+    m_SlotA: eu6rzt
+    m_SlotB: x7r5ee
+    m_Mechanic: {fileID: 0}
+  - m_Id: ex9arh
+    m_SlotA: i84hil
+    m_SlotB: ragczr
+    m_Mechanic: {fileID: 11400000, guid: 3932f12e3e3179e4382d5a7ab04fb2e8, type: 2}
+  - m_Id: h7ofok
+    m_SlotA: i84hil
+    m_SlotB: mdr6cj
+    m_Mechanic: {fileID: 0}
+  - m_Id: mtqp4g
+    m_SlotA: ragczr
+    m_SlotB: ugezp3
+    m_Mechanic: {fileID: 0}
+  - m_Id: n6pwtu
+    m_SlotA: g2bxcn
+    m_SlotB: pgkljs
+    m_Mechanic: {fileID: 0}
+  - m_Id: tqqw4g
+    m_SlotA: g2bxcn
+    m_SlotB: hnpbcl
+    m_Mechanic: {fileID: 0}
+  - m_Id: novvx1
+    m_SlotA: pgkljs
+    m_SlotB: scc4l1
+    m_Mechanic: {fileID: 0}
+  - m_Id: vf2ldx
+    m_SlotA: pgkljs
+    m_SlotB: lgqzi5
+    m_Mechanic: {fileID: 0}
+  - m_Id: w8slrn
+    m_SlotA: scc4l1
+    m_SlotB: xlullf
+    m_Mechanic: {fileID: 0}
+  - m_Id: oicj5b
+    m_SlotA: scc4l1
+    m_SlotB: s43lwa
+    m_Mechanic: {fileID: 0}
+  - m_Id: nudpjb
+    m_SlotA: xlullf
+    m_SlotB: n86syo
+    m_Mechanic: {fileID: 0}
+  - m_Id: txdhx9
+    m_SlotA: xlullf
+    m_SlotB: xsnmc2
+    m_Mechanic: {fileID: 0}
+  - m_Id: r55zwy
+    m_SlotA: n86syo
+    m_SlotB: g90t8n
+    m_Mechanic: {fileID: 0}
+  - m_Id: jh221v
+    m_SlotA: n86syo
+    m_SlotB: bn7puk
+    m_Mechanic: {fileID: 0}
+  - m_Id: bo8ccv
+    m_SlotA: g90t8n
+    m_SlotB: ksrt5t
+    m_Mechanic: {fileID: 0}
+  - m_Id: djsucd
+    m_SlotA: g90t8n
+    m_SlotB: buo5f2
+    m_Mechanic: {fileID: 0}
+  - m_Id: qn51up
+    m_SlotA: ksrt5t
+    m_SlotB: g9ymrg
+    m_Mechanic: {fileID: 0}
+  - m_Id: owlsxw
+    m_SlotA: ksrt5t
+    m_SlotB: z55fp8
+    m_Mechanic: {fileID: 0}
+  - m_Id: m4wn6y
+    m_SlotA: g9ymrg
+    m_SlotB: g3ypfo
+    m_Mechanic: {fileID: 0}
+  - m_Id: g02so4
+    m_SlotA: g9ymrg
+    m_SlotB: r15wgi
+    m_Mechanic: {fileID: 0}
+  - m_Id: bxvsdo
+    m_SlotA: g3ypfo
+    m_SlotB: x7r5ee
+    m_Mechanic: {fileID: 0}
+  - m_Id: md32ci
+    m_SlotA: g3ypfo
+    m_SlotB: lqtd26
+    m_Mechanic: {fileID: 0}
+  - m_Id: uvwmje
+    m_SlotA: x7r5ee
+    m_SlotB: mdr6cj
+    m_Mechanic: {fileID: 0}
+  - m_Id: ht1mvh
+    m_SlotA: x7r5ee
+    m_SlotB: l7kx9y
+    m_Mechanic: {fileID: 0}
+  - m_Id: z0m4ll
+    m_SlotA: mdr6cj
+    m_SlotB: ugezp3
+    m_Mechanic: {fileID: 11400000, guid: 3932f12e3e3179e4382d5a7ab04fb2e8, type: 2}
+  - m_Id: he9az7
+    m_SlotA: mdr6cj
+    m_SlotB: kbvgxy
+    m_Mechanic: {fileID: 0}
+  - m_Id: wbt7bt
+    m_SlotA: ugezp3
+    m_SlotB: m3ybm1
+    m_Mechanic: {fileID: 0}
+  - m_Id: vz2nuk
+    m_SlotA: hnpbcl
+    m_SlotB: lgqzi5
+    m_Mechanic: {fileID: 0}
+  - m_Id: b6qxj4
+    m_SlotA: hnpbcl
+    m_SlotB: d1dpyl
+    m_Mechanic: {fileID: 0}
+  - m_Id: czcnsm
+    m_SlotA: lgqzi5
+    m_SlotB: s43lwa
+    m_Mechanic: {fileID: 0}
+  - m_Id: aw1rr8
+    m_SlotA: lgqzi5
+    m_SlotB: xpgy9d
+    m_Mechanic: {fileID: 0}
+  - m_Id: g16zrh
+    m_SlotA: s43lwa
+    m_SlotB: xsnmc2
+    m_Mechanic: {fileID: 0}
+  - m_Id: pmrht5
+    m_SlotA: s43lwa
+    m_SlotB: t81rqh
+    m_Mechanic: {fileID: 0}
+  - m_Id: lvgb1p
+    m_SlotA: xsnmc2
+    m_SlotB: bn7puk
+    m_Mechanic: {fileID: 0}
+  - m_Id: wx5e79
+    m_SlotA: xsnmc2
+    m_SlotB: mm5g0n
+    m_Mechanic: {fileID: 0}
+  - m_Id: wrsg6o
+    m_SlotA: bn7puk
+    m_SlotB: buo5f2
+    m_Mechanic: {fileID: 0}
+  - m_Id: umh4e2
+    m_SlotA: bn7puk
+    m_SlotB: jregfn
+    m_Mechanic: {fileID: 0}
+  - m_Id: kmojc6
+    m_SlotA: buo5f2
+    m_SlotB: z55fp8
+    m_Mechanic: {fileID: 0}
+  - m_Id: j5gg77
+    m_SlotA: buo5f2
+    m_SlotB: ood29b
+    m_Mechanic: {fileID: 0}
+  - m_Id: e94mw4
+    m_SlotA: z55fp8
+    m_SlotB: r15wgi
+    m_Mechanic: {fileID: 0}
+  - m_Id: ce4749
+    m_SlotA: z55fp8
+    m_SlotB: v9i90t
+    m_Mechanic: {fileID: 0}
+  - m_Id: spqdph
+    m_SlotA: r15wgi
+    m_SlotB: lqtd26
+    m_Mechanic: {fileID: 0}
+  - m_Id: rurnxo
+    m_SlotA: r15wgi
+    m_SlotB: nzcspy
+    m_Mechanic: {fileID: 0}
+  - m_Id: avu81b
+    m_SlotA: lqtd26
+    m_SlotB: l7kx9y
+    m_Mechanic: {fileID: 0}
+  - m_Id: vxtu96
+    m_SlotA: lqtd26
+    m_SlotB: x9nrta
+    m_Mechanic: {fileID: 0}
+  - m_Id: oqzm19
+    m_SlotA: l7kx9y
+    m_SlotB: kbvgxy
+    m_Mechanic: {fileID: 0}
+  - m_Id: yrsotx
+    m_SlotA: l7kx9y
+    m_SlotB: x7azch
+    m_Mechanic: {fileID: 0}
+  - m_Id: ljq8sn
+    m_SlotA: kbvgxy
+    m_SlotB: m3ybm1
+    m_Mechanic: {fileID: 11400000, guid: 3932f12e3e3179e4382d5a7ab04fb2e8, type: 2}
+  - m_Id: m3mpla
+    m_SlotA: kbvgxy
+    m_SlotB: e0k3fu
+    m_Mechanic: {fileID: 0}
+  - m_Id: hen3dg
+    m_SlotA: m3ybm1
+    m_SlotB: z89zyq
+    m_Mechanic: {fileID: 0}
+  - m_Id: leptt9
+    m_SlotA: d1dpyl
+    m_SlotB: xpgy9d
+    m_Mechanic: {fileID: 0}
+  - m_Id: ml3rog
+    m_SlotA: d1dpyl
+    m_SlotB: zswmya
+    m_Mechanic: {fileID: 0}
+  - m_Id: xvc7rs
+    m_SlotA: xpgy9d
+    m_SlotB: t81rqh
+    m_Mechanic: {fileID: 0}
+  - m_Id: p4fgef
+    m_SlotA: xpgy9d
+    m_SlotB: i4cpkf
+    m_Mechanic: {fileID: 0}
+  - m_Id: odezcx
+    m_SlotA: t81rqh
+    m_SlotB: mm5g0n
+    m_Mechanic: {fileID: 0}
+  - m_Id: pfnl8p
+    m_SlotA: t81rqh
+    m_SlotB: zc5d5b
+    m_Mechanic: {fileID: 0}
+  - m_Id: f6zrqh
+    m_SlotA: mm5g0n
+    m_SlotB: jregfn
+    m_Mechanic: {fileID: 0}
+  - m_Id: o8oftz
+    m_SlotA: mm5g0n
+    m_SlotB: bd7b29
+    m_Mechanic: {fileID: 0}
+  - m_Id: ymw5ij
+    m_SlotA: jregfn
+    m_SlotB: ood29b
+    m_Mechanic: {fileID: 0}
+  - m_Id: bjaj9p
+    m_SlotA: jregfn
+    m_SlotB: gyussq
+    m_Mechanic: {fileID: 0}
+  - m_Id: v2ig5j
+    m_SlotA: ood29b
+    m_SlotB: v9i90t
+    m_Mechanic: {fileID: 0}
+  - m_Id: uvxx0v
+    m_SlotA: ood29b
+    m_SlotB: sgl7sb
+    m_Mechanic: {fileID: 0}
+  - m_Id: udo7wf
+    m_SlotA: v9i90t
+    m_SlotB: nzcspy
+    m_Mechanic: {fileID: 0}
+  - m_Id: toup10
+    m_SlotA: v9i90t
+    m_SlotB: kti9oi
+    m_Mechanic: {fileID: 0}
+  - m_Id: a07ejz
+    m_SlotA: nzcspy
+    m_SlotB: x9nrta
+    m_Mechanic: {fileID: 0}
+  - m_Id: k87jxy
+    m_SlotA: nzcspy
+    m_SlotB: d1pe4c
+    m_Mechanic: {fileID: 0}
+  - m_Id: yndfn7
+    m_SlotA: x9nrta
+    m_SlotB: x7azch
+    m_Mechanic: {fileID: 0}
+  - m_Id: bkvbde
+    m_SlotA: x9nrta
+    m_SlotB: s6c8yu
+    m_Mechanic: {fileID: 0}
+  - m_Id: wdw4su
+    m_SlotA: x7azch
+    m_SlotB: e0k3fu
+    m_Mechanic: {fileID: 0}
+  - m_Id: woarff
+    m_SlotA: x7azch
+    m_SlotB: n7zwca
+    m_Mechanic: {fileID: 0}
+  - m_Id: jyl7i2
+    m_SlotA: e0k3fu
+    m_SlotB: z89zyq
+    m_Mechanic: {fileID: 11400000, guid: 3932f12e3e3179e4382d5a7ab04fb2e8, type: 2}
+  - m_Id: rsqz9j
+    m_SlotA: e0k3fu
+    m_SlotB: l3mv0d
+    m_Mechanic: {fileID: 0}
+  - m_Id: bvbwnr
+    m_SlotA: z89zyq
+    m_SlotB: vct3zl
+    m_Mechanic: {fileID: 0}
+  - m_Id: d8x2jf
+    m_SlotA: zswmya
+    m_SlotB: i4cpkf
+    m_Mechanic: {fileID: 0}
+  - m_Id: ctpmoi
+    m_SlotA: zswmya
+    m_SlotB: ubyy6b
+    m_Mechanic: {fileID: 0}
+  - m_Id: rqh82y
+    m_SlotA: i4cpkf
+    m_SlotB: zc5d5b
+    m_Mechanic: {fileID: 0}
+  - m_Id: pec3nu
+    m_SlotA: i4cpkf
+    m_SlotB: oe4r2v
+    m_Mechanic: {fileID: 0}
+  - m_Id: rfen26
+    m_SlotA: zc5d5b
+    m_SlotB: bd7b29
+    m_Mechanic: {fileID: 0}
+  - m_Id: nibtmh
+    m_SlotA: zc5d5b
+    m_SlotB: k0s0ou
+    m_Mechanic: {fileID: 0}
+  - m_Id: mupg4y
+    m_SlotA: bd7b29
+    m_SlotB: gyussq
+    m_Mechanic: {fileID: 0}
+  - m_Id: jkdhbs
+    m_SlotA: bd7b29
+    m_SlotB: i1ritv
+    m_Mechanic: {fileID: 0}
+  - m_Id: be3nai
+    m_SlotA: gyussq
+    m_SlotB: sgl7sb
+    m_Mechanic: {fileID: 0}
+  - m_Id: klucdd
+    m_SlotA: gyussq
+    m_SlotB: xtamk1
+    m_Mechanic: {fileID: 0}
+  - m_Id: a01s4f
+    m_SlotA: sgl7sb
+    m_SlotB: kti9oi
+    m_Mechanic: {fileID: 0}
+  - m_Id: efdaqi
+    m_SlotA: sgl7sb
+    m_SlotB: n5g0fw
+    m_Mechanic: {fileID: 0}
+  - m_Id: gpkord
+    m_SlotA: kti9oi
+    m_SlotB: d1pe4c
+    m_Mechanic: {fileID: 0}
+  - m_Id: mrevly
+    m_SlotA: kti9oi
+    m_SlotB: x4byc8
+    m_Mechanic: {fileID: 0}
+  - m_Id: cfi3eb
+    m_SlotA: d1pe4c
+    m_SlotB: s6c8yu
+    m_Mechanic: {fileID: 0}
+  - m_Id: qpqlfd
+    m_SlotA: d1pe4c
+    m_SlotB: e8a0h9
+    m_Mechanic: {fileID: 0}
+  - m_Id: y4q8a6
+    m_SlotA: s6c8yu
+    m_SlotB: n7zwca
+    m_Mechanic: {fileID: 0}
+  - m_Id: laxueu
+    m_SlotA: s6c8yu
+    m_SlotB: pdx9s7
+    m_Mechanic: {fileID: 0}
+  - m_Id: xa3rvw
+    m_SlotA: n7zwca
+    m_SlotB: l3mv0d
+    m_Mechanic: {fileID: 0}
+  - m_Id: zpocpy
+    m_SlotA: n7zwca
+    m_SlotB: wusd2m
+    m_Mechanic: {fileID: 0}
+  - m_Id: xmabob
+    m_SlotA: l3mv0d
+    m_SlotB: vct3zl
+    m_Mechanic: {fileID: 11400000, guid: 3932f12e3e3179e4382d5a7ab04fb2e8, type: 2}
+  - m_Id: t7khqx
+    m_SlotA: l3mv0d
+    m_SlotB: ai3c87
+    m_Mechanic: {fileID: 0}
+  - m_Id: qsqhgk
+    m_SlotA: vct3zl
+    m_SlotB: kxv54u
+    m_Mechanic: {fileID: 0}
+  - m_Id: asbx6d
+    m_SlotA: ubyy6b
+    m_SlotB: oe4r2v
+    m_Mechanic: {fileID: 0}
+  - m_Id: ff34m0
+    m_SlotA: oe4r2v
+    m_SlotB: k0s0ou
+    m_Mechanic: {fileID: 0}
+  - m_Id: r5o2bx
+    m_SlotA: k0s0ou
+    m_SlotB: i1ritv
+    m_Mechanic: {fileID: 0}
+  - m_Id: wnww3g
+    m_SlotA: i1ritv
+    m_SlotB: xtamk1
+    m_Mechanic: {fileID: 0}
+  - m_Id: h0ug4d
+    m_SlotA: xtamk1
+    m_SlotB: n5g0fw
+    m_Mechanic: {fileID: 0}
+  - m_Id: e1ieb6
+    m_SlotA: n5g0fw
+    m_SlotB: x4byc8
+    m_Mechanic: {fileID: 0}
+  - m_Id: qjq63i
+    m_SlotA: x4byc8
+    m_SlotB: e8a0h9
+    m_Mechanic: {fileID: 0}
+  - m_Id: f6vtsv
+    m_SlotA: e8a0h9
+    m_SlotB: pdx9s7
+    m_Mechanic: {fileID: 0}
+  - m_Id: f4r2m2
+    m_SlotA: pdx9s7
+    m_SlotB: wusd2m
+    m_Mechanic: {fileID: 0}
+  - m_Id: roy4mg
+    m_SlotA: wusd2m
+    m_SlotB: ai3c87
+    m_Mechanic: {fileID: 0}
+  - m_Id: obk0yu
+    m_SlotA: ai3c87
+    m_SlotB: kxv54u
+    m_Mechanic: {fileID: 11400000, guid: 3932f12e3e3179e4382d5a7ab04fb2e8, type: 2}
+  m_Grids:
+  - m_Id: ydl5uz
+    m_Type: 0
+    m_Step: 1.4
+    m_From: {x: -10.272568, y: -0.0000014590939, z: -9.274768}
+    m_To: {x: 13.332075, y: -0.000002538769, z: 8.035869}
+    m_HexOrientation: 1
+    m_Diagonals: 0
+    m_RaycastHeight: 1
+    m_Angle: 0
+  m_EditorSettings:
+    m_AutoConnect: 1
+    m_AutoConnectRadius: 1.3
+    m_MinRadius: 1
+    m_GridType: 0
+    m_GridStep: 1.4
+    m_HexOrientation: 1
+    m_Diagonals: 0
+    m_GridRaycastHeight: 1
+    m_BrushRadius: 1.8
+    m_BrushTag: PlayerSpawn

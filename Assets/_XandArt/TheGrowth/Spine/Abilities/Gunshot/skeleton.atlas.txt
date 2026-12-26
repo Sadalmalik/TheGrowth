@@ -1,0 +1,9 @@
+skeleton.png
+size:707,354
+filter:Linear,Linear
+ABIL_Gunshot
+bounds:2,2,350,500
+rotate:90
+Star
+bounds:504,134,201,218
+offsets:25,16,250,250

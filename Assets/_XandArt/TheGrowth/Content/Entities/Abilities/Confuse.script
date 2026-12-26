@@ -1,0 +1,9 @@
+/// Квадрат вокруг героя
+AllowedMoves -> [slots in [[[line 30 5 cells] or [line 150 5 cells]] or [line 270 4 cells]] around [hero]]
+
+OnPlaced:
+    if [[card under [active card]] has tag Monster]
+        set [card under [active card]].charges to 1
+        call Abilities.Spend
+    else
+        move [active card] to [hand]

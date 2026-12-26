@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a31b48e55184519aa5670c8ca30084a, type: 3}
+  m_Name: TestLocation_Lucia
+  m_EditorClassIdentifier: TheGrowth.Model::TheGrowth.Model.Expeditions.ExpeditionPreset
+  m_Id: TestLocation_Lucia
+  m_Hero: {fileID: 11400000, guid: f1440ab46e124900b52cbb50434ac525, type: 2}
+  m_Hand:
+  - {fileID: 11400000, guid: 36a5beb114704608842eca69ffdcb6b0, type: 2}
+  - {fileID: 11400000, guid: cc42688200124012aaf493a49b5c55a1, type: 2}
+  - {fileID: 11400000, guid: 35c376c4a8724d40b23174e172ea5722, type: 2}

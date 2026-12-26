@@ -1,0 +1,11 @@
+/// Круг вокруг героя, кроме препятствий и выхода
+AllowedMoves -> [[slots in [circle 3.5 cells] around [hero]] except [[slot of [hero]] or [[slots of [[cards tagged Obstacle] or [cards tagged Exit]]] or [free slots]]]]
+
+OnPlaced:
+    // камера — к герою (E06)
+    background
+        reveal [card under [active card]]
+    parallel
+        move [card under [active card]] to [slot of [hero]] without hooks
+        move [hero] to [slot of [active card]]
+        call Abilities.Spend

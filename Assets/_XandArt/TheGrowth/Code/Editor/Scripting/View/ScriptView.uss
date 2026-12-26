@@ -1,0 +1,659 @@
+/* Редактор скриптов. Цвета - .docs/proposals/E04-editor-design.md, "Отображение скрипта" (темная тема Unity) */
+
+/* Файл: рамка и шапка */
+
+.script-file {
+    margin-top: 6px;
+    border-width: 1px;
+    border-color: #2B2B2B;
+    border-radius: 4px;
+    background-color: #3D3D3D;
+}
+
+.script-file__header {
+    flex-direction: row;
+    align-items: center;
+    height: 26px;
+    padding: 0 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: #333333;
+}
+
+.script-file__header > .unity-label {
+    padding: 0;
+}
+
+.script-file__title {
+    margin-right: 6px;
+    color: #E6E6E6;
+    -unity-font-style: bold;
+}
+
+.script-file__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #A8A8A8;
+}
+
+.script-file__errors {
+    height: 18px;
+    margin: 0 6px 0 0;
+    padding: 0 3px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: #A8A8A8;
+}
+
+.script-file__errors:disabled {
+    opacity: 1;
+}
+
+.script-file__errors--any {
+    color: #F0A0A0;
+    cursor: link;
+}
+
+.script-file__errors--any:hover {
+    color: #FFC0C0;
+}
+
+.script-file__open {
+    height: 18px;
+    margin: 0;
+}
+
+.script-file__view {
+    padding: 8px 8px 2px 8px;
+}
+
+.script-view__empty {
+    padding: 0 0 6px 0;
+    color: #A8A8A8;
+}
+
+/* Секция: плитка. Отступ после развернутой больше */
+
+.script-section {
+    margin-bottom: 2px;
+}
+
+.script-section--expanded {
+    margin-bottom: 8px;
+}
+
+.script-section > .growth-section {
+    margin-top: 0;
+}
+
+.script-section > .growth-section > .growth-section__header {
+    height: 24px;
+    padding: 0 8px 0 4px;
+    border-radius: 0;
+}
+
+.script-section > .growth-section > .growth-section__body {
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.script-section .growth-section__title {
+    flex-shrink: 0;
+}
+
+.script-section .growth-section__note {
+    flex-shrink: 1;
+    flex-basis: 0;
+    margin-left: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #E0E0E0;
+}
+
+.script-section .growth-section__buttons {
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+
+.script-section__summary > .unity-label {
+    padding: 0;
+    color: #A8A8A8;
+}
+
+.script-section__body {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-top: 3px;
+}
+
+.script-section__side {
+    flex-shrink: 0;
+}
+
+/* Превью фигуры: дереву не хватает ширины - превью под ним */
+.script-section__body--narrow {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.script-section__body--narrow > .script-section__tree {
+    flex-grow: 0;
+    flex-basis: auto;
+}
+
+.script-section__body--narrow > .script-section__side {
+    align-self: center;
+}
+
+.script-section__body--narrow > .script-section__side > .shape-preview {
+    margin-left: 0;
+}
+
+/* Блоки: линия под первой буквой строки, шаг 19 px */
+
+.script-group {
+    margin-left: 15px;
+    padding-left: 3px;
+    border-left-width: 1px;
+    border-left-color: #555555;
+}
+
+/* Выражение параметра и блок команд под одной строкой - отдельные линии */
+.script-group--next {
+    margin-top: 4px;
+}
+
+/* except среди операндов or / and */
+.script-group--operand {
+    margin-top: 2px;
+    margin-bottom: 2px;
+}
+
+.script-section__tree {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin-left: 20px;
+}
+
+.script-block {
+    border-radius: 3px;
+}
+
+/* Нарисована в превью; под курсором и выбранный - ниже */
+.script-figure {
+    background-color: rgba(76, 139, 245, 0.14);
+}
+
+.script-group.script-figure {
+    border-left-color: #4C8BF5;
+}
+
+.script-block--hovered {
+    background-color: #454545;
+}
+
+.script-block--hovered > .script-row--head {
+    background-color: #4F4F4F;
+}
+
+.script-block--selected {
+    background-color: #36424E;
+}
+
+.script-block--selected > .script-row--head {
+    background-color: #2C5D87;
+}
+
+/* Строка */
+
+.script-row {
+    flex-direction: row;
+    min-height: 20px;
+    padding-right: 4px;
+    border-radius: 3px;
+    color: #D2D2D2;
+}
+
+.script-row__handle {
+    width: 10px;
+    flex-shrink: 0;
+}
+
+.script-row__content {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.script-row__arrow {
+    width: 14px;
+    margin-left: 4px;
+    padding: 0;
+    flex-shrink: 0;
+    color: #B4B4B4;
+    -unity-text-align: middle-left;
+}
+
+.script-row__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+}
+
+.script-row__note {
+    flex-shrink: 0;
+    margin-left: 8px;
+    padding: 0;
+    color: #A8A8A8;
+    -unity-text-align: middle-left;
+}
+
+.script-row--error {
+    border-left-width: 2px;
+    border-left-color: #E06C6C;
+}
+
+.script-row--error > .script-row__handle {
+    width: 8px;
+}
+
+.script-row--broken {
+    background-color: #4A3A3A;
+}
+
+.script-error-note {
+    margin: 2px 0 2px 14px;
+    padding: 4px 8px;
+    border-width: 1px;
+    border-color: #1E1E1E;
+    border-radius: 3px;
+    background-color: #2A2A2A;
+    color: #E0C0C0;
+    font-size: 11px;
+    white-space: normal;
+}
+
+/* Сегменты строки. Нижняя граница занята всегда: подчеркивание не сдвигает текст */
+
+.script-segment {
+    flex-direction: row;
+    max-width: 100%;
+    margin-left: 4px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(0, 0, 0, 0);
+}
+
+.script-segment--glued {
+    margin-left: 0;
+}
+
+.script-segment > .unity-label {
+    flex-shrink: 1;
+    padding: 0;
+    margin: 0;
+    white-space: normal;
+}
+
+.script-segment--keyword {
+    color: #E6E6E6;
+    -unity-font-style: bold;
+}
+
+.script-segment--card {
+    color: #E5C07B;
+}
+
+.script-segment--slot {
+    color: #7FC8E8;
+}
+
+.script-segment--number {
+    color: #B5D6A3;
+}
+
+.script-segment--enum {
+    color: #EBA97F;
+}
+
+.script-segment--variable {
+    color: #9CDCFE;
+}
+
+.script-segment--link {
+    color: #9DB4FF;
+    border-bottom-color: #5D6FA8;
+    cursor: link;
+}
+
+.script-segment--comment {
+    color: #93AE93;
+    -unity-font-style: italic;
+}
+
+.script-segment--anyslot {
+    color: #A8A8A8;
+    -unity-font-style: italic;
+}
+
+.script-segment--unset {
+    height: 16px;
+    padding: 0 6px;
+    border-width: 1px;
+    border-color: #E06C6C;
+    border-radius: 3px;
+    color: #F0A0A0;
+}
+
+.script-segment--unknown {
+    color: #F0A0A0;
+}
+
+.script-segment--broken {
+    color: #F0B0B0;
+}
+
+.script-segment--tag > .growth-chip {
+    height: 16px;
+}
+
+/* Под курсором: цвет линии - цвет текста сегмента */
+
+.script-segment--underlined {
+    border-bottom-color: #D2D2D2;
+}
+
+.script-segment--underlined.script-segment--keyword {
+    border-bottom-color: #E6E6E6;
+}
+
+.script-segment--underlined.script-segment--card {
+    border-bottom-color: #E5C07B;
+}
+
+.script-segment--underlined.script-segment--slot {
+    border-bottom-color: #7FC8E8;
+}
+
+.script-segment--underlined.script-segment--number {
+    border-bottom-color: #B5D6A3;
+}
+
+.script-segment--underlined.script-segment--enum {
+    border-bottom-color: #EBA97F;
+}
+
+.script-segment--underlined.script-segment--variable {
+    border-bottom-color: #9CDCFE;
+}
+
+.script-segment--underlined.script-segment--link {
+    border-bottom-color: #9DB4FF;
+}
+
+.script-segment--underlined.script-segment--anyslot {
+    border-bottom-color: #A8A8A8;
+}
+
+.script-segment--underlined.script-segment--unset {
+    border-bottom-color: #F0A0A0;
+}
+
+/* Хэндл: виден у блока под курсором и у выбранного. Перетаскивание: блок бледный, за курсором его первая строка */
+
+.script-row__handle--drag {
+    height: 20px;
+    justify-content: center;
+    visibility: hidden;
+    cursor: pan;
+}
+
+.script-row__handle-line {
+    height: 1px;
+    margin: 1px 0;
+    background-color: #C0C0C0;
+}
+
+.script-block--hovered > .script-row > .script-row__handle--drag,
+.script-block--selected > .script-row > .script-row__handle--drag {
+    visibility: visible;
+}
+
+.script-view--readonly .script-block--hovered > .script-row > .script-row__handle--drag,
+.script-view--readonly .script-block--selected > .script-row > .script-row__handle--drag {
+    visibility: hidden;
+}
+
+.script-block--dragged {
+    opacity: 0.35;
+}
+
+.script-drop-line {
+    position: absolute;
+    right: 8px;
+    height: 2px;
+    border-radius: 1px;
+    background-color: #4C8BF5;
+}
+
+.script-drag-ghost {
+    position: absolute;
+    max-width: 320px;
+    min-height: 22px;
+    padding: 0 8px 0 4px;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 3px;
+    background-color: #565656;
+    color: #E6E6E6;
+}
+
+/* Ширина - по тексту: у обычной строки ее задает инспектор */
+.script-drag-ghost > .script-row > .script-row__content {
+    flex-basis: auto;
+    flex-wrap: nowrap;
+}
+
+.script-drag-ghost .script-segment > .unity-label {
+    white-space: nowrap;
+}
+
+.script-drag-ghost > .script-row > .script-row__handle--drag {
+    visibility: visible;
+}
+
+.script-view__add-section {
+    align-self: flex-end;
+    height: 20px;
+    margin: 4px 0 6px 0;
+    padding: 0 12px;
+    background-color: #2C5D87;
+    color: #FFFFFF;
+}
+
+.script-view__add-section:hover {
+    background-color: #36709F;
+}
+
+/* Ввод заголовка и имени секции */
+
+.script-input {
+    flex-direction: row;
+    align-items: center;
+    min-height: 22px;
+    margin-left: 10px;
+}
+
+.script-input > .unity-label {
+    padding: 0 6px 0 4px;
+    color: #A8A8A8;
+}
+
+.script-input__field > .script-literal__input {
+    min-width: 260px;
+}
+
+/* Правка: ✕ и "+ operand" видны у блока под курсором и у выбранного, поле - на месте значения */
+
+.script-row__remove {
+    flex-shrink: 0;
+    height: 20px;
+    visibility: hidden;
+}
+
+.script-block--hovered > .script-row > .script-row__remove,
+.script-block--selected > .script-row > .script-row__remove {
+    visibility: visible;
+}
+
+.script-add {
+    display: none;
+}
+
+.script-block--selected > .script-add,
+.script-block--selected > .script-group > .script-add,
+.script-block--selected > .script-block__body > .script-group > .script-add,
+.script-add--always {
+    display: flex;
+}
+
+.script-view--readonly .script-block--hovered > .script-row > .script-row__remove,
+.script-view--readonly .script-block--selected > .script-row > .script-row__remove {
+    visibility: hidden;
+}
+
+.script-view--readonly .script-block--selected > .script-add,
+.script-view--readonly .script-block--selected > .script-group > .script-add,
+.script-view--readonly .script-block--selected > .script-block__body > .script-group > .script-add,
+.script-view--readonly .script-add--always,
+.script-view--readonly > .script-view__add-section {
+    display: none;
+}
+
+.script-add__button {
+    height: 18px;
+    margin: 1px 0;
+    padding: 0 4px;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0);
+    color: #B4B4B4;
+}
+
+.script-add__button:hover {
+    background-color: #4A5866;
+    color: #E6E6E6;
+}
+
+.script-segment--edited {
+    align-items: center;
+    height: auto;
+    padding: 0;
+    border-width: 0;
+}
+
+.script-segment--edited > .script-segment__text {
+    display: none;
+}
+
+.script-literal {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+}
+
+.script-literal__input {
+    height: 18px;
+    margin: 0;
+}
+
+.script-literal__input > .unity-base-text-field__input {
+    padding: 0 4px;
+    border-width: 1px;
+    border-color: #4C8BF5;
+    border-radius: 3px;
+    background-color: #2A2A2A;
+    color: #E0E0E0;
+    -unity-font-style: normal;
+}
+
+.script-literal__input.growth-error > .unity-base-text-field__input {
+    border-color: #E06C6C;
+}
+
+.script-literal__list {
+    width: 16px;
+    height: 18px;
+    padding: 0;
+    color: #B4B4B4;
+    cursor: link;
+    -unity-text-align: middle-center;
+}
+
+.script-literal__list:hover {
+    color: #E6E6E6;
+}
+
+.script-file__message {
+    margin: 6px 8px 0 8px;
+}
+
+/* Шаблон узла в списке выбора */
+
+.script-template {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.script-template > .script-segment > .unity-label {
+    white-space: nowrap;
+}
+
+.script-template > .script-segment {
+    border-bottom-width: 0;
+}
+
+.script-template > .script-segment:first-child {
+    margin-left: 0;
+}
+
+.script-template__tag {
+    color: #9DB8D4;
+}
+
+/* Исходный текст */
+
+.script-source {
+    white-space: pre;
+}
+
+.script-source-view__blocker {
+    margin: 0 0 6px 0;
+}
+
+.script-source-view__number {
+    width: 28px;
+    padding: 0;
+    margin-right: 8px;
+    flex-shrink: 0;
+    color: #8A8A8A;
+    -unity-text-align: middle-right;
+}
+
+.script-row--error > .script-source-view__number {
+    width: 26px;
+}

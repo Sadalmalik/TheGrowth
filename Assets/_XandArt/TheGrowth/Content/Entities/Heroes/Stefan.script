@@ -1,0 +1,12 @@
+/// Соседние клетки по прямой, включая монстров и препятствия
+AllowedMoves -> [[slots in [rhombus 1 cells] around [active card]] except [[slot of [active card]] or [free slots]]]
+
+OnPlacedFirstTime:
+    // камера — к герою (E06)
+    call Cards.RevealAround
+    set turns left to 25
+
+OnPlaced:
+    // камера — к герою (E06)
+    call Cards.RevealAround
+    call Cards.HeroStep

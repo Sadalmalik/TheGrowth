@@ -1,0 +1,585 @@
+/* Общие контролы инспекторов. Цвета подобраны под темную тему Unity (дизайн: .docs/proposals/E04-editor-design.md) */
+
+.growth-hidden {
+    display: none;
+}
+
+/* Кнопки */
+
+.growth-add-button {
+    width: 24px;
+    height: 18px;
+    margin: 0;
+    padding: 0 0 2px 0;
+    border-width: 0;
+    border-radius: 9px;
+    background-color: #4A4A4A;
+    color: #D2D2D2;
+    font-size: 13px;
+    -unity-text-align: middle-center;
+}
+
+.growth-add-button:hover {
+    background-color: #5A5A5A;
+}
+
+.growth-add-button:active {
+    background-color: #2C5D87;
+    color: #FFFFFF;
+}
+
+.growth-icon-button {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0);
+    color: #B4B4B4;
+    font-size: 11px;
+    -unity-text-align: middle-center;
+}
+
+.growth-icon-button:hover {
+    background-color: #5A5A5A;
+    color: #E6E6E6;
+}
+
+.growth-icon-button:disabled {
+    color: #5E5E5E;
+    opacity: 1;
+}
+
+.growth-multi-edit-note {
+    padding: 2px 8px;
+    color: #8A8A8A;
+}
+
+/* Подпись и содержимое */
+
+.growth-field-row {
+    min-height: 20px;
+    align-items: flex-start;
+}
+
+.growth-field-row > .unity-base-field__label {
+    padding-top: 2px;
+}
+
+.growth-field-row > .unity-base-field__input {
+    margin-left: 0;
+}
+
+/* Чипы */
+
+.growth-chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.growth-chips > .growth-chip {
+    margin: 1px 4px 1px 0;
+}
+
+.growth-chips > .growth-add-button {
+    margin: 1px 0;
+}
+
+.growth-chip {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 18px;
+    padding: 0 7px;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 9px;
+    background-color: #4A4A4A;
+    color: #D2D2D2;
+    font-size: 11px;
+}
+
+.growth-chip > .unity-label {
+    padding: 0;
+    margin: 0;
+}
+
+.growth-tag-chip {
+    background-color: #46607A;
+    color: #EEF3F8;
+}
+
+.growth-tag-chip:hover {
+    background-color: #557391;
+}
+
+.growth-chip--removable {
+    padding-right: 14px;
+}
+
+.growth-chip--clickable {
+    cursor: link;
+}
+
+.growth-chip__remove {
+    position: absolute;
+    right: 1px;
+    top: 1px;
+    width: 14px;
+    height: 14px;
+    font-size: 9px;
+    -unity-text-align: middle-center;
+    visibility: hidden;
+}
+
+.growth-chip:hover > .growth-chip__remove {
+    visibility: visible;
+}
+
+.growth-chip.growth-error {
+    background-color: #4A3434;
+    border-color: #E06C6C;
+    color: #F3D0D0;
+}
+
+/* Таблица */
+
+.growth-table__frame {
+    border-width: 1px;
+    border-color: #2B2B2B;
+    border-radius: 4px;
+    background-color: #3D3D3D;
+    overflow: hidden;
+}
+
+.growth-table__title {
+    height: 22px;
+    padding: 0 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: #2A2A2A;
+    background-color: #353535;
+    color: #E6E6E6;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+}
+
+.growth-table__column-titles {
+    flex-direction: row;
+    height: 18px;
+    padding: 0 24px 0 20px;
+    border-bottom-width: 1px;
+    border-bottom-color: #333333;
+}
+
+.growth-table__column-title {
+    margin-right: 6px;
+    padding: 0;
+    flex-shrink: 0;
+    overflow: hidden;
+    font-size: 11px;
+    color: #A8A8A8;
+    -unity-text-align: middle-left;
+}
+
+.growth-table__grow {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.growth-table__line {
+    flex-direction: row;
+    align-items: center;
+    min-height: 24px;
+    padding: 0 6px;
+}
+
+.growth-table__line:hover {
+    background-color: #454545;
+}
+
+.growth-table__cell {
+    flex-shrink: 0;
+    margin-right: 6px;
+    justify-content: center;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 3px;
+}
+
+.growth-table__cell.growth-table__grow {
+    flex-shrink: 1;
+}
+
+.growth-table__cell > * {
+    margin: 0;
+}
+
+.growth-table__cell.growth-error {
+    border-color: #E06C6C;
+    color: #F0A0A0;
+}
+
+.growth-table__cell > .unity-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.growth-table__cell .unity-base-field {
+    margin: 0;
+}
+
+.growth-table__remove {
+    flex-shrink: 0;
+}
+
+.growth-table__add {
+    align-self: flex-end;
+    margin-top: 3px;
+}
+
+.growth-table__empty {
+    height: 24px;
+    padding: 0 8px;
+    color: #8A8A8A;
+    -unity-text-align: middle-left;
+}
+
+.growth-table__footer {
+    flex-direction: row;
+    align-items: center;
+    min-height: 24px;
+    padding: 0 8px;
+    border-top-width: 1px;
+    border-top-color: #2B2B2B;
+    background-color: #393939;
+}
+
+.growth-table__row--selected > .growth-table__line {
+    background-color: #2C5D87;
+}
+
+.growth-table__details {
+    padding: 2px 30px 8px 22px;
+    background-color: #36424E;
+}
+
+.growth-table__row--dragged {
+    opacity: 0.4;
+}
+
+.growth-table__drop-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background-color: #4C8BF5;
+}
+
+.growth-handle {
+    width: 10px;
+    height: 18px;
+    margin-right: 4px;
+    flex-shrink: 0;
+    justify-content: center;
+    cursor: pan;
+}
+
+.growth-handle__line {
+    height: 1px;
+    margin: 1px 0;
+    background-color: #8A8A8A;
+}
+
+.growth-handle:hover > .growth-handle__line {
+    background-color: #B0B0B0;
+}
+
+/* Ссылка на конфиг сущности */
+
+.growth-model-field.growth-error .unity-object-field__input {
+    border-color: #E06C6C;
+}
+
+.growth-model-field.growth-error .unity-object-field-display__label,
+.growth-table__cell.growth-error .unity-object-field-display__label {
+    color: #F0A0A0;
+}
+
+/* Текст состояния */
+
+.growth-text--dim {
+    color: #A8A8A8;
+}
+
+.growth-text--good {
+    color: #9CC98A;
+}
+
+.growth-text--warning {
+    color: #E5B45C;
+}
+
+.growth-text--error {
+    color: #F0A0A0;
+}
+
+/* Переменные */
+
+.growth-variable__name {
+    padding: 0;
+    -unity-text-align: middle-left;
+}
+
+.growth-variable__type {
+    padding: 0;
+    font-size: 11px;
+    color: #A8A8A8;
+    -unity-text-align: middle-left;
+}
+
+.growth-value {
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 3px;
+}
+
+.growth-value > * {
+    margin: 0;
+}
+
+.growth-value.growth-error {
+    border-color: #E06C6C;
+}
+
+.growth-value.growth-error .unity-text-element {
+    color: #F0A0A0;
+}
+
+.growth-variable__description {
+    padding: 0;
+    -unity-text-align: middle-left;
+}
+
+.growth-variable__description-text {
+    min-height: 36px;
+    white-space: normal;
+}
+
+.growth-variable__new-name {
+    width: 120px;
+    margin: 1px 0;
+}
+
+.growth-value--default {
+    opacity: 0.5;
+}
+
+.growth-value .unity-base-text-field__input--placeholder {
+    color: #8E8E8E;
+    -unity-font-style: italic;
+}
+
+.growth-variable {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+    padding: 0 6px;
+    border-width: 1px;
+    border-color: #2B2B2B;
+    border-radius: 3px;
+    background-color: #4A4A4A;
+}
+
+.growth-variable:hover {
+    background-color: #555555;
+}
+
+.growth-variable.growth-error {
+    border-color: #E06C6C;
+}
+
+.growth-variable > .unity-label {
+    padding: 0;
+}
+
+.growth-variable__reference {
+    color: #9CDCFE;
+}
+
+.growth-variable.growth-error > .growth-variable__reference {
+    color: #F0A0A0;
+}
+
+.growth-variable__note {
+    flex-grow: 1;
+    margin-left: 8px;
+    font-size: 11px;
+    color: #A8A8A8;
+}
+
+.growth-variable__arrow {
+    color: #A8A8A8;
+}
+
+/* Раздел */
+
+.growth-section {
+    margin-top: 6px;
+}
+
+.growth-section__header {
+    flex-direction: row;
+    align-items: center;
+    height: 26px;
+    padding: 0 8px;
+    border-width: 1px;
+    border-top-color: #4A4A4A;
+    border-left-color: #404040;
+    border-right-color: #2A2A2A;
+    border-bottom-color: #2A2A2A;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    background-color: #353535;
+}
+
+.growth-section__header:hover {
+    background-color: #3B3B3B;
+}
+
+.growth-section--collapsed > .growth-section__header {
+    border-radius: 4px;
+}
+
+.growth-section__header > .unity-label {
+    padding: 0;
+}
+
+.growth-section__arrow {
+    width: 14px;
+    color: #B4B4B4;
+}
+
+.growth-section__title {
+    color: #E6E6E6;
+    -unity-font-style: bold;
+}
+
+.growth-section__note {
+    flex-grow: 1;
+    margin-left: 6px;
+    color: #A8A8A8;
+}
+
+.growth-section__buttons {
+    flex-direction: row;
+    align-items: center;
+}
+
+.growth-section__body {
+    padding: 4px 8px 8px 8px;
+    border-width: 0 1px 1px 1px;
+    border-color: #2B2B2B;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    background-color: #3D3D3D;
+}
+
+.growth-section.growth-error > .growth-section__header,
+.growth-section.growth-error > .growth-section__body {
+    border-color: #6A3A3A;
+}
+
+/* Всплывающий список */
+
+.growth-popup {
+    flex-grow: 1;
+    padding: 6px 0;
+    border-width: 1px;
+    border-color: #1E1E1E;
+    background-color: #2E2E2E;
+    color: #D2D2D2;
+}
+
+.growth-popup__search {
+    flex-shrink: 0;
+    height: 22px;
+    margin: 0 6px 6px 6px;
+}
+
+.growth-popup__list {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.growth-popup__group {
+    height: 20px;
+    padding: 4px 10px 2px 10px;
+    font-size: 11px;
+    color: #A8A8A8;
+    -unity-font-style: bold;
+}
+
+.growth-popup__item {
+    flex-direction: row;
+    align-items: center;
+    height: 22px;
+    padding: 0 10px;
+}
+
+.growth-popup__item > .unity-label {
+    padding: 0;
+}
+
+.growth-popup__item--highlighted {
+    background-color: #2C5D87;
+}
+
+.growth-popup__item--disabled {
+    color: #8A8A8A;
+}
+
+.growth-popup__item--disabled > .growth-chip {
+    opacity: 0.45;
+}
+
+.growth-popup__mark {
+    width: 14px;
+}
+
+.growth-popup__note {
+    flex-grow: 1;
+    margin-left: 8px;
+    font-size: 11px;
+    color: #A8A8A8;
+    -unity-text-align: middle-right;
+}
+
+.growth-popup__item--highlighted > .growth-popup__note {
+    color: #C8D8E8;
+}
+
+.growth-popup__empty {
+    padding: 4px 10px;
+    color: #A8A8A8;
+    white-space: normal;
+}
+
+.growth-popup__description {
+    flex-shrink: 0;
+    height: 64px;
+    margin-top: 4px;
+    padding: 6px 10px 0 10px;
+    border-top-width: 1px;
+    border-top-color: #3A3A3A;
+    overflow: hidden;
+    font-size: 11px;
+    color: #B4B4B4;
+    white-space: normal;
+}

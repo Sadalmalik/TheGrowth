@@ -1,0 +1,14 @@
+skeleton.png
+size:470,441
+filter:Linear,Linear
+ear
+bounds:332,2,77,83
+head
+bounds:2,8,328,431
+horn
+bounds:332,296,143,136
+offsets:1,1,145,140
+rotate:90
+spittle
+bounds:332,87,91,207
+offsets:0,27,91,234

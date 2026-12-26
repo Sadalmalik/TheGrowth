@@ -1,0 +1,44 @@
+/* Инспектор колоды; общие контролы - Code/Editor/Controls/EditorControls.uss */
+
+.growth-deck__count {
+    -unity-text-align: middle-right;
+}
+
+.growth-deck__count .unity-text-element {
+    -unity-text-align: middle-right;
+}
+
+.growth-deck__keep {
+    align-items: center;
+    -unity-text-align: middle-center;
+}
+
+.growth-deck-locations {
+    margin-top: 6px;
+}
+
+.growth-deck-location {
+    cursor: link;
+}
+
+.growth-deck-location > .unity-label {
+    padding: 0;
+}
+
+.growth-deck-location__name {
+    margin-right: 8px;
+    color: #9DB4FF;
+}
+
+.growth-deck-location__cells {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #A8A8A8;
+}
+
+.growth-deck-location__result {
+    flex-shrink: 0;
+    margin-left: 8px;
+}

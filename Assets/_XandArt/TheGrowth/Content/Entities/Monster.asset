@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdd3143e10770f04099daba6117b2562, type: 3}
+  m_Name: Monster
+  m_EditorClassIdentifier: TheGrowth.Core::TheGrowth.Core.Entities.EntityModel
+  m_Id: Monster
+  m_Kind: 0
+  m_ScriptId: Monster
+  m_Tags:
+  - Monster
+  m_Variables:
+  - m_Name: charges
+    m_Value: 3
+  m_Components:
+  - rid: 7411699558765821953
+  - rid: 6360560927484411911
+  references:
+    version: 2
+    RefIds:
+    - rid: 6360560927484411911
+      type: {class: CardVisualSettings, ns: TheGrowth.Presentation.Cards, asm: TheGrowth.Presentation}
+      data:
+        m_Background: {fileID: 0}
+        m_Picture: {fileID: 21300000, guid: 251595fcfe2040b4e8abc9bf483836cf, type: 3}
+        m_Frame: {fileID: 21300000, guid: dc533fa9a543d3b4e8f1bada754bf687, type: 3}
+        m_NumberVariable: charges
+        m_Prefab: {fileID: 524212350511824078, guid: 3cbfd3ac4fe9a4749bf18ccdf891de52, type: 3}
+    - rid: 7411699558765821953
+      type: {class: CardBrainSettings, ns: TheGrowth.Model.Entities, asm: TheGrowth.Model}
+      data:
+        m_FaceUp: 1

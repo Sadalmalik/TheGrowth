@@ -1,0 +1,42 @@
+{
+    "name": "TheGrowth.Tests.EditMode",
+    "rootNamespace": "TheGrowth.Tests.EditMode",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "TheGrowth.Architecture",
+        "TheGrowth.Core",
+        "TheGrowth.Model",
+        "TheGrowth.Presentation",
+        "TheGrowth.UI",
+        "TheGrowth.Game",
+        "TheGrowth.Editor",
+        "TheGrowth.Integrations.SaveFiles",
+        "TheGrowth.Tests.Support",
+        "UniTask",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "spine-unity",
+        "spine-csharp"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "DOTween.dll",
+        "Newtonsoft.Json.dll",
+        "R3.dll",
+        "ObservableCollections.dll",
+        "Microsoft.Bcl.TimeProvider.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
