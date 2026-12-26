@@ -79,7 +79,7 @@ Assets/_XandArt/TheGrowth/
 ```
 
 - Внутри слоя — папки по модулям/системам: `Cards/`, `Slots/`, `Story/`, `ProceduralAnim/`, ...
-- Код прототипа (`Code/_Legacy`, asmdef `Code` и `Code.Editor`, тесты `Tests/_Legacy`), Odin, сцены `Maps/` и конфиги прототипа (`Resources/`, 54 файла в формате Odin) удалены из `develop` (2026-11-22, T081); прототип остаётся в `main`. `PinTransform` (помощник демо-сцены `ProcAnimTest.unity`) перенесён в `Code/Architecture/ProceduralAnim/Tests/`. Сценарии Naninovel прототипа перенесены текстом в `Export/Scenario/Chapters/*.nani` (вне `Assets`, для E12). Оставлены арт и префабы без кода прототипа.
+- Код прототипа (`Code/_Legacy`, asmdef `Code` и `Code.Editor`, тесты `Tests/_Legacy`), Odin, сцены `Maps/` и конфиги прототипа (`Resources/`, 54 файла в формате Odin) удалены из `develop` (2026-11-22, T081); прототип — по метке `prototype`. `PinTransform` (помощник демо-сцены `ProcAnimTest.unity`) перенесён в `Code/Architecture/ProceduralAnim/Tests/`. Сценарии Naninovel прототипа перенесены текстом в `Export/Scenario/Chapters/*.nani` (вне `Assets`, для E12). Оставлены арт и префабы без кода прототипа.
 - Выгрузка скриптов прототипа в текст — `Export/Scripts/` в корне репозитория (T051).
 - Конфиги не лежат в `Resources`: доступ через `ContentRegistry` (см. architecture-data.md).
 
