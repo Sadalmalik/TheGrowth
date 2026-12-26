@@ -4,7 +4,7 @@
 
 Unity 6000.3 (C# 9). Платформы: PC (Steam), вероятно Android, iOS, Web (itch.io); macOS нет. Плагины: DOTween, Naninovel (уходим — своя диалоговая система). Odin удалён вместе с кодом прототипа (E04, 2026-11-22). UniTask, R3 + ObservableCollections (NuGetForUnity), Input System (режим `Both`). spine-unity 4.3 (UPM, вместе с шейдерами URP).
 
-Код: `Assets/_XandArt/TheGrowth/Code`. Контент: `Assets/_XandArt/TheGrowth`. Прототип — метка git `prototype` (из `develop` и `main` удалён).
+Код: `Assets/_XandArt/TheGrowth/Code`. Контент: `Assets/_XandArt/TheGrowth`. Прототип — метка git `prototype` (из `main` удалён). Рабочая ветка — `main` (с 2026-12-26).
 
 Детали решений — в `.claude/` (не грузятся автоматически, читать по необходимости):
 
