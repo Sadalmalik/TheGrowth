@@ -4,8 +4,8 @@ using UnityEngine;
 namespace TheGrowth.Presentation.Slots
 {
     /// <summary>
-    /// Веер вдоль кривой Безье в плоскости XZ слота: карты - от середины кривой с одинаковым шагом, повёрнуты по касательной,
-    /// следующая - поверх предыдущей.
+    /// Веер вдоль кривой Безье в плоскости XZ слота: карты - с одинаковым шагом вокруг точки выравнивания (обычно середина
+    /// кривой), повёрнуты по касательной, следующая - поверх предыдущей. Без поворота - столбец или ряд прямых карт.
     /// </summary>
     public sealed class CurveLayout : SlotLayout
     {
@@ -24,6 +24,15 @@ namespace TheGrowth.Presentation.Slots
         private float m_MaxStep = 0.25f;
 
         [SerializeField]
+        [Range(0f, 1f)]
+        [Tooltip("Where the cards gather on the curve: 0 - start, 0.5 - middle, 1 - end")]
+        private float m_Alignment = 0.5f;
+
+        [SerializeField]
+        [Tooltip("Cards stand upright and don't turn along the curve")]
+        private bool m_Upright;
+
+        [SerializeField]
         [Min(0f)]
         [Tooltip("Height of every next card above the previous one")]
         private float m_HeightStep = 0.02f;
@@ -36,9 +45,12 @@ namespace TheGrowth.Presentation.Slots
         public override Pose GetPose(int index, int count, float thickness)
         {
             var step = count > 1 ? Mathf.Min(m_MaxStep, 1f / (count - 1)) : 0f;
-            var t = 0.5f + (index - (count - 1) * 0.5f) * step;
+            var t = m_Alignment + (index - (count - 1) * m_Alignment) * step;
             var pose = GetCurvePose(m_Start, m_Pivot, m_End, t);
             pose.position += Vector3.up * (index * m_HeightStep);
+            if (m_Upright)
+                pose.rotation = Quaternion.identity;
+
             return pose;
         }
 

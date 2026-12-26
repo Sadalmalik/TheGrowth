@@ -11,7 +11,7 @@ namespace TheGrowth.Game.Flow
     /// выбора - в инвентаре; нарушение - отказ с предупреждением, состояние не меняется. Порядок:
     /// выгрузить хаб (он уже запомнен как последний - <c>LocationSystem.LastHub</c>, при входе в него) -> загрузить сцену
     /// экспедиции -> область локации -> раскладка (<c>ExpeditionSystem.Start</c>: герой и способности перемещаются из инвентаря)
-    /// -> <c>OnExpeditionStarted</c>. Отправляет UI хаба (E07), сейчас - тесты.
+    /// -> <c>OnExpeditionStarted</c>. Отправляет команда <c>start expedition</c>.
     /// </summary>
     public sealed class StartExpeditionRequest : IFlowRequest
     {

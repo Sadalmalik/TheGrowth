@@ -194,6 +194,33 @@ namespace TheGrowth.Tests.EditMode.Presentation
             }
         }
 
+        [Test]
+        public void Curve_UprightColumn_AlignedToEnd()
+        {
+            var layout = new GameObject("Curve").AddComponent<CurveLayout>();
+            try
+            {
+                JsonUtility.FromJsonOverwrite(
+                    "{\"m_Start\":{\"x\":0,\"y\":0,\"z\":2},\"m_Pivot\":{\"x\":0,\"y\":0,\"z\":0}," +
+                    "\"m_End\":{\"x\":0,\"y\":0,\"z\":-2},\"m_MaxStep\":0.25,\"m_Alignment\":1,\"m_Upright\":true}",
+                    layout);
+
+                foreach (int count in new[] { 1, 3, 20 })
+                {
+                    var last = layout.GetPose(count - 1, count, Thickness);
+                    Assert.AreEqual(-2f, last.position.z, 0.0001f, "the last is at the end");
+                }
+
+                Assert.AreEqual(0f, layout.GetPose(0, 3, Thickness).position.z, 0.0001f, "two steps from the end");
+                Assert.AreEqual(2f, layout.GetPose(0, 20, Thickness).position.z, 0.0001f, "many cards fill the curve");
+                Assert.AreEqual(Quaternion.identity, layout.GetPose(0, 3, Thickness).rotation);
+            }
+            finally
+            {
+                Object.DestroyImmediate(layout.gameObject);
+            }
+        }
+
         // Карта: слот, место в слоте, сторона
         private Dictionary<int, string> Snapshot(SlotPresenter presenter)
         {

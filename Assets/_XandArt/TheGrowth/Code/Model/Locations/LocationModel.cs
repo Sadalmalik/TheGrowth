@@ -25,6 +25,10 @@ namespace TheGrowth.Model.Locations
         private LocationType m_Type;
 
         [SerializeField]
+        [Tooltip("Picture of the expedition on the expedition start screen.")]
+        private Sprite m_Picture;
+
+        [SerializeField]
         [Tooltip("Field graph of the scene. Written by the graph editor from the Graph component of the scene.")]
         private GraphModel m_Graph;
 
@@ -39,6 +43,9 @@ namespace TheGrowth.Model.Locations
         public string SceneName => m_SceneName;
 
         public LocationType Type => m_Type;
+
+        // Картинка на экране старта экспедиции; null - не задана
+        public Sprite Picture => m_Picture;
 
         // Поле локации; null - у локации нет поля
         public GraphModel Graph => m_Graph;

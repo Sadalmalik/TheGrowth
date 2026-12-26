@@ -151,6 +151,24 @@ namespace TheGrowth.Tests.EditMode.Content
             Assert.AreEqual("<memory:Nameless>", errors[0].Path);
         }
 
+        [Test]
+        public void Expedition_NoPicture_WarningInProjectRegistry()
+        {
+            var hub = LocationTestKit.Location(m_Kit, "Hub", "Hub");
+            var field = LocationTestKit.Location(m_Kit, "Field", "Field", LocationType.Expedition);
+            var assets = new ContentAsset[] { hub, field };
+
+            var errors = ContentValidator.Validate(assets, null, isComplete: true)
+                .Where(error => error.Kind == ContentErrorKind.InvalidLocation)
+                .ToArray();
+
+            Assert.AreEqual(1, errors.Length);
+            Assert.AreSame(field, errors[0].Context);
+            Assert.IsTrue(errors[0].IsWarning);
+            Assert.IsFalse(
+                ContentValidator.Validate(assets, null).Any(error => error.Kind == ContentErrorKind.InvalidLocation));
+        }
+
         [TestCase("1monster")]
         [TestCase("monster 1")]
         [TestCase("monster-1")]

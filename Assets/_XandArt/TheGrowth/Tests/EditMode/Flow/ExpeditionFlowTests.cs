@@ -292,6 +292,29 @@ namespace TheGrowth.Tests.EditMode.Flow
             Assert.AreEqual(0, AutosaveCount, "no OnHubEntered after a new game, no autosave at the start");
         }
 
+        // Скрипт локации отменяется вместе с ней: хаб выгружен внутри команды
+        [Test]
+        public void StartCommand_BySelection_NextCommandsDoNotRun()
+        {
+            NewGame();
+            SelectHero();
+            Session.Get<OpenLocationsSystem>().Open(m_Kit.Location);
+            Loadout.SetLocation(m_Kit.Location);
+            var script = m_Kit.Parser().Parse(
+                "test",
+                ScriptFileKind.Script,
+                "Start:\n    start expedition\n    trace [hero] next command\n");
+            Assert.IsFalse(script.HasErrors, script.ToString());
+
+            var run = Probe.Watch(Session.Scripts.Run(script.File, "Start", token: m_Flow.Location.Lifetime));
+
+            Assert.IsTrue(run.IsCompleted);
+            Assert.AreEqual(FlowState.Expedition, m_Flow.State);
+            Assert.AreEqual("Field", m_Flow.Location.Model.Id);
+            Assert.IsTrue(Expedition.IsActive);
+            Assert.That(Trace, Is.EqualTo(new[] { "Lucia: started" }));
+        }
+
         [Test]
         public void Start_Refused_Warning_StateUnchanged()
         {

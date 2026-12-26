@@ -30,6 +30,9 @@ namespace TheGrowth.Model.Locations
         // В порядке открытия, без повторов
         public IReadOnlyList<LocationModel> Locations => m_Locations;
 
+        // Локацию открыли или закрыли; при загрузке - нет
+        public event Action Changed;
+
         // В конец списка; уже открытая остается на своем месте
         public void Open(LocationModel location)
         {
@@ -39,13 +42,17 @@ namespace TheGrowth.Model.Locations
             if (location.Type != LocationType.Expedition)
                 throw new ArgumentException($"{location} is not an expedition", nameof(location));
 
-            if (!m_Locations.Contains(location))
-                m_Locations.Add(location);
+            if (m_Locations.Contains(location))
+                return;
+
+            m_Locations.Add(location);
+            Changed?.Invoke();
         }
 
         public void Close(LocationModel location)
         {
-            m_Locations.Remove(location);
+            if (m_Locations.Remove(location))
+                Changed?.Invoke();
         }
 
         protected override OpenLocationsSave Write()

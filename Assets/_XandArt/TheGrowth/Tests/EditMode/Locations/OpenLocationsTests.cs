@@ -80,6 +80,20 @@ namespace TheGrowth.Tests.EditMode.Locations
             Assert.That(OpenIds, Is.EqualTo(new[] { "Cave", "Swamp", "Forest" }));
         }
 
+        [Test]
+        public void Changed_OnlyOnChange()
+        {
+            var count = 0;
+            m_Cards.Session.Get<OpenLocationsSystem>().Changed += () => count++;
+
+            Run("open location Forest");
+            Assert.AreEqual(1, count);
+            Run("open location Forest", "close location Cave");
+            Assert.AreEqual(1, count);
+            Run("close location Forest");
+            Assert.AreEqual(2, count);
+        }
+
         [TestCase("open")]
         [TestCase("close")]
         public void Hub_IsParseError(string command)

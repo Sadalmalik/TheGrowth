@@ -345,6 +345,27 @@ namespace TheGrowth.Tests.EditMode.Presentation
             Assert.IsNotNull(config.Prefab.WindowMaterial);
         }
 
+        [Test]
+        public void Dimmed_FaceAndTexts_ColorsReturn()
+        {
+            var view = CreatePool().Get(Place(m_Kit.Plain), m_Root.transform);
+            var background = Layer(view, "Background");
+            var stub = Text(view, "Stub");
+            var backgroundColor = background.color;
+            var stubColor = stub.color;
+
+            view.SetDimmed(true);
+            view.SetDimmed(true);
+            var dimmed = background.color;
+            Assert.Less(dimmed.grayscale, backgroundColor.grayscale);
+            Assert.AreEqual(backgroundColor.a, dimmed.a);
+            Assert.AreNotEqual(stubColor, stub.color);
+
+            view.SetDimmed(false);
+            Assert.AreEqual(backgroundColor, background.color);
+            Assert.AreEqual(stubColor, stub.color);
+        }
+
         private EntityModel Visual(string id, CardVisualSettings settings)
         {
             var model = m_Kit.Model(id, null);

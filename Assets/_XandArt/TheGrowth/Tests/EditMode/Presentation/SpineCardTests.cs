@@ -88,6 +88,20 @@ namespace TheGrowth.Tests.EditMode.Presentation
             SpineTestKit.Advance(View, time);
         }
 
+        [Test]
+        public void Dimmed_Model_BrightAfterRelease()
+        {
+            var view = View;
+            var skeleton = SpineTestKit.Skeleton(view).Skeleton;
+
+            view.SetDimmed(true);
+            Assert.Less(skeleton.GetColor().r, 1f);
+            Assert.AreEqual(1f, skeleton.GetColor().a);
+
+            m_Cards.Entities.Destroy(m_Card);
+            Assert.AreEqual(1f, skeleton.GetColor().r);
+        }
+
 #region Play
 
         [Test]

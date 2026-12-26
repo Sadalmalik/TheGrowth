@@ -26,9 +26,10 @@ namespace TheGrowth.Game.Flow
     /// Исключение внутри перехода - лог и возврат в главное меню (локация выгружается, сессия уничтожается).
     /// Сохранения (<see cref="ISavePointRequest"/>) - своя очередь вне переходов: исполняются в точке сохранения
     /// (<see cref="CanSave"/>) - сразу, после очереди переходов или когда скрипты сессии становятся простаивающими. Запрос
-    /// автосейва из скриптов (команда <c>autosave</c>) - через <see cref="IAutosaveRequests"/>.
+    /// автосейва из скриптов (команда <c>autosave</c>) - через <see cref="IAutosaveRequests"/>, старта экспедиции
+    /// (<c>start expedition</c>) - через <see cref="IExpeditionRequests"/>.
     /// </summary>
-    public sealed class GameFlow : SharedObject, IAutosaveRequests
+    public sealed class GameFlow : SharedObject, IAutosaveRequests, IExpeditionRequests
     {
 #pragma warning disable CS0649 // заполняется контейнером через [Inject]
         [Inject]
@@ -198,6 +199,11 @@ namespace TheGrowth.Game.Flow
                 return;
 
             Request(SaveGameRequest.Autosave()).Forget();
+        }
+
+        void IExpeditionRequests.RequestStart(string locationId)
+        {
+            Request(new StartExpeditionRequest(locationId)).Forget();
         }
 
         /// <summary>

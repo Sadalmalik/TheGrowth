@@ -5,7 +5,7 @@ namespace TheGrowth.Model.Locations
     [Script("open_location", "open location [Model]")]
     [ScriptInfo(
         ScriptCategory.Game,
-        "Открывает локацию для экспедиции: она появится на экране старта последней. Если уже открыта, ничего не меняет.")]
+        "Открывает локацию для экспедиции: она появится на экране старта. Если уже открыта, ничего не меняет.")]
     public sealed class OpenLocationCommand : InstantCommand
     {
         [ExpeditionLocation]

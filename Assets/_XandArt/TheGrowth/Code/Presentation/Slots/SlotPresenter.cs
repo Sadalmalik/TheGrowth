@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Cysharp.Threading.Tasks;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Architecture.ProceduralAnim;
@@ -19,14 +20,20 @@ namespace TheGrowth.Presentation.Slots
     /// Показывает слоты модели на сцене локации: сущности слотов, у которых есть <see cref="SlotView"/>, - вьюхами в местах
     /// раскладки. При создании области строит всё из текущего состояния (старт и загрузка сохранения - одинаково), дальше
     /// следит за событиями модели. Вьюхи слотов ищутся по ID, поэтому слоты модели могут появиться позже (экспедиция
-    /// начинается после загрузки сцены). Сущность в слоте без вьюхи не показывается.
+    /// начинается после загрузки сцены). Сущность в слоте без вьюхи не показывается. Вьюх с <see cref="SlotFilter"/> у слота
+    /// может быть несколько: пока активна их область, подходящие им карты лежат в них.
     /// </summary>
     public sealed class SlotPresenter : SharedObject
     {
         // Взятая карта - поверх руки
         private const int HeldSortingOrder = 1000;
 
+        // Вьюхи слотов без фильтра
         private readonly Dictionary<string, SlotView> m_Slots = new Dictionary<string, SlotView>();
+
+        // По порядку в иерархии
+        private readonly List<SlotFilter> m_Filters = new List<SlotFilter>();
+
         private readonly Dictionary<Entity, EntityPlace> m_Places = new Dictionary<Entity, EntityPlace>();
 
         // Убраны из слотов, доигрывают исчезновение
@@ -44,6 +51,9 @@ namespace TheGrowth.Presentation.Slots
 
         [Inject]
         private EntityRegistry m_Entities;
+
+        [Inject]
+        private LocationAreas m_Areas;
 #pragma warning restore CS0649
 
         private CardAnimationSet Animations => m_Cards.Config.Animations;
@@ -51,44 +61,93 @@ namespace TheGrowth.Presentation.Slots
         public override void Init()
         {
             foreach (var view in m_Root.GetComponentsInChildren<SlotView>(includeInactive: true))
-            {
-                if (!m_Slots.TryAdd(view.SlotId, view))
-                    Debug.LogWarning($"[Slots] '{view.name}': another view shows the slot '{view.SlotId}'", view);
-            }
+                AddView(view);
 
             foreach (var slot in m_SlotSystem.Slots)
-            {
-                foreach (var entity in slot.Entities)
-                    Show(entity, slot);
-
-                Arrange(slot.Id);
-            }
+                Refresh(slot);
 
             m_SlotSystem.Moved += HandleMoved;
             m_Entities.Created += HandleCreated;
             m_Entities.Destroyed += HandleDestroyed;
+            m_Areas.ActiveChanged += HandleActiveAreaChanged;
+            foreach (var filter in m_Filters)
+                filter.Changed += HandleFilterChanged;
+        }
+
+        private void AddView(SlotView view)
+        {
+            if (view.TryGetComponent(out SlotFilter filter))
+            {
+                if (filter.Area != null)
+                    m_Filters.Add(filter);
+                else
+                    Debug.LogWarning($"[Slots] '{view.name}': the filter has no area, the view is not used", view);
+
+                return;
+            }
+
+            if (!m_Slots.TryAdd(view.SlotId, view))
+                Debug.LogWarning($"[Slots] '{view.name}': another view shows the slot '{view.SlotId}'", view);
+        }
+
+        // Входят в область - карты вылетают по очереди, уходят - возвращаются сразу
+        private void HandleActiveAreaChanged()
+        {
+            RefreshFiltered(m_Areas.Active == null ? 0f : null);
+        }
+
+        // Без очереди: в ней нажатая карта тронулась бы последней
+        private void HandleFilterChanged()
+        {
+            RefreshFiltered(interval: 0f);
+        }
+
+        // Место карт слотов с фильтрами могло измениться
+        private void RefreshFiltered(float? interval)
+        {
+            foreach (var slotId in m_Filters.Select(filter => filter.View.SlotId).Distinct())
+            {
+                if (m_SlotSystem.TryGet(slotId, out Slot slot))
+                    Refresh(slot, interval);
+            }
+        }
+
+        // Взятой карте место выбирает Release
+        private void Refresh(Slot slot, float? interval = null)
+        {
+            foreach (var entity in slot.Entities)
+            {
+                if (!IsHeld(entity))
+                    Show(entity, slot);
+            }
+
+            ArrangeAll(slot.Id, interval: interval);
         }
 
         private void HandleMoved(EntityMoved moved)
         {
-            // У нового слота может не быть вьюхи: тогда Show убирает карту
+            // Show меняет вьюху места, а у нового слота ее может не быть: тогда Show убирает карту
             m_Places.TryGetValue(moved.Entity, out EntityPlace removed);
+            var from = removed?.Slot;
             Show(moved.Entity, moved.To);
             if (moved.To == moved.From)
             {
-                Arrange(moved.To.Id, isInstant: true);
+                ArrangeAll(moved.To.Id, isInstant: true);
                 return;
             }
 
-            Arrange(moved.From.Id, removed: removed);
-            if (FindSlot(moved.To.Id) == null)
+            if (from != null)
+                Arrange(from, removed: removed);
+
+            var to = FindSlot(moved.Entity);
+            if (to == null)
                 return;
 
             bool isDealt = moved.From.Id == SlotIds.Deck;
             if (isDealt)
                 RaiseToTop(moved.Entity, moved.From);
 
-            Arrange(moved.To.Id, moved.Entity, isDealt ? Animations.Deal : Animations.Move, Animations.Land);
+            Arrange(to, moved.Entity, isDealt ? Animations.Deal : Animations.Move, Animations.Land);
         }
 
         // Карта взята из середины колоды, а вылетает с ее верха
@@ -109,7 +168,9 @@ namespace TheGrowth.Presentation.Slots
                 return;
 
             Show(created.Entity, slot);
-            Arrange(slot.Id, created.Entity);
+            var view = FindSlot(created.Entity);
+            if (view != null)
+                Arrange(view, created.Entity);
         }
 
         private void HandleDestroyed(EntityDestroyed destroyed)
@@ -118,13 +179,13 @@ namespace TheGrowth.Presentation.Slots
                 return;
 
             Remove(place);
-            Arrange(place.Slot.SlotId, removed: place);
+            Arrange(place.Slot, removed: place);
         }
 
         // У слота нет вьюхи - сущность убирается со сцены
         private void Show(Entity entity, Slot slot)
         {
-            var view = FindSlot(slot.Id);
+            var view = FindView(entity, slot.Id);
             m_Places.TryGetValue(entity, out EntityPlace place);
             if (view == null)
             {
@@ -157,12 +218,26 @@ namespace TheGrowth.Presentation.Slots
         // Раскладка слота изменилась: карты едут к новым местам с паузой interval между ними или встают сразу
         public void Rearrange(SlotView view, float interval = 0f, bool isInstant = false)
         {
-            Arrange(view.SlotId, isInstant: isInstant, interval: interval);
+            Arrange(view, isInstant: isInstant, interval: interval);
+        }
+
+        // Все вьюхи слота
+        private void ArrangeAll(string slotId, bool isInstant = false, float? interval = null)
+        {
+            var main = FindSlot(slotId);
+            if (main != null)
+                Arrange(main, isInstant: isInstant, interval: interval);
+
+            foreach (var filter in m_Filters)
+            {
+                if (filter.View.SlotId == slotId)
+                    Arrange(filter.View, isInstant: isInstant, interval: interval);
+            }
         }
 
         // main едет по profile и land, новые встают сразу, остальные сдвигаются - очередью от main или removed с паузой interval
         private void Arrange(
-            string slotId,
+            SlotView view,
             Entity main = null,
             AnimationProfile profile = null,
             AnimationProfile land = null,
@@ -170,10 +245,7 @@ namespace TheGrowth.Presentation.Slots
             EntityPlace removed = null,
             float? interval = null)
         {
-            var view = FindSlot(slotId);
-            if (view == null)
-                return;
-
+            var filter = FindFilter(view);
             var places = GetPlaces(view);
             var shifted = new List<EntityPlace>();
 
@@ -189,7 +261,10 @@ namespace TheGrowth.Presentation.Slots
 
                 var pose = view.Layout.GetPose(i, places.Count, m_Cards.Config.Thickness);
                 if (place.Card != null)
+                {
                     place.Card.SetSortingOrder(view.Layout.GetSortingOrder(i));
+                    place.Card.SetDimmed(filter != null && filter.GetRank(place.Card.Entity) == 0);
+                }
 
                 if (place.Pose == pose)
                     continue;
@@ -210,16 +285,18 @@ namespace TheGrowth.Presentation.Slots
             Shift(shifted, interval ?? (view.Layout.IsRow ? Animations.ShiftInterval : 0f), change);
         }
 
-        // Показанные сущности слота по порядку, без взятой. Вьюхи может не быть: ошибка контента, уже в логе
+        // Сущности слота, показанные в view, по порядку, без взятой. У сущности может не быть вьюхи: ошибка контента, уже в логе
         private List<EntityPlace> GetPlaces(SlotView view)
         {
             var places = new List<EntityPlace>();
             if (!m_SlotSystem.TryGet(view.SlotId, out Slot slot))
                 return places;
 
-            foreach (var entity in slot.Entities)
+            var filter = FindFilter(view);
+            var entities = filter != null ? slot.Entities.OrderBy(filter.GetRank) : slot.Entities.AsEnumerable();
+            foreach (var entity in entities)
             {
-                if (m_Places.TryGetValue(entity, out EntityPlace place) && !place.IsHeld)
+                if (m_Places.TryGetValue(entity, out EntityPlace place) && place.Slot == view && !place.IsHeld)
                     places.Add(place);
             }
 
@@ -343,7 +420,21 @@ namespace TheGrowth.Presentation.Slots
                 HierarchyUtils.SafeDestroy(place.Node.gameObject);
         }
 
-        // Вьюха слота по ID; нет на сцене - null
+        // null - у вьюхи нет фильтра
+        private SlotFilter FindFilter(SlotView view)
+        {
+            return m_Filters.Find(filter => filter.View == view);
+        }
+
+        // Вьюха слота, в которой должна лежать карта; нет на сцене - null
+        private SlotView FindView(Entity entity, string slotId)
+        {
+            var accepting = m_Filters.Find(
+                filter => filter.View.SlotId == slotId && filter.Area == m_Areas.Active && filter.Accepts(entity));
+            return accepting != null ? accepting.View : FindSlot(slotId);
+        }
+
+        // Вьюха слота без фильтра по ID; нет на сцене - null
         public SlotView FindSlot(string slotId)
         {
             return m_Slots.TryGetValue(slotId, out SlotView view) ? view : null;
@@ -396,7 +487,8 @@ namespace TheGrowth.Presentation.Slots
             place.Card.SetCovered(place.IsFaceDown, delay: 0f);
             place.Card.CancelDelayedShift();
             place.Card.SetSortingOrder(HeldSortingOrder);
-            Arrange(place.Slot.SlotId, removed: place);
+            place.Card.SetDimmed(false);
+            Arrange(place.Slot, removed: place);
             return new Pose(place.Node.position, place.Node.rotation);
         }
 
@@ -406,21 +498,28 @@ namespace TheGrowth.Presentation.Slots
             if (!IsHeld(card))
                 return false;
 
-            var place = m_Places[card];
-            place.IsHeld = false;
-            Arrange(place.Slot.SlotId, card, Animations.Return);
+            // Пока карту держали, область или фильтр могли смениться
+            Show(card, m_SlotSystem.GetSlot(card));
+            var view = FindSlot(card);
+            if (view != null)
+                Arrange(view, card, Animations.Return);
+
             return true;
         }
 
         public override void Dispose()
         {
             // Инжект области не удался: Dispose вызывается без Init
-            if (m_SlotSystem == null || m_Entities == null)
+            if (m_SlotSystem == null || m_Entities == null || m_Areas == null)
                 return;
 
             m_SlotSystem.Moved -= HandleMoved;
             m_Entities.Created -= HandleCreated;
             m_Entities.Destroyed -= HandleDestroyed;
+            m_Areas.ActiveChanged -= HandleActiveAreaChanged;
+            foreach (var filter in m_Filters)
+                filter.Changed -= HandleFilterChanged;
+
             foreach (var place in m_Places.Values)
                 ReleaseView(place);
 
@@ -432,6 +531,7 @@ namespace TheGrowth.Presentation.Slots
 
             m_Places.Clear();
             m_Slots.Clear();
+            m_Filters.Clear();
         }
 
         // Card - только у карты; Pose - место в слоте, куда сущность поставлена или едет, null - места еще нет

@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Core.Content;
 using TheGrowth.Model.Locations;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace TheGrowth.Presentation.Locations
 {
@@ -34,6 +36,11 @@ namespace TheGrowth.Presentation.Locations
 
         public CameraArea Current => Camera.Area;
 
+        // Область, в которой находится игрок; null - из текущей уходят
+        public CameraArea Active { get; private set; }
+
+        public event Action ActiveChanged;
+
         public override void Init()
         {
             var entry = m_Content.GetSingle<LocationViewConfig>().GetEntry(m_Root.Scope.Model.Type);
@@ -44,6 +51,7 @@ namespace TheGrowth.Presentation.Locations
             }
 
             Camera = FindStartCamera();
+            Active = Current;
             foreach (var camera in m_Cameras)
                 camera.gameObject.SetActive(camera == Camera);
 
@@ -113,6 +121,21 @@ namespace TheGrowth.Presentation.Locations
             return Find(areaId) != null;
         }
 
+        // Начат уход из текущей области, камера еще прежняя; закончит его SwitchTo
+        public void Leave()
+        {
+            SetActive(null);
+        }
+
+        private void SetActive(CameraArea area)
+        {
+            if (Active == area)
+                return;
+
+            Active = area;
+            ActiveChanged?.Invoke();
+        }
+
         // Объекты экрана переходят под камеру этой области; камера стоит там, где ее оставили
         public void SwitchTo(string areaId)
         {
@@ -126,6 +149,8 @@ namespace TheGrowth.Presentation.Locations
 
             if (previous != Camera)
                 previous.gameObject.SetActive(false);
+
+            SetActive(Current);
         }
     }
 }

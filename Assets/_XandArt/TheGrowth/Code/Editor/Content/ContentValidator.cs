@@ -109,6 +109,9 @@ namespace TheGrowth.EditorTools.Content
             ValidateModelKinds(assets, errors);
             ValidateDecks(assets, errors);
             ValidatePresets(assets, errors);
+            if (isComplete)
+                ValidateLocationPictures(assets, errors);
+
             if (CountErrors(errors) == 0)
                 ValidateSpawnSlots(assets, scripts, errors);
 
@@ -748,6 +751,20 @@ namespace TheGrowth.EditorTools.Content
         {
             foreach (var message in warnings)
                 errors.Add(new ContentError(ContentErrorKind.InvalidPreset, GetPath(asset), message, asset, isWarning: true));
+        }
+
+        private static void ValidateLocationPictures(IReadOnlyList<ContentAsset> assets, List<ContentError> errors)
+        {
+            foreach (var location in assets.OfType<LocationModel>())
+            {
+                if (location.Type == LocationType.Expedition && location.Picture == null)
+                    errors.Add(new ContentError(
+                        ContentErrorKind.InvalidLocation,
+                        GetPath(location),
+                        "no picture for the expedition start screen",
+                        location,
+                        isWarning: true));
+            }
         }
 
         // Наборы SpawnSlot карт колод на пустом поле локации (предупреждения)

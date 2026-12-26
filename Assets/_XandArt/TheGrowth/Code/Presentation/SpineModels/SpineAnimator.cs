@@ -128,6 +128,13 @@ namespace TheGrowth.Presentation.SpineModels
             }
         }
 
+        // На цвет умножается вся модель; Clear его не сбрасывает
+        public void SetColor(Color color)
+        {
+            if (HasModel)
+                m_Model.Skeleton.SetColor(color.r, color.g, color.b, color.a);
+        }
+
         // Разовую анимацию не прерывает: новая - после нее
         private void HandleIdleChanged(ISpineAnimated state)
         {

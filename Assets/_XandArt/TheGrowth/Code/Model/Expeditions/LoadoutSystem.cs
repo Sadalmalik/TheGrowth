@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Cysharp.Threading.Tasks;
 using TheGrowth.Architecture.IOC;
+using TheGrowth.Core.Content;
 using TheGrowth.Core.Entities;
 using TheGrowth.Core.Saves;
 using TheGrowth.Model.Entities;
@@ -16,15 +18,19 @@ namespace TheGrowth.Model.Expeditions
     /// Выбор для экспедиции (система сессии, секция <c>loadout</c>): что игрок возьмёт с собой. Позиции - герой
     /// (<see cref="Hero"/>) и рука (<see cref="Hand"/>, <c>hand[0..N]</c>, N - ёмкость руки экспедиции из <see cref="SlotsConfig"/>;
     /// 0 - без ограничения) - ссылаются на карты, как быстрые слоты в RPG. Владение и выбор - разные связи: выбор карту не
-    /// перемещает, она остаётся там, где лежит (инвентарь); связь хранится только здесь, инвентарь не перебирается.
+    /// перемещает, она остаётся там, где лежит (инвентарь); связь хранится только здесь. Кроме карт выбрана локация
+    /// (<see cref="Location"/>).
     /// <list type="bullet">
     /// <item>Назначение (<see cref="SetHero"/>, <see cref="SetHand"/>) проверяет: живая карта сессии; на героя - карта героя
     /// (<see cref="HeroCard"/>), в руку - карта способности (<see cref="AbilityCard"/>), подходящая выбранному герою (героя нет -
     /// только способности игрока); одна карта - одна позиция. Нарушение - исключение, ничего не меняется; null - очистить
     /// позицию. Правила по конфигам карт - <see cref="HeroRules"/>.</item>
     /// <item>Смена героя очищает позиции руки со способностями, которые новому герою не подходят.</item>
-    /// <item>Карта уничтожена - её позиция пустеет. Старт и конец экспедиции ссылки не меняют: после экспедиции герой и
-    /// способности снова в инвентаре, выбор прежний.</item>
+    /// <item>Выбор на экране старта (<see cref="PickHero"/>, <see cref="PickAbility"/>): новая способность встаёт в конец руки, лишняя
+    /// первая вытесняется. Пустые позиции заполняют подходящие карты инвентаря (<see cref="Fill"/>).</item>
+    /// <item>Локация (<see cref="SetLocation"/>) - только из открытых (<see cref="OpenLocationsSystem"/>); закрыли - не выбрана.</item>
+    /// <item>Карта уничтожена - её позиция пустеет; герой - вместе со своими способностями. Старт и конец экспедиции
+    /// ссылки не меняют: после экспедиции герой и способности снова в инвентаре, выбор прежний.</item>
     /// <item>Старт (<see cref="CanStartExpedition"/>, <see cref="StartExpedition"/>): локация - экспедиция, герой выбран, все карты
     /// выбора - в инвентаре, проверки <see cref="ExpeditionSystem.CanStart"/>; затем <see cref="ExpeditionSystem.Start"/> с героем и
     /// способностями выбора.</item>
@@ -32,7 +38,7 @@ namespace TheGrowth.Model.Expeditions
     /// Сейв - <c>InstanceId</c> по позициям; связывается с сущностями в <see cref="OnSessionReady"/> (после слотов: они уничтожают
     /// сущности без слота). Карта не восстановлена или её нельзя выбрать на позицию (<see cref="CanSetHero"/>,
     /// <see cref="CanSetHand"/>: не того вида, не подходит герою, повторяется, позиция за ёмкостью руки) - предупреждение, позиция
-    /// пуста.
+    /// пуста. Локация - по ID; её нет в контенте или она не открыта - предупреждение, локация не выбрана.
     /// </summary>
     public sealed class LoadoutSystem : SaveableSystem<LoadoutSave>, ISessionReady
     {
@@ -52,6 +58,12 @@ namespace TheGrowth.Model.Expeditions
 
         [Inject]
         private ExpeditionSystem m_Expedition;
+
+        [Inject]
+        private OpenLocationsSystem m_OpenLocations;
+
+        [Inject]
+        private IContentRegistry m_Content;
 #pragma warning restore CS0649
 
         private readonly List<Entity> m_Hand = new List<Entity>();
@@ -63,6 +75,9 @@ namespace TheGrowth.Model.Expeditions
 
         // Выбранная карта героя; null - герой не выбран
         public Entity Hero { get; private set; }
+
+        // Выбранная локация экспедиции; null - не выбрана
+        public LocationModel Location { get; private set; }
 
         /// <summary>
         /// Позиции руки по порядку, пустая - null: с ограничением ёмкости - ровно <see cref="HandCapacity"/> позиций, без
@@ -89,9 +104,13 @@ namespace TheGrowth.Model.Expeditions
             }
         }
 
+        // Выбор изменился: один раз на операцию, при загрузке - нет
+        public event Action Changed;
+
         public override void Init()
         {
             m_Entities.Detaching += HandleDetaching;
+            m_OpenLocations.Changed += HandleOpenLocationsChanged;
         }
 
         // Недособранная сессия (ошибка инжекта) тоже уничтожается: реестра может не быть
@@ -99,6 +118,9 @@ namespace TheGrowth.Model.Expeditions
         {
             if (m_Entities != null)
                 m_Entities.Detaching -= HandleDetaching;
+
+            if (m_OpenLocations != null)
+                m_OpenLocations.Changed -= HandleOpenLocationsChanged;
         }
 
 #region Selection
@@ -127,9 +149,35 @@ namespace TheGrowth.Model.Expeditions
         /// </summary>
         public void SetHero(Entity card)
         {
-            if (!CanSetHero(card, out var reason))
+            if (ChangeHero(card))
+                Changed?.Invoke();
+        }
+
+        // Выбрать героя и заполнить пустые позиции (Fill); нарушения - как в SetHero
+        public void PickHero(Entity card)
+        {
+            bool isHeroChanged = ChangeHero(card);
+            bool isFilled = FillEmpty();
+            if (isHeroChanged || isFilled)
+                Changed?.Invoke();
+        }
+
+        // Без события; результат - выбор изменился
+        private bool ChangeHero(Entity card)
+        {
+            if (!CanSetHero(card, out string reason))
                 throw new InvalidOperationException($"Can't select {card} as the hero: {reason}");
 
+            if (Hero == card)
+                return false;
+
+            ReplaceHero(card);
+            return true;
+        }
+
+        // Способности, которые новому герою не подходят, убираются из руки. Без проверок и события
+        private void ReplaceHero(Entity card)
+        {
             Hero = card;
             for (var i = 0; i < m_Hand.Count; i++)
             {
@@ -150,14 +198,8 @@ namespace TheGrowth.Model.Expeditions
             if (card == null)
                 return true;
 
-            if (!CheckCard(card, out reason) || !HeroRules.CanBeInHand(card.Model, Hero?.Model, out reason))
+            if (!CheckAbility(card, out reason))
                 return false;
-
-            if (card == Hero)
-            {
-                reason = $"{card} is selected as the hero";
-                return false;
-            }
 
             var other = m_Hand.IndexOf(card);
             if (other < 0 || other == index)
@@ -183,7 +225,108 @@ namespace TheGrowth.Model.Expeditions
             if (!CanSetHand(index, card, out reason))
                 throw new InvalidOperationException($"Can't select {card} at hand[{index}]: {reason}");
 
+            if (index < m_Hand.Count && m_Hand[index] == card)
+                return;
+
             Place(index, card);
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// Выбрать способность последней в руке, уже выбранную - тоже: остальные сдвигаются к началу без пустых между ними. Рука
+        /// полна - первая вытесняется. Карта не подходит (<see cref="CanSetHand"/>) - <see cref="InvalidOperationException"/>,
+        /// ничего не меняется.
+        /// </summary>
+        public void PickAbility(Entity card)
+        {
+            if (!CheckAbility(card, out string reason))
+                throw new InvalidOperationException($"Can't select {card}: {reason}");
+
+            var hand = new List<Entity>(Abilities);
+            hand.Remove(card);
+            hand.Add(card);
+            if (HandCapacity > 0 && hand.Count > HandCapacity)
+                hand.RemoveAt(0);
+
+            while (hand.Count < HandCapacity)
+                hand.Add(null);
+
+            if (hand.SequenceEqual(m_Hand))
+                return;
+
+            m_Hand.Clear();
+            m_Hand.AddRange(hand);
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// Заполнить пустые позиции подходящими картами инвентаря по их порядку: сначала герой, затем способности. Выбранные карты
+        /// остаются на своих позициях; рука без ограничения - все подходящие.
+        /// </summary>
+        public void Fill()
+        {
+            if (FillEmpty())
+                Changed?.Invoke();
+        }
+
+        // Без события; результат - выбор изменился
+        private bool FillEmpty()
+        {
+            var cards = m_Slots.Inventory.Entities;
+            bool isChanged = false;
+            if (Hero == null)
+            {
+                var hero = cards.FirstOrDefault(card => CanSetHero(card, out _));
+                isChanged = hero != null;
+                if (isChanged)
+                    ReplaceHero(hero);
+            }
+
+            foreach (var card in cards)
+            {
+                var index = m_Hand.IndexOf(null);
+                if (index < 0)
+                    index = m_Hand.Count;
+
+                if (!CanSetHand(index, card, out _))
+                    continue;
+
+                Place(index, card);
+                isChanged = true;
+            }
+
+            return isChanged;
+        }
+
+        // Локацию можно выбрать: она открыта для экспедиции. null - очистка, можно
+        public bool CanSetLocation(LocationModel location, out string reason)
+        {
+            bool isAllowed = location == null || m_OpenLocations.Locations.Contains(location);
+            reason = isAllowed ? null : $"{location} is not open";
+            return isAllowed;
+        }
+
+        // Выбрать локацию (null - очистить); нарушение (CanSetLocation) - InvalidOperationException, ничего не меняется
+        public void SetLocation(LocationModel location)
+        {
+            if (!CanSetLocation(location, out string reason))
+                throw new InvalidOperationException($"Can't select the location {location}: {reason}");
+
+            if (Location == location)
+                return;
+
+            Location = location;
+            Changed?.Invoke();
+        }
+
+        // С выбором можно начать экспедицию в выбранной локации
+        public bool CanStartExpedition(out string reason)
+        {
+            if (Location != null)
+                return CanStartExpedition(Location, out reason);
+
+            reason = "no location is selected";
+            return false;
         }
 
         /// <summary>
@@ -253,6 +396,19 @@ namespace TheGrowth.Model.Expeditions
             return false;
         }
 
+        // Карту можно взять в руку, позиция не проверяется
+        private bool CheckAbility(Entity card, out string reason)
+        {
+            if (!CheckCard(card, out reason) || !HeroRules.CanBeInHand(card.Model, Hero?.Model, out reason))
+                return false;
+
+            if (card != Hero)
+                return true;
+
+            reason = $"{card} is selected as the hero";
+            return false;
+        }
+
         private bool IsInInventory(Entity card, out string reason)
         {
             reason = null;
@@ -274,14 +430,23 @@ namespace TheGrowth.Model.Expeditions
 
         private void HandleDetaching(Entity entity)
         {
-            if (Hero == entity)
-                Hero = null;
+            var index = m_Hand.IndexOf(entity);
+            if (Hero != entity && index < 0)
+                return;
 
-            for (var i = 0; i < m_Hand.Count; i++)
-            {
-                if (m_Hand[i] == entity)
-                    m_Hand[i] = null;
-            }
+            if (Hero == entity)
+                ReplaceHero(null);
+
+            if (index >= 0)
+                m_Hand[index] = null;
+
+            Changed?.Invoke();
+        }
+
+        private void HandleOpenLocationsChanged()
+        {
+            if (!CanSetLocation(Location, out _))
+                SetLocation(null);
         }
 
 #endregion
@@ -291,7 +456,7 @@ namespace TheGrowth.Model.Expeditions
 
         protected override LoadoutSave Write()
         {
-            var save = new LoadoutSave { Hero = Hero?.InstanceId };
+            var save = new LoadoutSave { Hero = Hero?.InstanceId, Location = Location != null ? Location.Id : null };
             foreach (var card in m_Hand)
                 save.Hand.Add(card?.InstanceId);
 
@@ -328,6 +493,9 @@ namespace TheGrowth.Model.Expeditions
                 if (hand[i] is { } id)
                     RestoreHand(i, id);
             }
+
+            if (pending.Location != null)
+                RestoreLocation(pending.Location);
         }
 
         private void RestoreHero(int id)
@@ -358,10 +526,25 @@ namespace TheGrowth.Model.Expeditions
                 Debug.LogWarning($"{LogSource}: hand[{index}]: {reason}, the position is empty");
         }
 
-        // Позиции пусты: герой не выбран, рука - HandCapacity пустых позиций
+        private void RestoreLocation(string id)
+        {
+            if (!m_Content.TryGet<LocationModel>(id, out LocationModel location))
+            {
+                Debug.LogWarning($"{LogSource}: location '{id}' is not in the content, the location is not selected");
+                return;
+            }
+
+            if (CanSetLocation(location, out string reason))
+                Location = location;
+            else
+                Debug.LogWarning($"{LogSource}: location: {reason}, the location is not selected");
+        }
+
+        // Ничего не выбрано, рука - HandCapacity пустых позиций
         private void Reset()
         {
             Hero = null;
+            Location = null;
             m_Hand.Clear();
             for (var i = 0; i < HandCapacity; i++)
                 m_Hand.Add(null);

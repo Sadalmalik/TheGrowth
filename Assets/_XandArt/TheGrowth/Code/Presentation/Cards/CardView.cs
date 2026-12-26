@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using TheGrowth.Architecture.ProceduralAnim;
@@ -65,6 +66,12 @@ namespace TheGrowth.Presentation.Cards
         private Material m_BackgroundMaterial;
         private int m_FrameOrder;
 
+        // Цвета префаба, пока карта затемнена
+        private readonly Dictionary<SpriteRenderer, Color> m_ColorsByLayer = new Dictionary<SpriteRenderer, Color>();
+        private readonly Dictionary<TMP_Text, Color> m_ColorsByLabel = new Dictionary<TMP_Text, Color>();
+        private Color m_DimmedColor;
+        private bool m_IsDimmed;
+
         private VariableDeclaration m_NumberVariable;
         private CardBrain m_Brain;
         private CardAnimationSet m_Animations;
@@ -114,6 +121,7 @@ namespace TheGrowth.Presentation.Cards
 
             Entity = entity ?? throw new ArgumentNullException(nameof(entity));
             m_Animations = config.Animations;
+            m_DimmedColor = config.DimmedColor;
             var visual = entity.Get<CardVisual>()?.Settings;
             var background = visual?.Background;
             SetSprite(m_Background, background != null ? background : config.DefaultBackground);
@@ -202,6 +210,56 @@ namespace TheGrowth.Presentation.Cards
                 m_Frame.sortingOrder = m_FrameOrder;
         }
 
+        // Лицо карты темнее или как в префабе
+        public void SetDimmed(bool isDimmed)
+        {
+            if (m_IsDimmed == isDimmed)
+                return;
+
+            m_IsDimmed = isDimmed;
+            if (isDimmed)
+                Dim();
+            else
+                ResetColors();
+
+            if (m_Spine != null)
+                m_Spine.SetColor(isDimmed ? m_DimmedColor : Color.white);
+        }
+
+        // Слоев и текстов в своем префабе карты может не быть
+        private void Dim()
+        {
+            foreach (var layer in new[] { m_Background, m_Picture, m_Frame })
+            {
+                if (layer == null)
+                    continue;
+
+                m_ColorsByLayer.Add(layer, layer.color);
+                layer.color *= m_DimmedColor;
+            }
+
+            foreach (var label in new[] { m_Number, m_Stub })
+            {
+                if (label == null)
+                    continue;
+
+                m_ColorsByLabel.Add(label, label.color);
+                label.color *= m_DimmedColor;
+            }
+        }
+
+        private void ResetColors()
+        {
+            foreach (var (layer, color) in m_ColorsByLayer)
+                layer.color = color;
+
+            foreach (var (label, color) in m_ColorsByLabel)
+                label.color = color;
+
+            m_ColorsByLayer.Clear();
+            m_ColorsByLabel.Clear();
+        }
+
         private static void SetText(TMP_Text label, string text)
         {
             if (label == null)
@@ -228,6 +286,7 @@ namespace TheGrowth.Presentation.Cards
             ReactionAnimator.Stop();
             TiltAnimator.Stop();
             FlipAnimator.Stop();
+            SetDimmed(false);
             if (m_Spine != null)
                 m_Spine.Clear();
 

@@ -10,7 +10,9 @@ namespace TheGrowth.Presentation.Locations
 {
     /// <summary>
     /// Переход между областями сцены для модели: затемнение, под ним - камера текущей области
-    /// (<see cref="LocationSystem.Area"/>), появление; ввод карт и камеры закрыт. Выход из локации отменяет переход.
+    /// (<see cref="LocationSystem.Area"/>), появление; ввод карт и камеры закрыт. Прежняя область
+    /// перестаёт быть активной (<see cref="LocationAreas.Active"/>) до затемнения, новая становится ею под ним. Выход из локации
+    /// отменяет переход.
     /// </summary>
     public sealed class AreaAnimator : SharedObject, IAreaAnimator
     {
@@ -78,6 +80,7 @@ namespace TheGrowth.Presentation.Locations
             {
                 var config = m_Content.GetSingle<LocationViewConfig>();
                 using var fade = new ScreenFade(m_Root.transform);
+                m_Areas.Leave();
                 await fade.Play(0f, 1f, config.FadeOutTime, token);
                 m_Areas.SwitchTo(m_System.Area);
                 await fade.Play(1f, 0f, config.FadeInTime, token);
