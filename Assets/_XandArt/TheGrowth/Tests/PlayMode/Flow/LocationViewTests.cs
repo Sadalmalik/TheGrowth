@@ -53,8 +53,9 @@ namespace TheGrowth.Tests.PlayMode.Flow
             var camera = GetCamera();
             AssertView(camera, LocationType.Expedition);
             var hand = Presenter.FindSlot(SlotIds.Hand);
-            Assert.AreSame(camera.Camera.transform, hand.transform.parent);
-            Assert.AreEqual(new Vector3(0f, -3.35f, 24f), hand.transform.localPosition);
+            Assert.AreSame(camera.ScreenNode, hand.transform.parent);
+            var prefab = Content.GetSingle<LocationViewConfig>().GetEntry(LocationType.Expedition).Screen;
+            Assert.AreEqual(prefab.transform.localPosition, hand.transform.localPosition);
             var cards = Slots.Expedition.Hand.Entities;
             Assert.IsNotEmpty(cards);
             foreach (var card in cards)
@@ -173,7 +174,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
         private void AssertView(LocationCamera location, LocationType type)
         {
             var area = Object.FindObjectsByType<CameraArea>(FindObjectsSortMode.None).Single();
-            Assert.AreEqual(area.Clamp(area.StartPosition), location.transform.position);
+            Assert.AreEqual(area.ToWorld(area.Clamp(Vector3.zero)), location.transform.position);
 
             var prefab = Content.GetSingle<LocationViewConfig>().GetEntry(type).Camera;
             var expected = GetLocalPose(prefab);

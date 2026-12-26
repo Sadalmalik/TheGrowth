@@ -91,7 +91,7 @@ namespace TheGrowth.EditorTools.Scripting
             Dictionary<Command, Command> copies)
         {
             var result = command;
-            foreach (var param in GetBlocks(command))
+            foreach (var param in ScriptCommandTool.GetBlocks(Registry, command))
             {
                 var commands = (IReadOnlyList<Command>)param.Field.GetValue(command);
                 var rebuilt = Rebuild(command, param, commands, rest, copies);
@@ -108,26 +108,6 @@ namespace TheGrowth.EditorTools.Scripting
             }
 
             return result;
-        }
-
-        // Блоки команды; у комментария и неразобранной строки шаблона нет
-        private IEnumerable<ScriptParam> GetBlocks(Command command)
-        {
-            var template = Registry.ChooseTemplate(command);
-            return template != null ? template.Params.Where(param => param.IsBlock) : Array.Empty<ScriptParam>();
-        }
-
-        private IEnumerable<Command> GetAll(IEnumerable<Command> commands)
-        {
-            foreach (var command in commands ?? Array.Empty<Command>())
-            {
-                yield return command;
-                foreach (var param in GetBlocks(command))
-                {
-                    foreach (var child in GetAll((IEnumerable<Command>)param.Field.GetValue(command)))
-                        yield return child;
-                }
-            }
         }
 
 #endregion
@@ -162,7 +142,7 @@ namespace TheGrowth.EditorTools.Scripting
         private HashSet<string> GetLineIds(ScriptFile file)
         {
             var ids = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var command in file.Sections.SelectMany(section => GetAll(section.Commands)))
+            foreach (var command in file.Sections.SelectMany(section => ScriptCommandTool.GetAll(Registry, section.Commands)))
             {
                 if (command.LineId != null)
                     ids.Add(command.LineId);
@@ -194,7 +174,7 @@ namespace TheGrowth.EditorTools.Scripting
             if (copy.LineId != null && !ids.Add(copy.LineId))
                 copy.LineId = null;
 
-            foreach (var param in GetBlocks(command))
+            foreach (var param in ScriptCommandTool.GetBlocks(Registry, command))
             {
                 var commands = (IEnumerable<Command>)param.Field.GetValue(command) ?? Array.Empty<Command>();
                 copy.SetValue(param, commands.Select(child => Copy(child, ids)).ToList());
@@ -360,7 +340,7 @@ namespace TheGrowth.EditorTools.Scripting
 
         private bool HasBlocks(Command command)
         {
-            return command != null && GetBlocks(command).Any();
+            return command != null && ScriptCommandTool.GetBlocks(Registry, command).Any();
         }
 
         // Строка самой команды: под заголовком /// - следующая

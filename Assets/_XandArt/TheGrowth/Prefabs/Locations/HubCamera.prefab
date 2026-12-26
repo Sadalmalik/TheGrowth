@@ -13,6 +13,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: HubCamera
       objectReference: {fileID: 0}
+    - target: {fileID: 3372095446120857713, guid: 6d610d2cd4bfa074f9735345682272fb,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 4098052994451547611, guid: 6d610d2cd4bfa074f9735345682272fb,
         type: 3}
       propertyPath: field of view

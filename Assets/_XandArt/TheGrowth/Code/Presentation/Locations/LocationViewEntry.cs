@@ -15,7 +15,7 @@ namespace TheGrowth.Presentation.Locations
         private LocationCamera m_Camera;
 
         [SerializeField]
-        [Tooltip("Objects created under the camera; an expedition needs a Slot View of exp/hand here, a hub can have none")]
+        [Tooltip("Objects created under the Screen node of the camera; an expedition needs a Slot View of exp/hand here")]
         private GameObject m_Screen;
 
         public LocationType Type => m_Type;

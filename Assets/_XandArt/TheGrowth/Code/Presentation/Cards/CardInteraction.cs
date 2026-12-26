@@ -9,6 +9,7 @@ using TheGrowth.Model.Entities;
 using TheGrowth.Model.Expeditions;
 using TheGrowth.Model.Graphs;
 using TheGrowth.Model.Slots;
+using TheGrowth.Presentation.Locations;
 using TheGrowth.Presentation.Slots;
 using UnityEngine;
 
@@ -40,6 +41,9 @@ namespace TheGrowth.Presentation.Cards
 
         [Inject]
         private CardViewPool m_Cards;
+
+        [Inject]
+        private LocationAreas m_Areas;
 
         [Inject]
         private InputService m_Input;
@@ -173,7 +177,9 @@ namespace TheGrowth.Presentation.Cards
                 return false;
 
             Held = card;
-            m_Motion = new CardDragMotion(Animations.Drag, Animations.Take, Animations.MoveTime, m_Presenter.Hold(card));
+            var start = m_Areas.Current.ToLocal(m_Presenter.Hold(card));
+            var scale = m_Presenter.FindCard(card).transform.lossyScale.x;
+            m_Motion = new CardDragMotion(Animations.Drag, Animations.Take, Animations.MoveTime, start, scale);
             return true;
         }
 
@@ -217,7 +223,7 @@ namespace TheGrowth.Presentation.Cards
             m_ReactingCards.Add(card);
         }
 
-        // Кадр: вести взятую карту по лучу из камеры на высоте из настроек
+        // Кадр: вести взятую карту по лучу из камеры над плоскостью области, на высоте из настроек
         public void Update(Ray pointer, float deltaTime)
         {
             if (Held == null)
@@ -229,17 +235,11 @@ namespace TheGrowth.Presentation.Cards
                 return;
             }
 
-            if (TryGetPoint(pointer, Animations.Drag.Height, out Vector3 target))
+            var area = m_Areas.Current;
+            if (area.TryGetPoint(pointer, Animations.Drag.Height, out Vector3 target))
                 m_Motion.Update(target, deltaTime);
 
-            m_Presenter.FindCard(Held).Drag(m_Motion.Pose, m_Motion.Tilt);
-        }
-
-        private static bool TryGetPoint(Ray ray, float height, out Vector3 point)
-        {
-            bool isHit = new Plane(Vector3.up, Vector3.up * height).Raycast(ray, out float distance);
-            point = ray.GetPoint(distance);
-            return isHit;
+            m_Presenter.FindCard(Held).Drag(area.ToWorld(m_Motion.Pose), m_Motion.Scale, m_Motion.Tilt);
         }
 
         // Положить на слот под указателем; true - действие принято

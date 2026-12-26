@@ -21,7 +21,7 @@ namespace TheGrowth.EditorTools.Flow
     /// (<c>TestLocation</c>) и тестового хаба (<c>TestHub</c>, стартовая локация) с конфигами (<see cref="LocationModel"/>,
     /// <see cref="GameConfig"/>), сборка реестра контента. Существующие сцены и ассеты не перезаписываются (префабы UI и
     /// таблица вьюх создаются, если таблицы нет). Сцены добавляются в Build Settings: Main - первой (стартовая сцена сборки),
-    /// остальные - в конец. Камеры в сценах локаций нет: её создаёт <see cref="LocationViewSpawner"/>.
+    /// остальные - в конец. Камеры в сценах локаций нет: её создаёт <see cref="LocationAreas"/>.
     /// Запуск: меню или batchmode <c>-executeMethod TheGrowth.EditorTools.Flow.FlowSceneSetup.CreateAll</c>.
     /// UI существующей сцены Main пересоздаётся <see cref="RebuildMainUI"/>.
     /// </summary>

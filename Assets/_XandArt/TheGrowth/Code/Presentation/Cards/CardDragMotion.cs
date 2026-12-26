@@ -34,8 +34,10 @@ namespace TheGrowth.Presentation.Cards
 
     /// <summary>
     /// Движение карты за указателем. Долёт: из позы, в которой карту взяли, к указателю по профилю; конец пути - текущая точка
-    /// указателя. Дальше карта точно под указателем. Наклон - по скорости карты, передний край вниз.
-    /// Считает только положение и наклон, объекты сцены не меняет.
+    /// указателя. Масштаб за это время доходит до 1: карта с экрана может быть меньше карты в области. Дальше карта точно под
+    /// указателем. Наклон - по скорости карты, передний край вниз. Все координаты - области
+    /// (<see cref="Locations.CameraArea"/>): карта движется над её плоскостью и повёрнута, как лежащая в ней.
+    /// Считает только положение, масштаб и наклон, объекты сцены не меняет.
     /// </summary>
     public sealed class CardDragMotion
     {
@@ -43,32 +45,43 @@ namespace TheGrowth.Presentation.Cards
         private readonly AnimationProfile m_Take;
         private readonly float m_TakeTime;
         private readonly Pose m_Start;
+        private readonly float m_StartScale;
         private float m_Time;
         private Vector3 m_TiltVelocity;
         private Vector3 m_TiltAngles;
 
-        // Мировые координаты: карта из руки разворачивается в плоскость поля
+        // Карта из руки разворачивается в плоскость области
         public Pose Pose { get; private set; }
+
+        // Относительно мира, а не родителя карты
+        public float Scale { get; private set; }
 
         public Quaternion Tilt => Quaternion.Euler(m_TiltAngles);
 
         // take - профиль долета; null - линейно за defaultTime
-        public CardDragMotion(CardDragSettings settings, AnimationProfile take, float defaultTime, Pose start)
+        public CardDragMotion(
+            CardDragSettings settings,
+            AnimationProfile take,
+            float defaultTime,
+            Pose start,
+            float startScale)
         {
             m_Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             m_Take = take;
             m_TakeTime = take != null ? take.time : defaultTime;
             m_Start = start;
+            m_StartScale = startScale;
             Pose = start;
+            Scale = startScale;
         }
 
         public void Update(Vector3 target, float deltaTime)
         {
             var previous = Pose.position;
             m_Time += deltaTime;
-            Pose = m_Time < m_TakeTime
-                ? GetTakePose(target, m_Time / m_TakeTime)
-                : new Pose(target, Quaternion.identity);
+            bool isTaking = m_Time < m_TakeTime;
+            Pose = isTaking ? GetTakePose(target, m_Time / m_TakeTime) : new Pose(target, Quaternion.identity);
+            Scale = isTaking ? Mathf.Lerp(m_StartScale, 1f, m_Time / m_TakeTime) : 1f;
 
             if (deltaTime > 0f)
                 UpdateTilt((Pose.position - previous) / deltaTime, deltaTime);

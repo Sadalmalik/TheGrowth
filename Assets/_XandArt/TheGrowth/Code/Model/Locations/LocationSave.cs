@@ -8,5 +8,8 @@ namespace TheGrowth.Model.Locations
 
         /// <summary>ID последнего хаба, в который входила сессия; null - не входила (поля нет в сейвах до T077 - миграция не нужна).</summary>
         public string LastHub;
+
+        // Текущая область сцены; пусто - стартовая (нет в сейве - то же самое, миграция не нужна)
+        public string Area;
     }
 }

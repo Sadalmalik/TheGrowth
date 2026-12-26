@@ -51,7 +51,7 @@ namespace TheGrowth.Presentation.Locations
             scope.Container.Add(new CardViewPool());
 
             // До корня: он собирает поведения камеры вместе с остальными
-            scope.Container.Add(new LocationViewSpawner());
+            scope.Container.Add(new LocationAreas());
             scope.Container.Add(this);
 
             // После поведений сцены: вьюхи клеток уже созданы
@@ -60,6 +60,7 @@ namespace TheGrowth.Presentation.Locations
             scope.Container.Add(new GamepadCursor());
             scope.Container.Add(new CardInteraction());
             scope.Container.Add(new CardInspector());
+            scope.Container.Add(new AreaAnimator());
         }
 
 #region IShared

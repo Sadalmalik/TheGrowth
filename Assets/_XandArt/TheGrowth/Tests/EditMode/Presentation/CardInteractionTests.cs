@@ -5,6 +5,7 @@ using TheGrowth.Core.Entities;
 using TheGrowth.Model.Decks;
 using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Cards;
+using TheGrowth.Presentation.Locations;
 using TheGrowth.Presentation.Slots;
 using TheGrowth.Tests.EditMode.Cards;
 using UnityEngine;
@@ -108,6 +109,42 @@ namespace TheGrowth.Tests.EditMode.Presentation
                 var expected = View(cell).transform.position + height;
                 Assert.Less(Vector3.Distance(expected, HeroView.transform.position), 0.001f, cell);
             }
+        }
+
+        // Комната: карта движется перед ней, лицом к зрителю
+        [Test]
+        public void Held_StandingArea_InItsPlane()
+        {
+            var area = m_Scene.Scope.Get<LocationAreas>().Current.transform;
+            area.SetPositionAndRotation(new Vector3(0f, 0f, 5f), Quaternion.Euler(-90f, 0f, 0f));
+            m_Interaction.TryTake(m_Hero);
+
+            m_Interaction.Update(new Ray(new Vector3(2f, 3f, -10f), Vector3.forward), Step);
+
+            var expected = new Vector3(2f, 3f, 5f - new CardDragSettings().Height);
+            Assert.Less(Vector3.Distance(expected, HeroView.transform.position), 0.001f);
+            Assert.Less(Vector3.Angle(Vector3.back, HeroView.transform.up), 0.1f, "the face");
+            Assert.Less(Vector3.Angle(Vector3.up, HeroView.transform.forward), 0.1f, "the top of the picture");
+
+            m_Interaction.Cancel();
+            Assert.Less(Vector3.Angle(Vector3.up, HeroView.transform.up), 0.1f, "lies in its slot again");
+        }
+
+        // Объекты экрана в хабе меньше, чем в экспедиции: карта над столом - обычного размера, в руке - снова мелкая
+        [Test]
+        public void Held_FromSmallHand_FullSizeInStandingArea()
+        {
+            var area = m_Scene.Scope.Get<LocationAreas>().Current.transform;
+            area.rotation = Quaternion.Euler(-90f, 0f, 0f);
+            m_Scene.Presenter.FindSlot(SlotIds.Hand).transform.localScale = Vector3.one * 0.26f;
+            var view = m_Scene.Presenter.FindCard(m_Vision).transform;
+            m_Interaction.TryTake(m_Vision);
+
+            m_Interaction.Update(new Ray(new Vector3(2f, 3f, -10f), Vector3.forward), Step);
+            Assert.Less(Vector3.Distance(Vector3.one, view.lossyScale), 0.001f);
+
+            m_Interaction.Cancel();
+            Assert.AreEqual(Vector3.one, view.localScale);
         }
 
         [Test]

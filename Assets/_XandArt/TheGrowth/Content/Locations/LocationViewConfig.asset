@@ -23,3 +23,5 @@ MonoBehaviour:
       type: 3}
     m_Screen: {fileID: 8141987068934907311, guid: c8454953fe694da3ba178658e05bf8e6,
       type: 3}
+  m_FadeOutTime: 0.3
+  m_FadeInTime: 0.3

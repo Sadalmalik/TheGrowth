@@ -267,6 +267,7 @@ namespace TheGrowth.Presentation.Cards
             MovementAnimator.Stop();
             TiltAnimator.Stop();
             transform.SetLocalPositionAndRotation(pose.position, pose.rotation);
+            transform.localScale = Vector3.one;
             m_Tilt.localRotation = Quaternion.identity;
         }
 
@@ -372,11 +373,12 @@ namespace TheGrowth.Presentation.Cards
         }
 
         // Мировые координаты: карту ведет указатель, анимации перемещения прерываются
-        public void Drag(Pose pose, Quaternion tilt)
+        public void Drag(Pose pose, float scale, Quaternion tilt)
         {
             MovementAnimator.Stop();
             TiltAnimator.Stop();
             transform.SetPositionAndRotation(pose.position, pose.rotation);
+            transform.localScale = Vector3.one * (scale / transform.parent.lossyScale.x);
             m_Tilt.localRotation = tilt;
         }
 

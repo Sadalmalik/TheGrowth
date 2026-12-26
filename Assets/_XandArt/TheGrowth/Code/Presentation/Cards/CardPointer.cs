@@ -45,7 +45,7 @@ namespace TheGrowth.Presentation.Cards
 
         private LocationCamera m_Camera;
 
-        // Устройство, которым начато нажатие
+        // Устройство прошлого кадра, им начато нажатие
         private Pointer m_Pointer;
 
         // Устройство, которым взята карта; карту взял не этот класс - null
@@ -78,6 +78,13 @@ namespace TheGrowth.Presentation.Cards
             m_Press = PressKind.None;
             if (m_Holder != null)
                 Cancel();
+        }
+
+        // Игрок ушел в другую область: после возврата это не то же нажатие, а прежняя точка указателя устарела
+        private void OnDisable()
+        {
+            m_Press = PressKind.None;
+            m_Pointer = null;
         }
 
         private void Cancel()
@@ -114,7 +121,8 @@ namespace TheGrowth.Presentation.Cards
         private void TickPress(Pointer pointer)
         {
             // Нажатие продолжает только устройство, которым оно начато
-            if (pointer != m_Pointer)
+            bool isNew = pointer != m_Pointer;
+            if (isNew)
                 m_Press = PressKind.None;
 
             m_Pointer = pointer;
@@ -125,7 +133,7 @@ namespace TheGrowth.Presentation.Cards
             }
 
             var position = pointer.position.ReadValue();
-            m_Delta = pointer.press.wasPressedThisFrame ? Vector2.zero : position - m_LastPosition;
+            m_Delta = isNew || pointer.press.wasPressedThisFrame ? Vector2.zero : position - m_LastPosition;
             m_LastPosition = position;
             if (pointer.press.wasPressedThisFrame)
             {

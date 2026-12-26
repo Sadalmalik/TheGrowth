@@ -679,7 +679,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cee3dbe167e54b68b4161f8d35586424, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TheGrowth.Presentation::TheGrowth.Presentation.Locations.CameraArea
-  m_Center: {x: -1, y: -7}
+  m_Id: 
+  m_Camera: {fileID: 0}
+  m_Center: {x: -2, y: -3}
   m_Size: {x: 34, y: 38}
 --- !u!4 &1350744928
 Transform:

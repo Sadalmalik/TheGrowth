@@ -10,6 +10,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
     {
         private const float Step = 1f / 60f;
         private const float TakeTime = 0.2f;
+        private const float StartScale = 0.26f;
 
         // Кадры долета с запасом на погрешность
         private const int TakeSteps = 13;
@@ -145,6 +146,19 @@ namespace TheGrowth.Tests.EditMode.Presentation
             Assert.AreEqual(new Pose(Target, Quaternion.identity), motion.Pose);
         }
 
+        [Test]
+        public void Take_ScaleGrowsToOne([Values] bool hasProfile)
+        {
+            var motion = CreateMotion(hasProfile);
+            Assert.AreEqual(StartScale, motion.Scale);
+
+            Run(motion, Target, HalfTakeSteps);
+            Assert.AreEqual((StartScale + 1f) / 2f, motion.Scale, 0.001f);
+
+            Run(motion, Target, TakeSteps);
+            Assert.AreEqual(1f, motion.Scale);
+        }
+
         // Во время долета и после него
         [Test]
         public void Tilt_LeadingEdgeDown_WithinLimit(
@@ -180,7 +194,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
 
         private CardDragMotion CreateMotion(bool hasProfile, float defaultTime = TakeTime)
         {
-            return new CardDragMotion(m_Settings, hasProfile ? m_Profile : null, defaultTime, Start);
+            return new CardDragMotion(m_Settings, hasProfile ? m_Profile : null, defaultTime, Start, StartScale);
         }
 
         private static void Run(CardDragMotion motion, Vector3 target, int steps)

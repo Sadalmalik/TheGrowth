@@ -10,6 +10,7 @@ using TheGrowth.EditorTools.Decks;
 using TheGrowth.EditorTools.Entities;
 using TheGrowth.EditorTools.Expeditions;
 using TheGrowth.EditorTools.Graphs;
+using TheGrowth.EditorTools.Locations;
 using TheGrowth.EditorTools.Scripting;
 using TheGrowth.Game.Flow;
 using TheGrowth.Model.Decks;
@@ -34,16 +35,17 @@ namespace TheGrowth.EditorTools.Content
     /// сеток не как в <see cref="FieldConfig"/>), пропавшие ссылки,
     /// конфиги и файлы скриптов проекта вне реестра, графы сцен локаций, на которые локация не ссылается, настройки поля
     /// (<see cref="FieldConfig"/> - ровно один в реестре проекта), ёмкость слотов (<see cref="SlotsConfig"/> - так же), камеры
-    /// локаций (<see cref="LocationViewConfig"/> - так же, камера для каждого типа локации;
-    /// предупреждение - у экспедиции нет слота руки), стартовая локация (<see cref="GameConfig"/> - хаб),
+    /// локаций (<see cref="LocationViewConfig"/> - так же, камера с местом объектов экрана для каждого
+    /// типа локации; предупреждение - у экспедиции нет слота руки), стартовая локация (<see cref="GameConfig"/> - хаб),
     /// конфиги сущностей (<see cref="EntityModelChecks"/>, с предупреждениями),
     /// вид конфигов сущностей в полях с <see cref="ModelKindAttribute"/> (<see cref="ModelKindChecks"/>), типы компонентов
     /// сущностей (только в проекте), файлы скриптов сущностей (свойства - только в файлах сущностей), секции файла игровых
     /// событий <c>Game.script</c> (только события <see cref="GameEvents"/>),
     /// разбор файлов скриптов (только в проекте, если остальных ошибок нет), колоды и раскладка
     /// локаций (<see cref="DeckChecks"/>: строки колоды, клетка <c>PlayerSpawn</c>; предупреждения <c>SpawnSlot</c> - только
-    /// для контента без ошибок), пресеты экспедиции (<see cref="ExpeditionPresetChecks"/>, предупреждения). Сцены не
-    /// открываются. Ошибки и предупреждения (<see cref="ContentError.IsWarning"/>) - списком (для тестов и pre-build),
+    /// для контента без ошибок), пресеты экспедиции (<see cref="ExpeditionPresetChecks"/>, предупреждения); только в проекте -
+    /// области сцен локаций (<see cref="CameraAreaChecks"/>) и их имена в командах <c>enter area</c>. Открытые сцены не
+    /// меняются. Ошибки и предупреждения (<see cref="ContentError.IsWarning"/>) - списком (для тестов и pre-build),
     /// <see cref="Log"/> выводит их в консоль с выделением ассета.
     /// </summary>
     public static class ContentValidator
@@ -123,8 +125,10 @@ namespace TheGrowth.EditorTools.Content
 
             bool isProjectRegistry = AssetDatabase.GetAssetPath(registry) == ContentRegistryBuilder.RegistryPath;
             var errors = Validate(registry.Assets, registry.Scripts, isProjectRegistry);
-            if (CountErrors(errors) == 0)
-                ValidateScriptTexts(registry, errors);
+            bool canParseScripts = CountErrors(errors) == 0;
+            var areas = ValidateAreas(registry, errors);
+            if (canParseScripts)
+                ValidateScriptTexts(registry, areas, errors);
 
             var known = new HashSet<Object>(registry.Assets.Where(asset => asset != null));
             foreach (var asset in ContentRegistryBuilder.FindContentAssets(searchFolder))
@@ -419,6 +423,13 @@ namespace TheGrowth.EditorTools.Content
                             config,
                             $"no camera prefab for {type} locations"));
                     }
+                    else if (CameraAreaChecks.CheckScreenNode(entries[0].Camera) is { } nodeError)
+                    {
+                        errors.Add(Error(
+                            ContentErrorKind.InvalidLocationViewConfig,
+                            config,
+                            $"{type} locations: {nodeError}"));
+                    }
                     else if (type == LocationType.Expedition && !HasHand(entries[0].Screen))
                     {
                         errors.Add(new ContentError(
@@ -480,10 +491,10 @@ namespace TheGrowth.EditorTools.Content
         }
 
         /// <summary>
-        /// Разбор файлов скриптов реестра, в том числе незаданные параметры. Контент должен быть без ошибок: пропавшие конфиги,
-        /// переменные и теги дали бы ложные ошибки в скриптах.
+        /// Разбор файлов скриптов реестра, в том числе незаданные параметры и имена областей сцен (<paramref name="areas"/>).
+        /// Контент должен быть без ошибок: пропавшие конфиги, переменные и теги дали бы ложные ошибки в скриптах.
         /// </summary>
-        private static void ValidateScriptTexts(ContentRegistry registry, List<ContentError> errors)
+        private static void ValidateScriptTexts(ContentRegistry registry, ICollection<string> areas, List<ContentError> errors)
         {
             var language = ScriptImportValidator.GetRegistry(out string languageError);
             if (language == null)
@@ -498,9 +509,49 @@ namespace TheGrowth.EditorTools.Content
                 new VariableScriptResolver(VariableCatalog.FromContent(registry)));
             foreach (var entry in registry.Scripts)
             {
-                foreach (var error in parser.Parse(entry.Id, entry.Kind, entry.Text.text).Errors)
+                var result = parser.Parse(entry.Id, entry.Kind, entry.Text.text);
+                foreach (var error in result.Errors)
                     errors.Add(Error(ContentErrorKind.InvalidScript, entry.Text, $"line {error.Line}: {error.Message}"));
+
+                foreach (var command in FindUnknownAreas(result.File, language, areas))
+                    errors.Add(Error(
+                        ContentErrorKind.InvalidScript,
+                        entry.Text,
+                        $"line {command.Location.Line}: no location scene has area '{command.Area}'"));
             }
+        }
+
+        // Команды с именем области, которой нет; незаданное имя - ошибка разбора
+        internal static IEnumerable<EnterAreaCommand> FindUnknownAreas(
+            ScriptFile file,
+            ScriptRegistry language,
+            ICollection<string> areas)
+        {
+            return file.Sections
+                .SelectMany(section => ScriptCommandTool.GetAll(language, section.Commands))
+                .OfType<EnterAreaCommand>()
+                .Where(command => command.Area != null && !areas.Contains(command.Area));
+        }
+
+        // Области сцен всех локаций; результат - их имена
+        private static HashSet<string> ValidateAreas(ContentRegistry registry, List<ContentError> errors)
+        {
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            var views = registry.Assets.OfType<LocationViewConfig>().SelectMany(config => config.Entries).ToList();
+            foreach (var location in registry.Assets.OfType<LocationModel>())
+            {
+                var entry = views.Find(view => view.Type == location.Type);
+                var report = CameraAreaChecks.CheckScene(location.SceneName, entry?.Camera);
+                if (report == null)
+                    continue;
+
+                ids.UnionWith(report.Ids);
+                var scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(report.ScenePath);
+                foreach (var message in report.Errors)
+                    errors.Add(Error(ContentErrorKind.InvalidArea, scene, message));
+            }
+
+            return ids;
         }
 
         /// <summary>

@@ -49,15 +49,19 @@ namespace TheGrowth.Tests.EditMode.Locations
             m_Kit.Dispose();
         }
 
-        // start - позиция области камеры; null - области в сцене нет
-        private LocationRoot Enter(LocationType type, Vector3? start = null, bool hasConfig = true)
+        // start - позиция области камеры, center - центр ее границ; null - области в сцене нет
+        private LocationRoot Enter(LocationType type, Vector3? start = null, Vector2 center = default, bool hasConfig = true)
         {
             var model = LocationTestKit.Location(m_Kit, "place", "Place", type);
             var assets = hasConfig ? new ContentAsset[] { model, m_Config } : new ContentAsset[] { model };
             m_Global = m_Kit.Global(m_Kit.Registry(assets));
             var root = m_Objects.Object("root").AddComponent<LocationRoot>();
             if (start != null)
-                m_Objects.Object("area", root.transform).AddComponent<CameraArea>().transform.position = start.Value;
+            {
+                var area = m_Objects.Object("area", root.transform).AddComponent<CameraArea>();
+                area.transform.position = start.Value;
+                area.Set(id: null, center, new Vector2(24f, 20f));
+            }
 
             LocationScope.Create(Session.Create(m_Global, new SaveGame()), model, root.Initialize);
             return root;
@@ -76,7 +80,7 @@ namespace TheGrowth.Tests.EditMode.Locations
             Assert.AreEqual(new Vector3(3f, 0f, -4f), camera.transform.position);
             CollectionAssert.Contains(root.Behaviours, camera, "the root initializes the created camera");
             CollectionAssert.Contains(root.Behaviours, camera.GetComponent<CardPointer>());
-            var screen = camera.Camera.transform.Find("screen");
+            var screen = camera.ScreenNode.Find("screen");
             Assert.IsNotNull(screen, "the screen objects are children of the camera");
             Assert.AreEqual(m_Screen.transform.localPosition, screen.localPosition);
         }
@@ -91,17 +95,17 @@ namespace TheGrowth.Tests.EditMode.Locations
             var root = Enter(LocationType.Hub);
 
             var camera = root.GetComponentsInChildren<LocationCamera>().Single();
-            Assert.IsNull(camera.Camera.transform.Find("screen"), "a hub has no screen objects");
+            Assert.IsNull(camera.ScreenNode.Find("screen"), "a hub has no screen objects");
             Assert.AreEqual(Vector3.zero, camera.transform.position, "no area in the scene");
         }
 
         [Test]
         public void Enter_StartOutsideBorders_CameraAtBorder()
         {
-            var root = Enter(LocationType.Expedition, new Vector3(100f, 0f, 0f));
+            var root = Enter(LocationType.Expedition, new Vector3(100f, 0f, 0f), new Vector2(-20f, 0f));
 
             var camera = root.GetComponentInChildren<LocationCamera>();
-            Assert.AreEqual(new Vector3(12f, 0f, 0f), camera.transform.position);
+            Assert.AreEqual(new Vector3(92f, 0f, 0f), camera.transform.position);
         }
 
         [Test]
@@ -158,6 +162,31 @@ namespace TheGrowth.Tests.EditMode.Locations
                 Is.EqualTo(new[] { "no camera prefab for Hub locations", "no camera prefab for Expedition locations" }));
             Assert.IsFalse(errors[0].IsWarning);
             Assert.AreSame(m_Config, errors[0].Context);
+        }
+
+        [Test]
+        public void Validator_ScreenNodeBehindNearPlane_Error()
+        {
+            var camera = UnityEngine.Object.Instantiate(m_Camera);
+            try
+            {
+                camera.name = "Close";
+                camera.Camera.nearClipPlane = 0.5f;
+                camera.ScreenNode.localPosition = new Vector3(0f, 0f, 0.25f);
+                m_Config.Set(
+                    new LocationViewEntry(LocationType.Hub, camera),
+                    new LocationViewEntry(LocationType.Expedition, m_Camera, m_Config.GetEntry(LocationType.Expedition).Screen));
+
+                var error = Validate().Single();
+
+                Assert.IsFalse(error.IsWarning);
+                StringAssert.Contains("Hub locations: camera prefab 'Close': the screen node is at distance 0.25", error.Message);
+                StringAssert.Contains("near clip plane 0.5", error.Message);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(camera.gameObject);
+            }
         }
 
         [Test]

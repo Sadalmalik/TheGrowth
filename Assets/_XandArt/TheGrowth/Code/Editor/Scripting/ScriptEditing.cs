@@ -65,22 +65,7 @@ namespace TheGrowth.EditorTools.Scripting
 
         private IEnumerable<BrokenCommand> GetBroken(IEnumerable<Command> commands)
         {
-            foreach (var command in commands)
-            {
-                if (command is BrokenCommand broken)
-                    yield return broken;
-
-                var template = m_Language.Parser.Registry.ChooseTemplate(command);
-                if (template == null)
-                    continue;
-
-                var blocks = template.Params
-                    .Where(param => param.IsBlock)
-                    .Select(param => param.Field.GetValue(command))
-                    .OfType<IEnumerable<Command>>();
-                foreach (var item in blocks.SelectMany(GetBroken))
-                    yield return item;
-            }
+            return ScriptCommandTool.GetAll(m_Language.Parser.Registry, commands).OfType<BrokenCommand>();
         }
     }
 

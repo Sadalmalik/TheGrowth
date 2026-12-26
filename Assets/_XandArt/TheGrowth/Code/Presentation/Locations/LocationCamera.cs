@@ -6,11 +6,11 @@ using UnityEngine.InputSystem;
 namespace TheGrowth.Presentation.Locations
 {
     /// <summary>
-    /// Камера локации: движется над полем в плоскости XZ, когда указатель или точка геймпада (<see cref="GamepadCursor"/>) у
-    /// края экрана, и с клавиатуры; палец сдвигает её вместе с полем (<see cref="Drag"/>). Не выходит за границы.
-    /// Компонент - на корне камеры: рука и всё, что стоит на экране, - его дочерние объекты. Ввод заблокирован
-    /// (<see cref="InputService"/>) - камера останавливается. Старт и границы - из сцены (<see cref="CameraArea"/>); без них
-    /// камера стоит в начале координат. Создаёт её <see cref="LocationViewSpawner"/>.
+    /// Камера области: движется в плоскости области (<see cref="CameraArea"/>), когда указатель или точка геймпада
+    /// (<see cref="GamepadCursor"/>) у края экрана, и с клавиатуры; палец сдвигает её вместе с плоскостью (<see cref="Drag"/>).
+    /// Не выходит за границы. Область камеру не поворачивает. Ввод заблокирован (<see cref="InputService"/>) - камера
+    /// останавливается. Компонент - на корне камеры; рука и всё, что стоит на экране, - под <see cref="ScreenNode"/>.
+    /// Создаёт её <see cref="LocationAreas"/>, у неактивной области она выключена.
     /// </summary>
     // До CardPointer и CardGamepad - взятая карта не отстает от указателя на кадр
     [DefaultExecutionOrder(-10)]
@@ -20,8 +20,16 @@ namespace TheGrowth.Presentation.Locations
         // Частота, для которой задано затухание
         private const float DampingRate = 60f;
 
+        // Объекты экрана собраны для камеры с этим углом на этом расстоянии от нее
+        private const float ScreenFieldOfView = 20f;
+        private const float ScreenDistance = 24f;
+
         [SerializeField]
         private Camera m_Camera;
+
+        [SerializeField]
+        [Tooltip("Parent of the screen objects; set only z, the scale is calculated to keep their size on the screen")]
+        private Transform m_ScreenNode;
 
         [SerializeField]
         [Tooltip("Width in pixels at 1080p of the screen edge that moves the camera")]
@@ -50,17 +58,30 @@ namespace TheGrowth.Presentation.Locations
 #pragma warning restore CS0649
 
         private InputAction m_MoveAction;
+
+        // Координаты области
         private Vector3 m_Velocity;
 
-        // null - камера не двигается
-        private CameraArea m_Area;
-
         public Camera Camera => m_Camera;
+        public Transform ScreenNode => m_ScreenNode;
+        public CameraArea Area { get; private set; }
 
         internal void Initialize(CameraArea area)
         {
-            m_Area = area;
-            transform.position = area != null ? area.Clamp(area.StartPosition) : Vector3.zero;
+            Area = area;
+            MoveTo(Vector3.zero);
+            m_ScreenNode.localScale = Vector3.one * GetScreenScale(m_ScreenNode.localPosition.z, m_Camera.fieldOfView);
+        }
+
+        // Масштаб, с которым объекты экрана занимают ту же часть его высоты
+        internal static float GetScreenScale(float distance, float fieldOfView)
+        {
+            return GetScreenHeight(distance, fieldOfView) / GetScreenHeight(ScreenDistance, ScreenFieldOfView);
+        }
+
+        private static float GetScreenHeight(float distance, float fieldOfView)
+        {
+            return 2f * distance * Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
         }
 
         public void OnLocationInit()
@@ -103,34 +124,24 @@ namespace TheGrowth.Presentation.Locations
             m_Velocity *= Mathf.Pow(1f - m_Damping, deltaTime * DampingRate);
             m_Velocity += new Vector3(direction.x, 0f, direction.y) * (m_Acceleration * deltaTime);
             m_Velocity = Vector3.ClampMagnitude(m_Velocity, m_MaxVelocity);
-            MoveTo(transform.position + m_Velocity * deltaTime);
+            MoveTo(Area.ToLocal(transform.position) + m_Velocity * deltaTime);
         }
 
-        // Точка поля, которая была на экране под from, оказывается под to; у границы камера останавливается, инерции нет
+        // Точка плоскости, которая была на экране под from, оказывается под to; у границы камера останавливается, инерции нет
         public void Drag(Vector2 from, Vector2 to)
         {
             if (m_Input.IsBlocked
-                || !TryGetFieldPoint(from, out Vector3 start)
-                || !TryGetFieldPoint(to, out Vector3 end))
+                || !Area.TryGetPoint(m_Camera.ScreenPointToRay(from), height: 0f, out Vector3 start)
+                || !Area.TryGetPoint(m_Camera.ScreenPointToRay(to), height: 0f, out Vector3 end))
                 return;
 
             m_Velocity = Vector3.zero;
-            MoveTo(transform.position + start - end);
+            MoveTo(Area.ToLocal(transform.position) + start - end);
         }
 
-        private void MoveTo(Vector3 position)
+        private void MoveTo(Vector3 point)
         {
-            if (m_Area != null)
-                transform.position = m_Area.Clamp(position);
-        }
-
-        // Поле - плоскость y = 0
-        private bool TryGetFieldPoint(Vector2 position, out Vector3 point)
-        {
-            var ray = m_Camera.ScreenPointToRay(position);
-            bool isHit = new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float distance);
-            point = ray.GetPoint(distance);
-            return isHit;
+            transform.position = Area.ToWorld(Area.Clamp(point));
         }
 
         private Vector2 GetDirection()

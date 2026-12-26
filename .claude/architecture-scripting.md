@@ -367,6 +367,7 @@ if [$trust_lucia > 3]
 | Узел | Класс | Шаблон | Контекст | Смысл |
 |---|---|---|---|---|
 | команда | `AutosaveCommand` (Core) | `autosave` | везде | запрос автосейва через `IAutosaveRequests` (Game: `GameFlow`), не ждёт; сохранение — в точке сохранения после скриптов. Сессия без реализации (headless без Game) — ошибка исполнения |
+| команда | `EnterAreaCommand` (Model) | `enter area [Area]` | только вне диалогов | другая область сцены через затемнение, ждёт конца; уже показана — ничего; переход идёт — ждёт его конца; неизвестная — предупреждение, при проверке контента — ошибка (T127) |
 | условие | `ExpeditionWonCondition` (Model) | `expedition won` | везде | истина в `OnExpeditionEnded` при победе (`ExpeditionEnded` в контексте); вне события — false и предупреждение `[Expedition] <запуск>: expedition won: used outside OnExpeditionEnded` |
 
 - `[current location]` не сделан: значения типов расширения (`AddValueType`) литералов не имеют, поэтому `[current location] == TestHub` не разбирается; естественного способа сравнить с локацией в языке нет. Варианты (решить отдельно): условие `current location is [Location]` с литералом-конфигом (как `create [Model]`), или литералы-ID для типов значений — конфигов в Core.

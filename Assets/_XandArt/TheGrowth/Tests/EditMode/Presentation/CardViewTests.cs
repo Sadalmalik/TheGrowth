@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using TheGrowth.Architecture.ProceduralAnim;
 using TheGrowth.Core.Content;
 using TheGrowth.Core.Entities;
 using TheGrowth.Core.Variables;
@@ -72,6 +73,28 @@ namespace TheGrowth.Tests.EditMode.Presentation
             Assert.IsFalse(Layer(view, "Frame").enabled, "an empty layer is hidden");
             Assert.IsFalse(Text(view, "Stub").gameObject.activeSelf);
             Assert.IsFalse(Text(view, "Number").gameObject.activeSelf);
+        }
+
+        // Карта летит с экрана, где она меньше, в слот стола
+        [Test]
+        public void PlaceAt_DuringMoveFromScreen_FullSize()
+        {
+            var view = CreatePool().Get(Place(m_Kit.Plain), m_Root.transform);
+            var screen = new GameObject("Screen").transform;
+            screen.SetParent(m_Root.transform, worldPositionStays: false);
+            screen.localScale = Vector3.one * 0.26f;
+            view.transform.SetParent(screen, worldPositionStays: false);
+            view.transform.SetParent(m_Root.transform, worldPositionStays: true);
+            var profile = m_Kit.Content.Track(ScriptableObject.CreateInstance<AnimationProfile>());
+            profile.time = 1f;
+            var pose = new Pose(Vector3.right, Quaternion.identity);
+            view.MoveTo(pose, profile);
+            Assert.Less(view.transform.localScale.x, 0.5f);
+
+            view.PlaceAt(pose);
+
+            Assert.AreEqual(Vector3.one, view.transform.localScale);
+            Assert.IsTrue(view.IsAt(pose));
         }
 
         [Test]
