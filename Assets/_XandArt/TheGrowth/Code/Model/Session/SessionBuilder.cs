@@ -26,6 +26,7 @@ namespace TheGrowth.Model
             container.Add(new ScriptRunner());
             container.Add(new RngSystem());
             container.Add(new LocationSystem());
+            container.Add(new OpenLocationsSystem());
             container.Add(new VariablesSystem());
             container.Add(new EntityRegistry());
             container.Add(new SlotSystem());

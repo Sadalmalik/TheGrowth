@@ -34,7 +34,8 @@ namespace TheGrowth.Tests.EditMode.Flow
     /// <c>Field</c> - поле 3 * 3 с шагом 1,5 * 2, a1 - <c>PlayerSpawn</c>; Lucia, Vision, Talisman, Revolver контента), хабы
     /// <c>hub</c> (стартовая локация) и <c>hub2</c>; "сцены" - объекты в памяти. <c>Game.script</c>: <c>OnHubEntered</c> и
     /// <c>OnExpeditionEnded</c> - <c>autosave</c>, <c>OnExpeditionStarted</c> и <c>OnExpeditionEnded</c> - запись в журнал
-    /// <see cref="CardTrace"/>. Seed ГСЧ фиксирован.
+    /// <see cref="CardTrace"/>. Начало новой игры (<c>OnGameStarted</c>) - со своим <c>Game.script</c> в тестах. Seed ГСЧ
+    /// фиксирован.
     /// </summary>
     public sealed class ExpeditionFlowTests
     {
@@ -52,8 +53,15 @@ namespace TheGrowth.Tests.EditMode.Flow
             "    else\n" +
             "        trace [hero] lost\n";
 
+        private const string StartScript =
+            "OnGameStarted:\n" +
+            "    trace [hero] game started\n" +
+            "    create Herb in [inventory]\n" +
+            "    open location Field\n";
+
         // Без CardGate в сессии wait for gate - ошибка исполнения
         private const string WaitingScript = "OnExpeditionEnded:\n    trace [hero] ended\n    wait for gate\n";
+        private const string WaitingStartScript = StartScript + "    wait for gate\n";
 
         private CardTestKit m_Kit;
         private LocationTestKit m_Objects;
@@ -479,6 +487,105 @@ namespace TheGrowth.Tests.EditMode.Flow
             Assert.AreEqual(slots, m_Storage.Slots.Count, "loading does not invoke OnHubEntered");
             Assert.AreEqual(hero.InstanceId, Loadout.Hero.InstanceId, "the selection is loaded");
             Assert.AreSame(Slots.Inventory, Slots.GetSlot(Loadout.Hero));
+        }
+
+        [Test]
+        public void NewGame_GameStarted_BeforeStartLocation_Once()
+        {
+            Rebuild(WaitingStartScript);
+            AddGate();
+            Completed(new ToMainMenuRequest());
+
+            var probe = Probe.Watch(m_Flow.Request(new NewGameRequest()));
+
+            Assert.IsFalse(probe.IsCompleted, "the new game waits for the script");
+            Assert.That(Trace, Is.EqualTo(new[] { "none: game started" }));
+            Assert.IsEmpty(m_Journal, "the start location is not loaded yet");
+
+            Session.Get<CardGate>().Open();
+
+            Assert.IsTrue(probe.IsCompleted);
+            Assert.AreEqual(FlowState.Hub, m_Flow.State);
+            Assert.That(m_Journal, Is.EqualTo(new[] { "load:HubScene", "hub:init" }));
+            Assert.AreEqual(1, Trace.Count, "the event is invoked once");
+            AssertGameStarted();
+
+            Completed(new EnterLocationRequest("hub2"));
+            Assert.AreEqual(1, Trace.Count, "a location change does not invoke the event");
+        }
+
+        [Test]
+        public void NewGame_InHub_FromEditor_GameStarted()
+        {
+            Rebuild(StartScript);
+
+            Completed(new NewGameRequest("hub2"));
+
+            Assert.AreEqual("hub2", m_Flow.Location.Model.Id);
+            AssertGameStarted();
+        }
+
+        [Test]
+        public void Load_NoGameStarted_StateFromSave()
+        {
+            Rebuild(StartScript);
+            NewGame();
+            var slot = SaveManual();
+            Completed(new ExitToMenuRequest());
+
+            Completed(new LoadGameRequest(slot.SlotId));
+
+            Assert.AreEqual(FlowState.Hub, m_Flow.State);
+            Assert.IsEmpty(Trace, "loading does not invoke OnGameStarted");
+            AssertGameStarted();
+        }
+
+        [Test]
+        public void NewGame_InExpeditionLocation_NoGameStarted()
+        {
+            Rebuild(StartScript);
+            AddPreset("LuciaPreset", m_Lucia, m_Vision);
+            Completed(new ToMainMenuRequest());
+
+            Completed(new NewGameRequest("Field"));
+
+            Assert.IsTrue(Expedition.IsActive);
+            Assert.IsEmpty(Trace);
+            Assert.IsTrue(Slots.Inventory.IsEmpty, "only the cards of the preset are created");
+            Assert.IsEmpty(Session.Get<OpenLocationsSystem>().Locations);
+        }
+
+        [Test]
+        public void NewGame_StartScriptFails_EntersHub()
+        {
+            Rebuild(WaitingStartScript);
+
+            LogAssert.Expect(LogType.Error, new Regex("Script error in 'test_wait_gate' at Game:5"));
+            NewGame();
+
+            Assert.AreEqual("hub", m_Flow.Location.Model.Id);
+            AssertGameStarted();
+        }
+
+        [Test]
+        public void NewGame_GameClosedDuringStartScript_TransitionStops()
+        {
+            Rebuild(WaitingStartScript);
+            AddGate();
+            Completed(new ToMainMenuRequest());
+            var newGame = Probe.Watch(m_Flow.Request(new NewGameRequest()));
+            Assert.IsFalse(newGame.IsCompleted, "the new game waits for the script");
+
+            m_Global.Dispose();
+
+            Assert.IsTrue(newGame.IsCompleted);
+            Assert.IsEmpty(m_Journal, "the start location is not loaded");
+        }
+
+        private void AssertGameStarted()
+        {
+            Assert.That(Slots.Inventory.Entities.Select(card => card.Model.Id), Is.EqualTo(new[] { "Herb" }));
+            Assert.That(Session.Get<OpenLocationsSystem>().Locations, Is.EqualTo(new[] { m_Kit.Location }));
         }
 
         [Test]

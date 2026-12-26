@@ -3,17 +3,19 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using TheGrowth.Core.Saves;
 using TheGrowth.Model.Expeditions;
+using TheGrowth.Model.GameScripts;
 using TheGrowth.Model.Locations;
 
 namespace TheGrowth.Game.Flow
 {
     /// <summary>
-    /// Новая игра: создать сессию из пустого сейва (тот же путь, что загрузка) -> войти в стартовую локацию (<see cref="GameConfig.StartLocation"/> или
+    /// Новая игра: создать сессию из пустого сейва (тот же путь, что загрузка) -> игровое событие <c>OnGameStarted</c> (стартовые
+    /// карты и открытые локации - <c>Game.script</c>) -> войти в стартовую локацию (<see cref="GameConfig.StartLocation"/> или
     /// <see cref="LocationId"/>). Старт сюжета (<c>StorySystem.Start(startStep)</c>) - когда появится StorySystem.
     /// Из Boot - запуск из сцены локации в редакторе (вместо главного меню). Локация - экспедиция (Play из сцены экспедиции):
     /// герой и карты руки пресета локации (<see cref="DebugExpeditionSetup"/>), после входа экспедиция начинается тем же путём,
     /// что <see cref="StartExpeditionRequest"/> (без хаба); пресетов нет или экспедицию нельзя начать - предупреждение и вход в
-    /// локацию без экспедиции. <c>OnHubEntered</c> не вызывается.
+    /// локацию без экспедиции; <c>OnGameStarted</c> не вызывается - карты только из пресета. <c>OnHubEntered</c> не вызывается.
     /// </summary>
     public sealed class NewGameRequest : IFlowRequest
     {
@@ -48,6 +50,14 @@ namespace TheGrowth.Game.Flow
             var session = flow.CreateSession(new SaveGame());
             bool expedition = location.Type == LocationType.Expedition
                 && new DebugExpeditionSetup(session).TryApply(location, location.FindPreset(PresetId));
+            if (location.Type != LocationType.Expedition)
+            {
+                await session.Get<GameEventSystem>().Invoke(GameEvents.OnGameStarted);
+
+                // Приложение закрыто во время скрипта: сессия уничтожена, дальше не идти
+                token.ThrowIfCancellationRequested();
+            }
+
             await flow.LoadLocationAsync(location, token);
             if (!expedition)
                 return;

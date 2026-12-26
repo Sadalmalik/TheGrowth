@@ -14,6 +14,9 @@ namespace TheGrowth.Model.GameScripts
         // ID общего файла игровых событий (Game.script)
         public const string ScriptId = "Game";
 
+        // Новая игра: сессия создана, стартовая локация еще не загружена (не загрузка сейва и не Play из сцены экспедиции)
+        public const string OnGameStarted = "OnGameStarted";
+
         // Экспедиция началась: после раскладки (OnPlacedFirstTime карт)
         public const string OnExpeditionStarted = "OnExpeditionStarted";
 
@@ -28,6 +31,9 @@ namespace TheGrowth.Model.GameScripts
 
         public static readonly IReadOnlyList<ScriptSectionDeclaration> All = new[]
         {
+            new ScriptSectionDeclaration(
+                OnGameStarted,
+                "Новая игра, до входа в первую локацию: стартовые карты и открытые локации. При загрузке не срабатывает."),
             new ScriptSectionDeclaration(
                 OnExpeditionStarted,
                 "Экспедиция началась: карты разложены, их OnPlacedFirstTime уже сработали."),

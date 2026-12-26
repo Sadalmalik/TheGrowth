@@ -11,6 +11,7 @@ using TheGrowth.EditorTools.Entities;
 using TheGrowth.EditorTools.Expeditions;
 using TheGrowth.EditorTools.Graphs;
 using TheGrowth.EditorTools.Scripting;
+using TheGrowth.Game.Flow;
 using TheGrowth.Model.Decks;
 using TheGrowth.Model.Expeditions;
 using TheGrowth.Model.GameScripts;
@@ -34,7 +35,8 @@ namespace TheGrowth.EditorTools.Content
     /// конфиги и файлы скриптов проекта вне реестра, графы сцен локаций, на которые локация не ссылается, настройки поля
     /// (<see cref="FieldConfig"/> - ровно один в реестре проекта), ёмкость слотов (<see cref="SlotsConfig"/> - так же), камеры
     /// локаций (<see cref="LocationViewConfig"/> - так же, камера для каждого типа локации;
-    /// предупреждение - у экспедиции нет слота руки), конфиги сущностей (<see cref="EntityModelChecks"/>, с предупреждениями),
+    /// предупреждение - у экспедиции нет слота руки), стартовая локация (<see cref="GameConfig"/> - хаб),
+    /// конфиги сущностей (<see cref="EntityModelChecks"/>, с предупреждениями),
     /// вид конфигов сущностей в полях с <see cref="ModelKindAttribute"/> (<see cref="ModelKindChecks"/>), типы компонентов
     /// сущностей (только в проекте), файлы скриптов сущностей (свойства - только в файлах сущностей), секции файла игровых
     /// событий <c>Game.script</c> (только события <see cref="GameEvents"/>),
@@ -96,6 +98,7 @@ namespace TheGrowth.EditorTools.Content
                 "[Game]/Location View Config",
                 errors);
             ValidateLocationViewConfigs(assets, errors);
+            ValidateGameConfigs(assets, errors);
             ValidateEntities(assets, tags, variables, scripts, isComplete, errors);
             ValidateEntityScripts(assets, scripts, errors);
             ValidateGameScript(assets, scripts, errors);
@@ -425,6 +428,27 @@ namespace TheGrowth.EditorTools.Content
                             config,
                             isWarning: true));
                     }
+                }
+            }
+        }
+
+        // Новая игра начинается в хабе: в экспедицию без героя не войти, и OnGameStarted там не вызывается
+        private static void ValidateGameConfigs(IReadOnlyList<ContentAsset> assets, List<ContentError> errors)
+        {
+            foreach (var config in assets.OfType<GameConfig>())
+            {
+                var location = config.StartLocation;
+                if (location == null)
+                {
+                    errors.Add(Error(ContentErrorKind.InvalidGameConfig, config, "no start location"));
+                }
+                else if (location.Type != LocationType.Hub)
+                {
+                    errors.Add(
+                        Error(
+                            ContentErrorKind.InvalidGameConfig,
+                            config,
+                            $"start location {Describe(location)} is not a hub"));
                 }
             }
         }

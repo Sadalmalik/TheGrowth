@@ -40,6 +40,9 @@ namespace TheGrowth.EditorTools.Content
         /// </summary>
         InvalidLocationViewConfig,
 
+        // Настройки игры (GameConfig): стартовая локация не задана или не хаб
+        InvalidGameConfig,
+
         // Вид карты (CardVisualChecks) или объекта механики (MechanicVisualChecks); предупреждение - вида нет или он неполный
         InvalidVisual,
 

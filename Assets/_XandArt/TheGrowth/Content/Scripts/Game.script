@@ -1,3 +1,19 @@
+OnGameStarted:
+    // Локации
+    open location TestLocation
+    // Герои
+    create Lucia in [inventory]
+    create Stefan in [inventory]
+    create Alfredo in [inventory]
+    // Способности героев
+    create Vision in [inventory]
+    create Confuse in [inventory]
+    create Revolver in [inventory]
+    // Способности игрока: вторая Talisman - чтобы Alfredo, у которого нет своих, хватило на полную руку
+    create Teleport in [inventory]
+    create Talisman in [inventory]
+    create Talisman in [inventory]
+
 OnHubEntered:
     autosave
 

@@ -5,6 +5,8 @@ using TheGrowth.Core.Entities;
 using TheGrowth.Core.Scripting;
 using TheGrowth.EditorTools.Content;
 using TheGrowth.EditorTools.Entities;
+using TheGrowth.Model.Locations;
+using TheGrowth.Tests.EditMode.Locations;
 
 namespace TheGrowth.Tests.EditMode.Content
 {
@@ -84,8 +86,27 @@ namespace TheGrowth.Tests.EditMode.Content
             Assert.AreEqual(1, scripts.Count, string.Join("\n", errors));
             Assert.AreSame(game.Text, scripts[0].Context);
             StringAssert.Contains(
-                "line 7: unknown game event section 'Helper' (game events: OnExpeditionStarted, OnExpeditionEnded, OnHubEntered, OnTurnSkipped)",
+                "line 7: unknown game event section 'Helper' (game events: OnGameStarted, OnExpeditionStarted, OnExpeditionEnded, OnHubEntered, OnTurnSkipped)",
                 scripts[0].Message);
+        }
+
+        [Test]
+        public void GameConfig_StartLocationNotHub_Error()
+        {
+            var hub = LocationTestKit.Location(m_Kit, "Hub", "Hub");
+            var field = LocationTestKit.Location(m_Kit, "Field", "Field", LocationType.Expedition);
+            var valid = LocationTestKit.Config(m_Kit, "Valid", hub);
+            var wrong = LocationTestKit.Config(m_Kit, "Wrong", field);
+            var empty = LocationTestKit.Config(m_Kit, "Empty", null);
+
+            var errors = ContentValidator.Validate(new ContentAsset[] { valid, wrong, empty }, null);
+
+            Assert.AreEqual(2, errors.Count, string.Join("\n", errors));
+            Assert.IsTrue(errors.All(error => error.Kind == ContentErrorKind.InvalidGameConfig && !error.IsWarning));
+            Assert.AreSame(wrong, errors[0].Context);
+            StringAssert.Contains("is not a hub", errors[0].Message);
+            Assert.AreSame(empty, errors[1].Context);
+            StringAssert.Contains("no start location", errors[1].Message);
         }
 
         [Test]

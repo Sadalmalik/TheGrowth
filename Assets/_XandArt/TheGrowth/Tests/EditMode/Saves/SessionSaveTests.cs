@@ -90,8 +90,8 @@ namespace TheGrowth.Tests.EditMode.Saves
             var captured = first.Capture();
             first.Dispose();
 
-            // first, counter и системы сессии: rng, locations, variables, entities, slots, expedition, loadout
-            Assert.That(captured.Sections, Has.Count.EqualTo(9));
+            // first, counter и системы сессии: rng, locations, open_locations, variables, entities, slots, expedition, loadout
+            Assert.That(captured.Sections, Has.Count.EqualTo(10));
             Assert.AreEqual(CounterSystem.Version, captured.GetSection(CounterSystem.Key).Version);
             Assert.AreEqual("hub", (string)captured.GetSection(LocationSystem.Key).Data["current"]);
 

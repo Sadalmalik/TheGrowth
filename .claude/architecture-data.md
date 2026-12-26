@@ -330,7 +330,8 @@ OnStep:
 | `VariablesSystem` | переменные игры (см. «Переменные») | `variables` |
 | `QuestSystem` | активные/завершённые квесты | `quests` |
 | `CraftSystem` | доступные крафты, проект | `craft` |
-| `LocationSystem` | текущая локация, последний хаб (T077), открытые локации | `locations` |
+| `LocationSystem` | текущая локация, последний хаб (T077) | `locations` |
+| `OpenLocationsSystem` (T129) | локации, открытые для экспедиции, в порядке открытия; меняют скрипты (`open location`, `close location`); старт экспедиции список не проверяет; сейв без секции — список пуст; локации нет в контенте или она не экспедиция — предупреждение, пропускается | `open_locations` |
 | `ExpeditionSystem` | активная экспедиция или null | `expedition` |
 | `LoadoutSystem` (T077) | выбор для экспедиции: ссылки на героя и способности | `loadout` |
 | `RngSystem` (Core) | состояние генератора | `rng` |

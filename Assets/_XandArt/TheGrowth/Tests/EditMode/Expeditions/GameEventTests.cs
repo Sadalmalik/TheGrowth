@@ -150,7 +150,9 @@ namespace TheGrowth.Tests.EditMode.Expeditions
         [Test]
         public void TurnSkipped_ContentScript_SpendsTurn_LastTurn_Defeat_MonstersSkipped()
         {
-            Open(CardTestKit.ReadContent("Scripts/Game.script"));
+            Open(
+                CardTestKit.ReadContentSection("Scripts/Game.script", GameEvents.OnTurnSkipped) +
+                CardTestKit.ReadContentSection("Scripts/Game.script", GameEvents.OnExpeditionEnded));
             Start();
             var results = new List<ExpeditionResult>();
             Expedition.Ended += ended => results.Add(ended.Result);

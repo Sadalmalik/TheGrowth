@@ -3,10 +3,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using TheGrowth.Core.Content;
 using TheGrowth.Core.Entities;
 using TheGrowth.Core.Scripting;
+using TheGrowth.Core.Variables;
+using TheGrowth.EditorTools.Content;
 using TheGrowth.Model.Cards;
 using TheGrowth.Model.Slots;
+using UnityEditor;
 
 namespace TheGrowth.Tests.EditMode.Cards
 {
@@ -531,6 +535,13 @@ namespace TheGrowth.Tests.EditMode.Cards
         [TestCaseSource(nameof(ContentScriptPaths))]
         public void ContentScripts_ParseWithoutErrors_InCanonicalFormat(string path)
         {
+            // Скрипты контента ссылаются на конфиги проекта, в наборе их нет
+            var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
+            var content = new ContentScriptResolver(registry);
+            var variables = new VariableScriptResolver(VariableCatalog.FromContent(registry));
+            m_Parser = new ScriptParser(CardTestKit.Language, content, variables);
+            m_Printer = new ScriptPrinter(CardTestKit.Language, content, variables);
+
             AssertRoundTrip(CardTestKit.ReadContent(path));
         }
 

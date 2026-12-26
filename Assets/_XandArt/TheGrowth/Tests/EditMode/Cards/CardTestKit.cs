@@ -526,6 +526,20 @@ namespace TheGrowth.Tests.EditMode.Cards
             return File.ReadAllText(full);
         }
 
+        // Одна секция файла контента: другие секции могут ссылаться на конфиги, которых нет в наборе
+        public static string ReadContentSection(string path, string name)
+        {
+            var text = ReadContent(path).Replace("\r\n", "\n");
+            var sections = ContentValidator.FindSections(text).ToList();
+            var index = sections.FindIndex(section => section.Name == name);
+            Assert.That(index, Is.GreaterThanOrEqualTo(0), $"content file '{path}' has no section '{name}'");
+
+            var lines = text.Split('\n');
+            var start = sections[index].Line - 1;
+            var end = index + 1 < sections.Count ? sections[index + 1].Line - 1 : lines.Length;
+            return string.Join("\n", lines.Skip(start).Take(end - start)) + "\n";
+        }
+
         public void Dispose()
         {
             m_Global?.Dispose();

@@ -68,7 +68,7 @@
 - **Общеигровые скрипты** — отдельный файл (или несколько) с именованными хуками под точки в игре: кнопки UI, триггеры. Объект сцены ссылается на хук по имени (выпадающий список в инспекторе). Валидатор проверяет, что все ссылки на хуки существуют.
 - **Игровые события в скриптах** (решено 2026-11-04; в прототипе — триггеры и команды компонентов `StoryStep`):
   - хуки на основные игровые события — в двух местах: общий файл `Game.script` (работает в любом шаге) и скрипт шага сюжета `<StoryStep>.script` рядом с конфигом шага (активен, пока шаг текущий); на одно событие сначала срабатывает общий файл, затем шаг;
-  - имена — как у хуков карт: `OnStepStarted`, `OnStepEnded`, `OnExpeditionStarted`, `OnExpeditionEnded`, `OnHubEntered`, `OnTurnSkipped` (2026-11-05), `OnInventoryOpened`, ...; подробности события — эвалуаторами контекста (`expedition won`, `[current location]` — не сделан в T077, см. «Игровые события: реализация»), отдельных событий на победу и поражение нет;
+  - имена — как у хуков карт: `OnGameStarted`, `OnStepStarted`, `OnStepEnded`, `OnExpeditionStarted`, `OnExpeditionEnded`, `OnHubEntered`, `OnTurnSkipped` (2026-11-05), `OnInventoryOpened`, ...; подробности события — эвалуаторами контекста (`expedition won`, `[current location]` — не сделан в T077, см. «Игровые события: реализация»), отдельных событий на победу и поражение нет;
   - автосейв по игровым событиям — так же: `OnExpeditionEnded:` + `autosave`;
   - когда: механизм, `Game.script`, события экспедиции и хаба — T077; скрипты шагов — со `StorySystem` (E09); остальные события — со своими системами (инвентарь — E07, крафт и шаги — E09).
 - Импортёр (`ScriptedImporter`) разбирает файл при импорте, ошибки — с номером строки.
@@ -169,6 +169,7 @@ if [$trust_lucia > 3]
 - Сломанные строки (T091): команда — `BrokenCommand` (`Text` — строки файла без общего отступа, вместе с вложенными и продолжениями; `Errors`; заголовок — в `Title`, ID строки — в тексте), свойство — `ScriptProperty.BrokenText` и `Errors`. Ошибка в любой строке команды (`else`, нет `until`, лишний отступ под ней) ломает её целиком; ошибка во вложенной команде — только вложенную. Неизвестное имя свойства и свойство в `.dialog` — сломанная строка.
 - Виды ошибок — `ScriptErrorKind`: `Line`, `UnsetParam`, `Structure`. `ScriptParseResult.IsLoadable` — можно исполнять, `IsWritable` — нет ошибок структуры, печать не теряет строк (при настоящих резолверах; с заглушками запись запрещает `WriteBlocker`).
 - `ContentValidator.ValidateProject` (и сборка) разбирает все скрипты реестра, если других ошибок контента нет; любая ошибка разбора — ошибка контента `InvalidScript`.
+- `GameConfig` (T129): стартовая локация не задана или не хаб — ошибка контента `InvalidGameConfig`.
 - `$имя` и `[узел].имя` — в параметрах-узлах (`Condition`, `Evaluator<T>`, `Value`) и в параметре- переменной (запись, T052).
 - Комментарий `//` с нулевым отступом — ошибка; заголовок `///` — нет (T082). `Title` — свойство `Command`, `ScriptProperty`, `ScriptSection`; у `Comment` не бывает: принтер бросает исключение. В разборе — `OutlineTitle` у строки или секции, привязка в `ParseSession.CheckTitle`.
 - Ограничения на имена: ID файла скриптов — идентификатор (без пробелов, не с цифры), иначе на него нельзя сослаться; ID персонажа не должен совпадать с ключевым словом команды (иначе реплика `Имя: текст` неоднозначна). Проверяет валидатор.
@@ -349,7 +350,7 @@ if [$trust_lucia > 3]
 
 Код: `Code/Model/GameScripts/` (`GameEvents` — имена и ID файла, `GameEventSystem`), вызовы — `ExpeditionSystem` (Model) и `GameFlow` (Game), условие `expedition won` и данные события `ExpeditionEnded` — `Code/Model/Expeditions/`, команда `autosave` и `IAutosaveRequests` — `Code/Core/Saves/`, проверка секций — `ContentValidator.ValidateGameScript`. Пример — `Content/Scripts/Game.script`. Тесты — `Tests/EditMode/Expeditions/GameEventTests.cs`, `Tests/EditMode/Flow/`.
 
-- Файл событий — `Game.script` (ID `Game`, `GameEvents.ScriptId`) в папке контента; секции — только события `OnExpeditionStarted`, `OnExpeditionEnded`, `OnHubEntered`, `OnTurnSkipped`. Другая секция — ошибка валидатора контента (`InvalidScript`, `line N: unknown game event section '...'`): вспомогательные секции — в других файлах (`call Файл.Секция`). Файла или секции нет — событие ничего не делает.
+- Файл событий — `Game.script` (ID `Game`, `GameEvents.ScriptId`) в папке контента; секции — только события `OnGameStarted`, `OnExpeditionStarted`, `OnExpeditionEnded`, `OnHubEntered`, `OnTurnSkipped`. Другая секция — ошибка валидатора контента (`InvalidScript`, `line N: unknown game event section '...'`): вспомогательные секции — в других файлах (`call Файл.Секция`). Файла или секции нет — событие ничего не делает.
 - `GameEventSystem.Invoke(событие, данные...)` (система сессии, без состояния): секция события файла `Game` — отдельный запуск `ScriptRunner.Run` с данными события в контексте; ошибка в скрипте логируется и не прерывает вызывающего. Имя события — константа `GameEvents` (проверку имени секций делает валидатор). E09 добавит после общего файла скрипт текущего шага сюжета.
 - Когда:
 
@@ -358,6 +359,7 @@ if [$trust_lucia > 3]
   | `OnExpeditionStarted` | `ExpeditionSystem.Start` | после раскладки (после `OnPlacedFirstTime` всех карт), в одном запуске кода с ней |
   | `OnTurnSkipped` | `ExpeditionSystem.SkipTurn` | как действие пропуска: внутри действия, до хода монстров; `Cards.SpendTurn`, `end expedition` принимаются |
   | `OnExpeditionEnded` | `ExpeditionSystem.ConfirmEnd` из `GameFlow.ChangeLocationAsync` | после «Продолжить» на экране итогов, до выгрузки локации, один раз; сохранились при открытом экране — после загрузки и «Продолжить». Герой и способности в инвентаре (T106) |
+  | `OnGameStarted` | `NewGameRequest` | после создания сессии, до загрузки стартовой локации, один раз (T129); переход ждёт скрипт; загрузка и Play из сцены экспедиции не вызывают. Стартовые карты и `open location` / `close location` |
   | `OnHubEntered` | `EnterLocationRequest` в хаб, `LeaveExpeditionRequest` | после входа в хаб; новая игра и загрузка не вызывают |
 
 - Одна активность: `OnExpeditionStarted` и `OnTurnSkipped` вызываются внутри `ScriptRunner.RunCode` действия (или старта) — исполнитель не простаивает между скриптами действия, конца хода и события, сохранение встаёт только после всего. `OnExpeditionEnded` — отдельный запуск внутри перехода. `ExpeditionSystem.Start` теперь сам — запуск кода (`expedition <локация>: start`), раскладка — вложенный.
