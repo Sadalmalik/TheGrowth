@@ -108,7 +108,7 @@ namespace TheGrowth.UI.Root
                 return;
 
             var top = Top;
-            if (top != null && top.Cancel())
+            if (top != null && (cancel ? top.Cancel() : top.CancelByPause()))
                 return;
 
             if (pause)

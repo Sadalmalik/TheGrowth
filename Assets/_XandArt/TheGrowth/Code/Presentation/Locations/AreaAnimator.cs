@@ -4,6 +4,7 @@ using TheGrowth.Architecture.IOC;
 using TheGrowth.Core.Content;
 using TheGrowth.Model.Locations;
 using TheGrowth.Presentation.Cards;
+using TheGrowth.Presentation.Slots;
 
 namespace TheGrowth.Presentation.Locations
 {
@@ -25,6 +26,9 @@ namespace TheGrowth.Presentation.Locations
 
         [Inject]
         private CardInteraction m_Interaction;
+
+        [Inject]
+        private InventoryHand m_Inventory;
 
         [Inject]
         private InputService m_Input;
@@ -59,6 +63,7 @@ namespace TheGrowth.Presentation.Locations
 
             // Скрипт мог начаться, пока игрок держит карту
             m_Interaction.Cancel();
+            m_Inventory.Close();
 
             // Переход начал параллельный скрипт
             var token = m_Lifetime.Token;

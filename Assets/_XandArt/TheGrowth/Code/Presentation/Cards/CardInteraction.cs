@@ -8,6 +8,7 @@ using TheGrowth.Core.Entities;
 using TheGrowth.Model.Entities;
 using TheGrowth.Model.Expeditions;
 using TheGrowth.Model.Graphs;
+using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Locations;
 using TheGrowth.Presentation.Slots;
@@ -22,8 +23,10 @@ namespace TheGrowth.Presentation.Cards
     /// возвращается на место, модель не меняется. Ввод заблокирован или действие больше не принимается - взятая карта
     /// возвращается, выделение снимается. Устройство ввода каждый кадр вызывает <see cref="Update"/> для взятой карты и
     /// <see cref="CheckSelection"/> для выделенной.
+    /// <para>В хабе взять можно карту развёрнутого инвентаря (<see cref="InventoryHand"/>); мест для неё нет, поэтому она всегда
+    /// возвращается.</para>
     /// </summary>
-    public sealed class CardInteraction : SharedObject
+    public sealed class CardInteraction : SharedObject, ISceneCancel
     {
         // Подсвеченные слоты и карты, повторяющие реакцию, пока карта взята или выделена
         private readonly List<SlotView> m_HighlightedSlots = new List<SlotView>();
@@ -40,6 +43,9 @@ namespace TheGrowth.Presentation.Cards
         private SlotPresenter m_Presenter;
 
         [Inject]
+        private InventoryHand m_Inventory;
+
+        [Inject]
         private CardViewPool m_Cards;
 
         [Inject]
@@ -50,6 +56,9 @@ namespace TheGrowth.Presentation.Cards
 
         [Inject]
         private IContentRegistry m_Content;
+
+        [Inject]
+        private SceneCancel m_SceneCancel;
 #pragma warning restore CS0649
 
         private CardDragMotion m_Motion;
@@ -67,7 +76,7 @@ namespace TheGrowth.Presentation.Cards
         private bool CanHold => IsActive && m_Presenter.IsHeld(Held);
 
         // Действия с картами доступны; UI от этого не зависит
-        public bool IsActive => !m_Input.IsBlocked && m_Expedition.CanAct;
+        public bool IsActive => !m_Input.IsBlocked && (m_Expedition.CanAct || m_Inventory.CanAct);
 
         // Карта под указателем, которую можно взять
         public Entity Hovered { get; private set; }
@@ -80,8 +89,15 @@ namespace TheGrowth.Presentation.Cards
         // Выделенная тапом карта: приподнята, ее допустимые места подсвечены
         public Entity Selected { get; private set; }
 
+        public override void Init()
+        {
+            m_SceneCancel.Attach(this);
+        }
+
         public override void Dispose()
         {
+            // Инжект области не удался: Dispose вызывается без Init
+            m_SceneCancel?.Detach(this);
             Hovered = null;
             Focused = null;
             Held = null;
@@ -94,6 +110,9 @@ namespace TheGrowth.Presentation.Cards
         // Карта под указателем или null; у касания наведения нет, поэтому выделение снимается
         public void Point(Entity card)
         {
+            if (m_Inventory.IsHidden(card))
+                card = null;
+
             Deselect();
             bool isActive = IsActive;
             bool canPoint = Held == null && isActive;
@@ -156,12 +175,14 @@ namespace TheGrowth.Presentation.Cards
 
         private bool CanTake(Entity card)
         {
-            return card != null && !m_Expedition.GetAllowedMoves(card).IsEmpty;
+            return card != null && (m_Inventory.Contains(card) || !m_Expedition.GetAllowedMoves(card).IsEmpty);
         }
 
         public IEnumerable<Entity> GetTakeableCards()
         {
-            return IsActive ? m_Expedition.GetTakeableCards() : Enumerable.Empty<Entity>();
+            return IsActive
+                ? m_Expedition.GetTakeableCards().Concat(m_Inventory.VisibleCards)
+                : Enumerable.Empty<Entity>();
         }
 
         public void SkipTurn()
@@ -173,7 +194,7 @@ namespace TheGrowth.Presentation.Cards
         // false - карту взять нельзя
         public bool TryTake(Entity card)
         {
-            if (Held != null || !TryShowTargets(card))
+            if (Held != null || !TryShowTargets(card, canBeEmpty: m_Inventory.Contains(card)))
                 return false;
 
             Held = card;
@@ -183,14 +204,14 @@ namespace TheGrowth.Presentation.Cards
             return true;
         }
 
-        // Подсветить места, куда можно положить карту, вместо прежнего выделения; false - взять ее нельзя, ничего не изменилось
-        private bool TryShowTargets(Entity card)
+        // Подсветить допустимые места вместо прежнего выделения, canBeEmpty - их может не быть; false - карту взять нельзя
+        private bool TryShowTargets(Entity card, bool canBeEmpty = false)
         {
             if (card == null || !IsActive || m_Presenter.FindCard(card) == null)
                 return false;
 
             var allowed = m_Expedition.GetAllowedMoves(card);
-            if (allowed.IsEmpty)
+            if (allowed.IsEmpty && !canBeEmpty)
                 return false;
 
             Deselect();
@@ -291,6 +312,16 @@ namespace TheGrowth.Presentation.Cards
             var card = Held;
             ClearHeld();
             m_Presenter.Release(card);
+        }
+
+        // Взятая карта возвращается, следующая отмена сворачивает инвентарь
+        public bool TryCancel()
+        {
+            if (Held == null)
+                return m_Inventory.Close();
+
+            Cancel();
+            return true;
         }
 
         private void ClearHeld()

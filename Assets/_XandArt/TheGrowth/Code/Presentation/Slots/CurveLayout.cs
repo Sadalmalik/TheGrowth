@@ -37,13 +37,19 @@ namespace TheGrowth.Presentation.Slots
         {
             var step = count > 1 ? Mathf.Min(m_MaxStep, 1f / (count - 1)) : 0f;
             var t = 0.5f + (index - (count - 1) * 0.5f) * step;
-            var position = BezierUtils.EvaluateQuadratic(m_Start, m_End, m_Pivot, t);
+            var pose = GetCurvePose(m_Start, m_Pivot, m_End, t);
+            pose.position += Vector3.up * (index * m_HeightStep);
+            return pose;
+        }
 
-            var tangent = Vector3.Lerp(m_Pivot - m_Start, m_End - m_Pivot, t);
+        // Точка кривой, верх карты - поперек нее
+        internal static Pose GetCurvePose(Vector3 start, Vector3 pivot, Vector3 end, float t)
+        {
+            var position = BezierUtils.EvaluateQuadratic(start, end, pivot, t);
+            var tangent = Vector3.Lerp(pivot - start, end - pivot, t);
             tangent.y = 0f;
             var forward = Vector3.Cross(tangent, Vector3.up);
-
-            return new Pose(position + Vector3.up * (index * m_HeightStep), Quaternion.LookRotation(forward, Vector3.up));
+            return new Pose(position, Quaternion.LookRotation(forward, Vector3.up));
         }
 
         public override int GetSortingOrder(int index)

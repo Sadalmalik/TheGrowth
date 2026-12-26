@@ -2,6 +2,7 @@ using System;
 using R3;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Architecture.MVVM;
+using TheGrowth.Model.Locations;
 using TheGrowth.UI.Flow;
 using TheGrowth.UI.Hub;
 using TheGrowth.UI.Root;
@@ -20,6 +21,9 @@ namespace TheGrowth.UI.Observers
 
         [Inject]
         private IUIFlow m_Flow;
+
+        [Inject]
+        private SceneCancel m_Scene;
 #pragma warning restore CS0649
 
         private IDisposable m_StateSubscription;
@@ -32,7 +36,7 @@ namespace TheGrowth.UI.Observers
         private void HandleState(UIFlowState state)
         {
             if (state == UIFlowState.Hub)
-                m_Root.Hub.Open(new HubViewModel(m_UI));
+                m_Root.Hub.Open(new HubViewModel(m_UI, m_Scene));
             else
                 m_Root.Hub.Close();
         }

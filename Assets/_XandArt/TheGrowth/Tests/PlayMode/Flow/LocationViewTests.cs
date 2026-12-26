@@ -20,7 +20,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
 {
     /// <summary>
     /// Камера и рука в настоящих сценах: созданы при входе, вид как задан в сцене и префабе, смена хаб - экспедиция - хаб,
-    /// ввод в хабе без поля и карт.
+    /// ввод в хабе при свёрнутом инвентаре.
     /// </summary>
     public sealed class LocationViewTests : ExpeditionSceneFixture
     {
@@ -167,7 +167,9 @@ namespace TheGrowth.Tests.PlayMode.Flow
         private void AssertHub(LocationCamera camera)
         {
             AssertView(camera, LocationType.Hub);
-            Assert.IsEmpty(Object.FindObjectsByType<SlotView>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+            var slot = Object.FindObjectsByType<SlotView>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single();
+            Assert.AreEqual(SlotIds.Inventory, slot.SlotId);
+            Assert.IsTrue(slot.transform.IsChildOf(camera.ScreenNode));
         }
 
         // Старт - из сцены, вид - из префаба: их числа настраивает дизайнер

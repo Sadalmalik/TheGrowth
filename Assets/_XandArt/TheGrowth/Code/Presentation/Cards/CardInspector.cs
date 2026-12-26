@@ -34,6 +34,9 @@ namespace TheGrowth.Presentation.Cards
         private SlotPresenter m_Presenter;
 
         [Inject]
+        private InventoryHand m_Inventory;
+
+        [Inject]
         private CardViewPool m_Cards;
 
         [Inject]
@@ -65,6 +68,7 @@ namespace TheGrowth.Presentation.Cards
                 || card == null
                 || !m_Interaction.IsActive
                 || m_Interaction.Held != null
+                || m_Inventory.IsHidden(card)
                 || !card.TryGet<CardBrain>(out CardBrain brain)
                 || !brain.IsFaceUp)
                 return false;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Core.Entities;
 using TheGrowth.Presentation.Locations;
@@ -10,7 +11,8 @@ namespace TheGrowth.Presentation.Cards
 {
     /// <summary>
     /// Геймпад над картами: левый стик или крестовина выбирает карту, которую можно взять, A берёт и кладёт, правый стик ведёт
-    /// взятую карту, B возвращает её, Y - осмотр (правый стик вращает), X пропускает ход. Стоит рядом с камерой локации.
+    /// взятую карту, B возвращает её, Y - осмотр (правый стик вращает), X пропускает ход; View - развернуть и свернуть инвентарь,
+    /// выбор карты в нём прокручивает ряд. Стоит рядом с камерой локации.
     /// Включается сам, когда геймпад использован, и уступает указателю, когда тот сдвинут (<see cref="GamepadCursor"/>).
     /// </summary>
     [DisallowMultipleComponent]
@@ -50,6 +52,9 @@ namespace TheGrowth.Presentation.Cards
 
         [Inject]
         private GamepadCursor m_Cursor;
+
+        [Inject]
+        private InventoryHand m_Inventory;
 #pragma warning restore CS0649
 
         private readonly List<Entity> m_Cards = new List<Entity>();
@@ -160,7 +165,16 @@ namespace TheGrowth.Presentation.Cards
                 return;
             }
 
-            if (canAct && hasInput)
+            if (gamepad.selectButton.wasPressedThisFrame && m_Inventory.IsAvailable)
+            {
+                m_Inventory.Toggle();
+                SelectVisible();
+            }
+            else if (IsRowStep(step))
+            {
+                m_Selected = m_Inventory.SelectNext(m_Selected, (int)Mathf.Sign(step.x)) ?? m_Selected;
+            }
+            else if (canAct && hasInput)
             {
                 // Без выбранной карты первое нажатие только выбирает
                 if (m_Cursor.Position == null || m_Interaction.Hovered == null)
@@ -178,13 +192,32 @@ namespace TheGrowth.Presentation.Cards
 
             m_Interaction.Point(m_Selected);
 
-            // Сыгранная карта уезжает с поля - камера за ней не идет
-            m_Cursor.IsFollowed = m_Interaction.Hovered != null;
-            if (!m_Cursor.IsFollowed)
+            // Сыгранная карта уезжает с поля - камера за ней не идет; ряд инвентаря движется вместе с камерой
+            m_Cursor.IsFollowed = m_Interaction.Hovered != null && !m_Inventory.Contains(m_Selected);
+            if (m_Interaction.Hovered == null)
                 return;
 
             var view = m_Presenter.FindCard(m_Selected);
             m_Cursor.MoveTo(GetScreenPoint(view));
+        }
+
+        // Карта, выбранная в развернутом ряду: она может быть и за краем экрана
+        private bool IsRowStep(Vector2 step)
+        {
+            return m_Cursor.Position != null
+                && Mathf.Abs(step.x) > Mathf.Abs(step.y)
+                && m_Inventory.Contains(m_Selected);
+        }
+
+        // Первая карта развернутого ряда
+        private void SelectVisible()
+        {
+            var card = m_Inventory.VisibleCards.FirstOrDefault();
+            if (card == null)
+                return;
+
+            m_Selected = card;
+            m_Cursor.MoveTo(GetScreenPoint(m_Presenter.FindCard(card)));
         }
 
         // Направление шага; удерживаемый стик повторяет шаг через интервал

@@ -13,13 +13,19 @@ namespace TheGrowth.UI.Root
             => true;
 
         /// <summary>
-        /// Отмена (Esc, B, Start), когда окно верхнее. По умолчанию закрывает окно. false - окно отмену не принимает
+        /// Отмена (Esc, B), когда окно верхнее. По умолчанию закрывает окно. false - окно отмену не принимает
         /// (главное меню, экран загрузки).
         /// </summary>
         public virtual bool Cancel()
         {
             Close();
             return true;
+        }
+
+        // Start и кнопка меню, когда окно верхнее. По умолчанию - как отмена; false - открыть паузу
+        public virtual bool CancelByPause()
+        {
+            return Cancel();
         }
 
         public void Close()

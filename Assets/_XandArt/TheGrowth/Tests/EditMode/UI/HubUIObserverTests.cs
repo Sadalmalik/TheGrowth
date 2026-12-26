@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheGrowth.Core.Saves;
 using TheGrowth.Model;
+using TheGrowth.Model.Locations;
 using TheGrowth.UI.Flow;
 using TheGrowth.UI.Observers;
 
@@ -91,6 +92,28 @@ namespace TheGrowth.Tests.EditMode.UI
             Assert.IsNotNull(m_Kit.Root.Hub.Value, "the window stays under the pause");
         }
 
+        // Развернутый инвентарь: Esc и B - ему, Start и кнопка меню - паузе
+        [Test]
+        public void SceneCancels_PauseStaysClosed_UntilStart()
+        {
+            m_Kit.Flow.StateProperty.Value = UIFlowState.Hub;
+            var scene = new TestScene();
+            m_Session.Get<SceneCancel>().Attach(scene);
+
+            m_Kit.UI.HandleInput(cancel: true, pause: true);
+            m_Kit.UI.HandleInput(cancel: true, pause: false);
+            Assert.AreEqual(2, scene.CancelCount);
+            Assert.IsNull(m_Kit.Root.Pause.Value);
+
+            m_Kit.UI.HandleInput(cancel: false, pause: true);
+            Assert.IsNotNull(m_Kit.Root.Pause.Value);
+            Assert.AreEqual(2, scene.CancelCount);
+
+            m_Kit.UI.HandleInput(cancel: true, pause: true);
+            Assert.IsNull(m_Kit.Root.Pause.Value, "the pause is above the scene");
+            Assert.AreEqual(2, scene.CancelCount);
+        }
+
         [Test]
         public void Escape_WithHubWindow_OpensPause()
         {
@@ -100,6 +123,18 @@ namespace TheGrowth.Tests.EditMode.UI
 
             Assert.IsNotNull(m_Kit.Root.Pause.Value);
             Assert.IsNotNull(m_Kit.Root.Hub.Value);
+        }
+
+        // Всегда есть что отменить
+        private sealed class TestScene : ISceneCancel
+        {
+            public int CancelCount { get; private set; }
+
+            public bool TryCancel()
+            {
+                CancelCount++;
+                return true;
+            }
         }
     }
 }

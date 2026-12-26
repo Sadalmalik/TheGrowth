@@ -66,6 +66,9 @@ namespace TheGrowth.Presentation.Locations
         public Transform ScreenNode => m_ScreenNode;
         public CameraArea Area { get; private set; }
 
+        // Видимая ширина плоскости ScreenNode в его координатах; высота у любой камеры одна
+        public float ScreenWidth => GetScreenHeight(ScreenDistance, ScreenFieldOfView) * m_Camera.aspect;
+
         internal void Initialize(CameraArea area)
         {
             Area = area;

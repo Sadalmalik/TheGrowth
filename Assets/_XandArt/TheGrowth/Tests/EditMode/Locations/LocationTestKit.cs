@@ -13,6 +13,7 @@ namespace TheGrowth.Tests.EditMode.Locations
     public sealed class LocationTestKit
     {
         private const string HandPath = "Assets/_XandArt/TheGrowth/Prefabs/Expedition/Hand.prefab";
+        private const string HubScreenPath = "Assets/_XandArt/TheGrowth/Prefabs/Locations/HubScreen.prefab";
         private const string CameraPath = "Assets/_XandArt/TheGrowth/Prefabs/Locations/LocationCamera.prefab";
 
         private readonly List<GameObject> m_Objects = new List<GameObject>();
@@ -40,14 +41,15 @@ namespace TheGrowth.Tests.EditMode.Locations
             return config;
         }
 
-        // Для входа в локацию любого типа, камера - из проекта. Рука - по запросу: ее картам нужен CardViewConfig
-        public static LocationViewConfig Views(ContentTestKit kit, bool hasHand = false)
+        // Для входа в локацию любого типа, камера - из проекта. Рука и инвентарь - по запросу: их картам нужен CardViewConfig
+        public static LocationViewConfig Views(ContentTestKit kit, bool hasHand = false, bool hasInventory = false)
         {
+            var hubScreen = hasInventory ? AssetDatabase.LoadAssetAtPath<GameObject>(HubScreenPath) : null;
             var hand = hasHand ? AssetDatabase.LoadAssetAtPath<GameObject>(HandPath) : null;
             var camera = AssetDatabase.LoadAssetAtPath<LocationCamera>(CameraPath);
             var config = kit.Asset<LocationViewConfig>("LocationViewConfig");
             config.Set(
-                new LocationViewEntry(LocationType.Hub, camera),
+                new LocationViewEntry(LocationType.Hub, camera, hubScreen),
                 new LocationViewEntry(LocationType.Expedition, camera, hand));
             return config;
         }

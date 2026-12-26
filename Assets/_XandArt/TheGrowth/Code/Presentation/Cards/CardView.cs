@@ -76,6 +76,9 @@ namespace TheGrowth.Presentation.Cards
         // Последнее перемещение - из тех, которых ждет модель
         private bool m_IsMovementAwaited;
 
+        // Закрыта раскладкой: видна рубашка, какой бы стороной карта ни лежала в модели
+        private bool m_IsCovered;
+
         public Transform Reaction => m_Reaction;
         public Transform Tilt => m_Tilt;
         public Transform Flip => m_Flip;
@@ -102,6 +105,8 @@ namespace TheGrowth.Presentation.Cards
         // Показываемая карта; вьюха свободна - null
         public Entity Entity { get; private set; }
 
+        private bool IsFaceShown => !m_IsCovered && (m_Brain?.IsFaceUp ?? true);
+
         internal void Bind(Entity entity, CardViewConfig config, VariableCatalog variables)
         {
             if (Entity != null)
@@ -125,14 +130,15 @@ namespace TheGrowth.Presentation.Cards
             if (m_Brain != null)
                 m_Brain.FaceChanged += HandleFaceChanged;
 
-            SetFaceUp(m_Brain?.IsFaceUp ?? true);
+            m_Flip.localRotation = GetFlipRotation(IsFaceShown);
             if (m_Spine != null)
                 m_Spine.Show(entity.GetRequired<CardVisual>());
         }
 
         private void HandleFaceChanged(CardBrain brain)
         {
-            FlipAsync(brain.IsFaceUp).Forget();
+            if (!m_IsCovered)
+                FlipAsync(delay: 0f, isAwaited: true).Forget();
         }
 
         private void HandleVariableChanged(VariableChanged change)
@@ -215,6 +221,7 @@ namespace TheGrowth.Presentation.Cards
                 m_Brain.FaceChanged -= HandleFaceChanged;
 
             m_Brain = null;
+            m_IsCovered = false;
             Entity = null;
             m_NumberVariable = null;
             MovementAnimator.Stop();
@@ -339,22 +346,55 @@ namespace TheGrowth.Presentation.Cards
             }
         }
 
-        // Подъем на месте и поворот - один профиль
-        private async UniTaskVoid FlipAsync(bool isFaceUp)
+        // Закрыть карту рубашкой или показать стороной из модели через delay секунд; модель этого не ждет
+        public void SetCovered(bool isCovered, float delay)
         {
-            BeginAnimation();
+            bool wasFaceShown = IsFaceShown;
+            m_IsCovered = isCovered;
+            bool isChanged = IsFaceShown != wasFaceShown;
+
+            // Прежний поворот еще не начат: отменяется или получает новую задержку. Идущий сразу сменяется обратным
+            bool isDelayed = FlipAnimator.IsDelayed;
+            bool isTurning = FlipAnimator.IsPlaying && !isDelayed;
+            if (isChanged && isDelayed)
+                FlipAnimator.Stop();
+            else if (isChanged || isDelayed)
+                FlipAsync(isTurning ? 0f : delay, isAwaited: false).Forget();
+        }
+
+        // То же без анимации
+        public void SetCoveredAtOnce(bool isCovered)
+        {
+            bool wasFaceShown = IsFaceShown;
+            m_IsCovered = isCovered;
+            if (IsFaceShown == wasFaceShown && !FlipAnimator.IsDelayed)
+                return;
+
+            FlipAnimator.Stop();
+            ResetNode(m_Flip);
+            m_Flip.localRotation = GetFlipRotation(IsFaceShown);
+        }
+
+        // К видимой стороне; подъем на месте и поворот - один профиль
+        private async UniTaskVoid FlipAsync(float delay, bool isAwaited)
+        {
+            if (isAwaited)
+                BeginAnimation();
+
             try
             {
                 await FlipAnimator.MoveTo(
                     m_Animations.Flip,
                     Vector3.zero,
-                    GetFlipRotation(isFaceUp),
+                    GetFlipRotation(IsFaceShown),
                     m_Animations.MoveTime,
-                    CancellationToken.None);
+                    CancellationToken.None,
+                    delay);
             }
             finally
             {
-                EndAnimation();
+                if (isAwaited)
+                    EndAnimation();
             }
         }
 
@@ -448,12 +488,6 @@ namespace TheGrowth.Presentation.Cards
         {
             ReactionAnimator.Stop();
             ResetNode(m_Reaction);
-        }
-
-        // Без анимации
-        public void SetFaceUp(bool isFaceUp)
-        {
-            m_Flip.localRotation = GetFlipRotation(isFaceUp);
         }
 
         public static Quaternion GetFlipRotation(bool isFaceUp)

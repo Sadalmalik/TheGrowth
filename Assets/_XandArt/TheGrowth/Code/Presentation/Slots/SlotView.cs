@@ -36,11 +36,16 @@ namespace TheGrowth.Presentation.Slots
         // Луч попадает в прямоугольник size вокруг слота; distance - от точки попадания до центра
         public bool TryGetDistance(Ray ray, Vector2 size, out float distance)
         {
+            return TryGetDistance(transform, ray, size, out distance);
+        }
+
+        internal static bool TryGetDistance(Transform place, Ray ray, Vector2 size, out float distance)
+        {
             distance = 0f;
-            if (!new Plane(transform.up, transform.position).Raycast(ray, out float enter))
+            if (!new Plane(place.up, place.position).Raycast(ray, out float enter))
                 return false;
 
-            var point = transform.InverseTransformPoint(ray.GetPoint(enter));
+            var point = place.InverseTransformPoint(ray.GetPoint(enter));
             distance = new Vector2(point.x, point.z).magnitude;
             return Mathf.Abs(point.x) <= size.x * 0.5f && Mathf.Abs(point.z) <= size.y * 0.5f;
         }

@@ -17,7 +17,8 @@ MonoBehaviour:
   - m_Type: 0
     m_Camera: {fileID: 2552790727346839575, guid: b111fe7fd294ffe4a8b2eef53fb8815c,
       type: 3}
-    m_Screen: {fileID: 0}
+    m_Screen: {fileID: 7142066508947289160, guid: 89e30f5c56c74181bf1afa1d82b34fc9,
+      type: 3}
   - m_Type: 1
     m_Camera: {fileID: 6051539872308850363, guid: 6d610d2cd4bfa074f9735345682272fb,
       type: 3}

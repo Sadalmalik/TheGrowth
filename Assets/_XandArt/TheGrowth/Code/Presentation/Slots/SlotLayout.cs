@@ -11,6 +11,9 @@ namespace TheGrowth.Presentation.Slots
         // Карты ряда сдвигаются по очереди, остальных раскладок - вместе
         public virtual bool IsRow => false;
 
+        // Карты показаны рубашкой вверх, как бы они ни лежали в модели; меняется только вместе с местами карт
+        public virtual bool IsFaceDown => false;
+
         // index 0 - нижняя карта
         public abstract Pose GetPose(int index, int count, float thickness);
 

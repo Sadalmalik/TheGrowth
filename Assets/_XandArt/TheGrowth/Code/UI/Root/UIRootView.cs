@@ -18,6 +18,8 @@ namespace TheGrowth.UI.Root
     /// Связывает <c>GameStarter</c>: <see cref="Initialize"/> после сборки глобальной области, <see cref="Shutdown"/>
     /// перед её уничтожением.
     /// </summary>
+    // До ввода сцены: отмена, которая вернула взятую карту, не должна в том же кадре свернуть инвентарь
+    [DefaultExecutionOrder(-20)]
     [DisallowMultipleComponent]
     public sealed class UIRootView : MonoBehaviour
     {
