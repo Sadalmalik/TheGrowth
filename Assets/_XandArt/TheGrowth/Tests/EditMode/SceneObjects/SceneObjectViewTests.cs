@@ -441,6 +441,29 @@ namespace TheGrowth.Tests.EditMode.SceneObjects
             StringAssert.Contains("'Stella' has OnClicked in its script, but no collider", error.Message);
         }
 
+        // script null - модель без скрипта
+        [TestCase(null, false)]
+        [TestCase("OnStart:\n    autosave\n", false)]
+        [TestCase("OnClicked:\n    autosave\n", true)]
+        public void ValidateProject_ExitNeedsOnClicked(string script, bool isValid)
+        {
+            AssetDatabase.CreateFolder("Assets", Path.GetFileName(TempFolder));
+            if (script != null)
+                File.WriteAllText($"{TempFolder}/Door.script", script);
+
+            var door = EntityModelEditing.CreatePreset(EntityKind.SceneObject);
+            AssetDatabase.CreateAsset(door, $"{TempFolder}/Door.asset");
+            if (script != null)
+                AssetDatabase.ImportAsset($"{TempFolder}/Door.script");
+
+            var errors = ContentValidator.ValidateProject(CreateLocation(door, isExit: true), TempFolder);
+
+            var exitErrors = errors.Where(error => error.Message.Contains("area exit 'Stella' has no OnClicked")).ToList();
+            Assert.AreEqual(isValid ? 0 : 1, exitErrors.Count, string.Join("\n", errors));
+            Assert.IsTrue(exitErrors.All(error => error.Kind == ContentErrorKind.InvalidSceneObject));
+            Assert.IsTrue(exitErrors.All(error => error.Path == $"{TempFolder}/GarageScene.unity"));
+        }
+
         // Проверяется файл на диске, несохраненные правки открытой сцены остаются
         [Test]
         public void ValidateProject_OpenSceneWithChanges_IsKept()
@@ -473,12 +496,12 @@ namespace TheGrowth.Tests.EditMode.SceneObjects
         }
 
         // Локация со сценой GarageScene, в сцене - вьюха Stella без коллайдера; model null - и без конфига
-        private static ContentRegistry CreateLocation(EntityModel model = null)
+        private static ContentRegistry CreateLocation(EntityModel model = null, bool isExit = false)
         {
             if (!AssetDatabase.IsValidFolder(TempFolder))
                 AssetDatabase.CreateFolder("Assets", Path.GetFileName(TempFolder));
 
-            SaveScene("GarageScene", model);
+            SaveScene("GarageScene", model, isExit);
             var location = ScriptableObject.CreateInstance<LocationModel>();
             location.SetId("garage");
             using (var serialized = new SerializedObject(location))
@@ -500,13 +523,16 @@ namespace TheGrowth.Tests.EditMode.SceneObjects
         }
 
         // Файл сцены - содержимое префаба (формат один): сцену в памяти рядом с безымянной сценой тестов не сохранить
-        private static void SaveScene(string name, EntityModel model = null)
+        private static void SaveScene(string name, EntityModel model = null, bool isExit = false)
         {
             var root = new GameObject("Root", typeof(LocationRoot));
             var view = new GameObject("Stella").AddComponent<SceneObjectView>();
             view.transform.SetParent(root.transform);
             view.Set(model, null, null);
             view.gameObject.SetActive(false);
+            if (isExit)
+                root.AddComponent<CameraArea>().SetExit(view);
+
             var prefabPath = $"{TempFolder}/{name}.prefab";
             PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             Object.DestroyImmediate(root);

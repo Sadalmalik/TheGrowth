@@ -43,11 +43,14 @@ namespace TheGrowth.Presentation.SceneObjects
             Hovered?.SetHovered(true);
         }
 
-        // Клики не принимаются - ничего
-        public void Click(IPointerObject target)
+        // Клики не принимаются - false
+        public bool Click(IPointerObject target)
         {
-            if (CanClick(target))
-                target.Click();
+            if (!CanClick(target))
+                return false;
+
+            target.Click();
+            return true;
         }
 
         private bool CanClick(IPointerObject target)

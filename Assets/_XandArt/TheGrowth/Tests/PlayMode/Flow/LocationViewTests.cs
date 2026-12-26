@@ -8,7 +8,6 @@ using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Cards;
 using TheGrowth.Presentation.Locations;
-using TheGrowth.Presentation.Slots;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -157,25 +156,24 @@ namespace TheGrowth.Tests.PlayMode.Flow
             Assert.AreEqual(state, Flow.State);
         }
 
-        // Единственная камера локации; кроме нее - только камера меню сцены Main
+        // Включена одна камера локации - активной области; кроме нее - только камера меню сцены Main
         private static LocationCamera GetCamera()
         {
             Assert.That(Camera.allCameras.Select(camera => camera.name), Is.EquivalentTo(new[] { "MenuCamera", "Camera" }));
-            return Object.FindObjectsByType<LocationCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single();
+            return Object.FindObjectsByType<LocationCamera>(FindObjectsSortMode.None).Single();
         }
 
         private void AssertHub(LocationCamera camera)
         {
             AssertView(camera, LocationType.Hub);
-            var slot = Object.FindObjectsByType<SlotView>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single();
-            Assert.AreEqual(SlotIds.Inventory, slot.SlotId);
+            var slot = Presenter.FindSlot(SlotIds.Inventory);
             Assert.IsTrue(slot.transform.IsChildOf(camera.ScreenNode));
         }
 
         // Старт - из сцены, вид - из префаба: их числа настраивает дизайнер
         private void AssertView(LocationCamera location, LocationType type)
         {
-            var area = Object.FindObjectsByType<CameraArea>(FindObjectsSortMode.None).Single();
+            var area = location.Area;
             Assert.AreEqual(area.ToWorld(area.Clamp(Vector3.zero)), location.transform.position);
 
             var prefab = Content.GetSingle<LocationViewConfig>().GetEntry(type).Camera;

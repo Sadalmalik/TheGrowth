@@ -1,50 +1,63 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
 using TheGrowth.Core.Content;
 using TheGrowth.Core.Entities;
 using TheGrowth.Game.Flow;
 using TheGrowth.Model.Expeditions;
+using TheGrowth.Model.Graphs;
 using TheGrowth.Model.Heroes;
 using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Cards;
 using TheGrowth.Presentation.Expeditions;
 using TheGrowth.Presentation.Locations;
+using TheGrowth.Presentation.SceneObjects;
 using TheGrowth.Presentation.Slots;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace TheGrowth.Tests.PlayMode.Flow
 {
     /// <summary>
-    /// Настоящая сцена хаба с экраном старта экспедиции во второй области <see cref="StartId"/>: столбцы героев и способностей,
-    /// место локации, карты её колоды. Экран создаётся кодом, карты инвентаря - все герои и способности контента, локация -
-    /// первая экспедиция контента.
+    /// Настоящая сцена хаба с экраном старта экспедиции - области, на которой стоит <see cref="ExpeditionStartScreen"/>; мышь и
+    /// геймпад. К картам новой игры добавлены все герои и способности контента, открыта локация <see cref="Place"/>.
     /// </summary>
     public abstract class ExpeditionStartFixture : ExpeditionSceneFixture
     {
-        protected const string StartId = "Test Start";
-        private const string HubScene = "TestHub";
+        // Точка карты, не закрытая следующей в столбце, - часть половины высоты от центра
+        private const float VisiblePart = 0.8f;
 
         private VirtualInput m_Input;
 
-        protected SlotView Heroes { get; private set; }
-        protected SlotView Abilities { get; private set; }
-        protected LocationPlace Place { get; private set; }
-        protected LocationDeckView Deck { get; private set; }
+        protected Mouse Mouse { get; private set; }
+
+        // Только в своих тестах
+        protected Gamepad Gamepad { get; private set; }
 
         protected LocationAreas Areas => Flow.Location.Get<LocationAreas>();
         protected LocationSystem Locations => Flow.Session.Get<LocationSystem>();
         protected LoadoutSystem Loadout => Flow.Session.Get<LoadoutSystem>();
+        protected SceneObjectInteraction Objects => Flow.Location.Get<SceneObjectInteraction>();
         protected SlotView Stack => Presenter.FindSlot(SlotIds.Inventory);
+        protected SlotView Heroes => FindColumn(card => HeroRules.CanBeHero(card.Model, out _));
+        protected SlotView Abilities => FindColumn(card => card.Model.FindSettings<AbilityCardSettings>() != null);
+
+        protected string StartId => Find<ExpeditionStartScreen>().First().GetComponent<CameraArea>().Id;
+        protected LocationPlace Place => Find<LocationPlace>().First();
+        protected ExpeditionStartButton Button => Find<ExpeditionStartButton>().Single();
+        protected IEnumerable<CardView> DeckCards => Find<LocationDeckView>().SelectMany(deck => deck.Cards);
 
         [UnitySetUp]
         public IEnumerator EnterHub()
         {
             m_Input = new VirtualInput();
-            SceneManager.sceneLoaded += HandleSceneLoaded;
+            Mouse = InputSystem.AddDevice<Mouse>("Test Mouse");
+            InputSystem.QueueStateEvent(Mouse, new MouseState { position = new Vector2(Screen.width, Screen.height) * 0.5f });
             Flow.Request(new NewGameRequest()).Forget();
             yield return WaitUntil(() => Flow is { State: FlowState.Hub, IsTransitioning: false });
 
@@ -60,69 +73,31 @@ namespace TheGrowth.Tests.PlayMode.Flow
         [UnityTearDown]
         public IEnumerator RemoveInput()
         {
-            SceneManager.sceneLoaded -= HandleSceneLoaded;
+            InputSystem.RemoveDevice(Mouse);
+            if (Gamepad != null)
+                InputSystem.RemoveDevice(Gamepad);
+
+            Gamepad = null;
             m_Input.Dispose();
             yield break;
         }
 
-        // До создания области локации
-        private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        protected void AddGamepad()
         {
-            if (scene.name != HubScene)
-                return;
-
-            var root = LocationRoot.Find(scene.GetRootGameObjects(), scene.name);
-            var area = new GameObject(StartId).AddComponent<CameraArea>();
-            area.transform.SetParent(root.transform, worldPositionStays: false);
-            area.transform.position = new Vector3(100f, 0f, 0f);
-            var camera = Content.GetSingle<LocationViewConfig>().GetEntry(LocationType.Expedition).Camera;
-            area.Set(StartId, Vector2.zero, Vector2.zero, camera);
-            area.gameObject.AddComponent<ExpeditionStartScreen>();
-            Heroes = AddColumn(area, LoadoutRole.Hero, Vector3.left * 4f);
-            Abilities = AddColumn(area, LoadoutRole.Ability, Vector3.right * 4f);
-            Place = AddPlace(area, Vector3.forward * 2f);
-            Deck = AddDeck(area, Vector3.back * 2f);
+            Gamepad = InputSystem.AddDevice<Gamepad>("Test Gamepad");
         }
 
-        private static SlotView AddColumn(CameraArea area, LoadoutRole role, Vector3 position)
+#region Scene
+
+        protected IEnumerable<T> Find<T>()
         {
-            var column = AddObject(area.transform, role.ToString(), position);
-            column.AddComponent<CurveLayout>();
-            var view = column.AddComponent<SlotView>();
-            view.Initialize(SlotIds.Inventory);
-            var filter = column.AddComponent<LoadoutFilter>();
-            filter.SetRole(role);
-            filter.SetArea(area);
-            return view;
+            return Flow.Location.Get<LocationRoot>().Behaviours.OfType<T>();
         }
 
-        private LocationPlace AddPlace(CameraArea area, Vector3 position)
+        private SlotView FindColumn(Func<Entity, bool> isInRole)
         {
-            var node = AddObject(area.transform, "Place", position);
-            node.AddComponent<BoxCollider>();
-            var picture = AddObject(node.transform, "Picture", Vector3.zero).AddComponent<SpriteRenderer>();
-            var place = node.AddComponent<LocationPlace>();
-            var location = Content.GetAll<LocationModel>().First(model => model.Type == LocationType.Expedition);
-            place.Set(location, picture);
-            return place;
-        }
-
-        private LocationDeckView AddDeck(CameraArea area, Vector3 position)
-        {
-            var column = AddObject(area.transform, "Deck", position);
-            column.AddComponent<CurveLayout>();
-            var view = column.AddComponent<LocationDeckView>();
-            var tagged = Place.Location.Deck.Entries.First(entry => entry.IsValid && entry.Model.Tags.Count > 0);
-            view.SetTag(tagged.Model.Tags[0]);
-            return view;
-        }
-
-        private static GameObject AddObject(Transform parent, string name, Vector3 position)
-        {
-            var node = new GameObject(name);
-            node.transform.SetParent(parent, worldPositionStays: false);
-            node.transform.localPosition = position;
-            return node;
+            var cards = Slots.Inventory.Entities.Where(isInRole).ToList();
+            return Find<LoadoutFilter>().Single(filter => cards.Any(filter.Accepts)).View;
         }
 
         protected bool IsInPlace(Entity card)
@@ -157,5 +132,60 @@ namespace TheGrowth.Tests.PlayMode.Flow
             yield return WaitForArea(StartId);
             yield return WaitForCards();
         }
+
+#endregion
+
+
+#region Input
+
+        protected Vector2 GetScreenPoint(Entity card)
+        {
+            var height = FieldConfig.GetCardSize(Content).y * 0.5f * VisiblePart;
+            var transform = Presenter.FindCard(card).transform;
+            return GetScreenPoint(transform.TransformPoint(Vector3.forward * height));
+        }
+
+        protected Vector2 GetScreenPoint(Vector3 position)
+        {
+            return Areas.Camera.Camera.WorldToScreenPoint(position);
+        }
+
+        protected IEnumerator Point(Vector2 position)
+        {
+            return Send(Mouse, new MouseState { position = position });
+        }
+
+        protected IEnumerator Press(Vector2 position)
+        {
+            return Send(Mouse, new MouseState { position = position }.WithButton(MouseButton.Left));
+        }
+
+        protected IEnumerator Click(Vector2 position)
+        {
+            yield return Press(position);
+            yield return Point(position);
+        }
+
+        protected IEnumerator Step(Vector2 direction)
+        {
+            yield return Send(Gamepad, new GamepadState { leftStick = direction });
+            yield return Send(Gamepad, new GamepadState());
+        }
+
+        protected IEnumerator PressButton(GamepadButton button)
+        {
+            yield return Send(Gamepad, new GamepadState(button));
+            yield return Send(Gamepad, new GamepadState());
+        }
+
+        // Событие обрабатывается в начале следующего кадра
+        protected static IEnumerator Send<TState>(InputDevice device, TState state) where TState : struct, IInputStateTypeInfo
+        {
+            InputSystem.QueueStateEvent(device, state);
+            yield return null;
+            yield return null;
+        }
+
+#endregion
     }
 }

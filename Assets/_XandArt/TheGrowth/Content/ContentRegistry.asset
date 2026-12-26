@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheGrowth.Core::TheGrowth.Core.Content.ContentRegistry
   m_Assets:
   - {fileID: 11400000, guid: 576c768e44734be999a174ab9321c0ca, type: 2}
+  - {fileID: 11400000, guid: c9e6bfbc9de154e45ae27736212e4858, type: 2}
   - {fileID: 11400000, guid: b40fce962e19472b99b6b22dc7e8196a, type: 2}
   - {fileID: 11400000, guid: d1c4778253ad40b99a8b22c42feff166, type: 2}
   - {fileID: 11400000, guid: d4d72eaf1ea3d984aa732850fdc55494, type: 2}
@@ -22,6 +23,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e6f7908b98403034bb76b11c4a5ce6fe, type: 2}
   - {fileID: 11400000, guid: 05add849fea92054695a78868435f9cf, type: 2}
   - {fileID: 11400000, guid: 5af44465596b490783379012c9e8a76f, type: 2}
+  - {fileID: 11400000, guid: 64cbcd42dd476224399712d71086049b, type: 2}
   - {fileID: 11400000, guid: 16911436e0fe405b9de1a20ed19cf022, type: 2}
   - {fileID: 11400000, guid: 35c376c4a8724d40b23174e172ea5722, type: 2}
   - {fileID: 11400000, guid: cc42688200124012aaf493a49b5c55a1, type: 2}
@@ -33,6 +35,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 25ddfe3cfeeb99d4c9a1fba6ca236256, type: 2}
   - {fileID: 11400000, guid: 5fd5a1b773cd4b208eb2692d0bb6d0fd, type: 2}
   - {fileID: 11400000, guid: 82b05135a96afd949837348a52eb15f1, type: 2}
+  - {fileID: 11400000, guid: f38272d68bc2b1040a2fad6ff9bce1cc, type: 2}
   - {fileID: 11400000, guid: 7393a785369e43c486250035e53fb2e8, type: 2}
   - {fileID: 11400000, guid: e2b360d5179443e0a6cde4453d0d577f, type: 2}
   - {fileID: 11400000, guid: 1a1471a094d745118528f5502daab565, type: 2}
@@ -42,6 +45,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6b3ac64a7fe44eb38fd638fb80aaa13e, type: 2}
   - {fileID: 11400000, guid: 9ab4f59fcd9eb104388ebd2c2a544ac9, type: 2}
   - {fileID: 11400000, guid: 1150708eb789eda468d12ec8067bbd99, type: 2}
+  - {fileID: 11400000, guid: 7b1698c6b3a2e714b98de52865a70e06, type: 2}
   - {fileID: 11400000, guid: eb3bc6a501344b03acd57f2e87c65bdf, type: 2}
   - {fileID: 11400000, guid: 44dd0fa9793c358489200331212735b8, type: 2}
   - {fileID: 11400000, guid: 6f6f6395f0876ea45b080a44821287f5, type: 2}
@@ -53,6 +57,10 @@ MonoBehaviour:
   - m_Id: Alfredo
     m_Kind: 0
     m_Text: {fileID: 2811297602134710623, guid: b82b8467a78d4e7d970cb26bc8c275c6,
+      type: 3}
+  - m_Id: BackButton
+    m_Kind: 0
+    m_Text: {fileID: 2811297602134710623, guid: 3882a731744dd454b877a3fce023ce63,
       type: 3}
   - m_Id: Cards
     m_Kind: 0
@@ -93,6 +101,10 @@ MonoBehaviour:
   - m_Id: Revolver
     m_Kind: 0
     m_Text: {fileID: 2811297602134710623, guid: d2f6a9253974499391e4486b03f5f64e,
+      type: 3}
+  - m_Id: StartButton
+    m_Kind: 0
+    m_Text: {fileID: 2811297602134710623, guid: 00c442aaab6e59d409d8f5aa22d109c7,
       type: 3}
   - m_Id: Stefan
     m_Kind: 0

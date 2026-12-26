@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TheGrowth.Core.Saves;
 using TheGrowth.Core.Scripting;
+using TheGrowth.EditorTools.Content;
 using TheGrowth.Model.Locations;
 using TheGrowth.Tests.EditMode.Cards;
 using UnityEngine;
@@ -103,6 +104,24 @@ namespace TheGrowth.Tests.EditMode.Locations
             Assert.That(
                 result.Errors.Select(error => (error.Line, error.Message)),
                 Is.EqualTo(new[] { (2, "[Model]: 'Hub' is not an expedition") }));
+        }
+
+        // Валидатор контента: такую локацию игрок не увидит на экране старта
+        [Test]
+        public void Open_WithoutPlaceInScenes_Found()
+        {
+            const string text = "Start:\n    open location Forest\n    background\n        open location Cave\n";
+            Run("open location Forest");
+            var locations = m_Cards.Session.Get<OpenLocationsSystem>().Locations.ToList();
+            var result = m_Kit.Parser().Parse("test", ScriptFileKind.Script, text);
+            Assert.IsEmpty(result.Errors);
+
+            var command = ContentValidator
+                .FindLocationsWithoutPlace(result.File, CardTestKit.Language, locations)
+                .Single();
+
+            Assert.AreEqual("Cave", command.Model.Id);
+            Assert.AreEqual(4, command.Location.Line);
         }
 
         [Test]

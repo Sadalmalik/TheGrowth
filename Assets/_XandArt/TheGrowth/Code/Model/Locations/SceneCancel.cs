@@ -1,33 +1,43 @@
 using System;
+using System.Collections.Generic;
 using TheGrowth.Architecture.IOC;
 
 namespace TheGrowth.Model.Locations
 {
     /// <summary>
     /// Отмена (Esc, B) в сцене локации (система сессии): окно UI сначала предлагает её сцене, потом открывает паузу. Сцена и UI
-    /// друг на друга не ссылаются. Без сцены отменять нечего.
+    /// друг на друга не ссылаются. Обработчиков может быть несколько, отменяет первый по порядку подключения, которому есть
+    /// что отменить. Без сцены отменять нечего.
     /// </summary>
     public sealed class SceneCancel : SharedObject
     {
-        private ISceneCancel m_Scene;
+        private readonly List<ISceneCancel> m_Handlers = new List<ISceneCancel>();
 
-        public void Attach(ISceneCancel scene)
+        public void Attach(ISceneCancel handler)
         {
-            if (m_Scene != null)
-                throw new InvalidOperationException("Another scene is attached");
+            if (handler == null)
+                throw new ArgumentNullException(nameof(handler));
 
-            m_Scene = scene ?? throw new ArgumentNullException(nameof(scene));
+            if (m_Handlers.Contains(handler))
+                throw new InvalidOperationException($"{handler} is already attached");
+
+            m_Handlers.Add(handler);
         }
 
-        public void Detach(ISceneCancel scene)
+        public void Detach(ISceneCancel handler)
         {
-            if (m_Scene == scene)
-                m_Scene = null;
+            m_Handlers.Remove(handler);
         }
 
         public bool TryCancel()
         {
-            return m_Scene != null && m_Scene.TryCancel();
+            foreach (var handler in m_Handlers)
+            {
+                if (handler.TryCancel())
+                    return true;
+            }
+
+            return false;
         }
     }
 }

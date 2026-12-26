@@ -370,6 +370,7 @@ namespace TheGrowth.Tests.EditMode.Locations
         {
             var report = LocationSceneChecks.CheckScene("TestHub");
             Assert.IsNotEmpty(report.Areas);
+            Assert.IsNotEmpty(report.StartLocations);
 
             var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
             var errors = ContentValidator.ValidateProject(registry).Where(

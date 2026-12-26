@@ -201,7 +201,11 @@ namespace TheGrowth.Presentation.Cards
                     SelectNext(step);
             }
 
-            if (m_Cursor.Position == null || m_Holder != null || m_Inspector.IsOpen)
+            // Клик мог начать экспедицию: локация уже закрыта
+            if (m_Camera == null
+                || m_Cursor.Position == null
+                || m_Holder != null
+                || m_Inspector.IsOpen)
                 return;
 
             m_Interaction.Point(m_Selected.Card);

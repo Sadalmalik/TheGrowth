@@ -7,7 +7,6 @@ using TheGrowth.Core.Entities;
 using TheGrowth.Game.Flow;
 using TheGrowth.Presentation.Cards;
 using TheGrowth.Presentation.Locations;
-using TheGrowth.Presentation.SceneObjects;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -25,23 +24,18 @@ namespace TheGrowth.Tests.PlayMode.Flow
         // Дольше долгого касания
         private const float LongPress = 0.6f;
 
-        private Mouse m_Mouse;
-
-        // Только в своих тестах
+        // Только в своем тесте
         private Touchscreen m_Screen;
-        private Gamepad m_Gamepad;
 
         private Entity m_Ability;
 
         private CardInteraction Interaction => Flow.Location.Get<CardInteraction>();
-        private SceneObjectInteraction Objects => Flow.Location.Get<SceneObjectInteraction>();
         private CardInspector Inspector => Flow.Location.Get<CardInspector>();
         private bool IsPicked => Loadout.Abilities.Last() == m_Ability;
 
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            m_Mouse = InputSystem.AddDevice<Mouse>("Test Mouse");
             yield return EnterStart();
             m_Ability = Presenter.GetCards(Abilities).First();
             Assert.IsFalse(IsPicked);
@@ -54,14 +48,10 @@ namespace TheGrowth.Tests.PlayMode.Flow
         [TearDown]
         public void TearDown()
         {
-            foreach (var device in new InputDevice[] { m_Mouse, m_Screen, m_Gamepad })
-            {
-                if (device != null)
-                    InputSystem.RemoveDevice(device);
-            }
+            if (m_Screen != null)
+                InputSystem.RemoveDevice(m_Screen);
 
             m_Screen = null;
-            m_Gamepad = null;
         }
 
         [UnityTest]
@@ -83,9 +73,9 @@ namespace TheGrowth.Tests.PlayMode.Flow
             Assert.AreSame(Place, Objects.Hovered);
             yield return Point(place);
             Assert.AreSame(Place.Location, Loadout.Location);
-            Assert.IsNotEmpty(Deck.Cards);
-            Assert.IsTrue(Deck.Cards.All(view => view.IsMoving), "the cards fly out of the location");
-            yield return WaitUntil(() => Deck.Cards.All(view => !view.IsMoving));
+            Assert.IsNotEmpty(DeckCards);
+            Assert.IsTrue(DeckCards.All(view => view.IsMoving), "the cards fly out of the location");
+            yield return WaitUntil(() => DeckCards.All(view => !view.IsMoving));
         }
 
         [UnityTest]
@@ -133,7 +123,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
         public IEnumerator Mouse_RightButton_InspectsCard()
         {
             var card = GetScreenPoint(m_Ability);
-            yield return Send(m_Mouse, new MouseState { position = card }.WithButton(MouseButton.Right));
+            yield return Send(Mouse, new MouseState { position = card }.WithButton(MouseButton.Right));
             Assert.IsTrue(Inspector.IsOpen);
             yield return Point(card);
 
@@ -174,22 +164,20 @@ namespace TheGrowth.Tests.PlayMode.Flow
         [UnityTest]
         public IEnumerator Gamepad_CardOfColumn()
         {
-            m_Gamepad = InputSystem.AddDevice<Gamepad>("Test Gamepad");
+            AddGamepad();
             Flow.Location.Get<GamepadCursor>().MoveTo(GetScreenPoint(m_Ability));
             yield return Step(Vector2.right);
             Assert.AreSame(m_Ability, Interaction.Hovered, "the nearest is first");
 
-            yield return Send(m_Gamepad, new GamepadState(GamepadButton.South));
-            yield return Send(m_Gamepad, new GamepadState());
+            yield return PressButton(GamepadButton.South);
             Assert.IsTrue(IsPicked);
             Assert.IsNull(Interaction.Held);
             Assert.AreSame(m_Ability, Interaction.Hovered, "the selection is kept");
 
-            yield return Send(m_Gamepad, new GamepadState(GamepadButton.North));
+            yield return Send(Gamepad, new GamepadState(GamepadButton.North));
             Assert.IsTrue(Inspector.IsOpen);
-            yield return Send(m_Gamepad, new GamepadState());
-            yield return Send(m_Gamepad, new GamepadState(GamepadButton.North));
-            yield return Send(m_Gamepad, new GamepadState());
+            yield return Send(Gamepad, new GamepadState());
+            yield return PressButton(GamepadButton.North);
             Assert.IsFalse(Inspector.IsOpen);
             yield return WaitForCards();
         }
@@ -197,13 +185,12 @@ namespace TheGrowth.Tests.PlayMode.Flow
         [UnityTest]
         public IEnumerator Gamepad_LocationPlace()
         {
-            m_Gamepad = InputSystem.AddDevice<Gamepad>("Test Gamepad");
+            AddGamepad();
             Flow.Location.Get<GamepadCursor>().MoveTo(GetScreenPoint(Place.transform.position));
             yield return Step(Vector2.right);
             Assert.AreSame(Place, Objects.Hovered);
 
-            yield return Send(m_Gamepad, new GamepadState(GamepadButton.South));
-            yield return Send(m_Gamepad, new GamepadState());
+            yield return PressButton(GamepadButton.South);
             Assert.AreSame(Place.Location, Loadout.Location);
         }
 
@@ -214,16 +201,16 @@ namespace TheGrowth.Tests.PlayMode.Flow
             var pool = Flow.Location.Get<CardViewPool>();
             var count = pool.CountActive;
             Loadout.SetLocation(Place.Location);
-            var shown = Deck.Cards.Count;
+            var shown = DeckCards.Count();
             yield return null;
             Loadout.SetLocation(null);
             yield return null;
             Loadout.SetLocation(Place.Location);
-            Assert.AreEqual(shown, Deck.Cards.Count);
+            Assert.AreEqual(shown, DeckCards.Count());
             Assert.AreEqual(count + shown * 2, pool.CountActive);
 
             yield return WaitUntil(() => pool.CountActive == count + shown);
-            yield return WaitUntil(() => Deck.Cards.All(view => !view.IsMoving));
+            yield return WaitUntil(() => DeckCards.All(view => !view.IsMoving));
 
             Loadout.SetLocation(null);
             yield return Flow.Request(new ExitToMenuRequest()).ToCoroutine();
@@ -231,43 +218,9 @@ namespace TheGrowth.Tests.PlayMode.Flow
             Assert.AreEqual(0, pool.CountActive);
         }
 
-        private Vector2 GetScreenPoint(Entity card)
-        {
-            return GetScreenPoint(Presenter.FindCard(card).transform.position);
-        }
-
-        private Vector2 GetScreenPoint(Vector3 position)
-        {
-            return Areas.Camera.Camera.WorldToScreenPoint(position);
-        }
-
-        private IEnumerator Point(Vector2 position)
-        {
-            return Send(m_Mouse, new MouseState { position = position });
-        }
-
-        private IEnumerator Press(Vector2 position)
-        {
-            return Send(m_Mouse, new MouseState { position = position }.WithButton(MouseButton.Left));
-        }
-
         private IEnumerator Touch(TouchPhase phase, Vector2 position)
         {
             return Send(m_Screen, new TouchState { touchId = 1, phase = phase, position = position });
-        }
-
-        private IEnumerator Step(Vector2 direction)
-        {
-            yield return Send(m_Gamepad, new GamepadState { leftStick = direction });
-            yield return Send(m_Gamepad, new GamepadState());
-        }
-
-        // Событие обрабатывается в начале следующего кадра
-        private static IEnumerator Send<TState>(InputDevice device, TState state) where TState : struct, IInputStateTypeInfo
-        {
-            InputSystem.QueueStateEvent(device, state);
-            yield return null;
-            yield return null;
         }
     }
 }

@@ -63,6 +63,9 @@ namespace TheGrowth.Presentation.Locations
             scope.Container.Add(new CardInteraction());
             scope.Container.Add(new CardInspector());
             scope.Container.Add(new SceneObjectInteraction());
+
+            // После CardInteraction: отмена идет в порядке подключения - сначала карты, потом выход
+            scope.Container.Add(new AreaExit());
             scope.Container.Add(new AreaAnimator());
         }
 

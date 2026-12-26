@@ -4,9 +4,11 @@ using System.Linq;
 using TheGrowth.Core.Entities;
 using TheGrowth.EditorTools.Expeditions;
 using TheGrowth.EditorTools.SceneObjects;
+using TheGrowth.Model.Locations;
 using TheGrowth.Presentation.Expeditions;
 using TheGrowth.Presentation.Locations;
 using TheGrowth.Presentation.SceneObjects;
+using TheGrowth.Presentation.Slots;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -36,7 +38,13 @@ namespace TheGrowth.EditorTools.Locations
                     : new CameraArea[0];
                 var views = FindAll<SceneObjectView>(roots);
                 var decks = FindAll<LocationDeckView>(roots);
-                var startErrors = ExpeditionStartChecks.Check(FindAll<LocationPlace>(roots), decks);
+                var locationPlaces = FindAll<LocationPlace>(roots);
+                var startErrors = ExpeditionStartChecks.Check(
+                    locationPlaces,
+                    decks,
+                    FindAll<LoadoutFilter>(roots),
+                    FindAll<ExpeditionStartButton>(roots));
+                var exits = areas.Where(area => area.Exit != null).Select(area => area.Exit);
                 return new LocationSceneReport(
                     path,
                     areas.Select(area => area.Id).Where(id => !string.IsNullOrEmpty(id)).ToList(),
@@ -46,7 +54,9 @@ namespace TheGrowth.EditorTools.Locations
                         .ToList(),
                     defaultCameras.SelectMany(camera => CameraAreaChecks.Check(areas, camera)).Distinct().ToList(),
                     SceneObjectViewChecks.Check(views).Concat(startErrors).ToList(),
-                    decks.Select(deck => (deck.Tag, deck.name)).ToList());
+                    decks.Select(deck => (deck.Tag, deck.name)).ToList(),
+                    locationPlaces.Where(place => place.Location != null).Select(place => place.Location).ToList(),
+                    exits.Where(exit => exit.Model != null).Select(exit => (exit.Model, exit.name)).ToList());
             }
             finally
             {
@@ -90,6 +100,12 @@ namespace TheGrowth.EditorTools.Locations
         // Теги столбцов карт колоды; не задан - пусто
         public IReadOnlyList<(string Tag, string Name)> DeckTags { get; }
 
+        // Локации, у которых есть место на экране старта экспедиции
+        public IReadOnlyList<LocationModel> StartLocations { get; }
+
+        // Выходы областей (CameraArea.Exit)
+        public IReadOnlyList<(EntityModel Model, string Name)> Exits { get; }
+
         public LocationSceneReport(
             string scenePath,
             IReadOnlyList<string> areas,
@@ -97,7 +113,9 @@ namespace TheGrowth.EditorTools.Locations
             IReadOnlyList<(EntityModel Model, string Name)> notClickable,
             IReadOnlyList<string> areaErrors,
             IReadOnlyList<string> objectErrors,
-            IReadOnlyList<(string Tag, string Name)> deckTags)
+            IReadOnlyList<(string Tag, string Name)> deckTags,
+            IReadOnlyList<LocationModel> startLocations,
+            IReadOnlyList<(EntityModel Model, string Name)> exits)
         {
             ScenePath = scenePath;
             Areas = areas;
@@ -106,6 +124,8 @@ namespace TheGrowth.EditorTools.Locations
             AreaErrors = areaErrors;
             ObjectErrors = objectErrors;
             DeckTags = deckTags;
+            StartLocations = startLocations;
+            Exits = exits;
         }
     }
 }

@@ -1,2 +1,2 @@
 OnClicked:
-    spine play "Burp" in [object TestMonster]
+    enter area "ExpeditionStart"

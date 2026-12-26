@@ -47,6 +47,10 @@ namespace TheGrowth.Tests.EditMode.Presentation
         private LocationPlace m_CavePlace;
         private LocationDeckView m_Monsters;
         private LocationDeckView m_Resources;
+        private ExpeditionStartButton m_Button;
+        private SceneObjectView m_Exit;
+        private EntityModel m_ButtonModel;
+        private EntityModel m_ExitModel;
 
         private Entity m_Ann;
         private Entity m_Bob;
@@ -88,6 +92,8 @@ namespace TheGrowth.Tests.EditMode.Presentation
                 new DeckEntry(null),
                 new DeckEntry(mimic));
             m_Cave = AddLocation("Cave", new DeckEntry(bat));
+            m_ButtonModel = m_Kit.SceneObjectModel("Button", "OnClicked:\n    trace [active object] click\n");
+            m_ExitModel = m_Kit.SceneObjectModel("Exit Door", "OnClicked:\n    trace [active object] click\n");
 
             m_Cards = new CardSession(m_Kit, m_Kit.NewSession(expeditionSlots: false));
             m_Ann = Create(ann);
@@ -124,6 +130,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
             using var serialized = new SerializedObject(location);
             serialized.FindProperty("m_Deck").objectReferenceValue = deck;
             serialized.FindProperty("m_Picture").objectReferenceValue = m_Sprite;
+            serialized.FindProperty("m_Graph").objectReferenceValue = m_Kit.Location.Graph;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return location;
         }
@@ -145,6 +152,17 @@ namespace TheGrowth.Tests.EditMode.Presentation
             m_CavePlace = AddPlace(root, m_Cave, new Vector3(60f, 0f, 0f));
             m_Monsters = AddDeckView(root, "Monster");
             m_Resources = AddDeckView(root, "Resource");
+            m_Button = AddObjectView(root, m_ButtonModel).gameObject.AddComponent<ExpeditionStartButton>();
+            m_Button.Set(m_Button.gameObject.AddComponent<SpriteRenderer>());
+            m_Exit = AddObjectView(root, m_ExitModel);
+            start.SetExit(m_Exit);
+        }
+
+        private static SceneObjectView AddObjectView(Transform root, EntityModel model)
+        {
+            var view = AddObject(root, model.Id).AddComponent<SceneObjectView>();
+            view.Set(model, null, null);
+            return view;
         }
 
         private static CameraArea AddArea(Transform root, string id)
@@ -387,6 +405,99 @@ namespace TheGrowth.Tests.EditMode.Presentation
 #endregion
 
 
+#region Start button
+
+        [Test]
+        public void StartButton_LockedWithoutHeroOrLocation()
+        {
+            Enter();
+            var view = m_Button.GetComponent<SceneObjectView>();
+            AssertLocked(isLocked: true);
+            Assert.IsTrue(view.BlocksPointer);
+
+            Loadout.SetLocation(m_Forest);
+            AssertLocked(isLocked: false);
+
+            Loadout.SetHero(null);
+            AssertLocked(isLocked: true);
+
+            Loadout.SetHero(m_Ann);
+            AssertLocked(isLocked: false);
+
+            void AssertLocked(bool isLocked)
+            {
+                Assert.AreEqual(isLocked, m_Button.Picture.color != Color.white);
+                m_Cards.Trace.Entries.Clear();
+                Assert.AreEqual(!isLocked, Objects.Click(view));
+                Assert.AreEqual(isLocked ? 0 : 1, m_Cards.Trace.Entries.Count);
+            }
+        }
+
+        // Выбор не меняется, события выбора нет
+        [Test]
+        public void StartButton_HeroLeavesInventory_Locked()
+        {
+            Loadout.SetLocation(m_Forest);
+            Enter();
+            var view = m_Button.GetComponent<SceneObjectView>();
+            Assert.IsFalse(view.IsLocked);
+
+            var slots = m_Cards.Slots.CreateExpedition(m_Kit.Location);
+            m_Cards.Slots.Move(m_Ann, slots.Hand);
+
+            Assert.AreSame(m_Ann, Loadout.Hero);
+            Assert.IsTrue(view.IsLocked);
+        }
+
+#endregion
+
+
+#region Exit
+
+        [Test]
+        public void Cancel_InventoryThenExit()
+        {
+            Enter();
+            var cancel = m_Cards.Session.Get<SceneCancel>();
+            m_Scene.Scope.Get<InventoryHand>().Toggle();
+            Assert.IsTrue(cancel.TryCancel());
+            Assert.IsEmpty(m_Cards.Trace.Entries, "the inventory is closed first");
+
+            Assert.IsTrue(cancel.TryCancel());
+            Assert.That(m_Cards.Trace.Entries, Is.EqualTo(new[] { "Exit Door: click" }));
+
+            m_Scene.Dispose();
+            m_Scene = null;
+            Assert.IsFalse(cancel.TryCancel());
+        }
+
+        [Test]
+        public void Cancel_ExitNotAccepted_NotUsed()
+        {
+            Enter();
+            var cancel = m_Cards.Session.Get<SceneCancel>();
+            var gate = new UniTaskCompletionSource();
+            m_Cards.Runner.RunCode("test", _ => gate.Task).Forget();
+            Assert.IsFalse(cancel.TryCancel());
+            gate.TrySetResult();
+
+            m_Exit.IsLocked = true;
+            Assert.IsFalse(cancel.TryCancel());
+            Assert.IsEmpty(m_Cards.Trace.Entries);
+        }
+
+        [Test]
+        public void Cancel_AreaWithoutExit_NotUsed()
+        {
+            Enter(Room);
+
+            Assert.IsFalse(m_Cards.Session.Get<SceneCancel>().TryCancel());
+            Assert.IsEmpty(m_Cards.Trace.Entries);
+        }
+
+#endregion
+
+
 #region Deck
 
         [Test]
@@ -560,7 +671,9 @@ namespace TheGrowth.Tests.EditMode.Presentation
                 AddScreen(root.transform, Start);
                 var places = new List<LocationPlace> { m_ForestPlace, m_CavePlace };
                 var decks = new List<LocationDeckView> { m_Monsters, m_Resources };
-                Assert.IsEmpty(ExpeditionStartChecks.Check(places, decks));
+                var filters = new List<LoadoutFilter> { m_Heroes.GetComponent<LoadoutFilter>() };
+                var buttons = new List<ExpeditionStartButton> { m_Button };
+                Assert.IsEmpty(ExpeditionStartChecks.Check(places, decks, filters, buttons));
 
                 places.Add(AddPlace(root.transform, m_Forest, Vector3.zero));
                 AssertError("location 'Forest' has several places: 'Forest', 'Forest'");
@@ -575,7 +688,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
                 places[2] = AddPlace(lost.transform, null, Vector3.zero);
                 places[2].Set(m_Kit.Location, null);
                 Object.DestroyImmediate(places[2].GetComponent<Collider>());
-                var errors = string.Join("\n", ExpeditionStartChecks.Check(places, decks));
+                var errors = string.Join("\n", ExpeditionStartChecks.Check(places, decks, filters, buttons));
                 StringAssert.Contains("is not under a LocationRoot", errors);
                 StringAssert.Contains("has no picture renderer", errors);
                 StringAssert.Contains("has no collider", errors);
@@ -588,9 +701,20 @@ namespace TheGrowth.Tests.EditMode.Presentation
                 decks.Add(AddDeckView(lost.transform, "Monster"));
                 AssertError("location deck view 'Monster Column' is not under a LocationRoot");
 
+                decks.RemoveAt(2);
+                filters.Add(AddColumn(root.transform, LoadoutRole.Ability, null).GetComponent<LoadoutFilter>());
+                AssertError("loadout column 'hub/inventory' needs an area with ExpeditionStartScreen");
+
+                filters[1].SetArea(AddArea(root.transform, Room));
+                AssertError("loadout column 'hub/inventory' needs an area with ExpeditionStartScreen");
+
+                filters.RemoveAt(1);
+                m_Button.Set(null);
+                AssertError($"expedition start button '{m_Button.name}' has no picture renderer");
+
                 void AssertError(string message)
                 {
-                    StringAssert.Contains(message, ExpeditionStartChecks.Check(places, decks).Single());
+                    StringAssert.Contains(message, ExpeditionStartChecks.Check(places, decks, filters, buttons).Single());
                 }
             }
             finally

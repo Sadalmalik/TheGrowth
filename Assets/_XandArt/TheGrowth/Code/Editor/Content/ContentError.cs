@@ -47,7 +47,7 @@ namespace TheGrowth.EditorTools.Content
         // Области сцены (CameraArea): имя пустое или повторяется, камера без места объектов экрана или смотрит вдоль плоскости
         InvalidArea,
 
-        // Объекты в сцене локации: вьюхи (SceneObjectViewChecks), места локаций и столбцы карт колоды (ExpeditionStartChecks)
+        // Объекты в сцене локации: вьюхи (SceneObjectViewChecks), экран старта экспедиции (ExpeditionStartChecks)
         InvalidSceneObject,
 
         // Вид карты (CardVisualChecks) или объекта механики (MechanicVisualChecks); предупреждение - вида нет или он неполный

@@ -1,6 +1,7 @@
 OnGameStarted:
     // Локации
     open location TestLocation
+    open location TestLocation2
     // Герои
     create Lucia in [inventory]
     create Stefan in [inventory]

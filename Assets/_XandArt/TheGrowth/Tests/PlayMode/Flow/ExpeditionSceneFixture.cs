@@ -25,7 +25,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
         private const string MainScene = "Main";
         private const string LocationName = "TestLocation";
         private const float Timeout = 30f;
-        private const float DealTimeScale = 20f;
+        protected const float DealTimeScale = 20f;
 
         private readonly TestSavesFolder m_Saves = new TestSavesFolder();
 

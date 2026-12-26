@@ -496,9 +496,9 @@ namespace TheGrowth.EditorTools.Content
         }
 
         /// <summary>
-        /// Разбор файлов скриптов реестра, в том числе незаданные параметры, имена областей и мест объектов в сценах
-        /// (<paramref name="scenes"/>; null - сцены не проверялись). Контент должен быть без ошибок: пропавшие конфиги,
-        /// переменные и теги дали бы ложные ошибки в скриптах.
+        /// Разбор файлов скриптов реестра, в том числе незаданные параметры, имена областей и мест объектов, места открываемых
+        /// локаций в сценах (<paramref name="scenes"/>; null - сцены не проверялись). Контент должен быть без ошибок: пропавшие
+        /// конфиги, переменные и теги дали бы ложные ошибки в скриптах.
         /// </summary>
         private static void ValidateScriptTexts(
             ContentRegistry registry,
@@ -518,11 +518,16 @@ namespace TheGrowth.EditorTools.Content
                 new VariableScriptResolver(VariableCatalog.FromContent(registry)));
             var areas = scenes?.SelectMany(scene => scene.Areas).ToHashSet();
             var places = scenes?.SelectMany(scene => scene.Places).ToHashSet();
+            var startLocations = scenes?.SelectMany(scene => scene.StartLocations).ToHashSet();
+            var clickScripts = new HashSet<string>();
             foreach (var entry in registry.Scripts)
             {
                 var result = parser.Parse(entry.Id, entry.Kind, entry.Text.text);
                 foreach (var error in result.Errors)
                     errors.Add(Error(ContentErrorKind.InvalidScript, entry.Text, $"line {error.Line}: {error.Message}"));
+
+                if (result.File.TryGetSection(SceneObjectHooks.OnClicked, out _))
+                    clickScripts.Add(entry.Id);
 
                 if (scenes == null)
                     continue;
@@ -539,7 +544,32 @@ namespace TheGrowth.EditorTools.Content
                         entry.Text,
                         $"line {command.Location.Line}: no view of the scene object has place '{command.Place}'"));
 
+                foreach (var command in FindLocationsWithoutPlace(result.File, language, startLocations))
+                    errors.Add(Error(
+                        ContentErrorKind.InvalidScript,
+                        entry.Text,
+                        $"line {command.Location.Line}: no location scene has a place for location '{command.Model.Id}'"));
+
                 ValidateClickable(result.File, entry.Id, scenes, errors);
+            }
+
+            if (scenes != null)
+                ValidateExits(clickScripts, scenes, errors);
+        }
+
+        // Отмена нажимает выход области: без секции клика она использована, а игрок остается на месте
+        private static void ValidateExits(
+            ICollection<string> clickScripts,
+            IReadOnlyList<LocationSceneReport> scenes,
+            List<ContentError> errors)
+        {
+            foreach (var report in scenes)
+            {
+                foreach (var (_, name) in report.Exits.Where(exit => !clickScripts.Contains(exit.Model.ScriptId)))
+                    errors.Add(Error(
+                        ContentErrorKind.InvalidSceneObject,
+                        AssetDatabase.LoadAssetAtPath<SceneAsset>(report.ScenePath),
+                        $"area exit '{name}' has no {SceneObjectHooks.OnClicked} in its script"));
             }
         }
 
@@ -573,6 +603,18 @@ namespace TheGrowth.EditorTools.Content
                 .SelectMany(section => ScriptCommandTool.GetAll(language, section.Commands))
                 .OfType<EnterAreaCommand>()
                 .Where(command => command.Area != null && !areas.Contains(command.Area));
+        }
+
+        // Команды открывают локацию, которую игрок не увидит на экране старта; незаданная локация - ошибка разбора
+        internal static IEnumerable<OpenLocationCommand> FindLocationsWithoutPlace(
+            ScriptFile file,
+            ScriptRegistry language,
+            ICollection<LocationModel> locations)
+        {
+            return file.Sections
+                .SelectMany(section => ScriptCommandTool.GetAll(language, section.Commands))
+                .OfType<OpenLocationCommand>()
+                .Where(command => command.Model != null && !locations.Contains(command.Model));
         }
 
         /// <summary>

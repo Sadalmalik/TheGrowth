@@ -4,14 +4,19 @@ using TheGrowth.EditorTools.SceneObjects;
 using TheGrowth.Model.Locations;
 using TheGrowth.Presentation.Expeditions;
 using TheGrowth.Presentation.Locations;
+using TheGrowth.Presentation.Slots;
 using UnityEngine;
 
 namespace TheGrowth.EditorTools.Expeditions
 {
-    // Экран старта экспедиции в сцене: места локаций и столбцы карт колоды. Теги столбцов сверяет валидатор контента
+    // Экран старта экспедиции в сцене: места локаций, столбцы карт колоды и выбора, кнопка. Теги столбцов сверяет валидатор контента
     public static class ExpeditionStartChecks
     {
-        public static List<string> Check(IReadOnlyList<LocationPlace> places, IReadOnlyList<LocationDeckView> decks)
+        public static List<string> Check(
+            IReadOnlyList<LocationPlace> places,
+            IReadOnlyList<LocationDeckView> decks,
+            IReadOnlyList<LoadoutFilter> filters,
+            IReadOnlyList<ExpeditionStartButton> buttons)
         {
             var errors = new List<string>();
             foreach (var place in places)
@@ -26,6 +31,11 @@ namespace TheGrowth.EditorTools.Expeditions
 
             foreach (var deck in decks.Where(deck => !IsUnderRoot(deck)))
                 errors.Add($"location deck view '{deck.name}' is not under a {nameof(LocationRoot)}");
+
+            errors.AddRange(filters.Where(filter => !HasScreen(filter)).Select(filter =>
+                $"loadout column '{filter.name}' needs an area with {nameof(ExpeditionStartScreen)}"));
+            foreach (var button in buttons.Where(button => button.Picture == null))
+                errors.Add($"expedition start button '{button.name}' has no picture renderer");
 
             return errors;
         }
@@ -48,6 +58,12 @@ namespace TheGrowth.EditorTools.Expeditions
 
             if (SceneObjectViewChecks.CheckPicture(place.Hover) is { } hoverError)
                 yield return hoverError;
+        }
+
+        // Без экрана пустые позиции выбора не заполняются
+        private static bool HasScreen(LoadoutFilter filter)
+        {
+            return filter.Area != null && filter.Area.GetComponent<ExpeditionStartScreen>() != null;
         }
 
         // Инициализируются только поведения под корнем

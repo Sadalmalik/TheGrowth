@@ -1,3 +1,4 @@
+using TheGrowth.Presentation.SceneObjects;
 using UnityEngine;
 
 namespace TheGrowth.Presentation.Locations
@@ -28,11 +29,18 @@ namespace TheGrowth.Presentation.Locations
         [Tooltip("Size of the borders; a camera that doesn't move needs size 0 and center 0")]
         private Vector2 m_Size = new Vector2(24f, 20f);
 
+        [SerializeField]
+        [Tooltip("Scene object that leads out of the area: Esc and B click it; empty - they open the pause")]
+        private SceneObjectView m_Exit;
+
         // У единственной области сцены может быть пустым
         public string Id => m_Id;
 
         // null - камера типа локации
         public LocationCamera Camera => m_Camera;
+
+        // null - выхода по Esc и B нет
+        public SceneObjectView Exit => m_Exit;
 
         // Только область, созданная кодом, и тесты
         internal void Set(string id, Vector2 center, Vector2 size, LocationCamera camera = null)
@@ -41,6 +49,12 @@ namespace TheGrowth.Presentation.Locations
             m_Center = center;
             m_Size = size;
             m_Camera = camera;
+        }
+
+        // Только тесты
+        internal void SetExit(SceneObjectView exit)
+        {
+            m_Exit = exit;
         }
 
         // Ближайшая точка плоскости в границах; координаты области
