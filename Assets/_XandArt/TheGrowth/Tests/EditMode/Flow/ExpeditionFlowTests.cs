@@ -18,6 +18,7 @@ using TheGrowth.Model.Entities;
 using TheGrowth.Model.Expeditions;
 using TheGrowth.Model.GameScripts;
 using TheGrowth.Model.Locations;
+using TheGrowth.Model.SceneObjects;
 using TheGrowth.Model.Slots;
 using TheGrowth.Tests.EditMode.Cards;
 using TheGrowth.Tests.EditMode.Locations;
@@ -76,6 +77,7 @@ namespace TheGrowth.Tests.EditMode.Flow
         private EntityModel m_Vision;
         private EntityModel m_Talisman;
         private EntityModel m_Revolver;
+        private EntityModel m_Stella;
 
         [SetUp]
         public void SetUp()
@@ -94,6 +96,7 @@ namespace TheGrowth.Tests.EditMode.Flow
             m_Revolver = m_Kit.ContentModel("Entities/Abilities/Revolver.asset");
             m_Kit.Deck(new DeckEntry(m_Kit.Herb, 1, true));
             m_Kit.Script(GameEvents.ScriptId, gameScript);
+            m_Stella = m_Kit.SceneObjectModel("Stella", "OnHubEntered:\n    place [active object] in \"Garage\"\n");
             var hub = m_Kit.Add(LocationTestKit.Location(m_Kit.Content, "hub", "HubScene"));
             m_Kit.Add(LocationTestKit.Location(m_Kit.Content, "hub2", "Hub2Scene"));
             m_Kit.Add(LocationTestKit.Views(m_Kit.Content));
@@ -378,6 +381,21 @@ namespace TheGrowth.Tests.EditMode.Flow
             Assert.AreSame(hero, Loadout.Hero);
             Assert.That(Loadout.Abilities, Is.EqualTo(abilities));
             Assert.That(new[] { hero }.Concat(abilities).Select(Slots.GetSlot), Has.All.SameAs(Slots.Inventory));
+        }
+
+        // autosave в Game.script идет раньше скрипта объекта, но в сейве - состояние после него
+        [Test]
+        public void HubEntered_Autosave_AfterScriptsOfObjects()
+        {
+            NewGame();
+
+            Completed(new EnterLocationRequest("hub2"));
+
+            Assert.AreEqual(1, AutosaveCount);
+            var slot = SaveTestKit.Sync(m_Saves.ListAsync()).Single();
+            Completed(new LoadGameRequest(slot.SlotId));
+            var stella = Session.Get<SceneObjectSystem>().Find(m_Stella).GetRequired<SceneObject>();
+            Assert.AreEqual("Garage", stella.Place);
         }
 
         [Test]

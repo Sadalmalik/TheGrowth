@@ -26,7 +26,8 @@ namespace TheGrowth.Tests.EditMode.Presentation
 
         public SlotPresenter Presenter => Scope.Get<SlotPresenter>();
 
-        public LocationTestScene(CardSession cards)
+        /// <param name="fill">Добавить в сцену свои объекты под корнем до входа в локацию.</param>
+        public LocationTestScene(CardSession cards, Action<Transform> fill = null)
         {
             m_Root = new GameObject("Location").AddComponent<LocationRoot>();
             foreach (var cell in cards.Slots.Expedition.Field.Cells)
@@ -34,6 +35,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
 
             AddSlot<StackLayout>(SlotIds.Deck, new Vector3(0f, 0f, 20f));
             AddSlot<CurveLayout>(SlotIds.Hand, new Vector3(0f, 0f, -20f));
+            fill?.Invoke(m_Root.transform);
             Scope = LocationScope.Create(cards.Session, cards.Kit.Location, m_Root.Initialize);
         }
 

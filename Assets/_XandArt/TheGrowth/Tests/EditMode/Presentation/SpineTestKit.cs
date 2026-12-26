@@ -120,13 +120,23 @@ namespace TheGrowth.Tests.EditMode.Presentation
         // Текущая анимация; крутится - с * в конце
         public static string Current(CardView view)
         {
-            var entry = Skeleton(view).AnimationState.GetTrack(0);
+            return Current(view.Spine);
+        }
+
+        public static string Current(SpineAnimator spine)
+        {
+            var entry = spine.GetComponent<SkeletonAnimation>().AnimationState.GetTrack(0);
             return entry == null ? "none" : entry.Animation.Name + (entry.Loop ? "*" : string.Empty);
         }
 
         public static void Advance(CardView view, float time)
         {
-            Skeleton(view).Update(time);
+            Advance(view.Spine, time);
+        }
+
+        public static void Advance(SpineAnimator spine, float time)
+        {
+            spine.GetComponent<SkeletonAnimation>().Update(time);
         }
 
         public void Dispose()

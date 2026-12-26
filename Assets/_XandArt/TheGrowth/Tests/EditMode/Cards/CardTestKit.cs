@@ -411,6 +411,15 @@ namespace TheGrowth.Tests.EditMode.Cards
             return model;
         }
 
+        // Объект сцены с файлом скрипта script (null - без файла)
+        public EntityModel SceneObjectModel(string id, string script = null)
+        {
+            var model = Model(id, script);
+            model.ComponentList.Clear();
+            EntityModelEditing.SetKind(model, EntityKind.SceneObject);
+            return model;
+        }
+
         // Емкость слотов в реестре
         public SlotsConfig AddSlotsConfig(int inventory, int hand)
         {

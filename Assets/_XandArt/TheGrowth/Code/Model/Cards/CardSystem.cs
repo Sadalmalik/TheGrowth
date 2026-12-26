@@ -188,10 +188,14 @@ namespace TheGrowth.Model.Cards
 
         /// <summary>
         /// Уничтожить сущность (<see cref="EntityRegistry.Destroy"/>); если она была верхней в слоте с <c>InvokePlaceEvent</c> -
-        /// <c>OnUnCovered</c> карты под ней (<c>[covering card]</c> - уничтоженная).
+        /// <c>OnUnCovered</c> карты под ней (<c>[covering card]</c> - уничтоженная). Объект сцены живёт всю игру -
+        /// <see cref="InvalidOperationException"/>.
         /// </summary>
         public async UniTask Destroy(Entity entity, ScriptContext context = null)
         {
+            if (entity is { Kind: EntityKind.SceneObject })
+                throw new InvalidOperationException($"Can't destroy {entity}: scene objects exist during the whole game");
+
             var slot = m_Slots.GetSlot(entity);
             var uncovered = GetUncovered(slot, entity);
             m_Entities.Destroy(entity);

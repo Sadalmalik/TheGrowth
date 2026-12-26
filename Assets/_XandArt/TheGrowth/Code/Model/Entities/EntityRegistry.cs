@@ -13,13 +13,14 @@ namespace TheGrowth.Model.Entities
 {
     /// <summary>
     /// Реестр экземпляров сущностей (система сессии, секция <c>entities</c>): создание из конфига, уничтожение, поиск по
-    /// <see cref="Entity.InstanceId"/> (счётчик сессии с 1, сохраняется), модификаторы на владельце. Карта и объект механики
-    /// создаются сразу в слоте (<see cref="Slots.SlotSystem.Create"/>), модификатор - на владельце (<see cref="AddModifier"/>):
-    /// сущность всегда ровно в одном месте. Уничтожение сущности уничтожает её модификаторы. События - C# (<see cref="Created"/>,
-    /// <see cref="Destroyed"/>) и <see cref="EventBus"/>; чтение сейва событий не даёт. Ошибки конфига (переменные,
-    /// компоненты, обязательные компоненты вида) - в лог один раз на конфиг. Сейв: верхний уровень - карты и объекты
-    /// механики, модификаторы - внутри владельца; конфига из сейва нет в контенте или вид не подходит месту - предупреждение,
-    /// сущность (с модификаторами) не восстанавливается.
+    /// <see cref="Entity.InstanceId"/> (счётчик сессии с 1, сохраняется), модификаторы на владельце. Карта и объект
+    /// механики создаются сразу в слоте (<see cref="Slots.SlotSystem.Create"/>), модификатор - на владельце
+    /// (<see cref="AddModifier"/>): сущность всегда ровно в одном месте. Объекты сцены места в слотах не имеют, их создаёт
+    /// <see cref="SceneObjects.SceneObjectSystem"/>. Уничтожение сущности уничтожает её модификаторы. События - C#
+    /// (<see cref="Created"/>, <see cref="Destroyed"/>) и <see cref="EventBus"/>; чтение сейва событий не даёт. Ошибки
+    /// конфига (переменные, компоненты, обязательные компоненты вида) - в лог один раз на конфиг. Сейв: верхний уровень -
+    /// карты, объекты механики и объекты сцены, модификаторы - внутри владельца; конфига из сейва нет в контенте или вид не
+    /// подходит месту - предупреждение, сущность (с модификаторами) не восстанавливается.
     /// Требует в контейнере <see cref="IContentRegistry"/>, <see cref="VariableCatalog"/> и <see cref="EventBus"/>.
     /// </summary>
     public sealed class EntityRegistry : SaveableSystem<EntitiesSave>, IEntityRegistry
@@ -118,7 +119,7 @@ namespace TheGrowth.Model.Entities
                 throw new InvalidOperationException(
                     $"Can't add a modifier to {owner?.ToString() ?? "null"}: it is destroyed or not from this registry");
 
-            if (owner.Kind == EntityKind.Modifier)
+            if (!owner.Kind.IsInSlot())
                 throw new InvalidOperationException(
                     $"Can't add a modifier to {owner}: modifiers are only on cards and mechanics");
 

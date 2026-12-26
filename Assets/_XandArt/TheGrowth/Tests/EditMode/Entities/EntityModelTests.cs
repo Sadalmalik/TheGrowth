@@ -12,6 +12,7 @@ using TheGrowth.EditorTools.Entities;
 using TheGrowth.EditorTools.Heroes;
 using TheGrowth.Model.Entities;
 using TheGrowth.Model.Heroes;
+using TheGrowth.Model.SceneObjects;
 using TheGrowth.Presentation.Cards;
 using TheGrowth.Presentation.Mechanics;
 using UnityEditor;
@@ -83,6 +84,18 @@ namespace TheGrowth.Tests.EditMode.Entities
             Assert.AreEqual(EntityKind.Mechanic, mechanic.Kind);
             Assert.IsEmpty(mechanic.Components);
             Assert.That(RequiredComponents.Get(EntityKind.Card), Is.EqualTo(new[] { typeof(CardBrainSettings) }));
+        }
+
+        [Test]
+        public void Preset_SceneObject_HasRequiredComponent()
+        {
+            var sceneObject = Preset(EntityKind.SceneObject);
+
+            Assert.AreEqual(EntityKind.SceneObject, sceneObject.Kind);
+            Assert.That(
+                sceneObject.Components.Select(settings => settings.GetType()),
+                Is.EqualTo(new[] { typeof(SceneObjectSettings) }));
+            Assert.IsFalse(EntityModelEditing.CanRemove(sceneObject, 0, out _));
         }
 
         [Test]

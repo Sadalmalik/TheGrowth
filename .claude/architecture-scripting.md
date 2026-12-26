@@ -220,6 +220,7 @@ if [$trust_lucia > 3]
 | Вид | Шаблоны |
 |---|---|
 | карта | `active card`, `covering card`, `iterating card`, `hero`, `card under [Card]`, `top card of [Slot]`, `random card of [Cards]` |
+| объект сцены (T124) | `object [Model]`, `active object`; команда `place [Target] in [Place]` — видны только вьюхи с этим местом, `""` — все |
 | набор карт | `cards in [Slots]`, `cards tagged [Tag]` (на поле), `[A] except [B]`, `[A] or [B]`, `[A] and [B]` |
 | слот | `slot of [Card]`, `deck`, `hand`, `discard`, `backpack`, `inventory`, `nearest of [Slots] to [Card]`, `random slot of [Slots]` |
 | набор слотов | `field slots`, `free slots`, `slots tagged [Tag]`, `slots around [Card] within [Distance]`, `slots of [Cards]`, `[A] except [B]`, `[A] or [B]`, `[A] and [B]`, `slots in [Shape] around [Card]` (T075) |
@@ -352,6 +353,7 @@ if [$trust_lucia > 3]
 
 - Файл событий — `Game.script` (ID `Game`, `GameEvents.ScriptId`) в папке контента; секции — только события `OnGameStarted`, `OnExpeditionStarted`, `OnExpeditionEnded`, `OnHubEntered`, `OnTurnSkipped`. Другая секция — ошибка валидатора контента (`InvalidScript`, `line N: unknown game event section '...'`): вспомогательные секции — в других файлах (`call Файл.Секция`). Файла или секции нет — событие ничего не делает.
 - `GameEventSystem.Invoke(событие, данные...)` (система сессии, без состояния): секция события файла `Game` — отдельный запуск `ScriptRunner.Run` с данными события в контексте; ошибка в скрипте логируется и не прерывает вызывающего. Имя события — константа `GameEvents` (проверку имени секций делает валидатор). E09 добавит после общего файла скрипт текущего шага сюжета.
+- Порядок скриптов события (T124): `Game.script`, скрипт шага сюжета (E09), затем скрипты объектов сцены по порядку реестра контента, с `[active object]`. Каждая секция — отдельный запуск, ошибка в одной не мешает остальным. Всё событие — одна активность исполнителя (`RunCode`): точки сохранения между скриптами нет, `autosave` из `Game.script` пишет состояние после скриптов объектов. Скрипты события живут в области загруженной локации: выход из неё отменяет идущий скрипт и его `background`, следующие не запускаются. Скрипт события, ждущий игрока, точки сохранения не даёт — решить в E12.
 - Когда:
 
   | Событие | Где | Момент |

@@ -43,8 +43,8 @@ namespace TheGrowth.Model.Slots
             if (m_Kinds.Length == 0)
                 throw new ArgumentException("A slot accepts at least one kind of entities", nameof(kinds));
 
-            if (m_Kinds.Contains(EntityKind.Modifier))
-                throw new ArgumentException("Modifiers are on their owners, not in slots", nameof(kinds));
+            if (!m_Kinds.All(kind => kind.IsInSlot()))
+                throw new ArgumentException("Only cards and mechanics are in slots", nameof(kinds));
 
             if (capacity < 0)
                 throw new ArgumentOutOfRangeException(

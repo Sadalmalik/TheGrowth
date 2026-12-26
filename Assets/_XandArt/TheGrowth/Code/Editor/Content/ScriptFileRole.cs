@@ -9,6 +9,9 @@ namespace TheGrowth.EditorTools.Content
         // Файл сущности: свойства и хуки
         Entity,
 
+        // Файл объекта сцены: игровые события, без свойств
+        SceneObject,
+
         // Game.script: только игровые события
         GameEvents,
     }

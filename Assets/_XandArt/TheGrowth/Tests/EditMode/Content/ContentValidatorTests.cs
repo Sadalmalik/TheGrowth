@@ -69,6 +69,22 @@ namespace TheGrowth.Tests.EditMode.Content
         }
 
         [Test]
+        public void Properties_InScriptOfSceneObject_Error()
+        {
+            var stella = m_Kit.Asset<EntityModel>("Stella");
+            EntityModelEditing.SetKind(stella, EntityKind.SceneObject);
+            stella.SetScript("Stella");
+
+            var errors = ContentValidator.Validate(new ContentAsset[] { stella }, new[]
+            {
+                m_Kit.Script("Stella", "AllowedMoves -> [free slots]\n\nOnHubEntered:\n    log \"a\"\n"),
+            });
+
+            Assert.AreEqual(1, errors.Count, string.Join("\n", errors));
+            StringAssert.Contains("line 1: property 'AllowedMoves' is allowed only", errors[0].Message);
+        }
+
+        [Test]
         public void GameScript_OnlyGameEventSections()
         {
             var game = m_Kit.Script(

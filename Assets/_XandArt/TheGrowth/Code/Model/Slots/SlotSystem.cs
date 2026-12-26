@@ -441,7 +441,7 @@ namespace TheGrowth.Model.Slots
             var lost = new List<Entity>();
             foreach (var entity in m_Entities.Entities)
             {
-                if (entity.Kind != EntityKind.Modifier && !m_Places.ContainsKey(entity))
+                if (entity.Kind.IsInSlot() && !m_Places.ContainsKey(entity))
                     lost.Add(entity);
             }
 
@@ -506,9 +506,9 @@ namespace TheGrowth.Model.Slots
                 return;
             }
 
-            if (entity.Kind == EntityKind.Modifier)
+            if (!entity.Kind.IsInSlot())
             {
-                Debug.LogWarning($"{LogSource}: {entity} in {slot} is a modifier: modifiers are on their owner, skipped");
+                Debug.LogWarning($"{LogSource}: {entity} in {slot}: only cards and mechanics are in slots, skipped");
                 return;
             }
 

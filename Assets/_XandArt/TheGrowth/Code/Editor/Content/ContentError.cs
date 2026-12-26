@@ -47,6 +47,9 @@ namespace TheGrowth.EditorTools.Content
         // Области сцены (CameraArea): имя пустое или повторяется, камера без места объектов экрана или смотрит вдоль плоскости
         InvalidArea,
 
+        // Вьюхи объектов в сцене локации (SceneObjectViewChecks): нет конфига, конфиг другого вида, повтор конфига и места
+        InvalidSceneObject,
+
         // Вид карты (CardVisualChecks) или объекта механики (MechanicVisualChecks); предупреждение - вида нет или он неполный
         InvalidVisual,
 

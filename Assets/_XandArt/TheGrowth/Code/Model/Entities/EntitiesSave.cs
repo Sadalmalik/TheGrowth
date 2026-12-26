@@ -9,7 +9,7 @@ namespace TheGrowth.Model.Entities
         // Следующий InstanceId (счетчик сессии)
         public int NextId = 1;
 
-        // Карты и объекты механики по возрастанию ID; модификаторы - внутри владельца
+        // Карты, объекты механики и объекты сцены по возрастанию ID; модификаторы - внутри владельца
         public List<EntitySave> Entities = new List<EntitySave>();
     }
 

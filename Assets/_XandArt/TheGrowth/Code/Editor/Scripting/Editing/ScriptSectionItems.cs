@@ -41,12 +41,12 @@ namespace TheGrowth.EditorTools.Scripting
                 AddSections(items, file, CardHooks.All, "Hooks");
             }
 
+            if (role is ScriptFileRole.GameEvents or ScriptFileRole.SceneObject)
+                AddSections(items, file, GameEvents.All, "Game events");
+
             // Другая секция в этом файле - ошибка контента
             if (role == ScriptFileRole.GameEvents)
-            {
-                AddSections(items, file, GameEvents.All, "Game events");
                 return items;
-            }
 
             items.Add(new SearchPopupItem("Section…", new ScriptSectionChoice { IsCustom = true })
             {

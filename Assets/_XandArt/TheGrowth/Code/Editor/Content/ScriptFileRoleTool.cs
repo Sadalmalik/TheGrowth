@@ -19,8 +19,11 @@ namespace TheGrowth.EditorTools.Content
             if (fileId == GameEvents.ScriptId)
                 return ScriptFileRole.GameEvents;
 
-            bool isEntity = assets.OfType<EntityModel>().Any(model => model.ScriptId == fileId);
-            return isEntity ? ScriptFileRole.Entity : ScriptFileRole.Library;
+            var entity = assets.OfType<EntityModel>().FirstOrDefault(model => model.ScriptId == fileId);
+            if (entity == null)
+                return ScriptFileRole.Library;
+
+            return entity.Kind == EntityKind.SceneObject ? ScriptFileRole.SceneObject : ScriptFileRole.Entity;
         }
     }
 }

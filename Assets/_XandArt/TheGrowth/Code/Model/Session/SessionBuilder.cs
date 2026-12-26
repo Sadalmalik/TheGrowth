@@ -8,6 +8,7 @@ using TheGrowth.Model.Entities;
 using TheGrowth.Model.Expeditions;
 using TheGrowth.Model.GameScripts;
 using TheGrowth.Model.Locations;
+using TheGrowth.Model.SceneObjects;
 using TheGrowth.Model.Slots;
 using TheGrowth.Model.Variables;
 
@@ -30,6 +31,7 @@ namespace TheGrowth.Model
             container.Add(new VariablesSystem());
             container.Add(new EntityRegistry());
             container.Add(new SlotSystem());
+            container.Add(new SceneObjectSystem());
             container.Add(new CardAnimationSystem());
             container.Add(new CardSystem());
             container.Add(new CardInspection());

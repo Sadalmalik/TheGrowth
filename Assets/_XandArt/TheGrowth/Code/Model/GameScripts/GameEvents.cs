@@ -5,9 +5,9 @@ using TheGrowth.Core.Scripting;
 namespace TheGrowth.Model.GameScripts
 {
     /// <summary>
-    /// Игровые события в скриптах: секции общего файла <see cref="ScriptId"/> (<c>Content/Scripts/Game.script</c>), позже - и
-    /// скрипта шага сюжета (E09). Вызывает <see cref="GameEventSystem"/>. Неизвестная секция в <c>Game.script</c> - ошибка
-    /// валидатора контента. Подробности события - эвалуаторами контекста (<c>expedition won</c>).
+    /// Игровые события в скриптах: секции общего файла <see cref="ScriptId"/> (<c>Content/Scripts/Game.script</c>), скриптов
+    /// объектов сцены, позже - и скрипта шага сюжета (E09). Вызывает <see cref="GameEventSystem"/>. Неизвестная секция в
+    /// <c>Game.script</c> - ошибка валидатора контента. Подробности события - эвалуаторами контекста (<c>expedition won</c>).
     /// </summary>
     public static class GameEvents
     {

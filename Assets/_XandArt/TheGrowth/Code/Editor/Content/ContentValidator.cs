@@ -11,6 +11,7 @@ using TheGrowth.EditorTools.Entities;
 using TheGrowth.EditorTools.Expeditions;
 using TheGrowth.EditorTools.Graphs;
 using TheGrowth.EditorTools.Locations;
+using TheGrowth.EditorTools.SceneObjects;
 using TheGrowth.EditorTools.Scripting;
 using TheGrowth.Game.Flow;
 using TheGrowth.Model.Decks;
@@ -21,8 +22,10 @@ using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Cards;
 using TheGrowth.Presentation.Locations;
+using TheGrowth.Presentation.SceneObjects;
 using TheGrowth.Presentation.Slots;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -44,9 +47,10 @@ namespace TheGrowth.EditorTools.Content
     /// разбор файлов скриптов (только в проекте, если остальных ошибок нет), колоды и раскладка
     /// локаций (<see cref="DeckChecks"/>: строки колоды, клетка <c>PlayerSpawn</c>; предупреждения <c>SpawnSlot</c> - только
     /// для контента без ошибок), пресеты экспедиции (<see cref="ExpeditionPresetChecks"/>, предупреждения); только в проекте -
-    /// области сцен локаций (<see cref="CameraAreaChecks"/>) и их имена в командах <c>enter area</c>. Открытые сцены не
-    /// меняются. Ошибки и предупреждения (<see cref="ContentError.IsWarning"/>) - списком (для тестов и pre-build),
-    /// <see cref="Log"/> выводит их в консоль с выделением ассета.
+    /// области сцен локаций (<see cref="CameraAreaChecks"/>) и их имена в командах <c>enter area</c>, вьюхи объектов в
+    /// этих сценах (<see cref="SceneObjectViewChecks"/>). Открытые сцены не меняются. Ошибки и предупреждения
+    /// (<see cref="ContentError.IsWarning"/>) - списком (для тестов и pre-build), <see cref="Log"/> выводит их в консоль с
+    /// выделением ассета.
     /// </summary>
     public static class ContentValidator
     {
@@ -156,6 +160,7 @@ namespace TheGrowth.EditorTools.Content
             }
 
             ValidateUnusedGraphs(registry, searchFolder, errors);
+            ValidateSceneObjects(registry, searchFolder, errors);
             foreach (var message in EntityModelEditing.CheckComponentTypes(EntityModelEditing.FindComponentTypes()))
                 errors.Add(new ContentError(ContentErrorKind.InvalidComponentType, "<code>", message, null));
 
@@ -555,7 +560,8 @@ namespace TheGrowth.EditorTools.Content
         }
 
         /// <summary>
-        /// Свойства (<c>Имя -> [...]</c>) - только в файлах скриптов, привязанных к сущностям (<see cref="EntityModel.ScriptId"/>).
+        /// Свойства (<c>Имя -> [...]</c>) - только в файлах скриптов, привязанных к сущностям (<see cref="EntityModel.ScriptId"/>),
+        /// кроме объектов сцены.
         /// </summary>
         private static void ValidateEntityScripts(
             IReadOnlyList<ContentAsset> assets,
@@ -575,7 +581,7 @@ namespace TheGrowth.EditorTools.Content
                     errors.Add(Error(
                         ContentErrorKind.InvalidScript,
                         entry.Text,
-                        $"line {line}: property '{name}' is allowed only in a script file of an entity ('<entity asset name>.script' next to the asset)"));
+                        $"line {line}: property '{name}' is allowed only in a script file of an entity ('<entity asset name>.script' next to the asset), except scene objects"));
                 }
             }
         }
@@ -714,6 +720,44 @@ namespace TheGrowth.EditorTools.Content
                         graph,
                         $"graph of scene '{graph.SceneName}' is not referenced by {Describe(location)} (open the location scene and save it)"));
                 }
+            }
+        }
+
+        // По сценам на диске: несохраненные правки открытой сцены не видны
+        private static void ValidateSceneObjects(
+            ContentRegistry registry,
+            string searchFolder,
+            List<ContentError> errors)
+        {
+            // Во время игры сцену так не открыть
+            if (EditorApplication.isPlaying)
+                return;
+
+            var locations = registry.Assets.OfType<LocationModel>();
+            var sceneNames = new HashSet<string>(locations.Select(location => location.SceneName));
+            foreach (var guid in AssetDatabase.FindAssets("t:Scene", new[] { searchFolder }))
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<SceneAsset>(AssetDatabase.GUIDToAssetPath(guid));
+                if (!sceneNames.Contains(asset.name))
+                    continue;
+
+                foreach (var message in CheckSceneObjects(GetPath(asset)))
+                    errors.Add(Error(ContentErrorKind.InvalidSceneObject, asset, message));
+            }
+        }
+
+        private static List<string> CheckSceneObjects(string scenePath)
+        {
+            var scene = EditorSceneManager.OpenPreviewScene(scenePath);
+            try
+            {
+                var views = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<SceneObjectView>(includeInactive: true));
+                return SceneObjectViewChecks.Check(views);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
             }
         }
 

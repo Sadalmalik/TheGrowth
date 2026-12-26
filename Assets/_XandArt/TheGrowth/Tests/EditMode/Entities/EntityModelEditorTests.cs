@@ -344,6 +344,30 @@ namespace TheGrowth.Tests.EditMode.Entities
         }
 
         [UnityTest]
+        public IEnumerator Script_Summary_SceneObject_CountsEvents()
+        {
+            var model = CreateScripted("OnHubEntered:\n    end turn\n\nOnPlaced:\n    end turn\n\nOnStep:\n    end turn\n");
+            model.SetKind(EntityKind.SceneObject);
+
+            yield return Open(model);
+
+            Assert.AreEqual("1 event, 2 other sections — below", m_Editor.Box.ScriptSummary);
+        }
+
+        [UnityTest]
+        public IEnumerator Script_Summary_FollowsKind()
+        {
+            yield return Open(CreateScripted("OnHubEntered:\n    end turn\n\nOnPlaced:\n    end turn\n\nOnStep:\n    end turn\n"));
+            Assert.AreEqual("2 hooks, 1 other section — below", m_Editor.Box.ScriptSummary);
+
+            ControlsTestKit.Step(() => m_Editor.Box.KindField.value = EntityKind.SceneObject);
+            Assert.AreEqual("1 event, 2 other sections — below", m_Editor.Box.ScriptSummary);
+
+            Undo.PerformUndo();
+            Assert.AreEqual("2 hooks, 1 other section — below", m_Editor.Box.ScriptSummary);
+        }
+
+        [UnityTest]
         public IEnumerator Script_EditAndUndoOfModel_KeepView()
         {
             yield return Open(CreateScripted("OnPlaced:\n    end turn\n"));

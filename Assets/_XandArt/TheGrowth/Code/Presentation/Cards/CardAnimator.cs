@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Core.Entities;
 using TheGrowth.Model.Cards;
+using TheGrowth.Model.SceneObjects;
 using TheGrowth.Presentation.Slots;
 
 namespace TheGrowth.Presentation.Cards
@@ -41,6 +42,9 @@ namespace TheGrowth.Presentation.Cards
 
         public UniTask<bool> PlaySpine(Entity entity, string animation)
         {
+            if (entity.TryGet(out SceneObject sceneObject))
+                return sceneObject.PlaySpine(animation);
+
             var view = m_Presenter.FindCard(entity);
             return view != null ? view.PlaySpine(animation) : UniTask.FromResult(true);
         }

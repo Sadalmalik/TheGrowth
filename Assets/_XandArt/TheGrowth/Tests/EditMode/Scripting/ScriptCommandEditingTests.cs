@@ -3,10 +3,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using TheGrowth.Core.Content;
+using TheGrowth.Core.Entities;
 using TheGrowth.Core.Scripting;
 using TheGrowth.EditorTools.Content;
 using TheGrowth.EditorTools.Controls;
 using TheGrowth.EditorTools.Scripting;
+using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace TheGrowth.Tests.EditMode.Scripting
 {
@@ -662,6 +666,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
             items = ScriptSectionItems.Create(registry, file, ScriptFileRole.GameEvents);
             Assert.That(items.Select(item => item.Group).Distinct(), Is.EqualTo(new[] { "Game events" }));
 
+            items = ScriptSectionItems.Create(registry, file, ScriptFileRole.SceneObject);
+            Assert.That(items.Select(item => item.Group).Distinct(), Is.EqualTo(new[] { "Game events", "Other" }));
+
             items = ScriptSectionItems.Create(registry, file, ScriptFileRole.Library);
             Assert.That(items.Select(item => item.Name), Is.EqualTo(new[] { "Section…" }));
         }
@@ -673,6 +680,25 @@ namespace TheGrowth.Tests.EditMode.Scripting
         public ScriptFileRole SectionItems_RoleOfFile(string fileId, ScriptFileKind kind)
         {
             return ScriptFileRoleTool.GetRole(Language.Content.Assets, fileId, kind);
+        }
+
+        [Test]
+        public void SectionItems_RoleOfSceneObjectFile()
+        {
+            var model = ScriptableObject.CreateInstance<EntityModel>();
+            try
+            {
+                model.SetKind(EntityKind.SceneObject);
+                model.SetScript("Stella");
+
+                Assert.AreEqual(
+                    ScriptFileRole.SceneObject,
+                    ScriptFileRoleTool.GetRole(new ContentAsset[] { model }, "Stella", ScriptFileKind.Script));
+            }
+            finally
+            {
+                Object.DestroyImmediate(model);
+            }
         }
 
 #endregion

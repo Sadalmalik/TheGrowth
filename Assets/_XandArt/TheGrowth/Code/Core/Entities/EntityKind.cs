@@ -13,11 +13,14 @@ namespace TheGrowth.Core.Entities
 
         // Объект механики: в слоте связи поля (стена, телепорт)
         Mechanic = 2,
+
+        // Объект сцены: персонаж или предмет, вьюхи стоят в сценах; одна сущность на конфиг, в слотах не лежит
+        SceneObject = 3,
     }
 
     public static class EntityKinds
     {
-        // Вид в сообщениях: card, modifier, mechanic
+        // Вид в сообщениях: card, modifier, mechanic, scene object
         public static string ToText(this EntityKind kind)
         {
             return kind switch
@@ -25,8 +28,15 @@ namespace TheGrowth.Core.Entities
                 EntityKind.Card => "card",
                 EntityKind.Modifier => "modifier",
                 EntityKind.Mechanic => "mechanic",
+                EntityKind.SceneObject => "scene object",
                 _ => kind.ToString(),
             };
+        }
+
+        // Сущность этого вида всегда лежит в слоте
+        public static bool IsInSlot(this EntityKind kind)
+        {
+            return kind is EntityKind.Card or EntityKind.Mechanic;
         }
 
         public static bool IsDefined(EntityKind kind)

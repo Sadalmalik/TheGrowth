@@ -170,9 +170,16 @@ namespace TheGrowth.EditorTools.Entities
 
         private void RefreshScript(string path)
         {
-            if (path == m_ScriptPath)
-                return;
+            if (path != m_ScriptPath)
+                ShowScript(path);
 
+            // Зависит и от вида конфига
+            if (m_Script != null)
+                ShowScriptSummary();
+        }
+
+        private void ShowScript(string path)
+        {
             m_ScriptPath = path;
             m_ScriptPlace.Clear();
             m_Script = path != null ? new ScriptFileView(path) : null;
@@ -181,7 +188,6 @@ namespace TheGrowth.EditorTools.Entities
 
             m_ScriptPlace.Add(m_Script);
             m_Script.Refreshed += ShowScriptSummary;
-            ShowScriptSummary();
         }
 
         private void ShowScriptSummary()

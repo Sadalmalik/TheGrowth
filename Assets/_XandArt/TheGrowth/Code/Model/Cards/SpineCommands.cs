@@ -39,7 +39,7 @@ namespace TheGrowth.Model.Cards
     [Script("spine_play", "spine play [Animation] in [Target]")]
     [ScriptInfo(
         ScriptCategory.Cards,
-        "Один раз проигрывает анимацию модели Spine и ждёт её конца, затем снова Idle. Прерывает анимацию, которая шла. Карты нет на экране - не ждёт.")]
+        "Один раз проигрывает анимацию модели Spine и ждёт её конца, затем снова Idle. Прерывает анимацию, которая шла. Карта или объект не на экране - не ждёт.")]
     public sealed class PlaySpineAnimation : Command
     {
         public string Animation;
@@ -63,7 +63,7 @@ namespace TheGrowth.Model.Cards
     [Script("spine_set", "spine set [Animation] in [Target]")]
     [ScriptInfo(
         ScriptCategory.Cards,
-        "Меняет анимацию покоя (Idle) модели Spine, в том числе у карты не на экране; сохраняется. Идущую анимацию не прерывает.")]
+        "Меняет анимацию покоя (Idle) модели Spine, в том числе у карты или объекта не на экране; сохраняется. Идущую анимацию не прерывает.")]
     public sealed class SetSpineIdle : InstantCommand
     {
         public string Animation;

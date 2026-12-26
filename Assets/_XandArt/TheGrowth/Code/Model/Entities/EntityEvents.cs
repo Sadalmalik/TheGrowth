@@ -3,8 +3,8 @@ using TheGrowth.Core.Entities;
 namespace TheGrowth.Model.Entities
 {
     /// <summary>
-    /// Сущность создана - в слоте или модификатором на владельце, уже на месте: событие <see cref="EntityRegistry.Created"/> и
-    /// <c>EventBus</c>. Чтение сейва событий не даёт.
+    /// Сущность создана - в слоте, модификатором на владельце или объектом сцены, уже на месте: событие
+    /// <see cref="EntityRegistry.Created"/> и <c>EventBus</c>. Чтение сейва событий не даёт.
     /// </summary>
     public readonly struct EntityCreated
     {

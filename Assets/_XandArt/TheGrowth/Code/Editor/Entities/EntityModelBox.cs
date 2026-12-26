@@ -9,6 +9,7 @@ using TheGrowth.EditorTools.Content;
 using TheGrowth.EditorTools.Controls;
 using TheGrowth.EditorTools.Scripting;
 using TheGrowth.Model.Cards;
+using TheGrowth.Model.GameScripts;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine.UIElements;
@@ -179,16 +180,22 @@ namespace TheGrowth.EditorTools.Entities
             m_ScriptSummary.text = $"{GetSummary(document)} — below";
         }
 
-        private static string GetSummary(ScriptDocument document)
+        private string GetSummary(ScriptDocument document)
         {
             if (document.Blocker != null)
                 return "not parsed";
 
             var sections = document.Sections.Where(section => section.Section != null).ToList();
-            var hooks = sections.Count(section => CardHooks.All.Any(hook => hook.Name == section.Name));
+            bool isSceneObject = m_Model.Kind == EntityKind.SceneObject;
+            var known = isSceneObject ? GameEvents.All : CardHooks.All;
+            var knownCount = sections.Count(section => known.Any(item => item.Name == section.Name));
             var parts = new List<string>();
-            AddCount(hooks, "hook", "hooks");
-            AddCount(sections.Count - hooks, "other section", "other sections");
+            if (isSceneObject)
+                AddCount(knownCount, "event", "events");
+            else
+                AddCount(knownCount, "hook", "hooks");
+
+            AddCount(sections.Count - knownCount, "other section", "other sections");
             AddCount(document.Sections.Count - sections.Count, "property", "properties");
             return parts.Count > 0 ? string.Join(", ", parts) : "empty";
 
