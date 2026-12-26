@@ -298,6 +298,69 @@ namespace TheGrowth.Model.Expeditions
             return isChanged;
         }
 
+        // Позиция есть в руке емкостью capacity (0 - без ограничения)
+        internal static bool IsInHand(int index, int capacity, out string reason)
+        {
+            reason = null;
+            if (index < 0)
+                reason = "the position is negative";
+            else if (capacity > 0 && index >= capacity)
+                reason = $"the position is beyond the hand capacity {capacity}";
+
+            return reason == null;
+        }
+
+        private bool CheckCard(Entity card, out string reason)
+        {
+            reason = null;
+            if (m_Entities.Contains(card))
+                return true;
+
+            reason = $"{card} is destroyed or not from this session";
+            return false;
+        }
+
+        // Карту можно взять в руку, позиция не проверяется
+        private bool CheckAbility(Entity card, out string reason)
+        {
+            if (!CheckCard(card, out reason) || !HeroRules.CanBeInHand(card.Model, Hero?.Model, out reason))
+                return false;
+
+            if (card != Hero)
+                return true;
+
+            reason = $"{card} is selected as the hero";
+            return false;
+        }
+
+        private void Place(int index, Entity card)
+        {
+            while (m_Hand.Count <= index)
+                m_Hand.Add(null);
+
+            m_Hand[index] = card;
+        }
+
+        private void HandleDetaching(Entity entity)
+        {
+            var index = m_Hand.IndexOf(entity);
+            if (Hero != entity && index < 0)
+                return;
+
+            if (Hero == entity)
+                ReplaceHero(null);
+
+            if (index >= 0)
+                m_Hand[index] = null;
+
+            Changed?.Invoke();
+        }
+
+#endregion
+
+
+#region Location
+
         // Локацию можно выбрать: она открыта для экспедиции. null - очистка, можно
         public bool CanSetLocation(LocationModel location, out string reason)
         {
@@ -318,6 +381,17 @@ namespace TheGrowth.Model.Expeditions
             Location = location;
             Changed?.Invoke();
         }
+
+        private void HandleOpenLocationsChanged()
+        {
+            if (!CanSetLocation(Location, out _))
+                SetLocation(null);
+        }
+
+#endregion
+
+
+#region Start
 
         // С выбором можно начать экспедицию в выбранной локации
         public bool CanStartExpedition(out string reason)
@@ -374,41 +448,6 @@ namespace TheGrowth.Model.Expeditions
             return m_Expedition.Start(location, Hero, Abilities);
         }
 
-        // Позиция есть в руке емкостью capacity (0 - без ограничения)
-        internal static bool IsInHand(int index, int capacity, out string reason)
-        {
-            reason = null;
-            if (index < 0)
-                reason = "the position is negative";
-            else if (capacity > 0 && index >= capacity)
-                reason = $"the position is beyond the hand capacity {capacity}";
-
-            return reason == null;
-        }
-
-        private bool CheckCard(Entity card, out string reason)
-        {
-            reason = null;
-            if (m_Entities.Contains(card))
-                return true;
-
-            reason = $"{card} is destroyed or not from this session";
-            return false;
-        }
-
-        // Карту можно взять в руку, позиция не проверяется
-        private bool CheckAbility(Entity card, out string reason)
-        {
-            if (!CheckCard(card, out reason) || !HeroRules.CanBeInHand(card.Model, Hero?.Model, out reason))
-                return false;
-
-            if (card != Hero)
-                return true;
-
-            reason = $"{card} is selected as the hero";
-            return false;
-        }
-
         private bool IsInInventory(Entity card, out string reason)
         {
             reason = null;
@@ -418,35 +457,6 @@ namespace TheGrowth.Model.Expeditions
 
             reason = $"{card} is not in the inventory ({slot?.Id ?? "no slot"})";
             return false;
-        }
-
-        private void Place(int index, Entity card)
-        {
-            while (m_Hand.Count <= index)
-                m_Hand.Add(null);
-
-            m_Hand[index] = card;
-        }
-
-        private void HandleDetaching(Entity entity)
-        {
-            var index = m_Hand.IndexOf(entity);
-            if (Hero != entity && index < 0)
-                return;
-
-            if (Hero == entity)
-                ReplaceHero(null);
-
-            if (index >= 0)
-                m_Hand[index] = null;
-
-            Changed?.Invoke();
-        }
-
-        private void HandleOpenLocationsChanged()
-        {
-            if (!CanSetLocation(Location, out _))
-                SetLocation(null);
         }
 
 #endregion

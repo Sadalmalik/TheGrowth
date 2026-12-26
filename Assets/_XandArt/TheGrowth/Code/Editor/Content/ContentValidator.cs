@@ -45,8 +45,8 @@ namespace TheGrowth.EditorTools.Content
     /// разбор файлов скриптов (только в проекте, если остальных ошибок нет), колоды и раскладка
     /// локаций (<see cref="DeckChecks"/>: строки колоды, клетка <c>PlayerSpawn</c>; предупреждения <c>SpawnSlot</c> - только
     /// для контента без ошибок), пресеты экспедиции (<see cref="ExpeditionPresetChecks"/>, предупреждения); только в проекте -
-    /// сцены локаций (<see cref="LocationSceneChecks"/>): области и вьюхи объектов, имена областей в командах
-    /// <c>enter area</c> и мест в командах <c>place</c>. Открытые сцены не меняются. Ошибки и предупреждения
+    /// сцены локаций (<see cref="LocationSceneChecks"/>): области, вьюхи объектов, экран старта экспедиции, имена областей в
+    /// командах <c>enter area</c> и мест в командах <c>place</c>. Открытые сцены не меняются. Ошибки и предупреждения
     /// (<see cref="ContentError.IsWarning"/>) - списком (для тестов и pre-build), <see cref="Log"/> выводит их в консоль с
     /// выделением ассета.
     /// </summary>
@@ -603,6 +603,7 @@ namespace TheGrowth.EditorTools.Content
             if (EditorApplication.isPlaying)
                 return null;
 
+            var tags = new TagCatalog(registry.Assets.OfType<TagDeclarations>());
             var reports = new List<LocationSceneReport>();
             var views = registry.Assets.OfType<LocationViewConfig>().SelectMany(config => config.Entries).ToList();
             foreach (var locations in registry.Assets.OfType<LocationModel>().GroupBy(location => location.SceneName))
@@ -621,6 +622,11 @@ namespace TheGrowth.EditorTools.Content
                     report.AreaErrors.Select(message => Error(ContentErrorKind.InvalidArea, scene, message)));
                 errors.AddRange(
                     report.ObjectErrors.Select(message => Error(ContentErrorKind.InvalidSceneObject, scene, message)));
+                foreach (var (tag, name) in report.DeckTags.Where(item => !tags.Contains(item.Tag)))
+                    errors.Add(Error(
+                        ContentErrorKind.InvalidSceneObject,
+                        scene,
+                        $"location deck view '{name}': tag '{tag}' is not declared"));
             }
 
             return reports;

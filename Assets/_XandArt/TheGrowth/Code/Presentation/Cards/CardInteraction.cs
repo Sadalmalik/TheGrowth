@@ -23,6 +23,8 @@ namespace TheGrowth.Presentation.Cards
     /// возвращается на место, модель не меняется. Ввод заблокирован или действие больше не принимается - взятая карта
     /// возвращается, выделение снимается. Устройство ввода каждый кадр вызывает <see cref="Update"/> для взятой карты и
     /// <see cref="CheckSelection"/> для выделенной.
+    /// <para>Карту вьюхи слота с фильтром (<see cref="SlotFilter"/>, столбец экрана старта) не берут, а нажимают
+    /// (<see cref="Click"/>).</para>
     /// <para>В хабе взять можно карту развёрнутого инвентаря (<see cref="InventoryHand"/>); мест для неё нет, поэтому она всегда
     /// возвращается.</para>
     /// </summary>
@@ -78,7 +80,7 @@ namespace TheGrowth.Presentation.Cards
         // Действия с картами доступны; UI от этого не зависит
         public bool IsActive => !m_Input.IsBlocked && (m_Expedition.CanAct || m_Inventory.CanAct);
 
-        // Карта под указателем, которую можно взять
+        // Карта под указателем, которую можно взять или нажать
         public Entity Hovered { get; private set; }
 
         // Открытая карта под указателем или выделенная тапом, даже если взять ее нельзя
@@ -124,7 +126,7 @@ namespace TheGrowth.Presentation.Cards
 
             m_Pointed = card;
             m_WasActive = isActive;
-            SetHovered(canPoint && CanTake(card) ? card : null);
+            SetHovered(canPoint && (CanTake(card) || CanClick(card)) ? card : null);
         }
 
         // Выделение остается
@@ -176,6 +178,23 @@ namespace TheGrowth.Presentation.Cards
         private bool CanTake(Entity card)
         {
             return card != null && (m_Inventory.Contains(card) || !m_Expedition.GetAllowedMoves(card).IsEmpty);
+        }
+
+        private bool CanClick(Entity card)
+        {
+            return card != null && m_Presenter.FindFilter(card) != null;
+        }
+
+        // Клики не принимаются или карта не из вьюхи с фильтром - ничего
+        public void Click(Entity card)
+        {
+            if (IsActive && Held == null && CanClick(card))
+                m_Presenter.FindFilter(card).Click(card);
+        }
+
+        public IEnumerable<Entity> GetClickableCards()
+        {
+            return IsActive ? m_Presenter.GetFilteredCards() : Enumerable.Empty<Entity>();
         }
 
         public IEnumerable<Entity> GetTakeableCards()

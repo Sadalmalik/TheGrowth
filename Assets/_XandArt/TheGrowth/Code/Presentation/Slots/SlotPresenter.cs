@@ -420,6 +420,13 @@ namespace TheGrowth.Presentation.Slots
                 HierarchyUtils.SafeDestroy(place.Node.gameObject);
         }
 
+        // Фильтр вьюхи, в которой показана карта; карта не показана или вьюха без фильтра - null
+        public SlotFilter FindFilter(Entity card)
+        {
+            var view = FindSlot(card);
+            return view != null ? FindFilter(view) : null;
+        }
+
         // null - у вьюхи нет фильтра
         private SlotFilter FindFilter(SlotView view)
         {
@@ -457,6 +464,12 @@ namespace TheGrowth.Presentation.Slots
             }
 
             return cards;
+        }
+
+        // Карты, показанные во вьюхах с фильтром
+        public IEnumerable<Entity> GetFilteredCards()
+        {
+            return m_Filters.SelectMany(filter => GetCards(filter.View));
         }
 
         // Вьюха карты; не показана - null

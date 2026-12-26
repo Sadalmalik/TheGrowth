@@ -1,13 +1,14 @@
 using TheGrowth.Architecture.Input;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Core.Scripting;
+using TheGrowth.Presentation.Locations;
 
 namespace TheGrowth.Presentation.SceneObjects
 {
     /// <summary>
-    /// Действия игрока с объектами сцены, общие для мыши, касания и геймпада: какая вьюха наведена и принимаются ли клики. Как
-    /// объект отвечает, решает вьюха (<see cref="SceneObjectView"/>). Пока ввод заблокирован (переход, осмотр карты, модальное
-    /// окно) или идёт скрипт, влияющий на игру, в том числе прошлый клик, объекты не реагируют.
+    /// Действия игрока с объектами сцены (<see cref="IPointerObject"/>), общие для мыши, касания и геймпада: какой объект
+    /// наведён и принимаются ли клики. Как объект отвечает, решает он сам. Пока ввод заблокирован (переход, осмотр карты,
+    /// модальное окно) или идёт скрипт, влияющий на игру, в том числе прошлый клик, объекты не реагируют.
     /// </summary>
     public sealed class SceneObjectInteraction : SharedObject
     {
@@ -21,33 +22,37 @@ namespace TheGrowth.Presentation.SceneObjects
 
         public bool IsActive => !m_Input.IsBlocked && !m_Runner.HasGameplayRuns;
 
-        // Вьюха под указателем или выбранная геймпадом: у одного объекта их может быть видно несколько
-        public SceneObjectView Hovered { get; private set; }
+        // Под указателем или выбран геймпадом. У одной сущности может быть видно несколько вьюх, здесь - одна из них
+        public IPointerObject Hovered { get; private set; }
 
         public override void Dispose()
         {
             Hovered = null;
         }
 
-        // Каждый кадр: вьюха под указателем или null
-        public void Point(SceneObjectView view)
+        // Каждый кадр: объект под указателем или null
+        public void Point(IPointerObject target)
         {
-            var target = view != null && IsActive && view.IsInteractive ? view : null;
-            if (Hovered != null && Hovered != target)
-                Hovered.SetHovered(false);
+            var hovered = CanClick(target) ? target : null;
+            if (Hovered != hovered)
+                Hovered?.SetHovered(false);
 
-            Hovered = target;
+            Hovered = hovered;
 
-            // И без смены цели: скрытие вьюхи сбрасывает ее наведение
-            if (Hovered != null)
-                Hovered.SetHovered(true);
+            // И без смены цели: скрытие объекта сбрасывает его наведение
+            Hovered?.SetHovered(true);
         }
 
         // Клики не принимаются - ничего
-        public void Click(SceneObjectView view)
+        public void Click(IPointerObject target)
         {
-            if (view != null && IsActive && view.IsInteractive)
-                view.Click();
+            if (CanClick(target))
+                target.Click();
+        }
+
+        private bool CanClick(IPointerObject target)
+        {
+            return target != null && IsActive && target.IsInteractive;
         }
     }
 }

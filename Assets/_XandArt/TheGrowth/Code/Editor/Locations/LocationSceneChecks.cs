@@ -2,18 +2,21 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TheGrowth.Core.Entities;
+using TheGrowth.EditorTools.Expeditions;
 using TheGrowth.EditorTools.SceneObjects;
+using TheGrowth.Presentation.Expeditions;
 using TheGrowth.Presentation.Locations;
 using TheGrowth.Presentation.SceneObjects;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEngine;
 
 namespace TheGrowth.EditorTools.Locations
 {
     /// <summary>
-    /// Проверки сцены локации для валидатора контента, за одно открытие: области (<see cref="CameraAreaChecks"/>) и вьюхи
-    /// объектов (<see cref="SceneObjectViewChecks"/>), и имена, на которые ссылаются скрипты. Сцена читается с диска, открытые не
-    /// меняются: их несохранённые правки не видны.
+    /// Проверки сцены локации для валидатора контента, за одно открытие: области (<see cref="CameraAreaChecks"/>), вьюхи
+    /// объектов (<see cref="SceneObjectViewChecks"/>), экран старта экспедиции (<see cref="ExpeditionStartChecks"/>) и имена,
+    /// которые сверяются с контентом. Сцена читается с диска, открытые не меняются: их несохранённые правки не видны.
     /// </summary>
     public static class LocationSceneChecks
     {
@@ -31,9 +34,9 @@ namespace TheGrowth.EditorTools.Locations
                 var areas = LocationRoot.TryFind(roots, out LocationRoot root, out _)
                     ? root.GetComponentsInChildren<CameraArea>(includeInactive: true)
                     : new CameraArea[0];
-                var views = roots
-                    .SelectMany(item => item.GetComponentsInChildren<SceneObjectView>(includeInactive: true))
-                    .ToList();
+                var views = FindAll<SceneObjectView>(roots);
+                var decks = FindAll<LocationDeckView>(roots);
+                var startErrors = ExpeditionStartChecks.Check(FindAll<LocationPlace>(roots), decks);
                 return new LocationSceneReport(
                     path,
                     areas.Select(area => area.Id).Where(id => !string.IsNullOrEmpty(id)).ToList(),
@@ -42,12 +45,18 @@ namespace TheGrowth.EditorTools.Locations
                         .Select(view => (view.Model, view.name))
                         .ToList(),
                     defaultCameras.SelectMany(camera => CameraAreaChecks.Check(areas, camera)).Distinct().ToList(),
-                    SceneObjectViewChecks.Check(views));
+                    SceneObjectViewChecks.Check(views).Concat(startErrors).ToList(),
+                    decks.Select(deck => (deck.Tag, deck.name)).ToList());
             }
             finally
             {
                 EditorSceneManager.ClosePreviewScene(scene);
             }
+        }
+
+        private static List<T> FindAll<T>(IEnumerable<GameObject> roots)
+        {
+            return roots.SelectMany(root => root.GetComponentsInChildren<T>(includeInactive: true)).ToList();
         }
 
         private static string FindScene(string sceneName)
@@ -78,13 +87,17 @@ namespace TheGrowth.EditorTools.Locations
 
         public IReadOnlyList<string> ObjectErrors { get; }
 
+        // Теги столбцов карт колоды; не задан - пусто
+        public IReadOnlyList<(string Tag, string Name)> DeckTags { get; }
+
         public LocationSceneReport(
             string scenePath,
             IReadOnlyList<string> areas,
             IReadOnlyList<(EntityModel Model, string Place)> places,
             IReadOnlyList<(EntityModel Model, string Name)> notClickable,
             IReadOnlyList<string> areaErrors,
-            IReadOnlyList<string> objectErrors)
+            IReadOnlyList<string> objectErrors,
+            IReadOnlyList<(string Tag, string Name)> deckTags)
         {
             ScenePath = scenePath;
             Areas = areas;
@@ -92,6 +105,7 @@ namespace TheGrowth.EditorTools.Locations
             NotClickable = notClickable;
             AreaErrors = areaErrors;
             ObjectErrors = objectErrors;
+            DeckTags = deckTags;
         }
     }
 }

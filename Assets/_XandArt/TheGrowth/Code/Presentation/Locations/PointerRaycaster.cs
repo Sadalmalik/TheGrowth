@@ -1,12 +1,12 @@
 using TheGrowth.Presentation.Cards;
-using TheGrowth.Presentation.SceneObjects;
 using UnityEngine;
 
 namespace TheGrowth.Presentation.Locations
 {
     /// <summary>
-    /// Что под лучом указателя: ближайшая карта или интерактивный объект сцены
-    /// (<see cref="SceneObjectView.IsInteractive"/>). Остальные коллайдеры - декорации, поле - для луча прозрачны.
+    /// Что под лучом указателя: ближайшая карта или объект сцены, который его останавливает
+    /// (<see cref="IPointerObject.BlocksPointer"/>). Остальные коллайдеры - декорации, поле - и карты с
+    /// <see cref="CardView.IsPointerTransparent"/> для луча прозрачны.
     /// </summary>
     internal sealed class PointerRaycaster
     {
@@ -46,14 +46,14 @@ namespace TheGrowth.Presentation.Locations
             if (card != null)
             {
                 target = new PointerTarget(card.Entity);
-                return card.Entity != null;
+                return card.Entity != null && !card.IsPointerTransparent;
             }
 
-            var view = collider.GetComponentInParent<SceneObjectView>();
-            if (view == null || !view.IsInteractive)
+            var pointerObject = collider.GetComponentInParent<IPointerObject>();
+            if (pointerObject is not { BlocksPointer: true })
                 return false;
 
-            target = new PointerTarget(view);
+            target = new PointerTarget(pointerObject);
             return true;
         }
     }

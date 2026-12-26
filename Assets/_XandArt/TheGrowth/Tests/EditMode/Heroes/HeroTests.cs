@@ -158,6 +158,19 @@ namespace TheGrowth.Tests.EditMode.Heroes
         }
 
         [Test]
+        public void Validator_HeroAndAbility_Error()
+        {
+            var model = m_Kit.HeroModel("LuciaCard", m_Kit.Character("Lucia"));
+            model.ComponentList.Add(new AbilityCardSettings());
+
+            var errors = Validate(model);
+
+            Assert.AreEqual(1, errors.Count, string.Join("\n", errors));
+            Assert.IsFalse(errors[0].IsWarning);
+            StringAssert.Contains("both hero and ability components", errors[0].Message);
+        }
+
+        [Test]
         public void Validator_AbilityWithoutOwner_IsPlayerAbility_NoProblems()
         {
             Assert.IsEmpty(

@@ -1,5 +1,6 @@
 using Cysharp.Threading.Tasks;
 using TheGrowth.Architecture.IOC;
+using TheGrowth.Architecture.Utils;
 using TheGrowth.Core.Entities;
 using TheGrowth.Model.SceneObjects;
 using TheGrowth.Presentation.Locations;
@@ -15,7 +16,7 @@ namespace TheGrowth.Presentation.SceneObjects
     /// указателем модель Spine играет <see cref="SpineAnimator.FocusAnimation"/>, картинка - <see cref="PictureHover"/>.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class SceneObjectView : MonoBehaviour, ILocationBehaviour, ISceneObjectView
+    public sealed class SceneObjectView : MonoBehaviour, ILocationBehaviour, ISceneObjectView, IPointerObject
     {
         [SerializeField]
         [ModelKind(EntityKind.SceneObject)]
@@ -58,9 +59,14 @@ namespace TheGrowth.Presentation.SceneObjects
         // Анимация в выключенной ветке иерархии не идет, ждать ее нельзя
         public bool IsShown => gameObject.activeInHierarchy;
 
+        // Останавливает указатель, но клик и наведение не принимает
+        public bool IsLocked { get; set; }
+
         // Видна и отвечает на клик или наведение; остальные объекты для указателя - декорации
-        public bool IsInteractive
+        public bool BlocksPointer
             => IsShown && Entity != null && (HasHover || m_Objects.HasHook(Entity, SceneObjectHooks.OnClicked));
+
+        public bool IsInteractive => BlocksPointer && !IsLocked;
 
         public void OnLocationInit()
         {
@@ -118,31 +124,15 @@ namespace TheGrowth.Presentation.SceneObjects
                 m_Picture.SetHovered(isHovered);
         }
 
-        // Секции OnClicked в скрипте нет - ничего; принимаются ли клики, проверяет вызывающий
+        // Секции OnClicked в скрипте нет - ничего
         public void Click()
         {
             m_Objects.InvokeHook(Entity, SceneObjectHooks.OnClicked).Forget();
         }
 
-        // Границы всех коллайдеров; false - включенных коллайдеров нет
         public bool TryGetBounds(out Bounds bounds)
         {
-            bounds = default;
-            bool isFound = false;
-            foreach (var collider in m_Colliders)
-            {
-                if (collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy)
-                    continue;
-
-                if (isFound)
-                    bounds.Encapsulate(collider.bounds);
-                else
-                    bounds = collider.bounds;
-
-                isFound = true;
-            }
-
-            return isFound;
+            return ColliderUtils.TryGetBounds(m_Colliders, out bounds);
         }
 
         public bool HasAnimation(string animation)

@@ -11,9 +11,9 @@ namespace TheGrowth.Presentation.Cards
 {
     /// <summary>
     /// Геймпад над картами и объектами сцены: левый стик или крестовина выбирает карту, которую можно взять, или интерактивный
-    /// объект области, A берёт и кладёт карту или кликает по объекту, правый стик ведёт взятую карту, B возвращает её, Y -
-    /// осмотр (правый стик вращает), X пропускает ход; View - развернуть и свернуть инвентарь, выбор карты в нём прокручивает
-    /// ряд. Стоит рядом с камерой локации.
+    /// объект области, A берёт и кладёт карту или кликает по объекту и карте столбца, правый стик ведёт взятую карту,
+    /// B возвращает её, Y - осмотр (правый стик вращает), X пропускает ход; View - развернуть и свернуть инвентарь, выбор
+    /// карты в нём прокручивает ряд. Стоит рядом с камерой локации.
     /// Включается сам, когда геймпад использован, и уступает указателю, когда тот сдвинут (<see cref="GamepadCursor"/>).
     /// </summary>
     [DisallowMultipleComponent]
@@ -219,6 +219,8 @@ namespace TheGrowth.Presentation.Cards
                 m_Objects.Click(m_Selected.Object);
             else if (m_Interaction.TryTake(m_Selected.Card))
                 m_Holder = gamepad;
+            else
+                m_Interaction.Click(m_Selected.Card);
         }
 
         // Карта, выбранная в развернутом ряду: она может быть и за краем экрана
@@ -294,14 +296,14 @@ namespace TheGrowth.Presentation.Cards
         {
             m_Targets.Clear();
             m_Points.Clear();
-            foreach (var card in m_Interaction.GetTakeableCards())
+            foreach (var card in m_Interaction.GetTakeableCards().Concat(m_Interaction.GetClickableCards()))
                 AddTarget(new PointerTarget(card));
 
             // Объект за краем экрана - тоже: камера доедет до него, если его видно из области
-            foreach (var view in m_Root.Behaviours.OfType<SceneObjectView>())
+            foreach (var target in m_Root.Behaviours.OfType<IPointerObject>())
             {
-                if (view.IsInteractive && view.TryGetBounds(out Bounds bounds) && m_Camera.CanSee(bounds))
-                    AddTarget(new PointerTarget(view));
+                if (target.IsInteractive && target.TryGetBounds(out Bounds bounds) && m_Camera.CanSee(bounds))
+                    AddTarget(new PointerTarget(target));
             }
         }
 

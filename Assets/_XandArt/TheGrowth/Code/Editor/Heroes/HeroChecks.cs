@@ -14,7 +14,8 @@ namespace TheGrowth.EditorTools.Heroes
     /// <item>компонент героя без тега <see cref="HeroCardSettings.Tag"/> и тег без компонента - предупреждения: скрипты видят
     /// героя по тегу, раскладка и способности - по компоненту;</item>
     /// <item>компонент способности (<see cref="AbilityCardSettings"/>) - только у карты (ошибка); владелец необязателен
-    /// (пусто - способность игрока).</item>
+    /// (пусто - способность игрока);</item>
+    /// <item>карта - герой или способность, но не то и другое сразу (ошибка).</item>
     /// </list>
     /// </summary>
     public static class HeroChecks
@@ -67,6 +68,13 @@ namespace TheGrowth.EditorTools.Heroes
                     new ConfigProblem(
                         ContentErrorKind.InvalidHero,
                         $"a {model.Kind.ToText()} has an ability card component: only cards can be abilities",
+                        EntityModelFields.GetComponentPath(model, ability)));
+
+            if (hero != null && ability != null && model.Kind == EntityKind.Card)
+                problems.Add(
+                    new ConfigProblem(
+                        ContentErrorKind.InvalidHero,
+                        "the card has both hero and ability components: remove one",
                         EntityModelFields.GetComponentPath(model, ability)));
 
             return problems;

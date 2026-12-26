@@ -112,6 +112,9 @@ namespace TheGrowth.Presentation.Cards
         // Показываемая карта; вьюха свободна - null
         public Entity Entity { get; private set; }
 
+        // Указатель карту не видит; сбрасывается, когда вьюха освобождается
+        public bool IsPointerTransparent { get; set; }
+
         private bool IsFaceShown => !m_IsCovered && (m_Brain?.IsFaceUp ?? true);
 
         internal void Bind(Entity entity, CardViewConfig config, VariableCatalog variables)
@@ -280,6 +283,7 @@ namespace TheGrowth.Presentation.Cards
 
             m_Brain = null;
             m_IsCovered = false;
+            IsPointerTransparent = false;
             Entity = null;
             m_NumberVariable = null;
             MovementAnimator.Stop();

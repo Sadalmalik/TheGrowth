@@ -32,6 +32,9 @@ namespace TheGrowth.Presentation.Slots
         // 0 - не выбрана: затемнена и лежит под остальными; больше - выше
         public abstract int GetRank(Entity card);
 
+        // Игрок нажал карту, показанную здесь; принимаются ли клики, проверяет вызывающий
+        public abstract void Click(Entity card);
+
         protected void NotifyChanged()
         {
             Changed?.Invoke();

@@ -1,15 +1,14 @@
 using System;
 using TheGrowth.Core.Entities;
-using TheGrowth.Presentation.SceneObjects;
 
 namespace TheGrowth.Presentation.Locations
 {
-    // Что выбрал игрок в сцене: карта, вьюха объекта сцены или ничего
+    // Что выбрал игрок в сцене: карта, объект или ничего
     public readonly struct PointerTarget : IEquatable<PointerTarget>
     {
         public Entity Card { get; }
 
-        public SceneObjectView Object { get; }
+        public IPointerObject Object { get; }
 
         public PointerTarget(Entity card)
         {
@@ -17,10 +16,10 @@ namespace TheGrowth.Presentation.Locations
             Object = null;
         }
 
-        public PointerTarget(SceneObjectView view)
+        public PointerTarget(IPointerObject target)
         {
             Card = null;
-            Object = view;
+            Object = target;
         }
 
         public bool Equals(PointerTarget other)

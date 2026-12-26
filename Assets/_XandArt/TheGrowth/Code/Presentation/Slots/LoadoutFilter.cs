@@ -9,7 +9,7 @@ namespace TheGrowth.Presentation.Slots
 {
     /// <summary>
     /// Карты инвентаря на экране старта экспедиции (<see cref="LoadoutSystem"/>): герои или способности, подходящие выбранному
-    /// герою. Выбранные - сверху, способности - в порядке руки.
+    /// герою. Выбранные - сверху, способности - в порядке руки. Клик выбирает карту.
     /// </summary>
     public sealed class LoadoutFilter : SlotFilter, ILocationBehaviour
     {
@@ -51,6 +51,14 @@ namespace TheGrowth.Presentation.Slots
             }
 
             return 0;
+        }
+
+        public override void Click(Entity card)
+        {
+            if (m_Role == LoadoutRole.Hero)
+                m_Loadout.PickHero(card);
+            else
+                m_Loadout.PickAbility(card);
         }
 
         // Только тесты

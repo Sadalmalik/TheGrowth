@@ -249,6 +249,33 @@ namespace TheGrowth.Tests.EditMode.SceneObjects
             Assert.AreSame(view, Interaction.Hovered);
         }
 
+        // Клик не уходит в объект за ним
+        [Test]
+        public void LockedObject_HoldsPointer_NoClickAndHover()
+        {
+            SceneObjectView view = null;
+            Transform node = null;
+            Enter(() =>
+            {
+                view = AddView(m_Zoe, 0f);
+                node = AddHover(view);
+                AddView(m_Stella, 3f);
+            });
+            Interaction.Point(view);
+
+            view.IsLocked = true;
+            Assert.AreSame(view, Find().Object);
+            Interaction.Point(Find().Object);
+            Interaction.Click(Find().Object);
+            Assert.IsNull(Interaction.Hovered);
+            Assert.AreEqual(Vector3.zero, node.localPosition);
+            Assert.IsEmpty(m_Cards.Trace.Entries);
+
+            view.IsLocked = false;
+            Interaction.Click(view);
+            Assert.That(m_Cards.Trace.Entries, Is.EqualTo(new[] { "Zoe: click" }));
+        }
+
         [Test]
         public void Click_LocationClosed_ScriptIsCancelled()
         {

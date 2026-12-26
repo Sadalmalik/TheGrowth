@@ -46,21 +46,25 @@ namespace TheGrowth.EditorTools.SceneObjects
         }
 
         // Без коллайдера указатель объекта не видит; выключенный коллайдер не считается
-        public static bool HasCollider(SceneObjectView view)
+        public static bool HasCollider(Component component)
         {
-            return view.GetComponentsInChildren<Collider>(includeInactive: true).Any(collider => collider.enabled);
+            return component.GetComponentsInChildren<Collider>(includeInactive: true).Any(collider => collider.enabled);
         }
 
-        // Движение узла заканчивается масштабом 1
         private static string CheckHover(SceneObjectView view)
         {
-            if (view.HasHover && !HasCollider(view))
-                return "reacts to the pointer, but has no collider";
+            return view.HasHover && !HasCollider(view)
+                ? "reacts to the pointer, but has no collider"
+                : CheckPicture(view.Picture);
+        }
 
-            if (view.Picture == null)
+        // Движение узла заканчивается масштабом 1; null - ошибок или самого наведения нет
+        public static string CheckPicture(PictureHover picture)
+        {
+            if (picture == null)
                 return null;
 
-            var node = view.Picture.Node;
+            var node = picture.Node;
             if (node == null)
                 return $"has a {nameof(PictureHover)} without a node";
 

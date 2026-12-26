@@ -259,7 +259,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
         private static SceneObjectView FindObject(Vector2 point)
         {
             var camera = LocationCamera.Camera;
-            return new PointerRaycaster().Find(camera.ScreenPointToRay(point), camera.farClipPlane).Object;
+            return new PointerRaycaster().Find(camera.ScreenPointToRay(point), camera.farClipPlane).Object as SceneObjectView;
         }
 
         // На луче точки экрана, на высоте над полем

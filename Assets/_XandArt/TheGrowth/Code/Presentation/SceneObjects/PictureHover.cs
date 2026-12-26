@@ -8,7 +8,7 @@ namespace TheGrowth.Presentation.SceneObjects
     /// <summary>
     /// Картинка под указателем: её узел сдвигается и поворачивается, как приоткрытая дверь, и потом возвращается. Узел -
     /// вложенный объект без коллайдера, иначе картинка уезжала бы из-под указателя. Масштаб узла - 1. Включает и сбрасывает
-    /// <see cref="SceneObjectView"/>.
+    /// владелец.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PictureHover : MonoBehaviour
@@ -39,11 +39,17 @@ namespace TheGrowth.Presentation.SceneObjects
         // null - наведения еще не было, узел на своем месте
         private NodeAnimator m_Animator;
         private Pose m_Home;
+        private bool m_IsHovered;
 
         public Transform Node => m_Node;
 
+        // Уже в этом состоянии - ничего
         public void SetHovered(bool isHovered)
         {
+            if (m_IsHovered == isHovered)
+                return;
+
+            m_IsHovered = isHovered;
             if (m_Animator == null)
             {
                 m_Animator = new NodeAnimator(m_Node);
@@ -65,6 +71,7 @@ namespace TheGrowth.Presentation.SceneObjects
         // Сразу на свое место, без анимации
         public void Clear()
         {
+            m_IsHovered = false;
             if (m_Animator == null)
                 return;
 

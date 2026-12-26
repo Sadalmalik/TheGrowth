@@ -23,8 +23,9 @@ namespace TheGrowth.Presentation.Cards
     /// <para>Инвентарь (<see cref="InventoryHand"/>), мышь и касание одинаково: нажатие на место колоды разворачивает и
     /// сворачивает его, движение от карты ряда вбок листает, вверх - берёт карту; если листать нечего - берёт в любую сторону.
     /// Мышь листает и колесом.</para>
-    /// <para>Клик по объекту сцены (<see cref="SceneObjectInteraction.Click"/>) - отпускание на том же объекте без сдвига, у мыши
-    /// и пальца одинаково, без ограничения по времени. Тап по допустимой клетке выделенной карты - ход, а не клик по объекту за
+    /// <para>Клик по объекту сцены (<see cref="SceneObjectInteraction.Click"/>) и по карте столбца
+    /// (<see cref="CardInteraction.Click"/>) - отпускание на той же цели без сдвига, у мыши и пальца одинаково. Время не
+    /// ограничено, но долгое касание карты - осмотр. Тап по допустимой клетке выделенной карты - ход, а не клик по объекту за
     /// клеткой.</para>
     /// </summary>
     [DisallowMultipleComponent]
@@ -73,8 +74,8 @@ namespace TheGrowth.Presentation.Cards
         private Vector2 m_Delta;
         private float m_PressTime;
 
-        // Объект сцены, на котором начато нажатие; клики тогда не принимались - null
-        private SceneObjectView m_PressedObject;
+        // На чем начато нажатие; клики тогда не принимались - пусто
+        private PointerTarget m_PressedTarget;
 
         public void OnLocationInit()
         {
@@ -87,7 +88,7 @@ namespace TheGrowth.Presentation.Cards
             m_Camera = null;
             m_Pointer = null;
             m_Holder = null;
-            m_PressedObject = null;
+            m_PressedTarget = default;
         }
 
         // До сброса кнопок при потере фокуса: он не должен считаться отпусканием
@@ -164,7 +165,7 @@ namespace TheGrowth.Presentation.Cards
                 m_PressTime = Time.unscaledTime;
                 m_RowCard = null;
                 m_IsScrolling = false;
-                m_PressedObject = null;
+                m_PressedTarget = default;
             }
             else if (m_Press == PressKind.Tap
                 && Vector2.Distance(position, m_PressPosition) > m_TapDistance * Screen.height)
@@ -216,7 +217,7 @@ namespace TheGrowth.Presentation.Cards
             bool isLong = Time.unscaledTime - m_PressTime >= m_LongPressTime;
             var ray = GetRay(screen);
             var target = m_Press == PressKind.Tap ? FindTarget(ray) : default;
-            UpdatePressedObject(screen, target);
+            UpdatePressedTarget(screen, target);
             bool isInventory = TickInventory(screen, target.Card, ray, isReleased: !isDown);
             if (!isInventory && m_Press == PressKind.Drag)
                 m_Camera.Drag(m_LastPosition - m_Delta, m_LastPosition);
@@ -232,9 +233,13 @@ namespace TheGrowth.Presentation.Cards
         // Допустимая клетка коллайдера не имеет: ход выделенной картой важнее объекта, который виден за клеткой
         private void TickTap(PointerTarget target, Ray ray, bool isLong)
         {
+            // Долгое касание карты - осмотр, даже если он не открылся
+            if (isLong && target.Card != null)
+                return;
+
             bool isUsed = !isLong && m_Interaction.Tap(target.Card, ray);
             if (!isUsed)
-                Click(target.Object);
+                Click(target);
         }
 
         // Касание, которым начат жест; null - его место заняло новое. primaryTouch длится, пока не подняты все пальцы
@@ -259,7 +264,7 @@ namespace TheGrowth.Presentation.Cards
             bool isOverUI = IsOverUI();
             var ray = GetRay(pointer);
             var target = isOverUI ? default : FindTarget(ray);
-            UpdatePressedObject(pointer, target);
+            UpdatePressedTarget(pointer, target);
 
             // Пока листается ряд, клика по объекту не будет
             m_Objects.Point(m_RowCard == null ? target.Object : null);
@@ -279,20 +284,25 @@ namespace TheGrowth.Presentation.Cards
             if (pointer.press.wasPressedThisFrame && m_Interaction.TryTake(target.Card))
                 m_Holder = pointer;
             else if (pointer.press.wasReleasedThisFrame && m_Press == PressKind.Tap)
-                Click(target.Object);
+                Click(target);
         }
 
-        private void UpdatePressedObject(Pointer pointer, PointerTarget target)
+        private void UpdatePressedTarget(Pointer pointer, PointerTarget target)
         {
             if (pointer.press.wasPressedThisFrame)
-                m_PressedObject = m_Objects.IsActive ? target.Object : null;
+                m_PressedTarget = m_Objects.IsActive ? target : default;
         }
 
-        // Отпускание на другом объекте - не клик
-        private void Click(SceneObjectView view)
+        // Отпускание на другой цели - не клик
+        private void Click(PointerTarget target)
         {
-            if (view == m_PressedObject)
-                m_Objects.Click(view);
+            if (!target.Equals(m_PressedTarget))
+                return;
+
+            if (target.Object != null)
+                m_Objects.Click(target.Object);
+            else
+                m_Interaction.Click(target.Card);
         }
 
         private static float GetWheel(Pointer pointer)
