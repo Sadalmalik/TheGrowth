@@ -130,6 +130,7 @@ namespace TheGrowth.Game.Bootstrap
         private static void ConfigureSession(Session session)
         {
             session.Container.Add(new SessionUIObserver());
+            session.Container.Add(new HubUIObserver());
             session.Container.Add(new ExpeditionUIObserver());
             session.Container.Add(new CardInspectUIObserver());
         }

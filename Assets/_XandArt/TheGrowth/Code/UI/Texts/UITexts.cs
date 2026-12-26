@@ -46,6 +46,7 @@ namespace TheGrowth.UI.Texts
         public const string ErrorSave = "error.save";
         public const string ErrorDelete = "error.delete";
         public const string Loading = "loading";
+        public const string HubMenu = "hub.menu";
         public const string ExpeditionSkipTurn = "expedition.skip_turn";
         public const string ExpeditionVictory = "expedition.victory";
         public const string ExpeditionDefeat = "expedition.defeat";
@@ -88,6 +89,7 @@ namespace TheGrowth.UI.Texts
             [ErrorSave] = "Не удалось сохранить игру.",
             [ErrorDelete] = "Не удалось удалить сохранение.",
             [Loading] = "Загрузка…",
+            [HubMenu] = "Меню",
             [ExpeditionSkipTurn] = "Пропустить ход",
             [ExpeditionVictory] = "Победа",
             [ExpeditionDefeat] = "Поражение",

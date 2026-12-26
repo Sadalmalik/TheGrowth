@@ -3,6 +3,7 @@ using TheGrowth.Architecture.IOC;
 using TheGrowth.Architecture.MVVM;
 using TheGrowth.UI.Cards;
 using TheGrowth.UI.Expeditions;
+using TheGrowth.UI.Hub;
 using TheGrowth.UI.Loading;
 using TheGrowth.UI.MainMenu;
 using TheGrowth.UI.Pause;
@@ -20,6 +21,8 @@ namespace TheGrowth.UI.Root
     public sealed class UIRootViewModel : ViewModel, IShared
     {
         public ReactiveProperty<ExpeditionViewModel> Expedition { get; } = new ReactiveProperty<ExpeditionViewModel>();
+
+        public ReactiveProperty<HubViewModel> Hub { get; } = new ReactiveProperty<HubViewModel>();
 
         public ReactiveProperty<CardInspectViewModel> CardInspect { get; } = new ReactiveProperty<CardInspectViewModel>();
 
@@ -50,6 +53,7 @@ namespace TheGrowth.UI.Root
             MainMenu.Close();
             ExpeditionResult.Close();
             CardInspect.Close();
+            Hub.Close();
             Expedition.Close();
 
             Loading.Dispose();
@@ -59,6 +63,7 @@ namespace TheGrowth.UI.Root
             MainMenu.Dispose();
             ExpeditionResult.Dispose();
             CardInspect.Dispose();
+            Hub.Dispose();
             Expedition.Dispose();
         }
     }
