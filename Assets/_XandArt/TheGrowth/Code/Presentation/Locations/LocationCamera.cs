@@ -57,6 +57,8 @@ namespace TheGrowth.Presentation.Locations
         private GamepadCursor m_Cursor;
 #pragma warning restore CS0649
 
+        private readonly Plane[] m_Frustum = new Plane[6];
+
         private InputAction m_MoveAction;
 
         // Координаты области
@@ -140,6 +142,17 @@ namespace TheGrowth.Presentation.Locations
 
             m_Velocity = Vector3.zero;
             MoveTo(Area.ToLocal(transform.position) + start - end);
+        }
+
+        // Видны ли границы, хотя бы частично, из ближайшего к ним положения камеры в области
+        public bool CanSee(Bounds bounds)
+        {
+            var nearest = Area.ToWorld(Area.Clamp(Area.ToLocal(bounds.center)));
+
+            // Сдвигается не камера, а границы - навстречу
+            bounds.center -= nearest - transform.position;
+            GeometryUtility.CalculateFrustumPlanes(m_Camera, m_Frustum);
+            return GeometryUtility.TestPlanesAABB(m_Frustum, bounds);
         }
 
         private void MoveTo(Vector3 point)

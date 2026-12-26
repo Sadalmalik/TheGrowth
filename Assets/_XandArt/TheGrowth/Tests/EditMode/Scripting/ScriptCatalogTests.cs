@@ -6,6 +6,7 @@ using NUnit.Framework;
 using TheGrowth.Core.Scripting;
 using TheGrowth.Model.Cards;
 using TheGrowth.Model.GameScripts;
+using TheGrowth.Model.SceneObjects;
 
 namespace TheGrowth.Tests.EditMode.Scripting
 {
@@ -143,7 +144,7 @@ namespace TheGrowth.Tests.EditMode.Scripting
         public void HooksAndGameEvents_AreDescribed()
         {
             var problems = new List<string>();
-            foreach (var section in CardHooks.All.Concat(GameEvents.All))
+            foreach (var section in CardHooks.All.Concat(SceneObjectHooks.All).Concat(GameEvents.All))
                 AddDescriptionProblem(section.Name, section.Description, problems);
 
             Assert.That(problems, Is.Empty);
@@ -156,6 +157,9 @@ namespace TheGrowth.Tests.EditMode.Scripting
             var events = GetConstants(typeof(GameEvents)).Where(name => name != GameEvents.ScriptId);
 
             Assert.That(CardHooks.All.Select(hook => hook.Name), Is.EquivalentTo(GetConstants(typeof(CardHooks))));
+            Assert.That(
+                SceneObjectHooks.All.Select(hook => hook.Name),
+                Is.EquivalentTo(GetConstants(typeof(SceneObjectHooks))));
             Assert.That(GameEvents.All.Select(known => known.Name), Is.EquivalentTo(events));
         }
 

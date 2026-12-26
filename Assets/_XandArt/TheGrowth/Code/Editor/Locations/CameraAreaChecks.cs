@@ -1,10 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using TheGrowth.Presentation.Locations;
-using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace TheGrowth.EditorTools.Locations
@@ -17,39 +14,6 @@ namespace TheGrowth.EditorTools.Locations
     {
         // Между взглядом камеры и нормалью плоскости: дальше указатель почти не попадает в плоскость
         private const float MaxLookAngle = 60f;
-
-        // Сцена читается с диска, открытые не меняются; сцены или корня локации нет - null. defaultCamera может быть null
-        public static CameraAreaReport CheckScene(string sceneName, LocationCamera defaultCamera)
-        {
-            var path = FindScene(sceneName);
-            if (path == null)
-                return null;
-
-            var scene = EditorSceneManager.OpenPreviewScene(path);
-            try
-            {
-                if (!LocationRoot.TryFind(scene.GetRootGameObjects(), out LocationRoot root, out _))
-                    return null;
-
-                var areas = root.GetComponentsInChildren<CameraArea>(includeInactive: true);
-                var ids = areas.Select(area => area.Id).Where(id => !string.IsNullOrEmpty(id)).ToList();
-                return new CameraAreaReport(path, ids, Check(areas, defaultCamera));
-            }
-            finally
-            {
-                EditorSceneManager.ClosePreviewScene(scene);
-            }
-        }
-
-        private static string FindScene(string sceneName)
-        {
-            if (string.IsNullOrEmpty(sceneName))
-                return null;
-
-            return AssetDatabase.FindAssets($"t:{nameof(SceneAsset)} {sceneName}")
-                .Select(AssetDatabase.GUIDToAssetPath)
-                .FirstOrDefault(path => Path.GetFileNameWithoutExtension(path) == sceneName);
-        }
 
         public static List<string> Check(IReadOnlyList<CameraArea> areas, LocationCamera defaultCamera)
         {
@@ -101,23 +65,6 @@ namespace TheGrowth.EditorTools.Locations
                 ? null
                 : FormattableString.Invariant(
                     $"camera prefab '{camera.name}': the screen node is at distance {distance} (local z), must be greater than the near clip plane {near}. Set only this distance: the scale of the node is calculated from it");
-        }
-    }
-
-    // Области одной сцены: имена и ошибки
-    public sealed class CameraAreaReport
-    {
-        public string ScenePath { get; }
-
-        public IReadOnlyList<string> Ids { get; }
-
-        public IReadOnlyList<string> Errors { get; }
-
-        public CameraAreaReport(string scenePath, IReadOnlyList<string> ids, IReadOnlyList<string> errors)
-        {
-            ScenePath = scenePath;
-            Ids = ids;
-            Errors = errors;
         }
     }
 }

@@ -11,6 +11,7 @@ using TheGrowth.Model.Locations;
 using TheGrowth.Model.Slots;
 using TheGrowth.Presentation.Cards;
 using TheGrowth.Presentation.Locations;
+using TheGrowth.Presentation.SceneObjects;
 using TheGrowth.Presentation.Slots;
 using TheGrowth.UI.Hub;
 using TheGrowth.UI.Root;
@@ -46,6 +47,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
 
         private InventoryHand Inventory => Flow.Location.Get<InventoryHand>();
         private CardInteraction Interaction => Flow.Location.Get<CardInteraction>();
+        private SceneObjectInteraction Objects => Flow.Location.Get<SceneObjectInteraction>();
         private LocationAreas Areas => Flow.Location.Get<LocationAreas>();
         private CardInspection Inspection => Flow.Session.Get<CardInspection>();
         private Slot Slot => Slots.Inventory;
@@ -288,10 +290,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
             var camera = Areas.Camera.transform.position;
             const int Steps = 20;
             for (var i = 0; i < Steps; i++)
-            {
-                yield return Send(m_Gamepad, new GamepadState { leftStick = Vector2.right });
-                yield return Send(m_Gamepad, new GamepadState());
-            }
+                yield return StepGamepad(Vector2.right);
 
             Assert.AreSame(Slot.Entities[Steps], Interaction.Hovered);
             Assert.Contains(Slot.Entities[Steps], Inventory.VisibleCards.ToList());
@@ -308,6 +307,111 @@ namespace TheGrowth.Tests.PlayMode.Flow
             Assert.IsFalse(Inventory.IsOpen);
             Assert.IsNull(Interaction.Hovered);
             Assert.IsNull(m_Root.Pause.Value);
+        }
+
+#endregion
+
+
+#region Scene objects
+
+        [UnityTest]
+        public IEnumerator Click_Deck_ObjectBehindIsNotClicked()
+        {
+            var view = PlaceObject(DeckPoint);
+            yield return MoveMouse(DeckPoint);
+            Assert.IsNull(Objects.Hovered);
+
+            yield return Click(DeckPoint);
+            Assert.IsTrue(Inventory.IsOpen);
+            Assert.IsFalse(Flow.Session.Scripts.HasGameplayRuns);
+
+            // Карты уехали в ряд, место колоды пустое
+            yield return WaitUntil(AreCardsInPlace);
+            yield return MoveMouse(DeckPoint);
+            Assert.AreSame(view, FindTarget(DeckPoint).Object, "nothing but the object is under the pointer");
+            Assert.IsNull(Objects.Hovered);
+
+            yield return Click(DeckPoint);
+            Assert.IsFalse(Inventory.IsOpen);
+            Assert.IsFalse(Flow.Session.Scripts.HasGameplayRuns);
+        }
+
+        [UnityTest]
+        public IEnumerator Click_RowCard_ObjectBehindIsNotClicked_AsideIsClicked()
+        {
+            yield return Open();
+            var card = Slot.Entities[4];
+            PlaceObject(GetScreenPoint(card));
+            yield return Click(GetScreenPoint(card));
+            Assert.AreSame(card, Interaction.Hovered);
+            Assert.IsNull(Objects.Hovered);
+            Assert.IsFalse(Flow.Session.Scripts.HasGameplayRuns);
+
+            var view = PlaceObject(Center);
+            yield return MoveMouse(Center);
+            Assert.AreSame(view, Objects.Hovered);
+            yield return Click(Center);
+            Assert.IsTrue(Flow.Session.Scripts.HasGameplayRuns, "objects are available with the row");
+        }
+
+        // Карта берется, когда указатель уже над объектом
+        [UnityTest]
+        public IEnumerator TakenRowCard_ObjectIsNotHovered()
+        {
+            yield return Open();
+            var card = Slot.Entities[4];
+            var view = PlaceObject(Center);
+            yield return MoveMouse(Center);
+            Assert.AreSame(view, Objects.Hovered);
+
+            yield return MoveMouse(GetScreenPoint(card));
+            yield return PressMouse(GetScreenPoint(card));
+            yield return PressMouse(Center);
+            Assert.AreSame(card, Interaction.Held);
+            Assert.IsNull(Objects.Hovered);
+
+            yield return MoveMouse(Center);
+            Assert.IsNull(Interaction.Held);
+            Assert.IsFalse(Flow.Session.Scripts.HasGameplayRuns, "the release is not a click");
+        }
+
+        [UnityTest]
+        public IEnumerator Gamepad_FromRowToObjectAndBack()
+        {
+            m_Gamepad = InputSystem.AddDevice<Gamepad>("Test Gamepad");
+            yield return ClickGamepad(GamepadButton.Select);
+            yield return WaitUntil(AreCardsInPlace);
+            var card = Slot.Entities[0];
+            Assert.AreSame(card, Interaction.Hovered);
+            var view = PlaceObject(GetScreenPoint(card) + Vector2.up * (Screen.height * 0.4f));
+
+            yield return StepGamepad(Vector2.up);
+            Assert.AreSame(view, Objects.Hovered);
+            Assert.IsNull(Interaction.Hovered);
+
+            yield return StepGamepad(Vector2.down);
+            Assert.AreSame(card, Interaction.Hovered);
+            Assert.IsNull(Objects.Hovered);
+        }
+
+        // Монстр на луче точки экрана, дальше ряда; остальные объекты хаба скрыты
+        private SceneObjectView PlaceObject(Vector2 point)
+        {
+            var views = Flow.Location.Get<LocationRoot>().Behaviours.OfType<SceneObjectView>().ToList();
+            var monster = views.Single(view => view.Model.Id == "TestMonster");
+            foreach (var view in views)
+                view.gameObject.SetActive(view == monster);
+
+            const float Distance = 30f;
+            monster.transform.position = Areas.Camera.Camera.ScreenPointToRay(point).GetPoint(Distance);
+            Physics.SyncTransforms();
+            return monster;
+        }
+
+        private PointerTarget FindTarget(Vector2 point)
+        {
+            var camera = Areas.Camera.Camera;
+            return new PointerRaycaster().Find(camera.ScreenPointToRay(point), camera.farClipPlane);
         }
 
 #endregion
@@ -498,6 +602,12 @@ namespace TheGrowth.Tests.PlayMode.Flow
         private IEnumerator ClickGamepad(GamepadButton button)
         {
             yield return Send(m_Gamepad, new GamepadState(button));
+            yield return Send(m_Gamepad, new GamepadState());
+        }
+
+        private IEnumerator StepGamepad(Vector2 direction)
+        {
+            yield return Send(m_Gamepad, new GamepadState { leftStick = direction });
             yield return Send(m_Gamepad, new GamepadState());
         }
 

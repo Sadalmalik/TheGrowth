@@ -366,13 +366,16 @@ namespace TheGrowth.Tests.EditMode.Locations
         }
 
         [Test]
-        public void Project_AreasOfHub_NoErrors()
+        public void Project_LocationScenes_NoErrors()
         {
-            var report = CameraAreaChecks.CheckScene("TestHub", defaultCamera: null);
-            Assert.IsNotEmpty(report.Ids);
+            var report = LocationSceneChecks.CheckScene("TestHub");
+            Assert.IsNotEmpty(report.Areas);
 
             var registry = AssetDatabase.LoadAssetAtPath<ContentRegistry>(ContentRegistryBuilder.RegistryPath);
-            var errors = ContentValidator.ValidateProject(registry).Where(error => error.Kind == ContentErrorKind.InvalidArea);
+            var errors = ContentValidator.ValidateProject(registry).Where(
+                error => error.Kind is ContentErrorKind.InvalidArea
+                    or ContentErrorKind.InvalidSceneObject
+                    or ContentErrorKind.InvalidScript);
             Assert.IsEmpty(errors);
         }
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TheGrowth.Core.Entities;
+using TheGrowth.Core.Scripting;
 using TheGrowth.Core.Tags;
 using TheGrowth.Core.Variables;
 using TheGrowth.EditorTools.Content;
@@ -10,6 +11,7 @@ using TheGrowth.EditorTools.Controls;
 using TheGrowth.EditorTools.Scripting;
 using TheGrowth.Model.Cards;
 using TheGrowth.Model.GameScripts;
+using TheGrowth.Model.SceneObjects;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine.UIElements;
@@ -187,17 +189,19 @@ namespace TheGrowth.EditorTools.Entities
 
             var sections = document.Sections.Where(section => section.Section != null).ToList();
             bool isSceneObject = m_Model.Kind == EntityKind.SceneObject;
-            var known = isSceneObject ? GameEvents.All : CardHooks.All;
-            var knownCount = sections.Count(section => known.Any(item => item.Name == section.Name));
+            var hookCount = CountKnown(isSceneObject ? SceneObjectHooks.All : CardHooks.All);
+            var eventCount = isSceneObject ? CountKnown(GameEvents.All) : 0;
             var parts = new List<string>();
-            if (isSceneObject)
-                AddCount(knownCount, "event", "events");
-            else
-                AddCount(knownCount, "hook", "hooks");
-
-            AddCount(sections.Count - knownCount, "other section", "other sections");
+            AddCount(hookCount, "hook", "hooks");
+            AddCount(eventCount, "event", "events");
+            AddCount(sections.Count - hookCount - eventCount, "other section", "other sections");
             AddCount(document.Sections.Count - sections.Count, "property", "properties");
             return parts.Count > 0 ? string.Join(", ", parts) : "empty";
+
+            int CountKnown(IReadOnlyList<ScriptSectionDeclaration> known)
+            {
+                return sections.Count(section => known.Any(item => item.Name == section.Name));
+            }
 
             void AddCount(int count, string one, string many)
             {

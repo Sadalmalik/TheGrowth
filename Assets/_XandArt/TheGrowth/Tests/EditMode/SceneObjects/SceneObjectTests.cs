@@ -209,6 +209,24 @@ namespace TheGrowth.Tests.EditMode.SceneObjects
                 "no save point between the scripts");
         }
 
+        // Отдельный запуск секции, а не действие кода: в диалоге по клику можно будет сохраниться
+        [Test]
+        public void Hook_OwnRun_OnlyThisObject()
+        {
+            const string script = "OnClicked:\n    trace [active object] click\n";
+            Open(script, script);
+            var objects = m_Cards.Session.Get<SceneObjectSystem>();
+            var stella = Find(m_Stella);
+            Assert.IsTrue(objects.HasHook(stella, SceneObjectHooks.OnClicked));
+            Assert.IsFalse(objects.HasHook(stella, EventName));
+
+            CardSession.Complete(objects.InvokeHook(stella, SceneObjectHooks.OnClicked));
+            CardSession.Complete(objects.InvokeHook(stella, EventName));
+
+            Assert.That(Trace, Is.EqualTo(new[] { "Stella: click" }));
+            Assert.AreEqual("Stella.OnClicked", m_Cards.Trace.Executions.Single().Name);
+        }
+
         [Test]
         public void Event_ErrorInOneObject_OthersRun()
         {

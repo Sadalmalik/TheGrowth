@@ -8,6 +8,7 @@ using TheGrowth.Core.Scripting;
 using TheGrowth.Game.Flow;
 using TheGrowth.Model.Locations;
 using TheGrowth.Presentation.Locations;
+using TheGrowth.Presentation.SceneObjects;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -83,6 +84,7 @@ namespace TheGrowth.Tests.PlayMode.Flow
             while (!transition.IsFinished)
             {
                 Assert.IsTrue(Input.IsBlocked);
+                Assert.IsFalse(Flow.Location.Get<SceneObjectInteraction>().IsActive);
                 Assert.IsFalse(Flow.CanSave);
                 Assert.AreEqual(1, CountCameras());
                 var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None);

@@ -6,6 +6,7 @@ using NUnit.Framework;
 using TheGrowth.Core.Content;
 using TheGrowth.Core.Entities;
 using TheGrowth.EditorTools.Content;
+using TheGrowth.EditorTools.Entities;
 using TheGrowth.EditorTools.SceneObjects;
 using TheGrowth.Model.GameScripts;
 using TheGrowth.Model.Locations;
@@ -344,12 +345,100 @@ namespace TheGrowth.Tests.EditMode.SceneObjects
         }
 
         [Test]
+        public void Checks_Hover()
+        {
+            var root = new GameObject("Root", typeof(LocationRoot));
+            try
+            {
+                var view = AddView(root.transform, "Door", hasSpine: false);
+                var picture = view.gameObject.AddComponent<PictureHover>();
+                view.Set(picture);
+                AssertError("no collider");
+
+                view.gameObject.AddComponent<BoxCollider>();
+                AssertError("without a node");
+
+                var node = new GameObject("Node").transform;
+                node.SetParent(view.transform);
+                picture.Set(node, Vector3.zero, Vector3.zero, null, null);
+                Assert.IsEmpty(SceneObjectViewChecks.Check(new[] { view }));
+
+                node.localScale = Vector3.one * 2f;
+                AssertError("hover node with scale");
+
+                node.localScale = Vector3.one;
+                var inner = new GameObject("Picture", typeof(BoxCollider));
+                inner.transform.SetParent(node);
+                AssertError("collider under the hover node");
+
+                void AssertError(string message)
+                {
+                    StringAssert.Contains(message, SceneObjectViewChecks.Check(new[] { view }).Single());
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void Checks_SpineWithSelect_NeedsCollider()
+        {
+            var root = new GameObject("Root", typeof(LocationRoot));
+            try
+            {
+                var view = AddView(root.transform, "Stella", hasSpine: true);
+                StringAssert.Contains("no collider", SceneObjectViewChecks.Check(new[] { view }).Single());
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        // Место сверяется с вьюхами этого объекта; объект задан не конфигом - с вьюхами всех; пустое место - все вьюхи
+        [Test]
+        public void UnknownPlacesInScripts_Found()
+        {
+            var zoe = m_Kit.Registry.GetAll<EntityModel>().Single(model => model.Id == "Zoe");
+            var places = new HashSet<(EntityModel, string)> { (m_Stella, "Garage"), (zoe, "Hall") };
+            var file = m_Cards.Parse(
+                "place [object Stella] in \"Garage\"",
+                "place [object Stella] in \"\"",
+                "place [active object] in \"Hall\"",
+                "background",
+                "    place [object Stella] in \"Hall\"",
+                "place [active object] in \"Garag\"");
+
+            var unknown = ContentValidator.FindUnknownPlaces(file, CardTestKit.Language, places);
+
+            Assert.That(unknown.Select(command => command.Location.Line), Is.EqualTo(new[] { 6, 7 }));
+        }
+
+        [Test]
         public void ValidateProject_ChecksLocationScenes()
         {
             var registry = CreateLocation();
             SaveScene("OtherScene");
 
             AssertGarageError(ContentValidator.ValidateProject(registry, TempFolder));
+        }
+
+        [Test]
+        public void ValidateProject_OnClickedWithoutCollider()
+        {
+            AssetDatabase.CreateFolder("Assets", Path.GetFileName(TempFolder));
+            File.WriteAllText($"{TempFolder}/Door.script", "OnClicked:\n    autosave\n");
+            var door = EntityModelEditing.CreatePreset(EntityKind.SceneObject);
+            AssetDatabase.CreateAsset(door, $"{TempFolder}/Door.asset");
+            AssetDatabase.ImportAsset($"{TempFolder}/Door.script");
+
+            var error = ContentValidator.ValidateProject(CreateLocation(door), TempFolder).Single();
+
+            Assert.AreEqual(ContentErrorKind.InvalidSceneObject, error.Kind);
+            Assert.AreEqual($"{TempFolder}/GarageScene.unity", error.Path);
+            StringAssert.Contains("'Stella' has OnClicked in its script, but no collider", error.Message);
         }
 
         // Проверяется файл на диске, несохраненные правки открытой сцены остаются
@@ -383,11 +472,13 @@ namespace TheGrowth.Tests.EditMode.SceneObjects
             }
         }
 
-        // Локация со сценой GarageScene, в сцене - вьюха без конфига
-        private static ContentRegistry CreateLocation()
+        // Локация со сценой GarageScene, в сцене - вьюха Stella без коллайдера; model null - и без конфига
+        private static ContentRegistry CreateLocation(EntityModel model = null)
         {
-            AssetDatabase.CreateFolder("Assets", Path.GetFileName(TempFolder));
-            SaveScene("GarageScene");
+            if (!AssetDatabase.IsValidFolder(TempFolder))
+                AssetDatabase.CreateFolder("Assets", Path.GetFileName(TempFolder));
+
+            SaveScene("GarageScene", model);
             var location = ScriptableObject.CreateInstance<LocationModel>();
             location.SetId("garage");
             using (var serialized = new SerializedObject(location))
@@ -409,11 +500,12 @@ namespace TheGrowth.Tests.EditMode.SceneObjects
         }
 
         // Файл сцены - содержимое префаба (формат один): сцену в памяти рядом с безымянной сценой тестов не сохранить
-        private static void SaveScene(string name)
+        private static void SaveScene(string name, EntityModel model = null)
         {
             var root = new GameObject("Root", typeof(LocationRoot));
             var view = new GameObject("Stella").AddComponent<SceneObjectView>();
             view.transform.SetParent(root.transform);
+            view.Set(model, null, null);
             view.gameObject.SetActive(false);
             var prefabPath = $"{TempFolder}/{name}.prefab";
             PrefabUtility.SaveAsPrefabAsset(root, prefabPath);

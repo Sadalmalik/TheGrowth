@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -42,43 +43,31 @@ namespace TheGrowth.Model.GameScripts
         /// <param name="data">Данные события в контексте запуска (например, итог экспедиции).</param>
         public UniTask Invoke(string name, params IContextData[] data)
         {
-            var root = m_Runner.RootContext.With(data);
-            var scripts = new List<EventScript>();
-            AddScript(scripts, GameEvents.ScriptId, name, root);
+            var scope = m_Locations.Scope;
+            var scripts = new List<Func<UniTask>>();
+            if (m_Library.TryGetFile(GameEvents.ScriptId, out ScriptFile file) && file.TryGetSection(name, out _))
+                scripts.Add(() => m_Runner.Run(file, name, m_Runner.RootContext.With(data), scope));
+
             foreach (var entity in m_Objects.Objects)
-                AddScript(scripts, entity.Model.ScriptId, name, root.With(new ActiveObject(entity)));
+            {
+                if (m_Objects.HasHook(entity, name))
+                    scripts.Add(() => m_Objects.InvokeHook(entity, name, data));
+            }
 
             if (scripts.Count == 0)
                 return UniTask.CompletedTask;
 
-            var scope = m_Locations.Scope;
-            return m_Runner.RunCode($"game event {name}", _ => RunAll(scripts, name, scope), token: scope);
+            return m_Runner.RunCode($"game event {name}", _ => RunAll(scripts, scope), token: scope);
         }
 
-        private void AddScript(List<EventScript> scripts, string scriptId, string section, ScriptContext context)
-        {
-            if (string.IsNullOrEmpty(scriptId) || !m_Library.TryGetFile(scriptId, out ScriptFile file))
-                return;
-
-            if (file.TryGetSection(section, out _))
-                scripts.Add(new EventScript(file, context));
-        }
-
-        private async UniTask RunAll(List<EventScript> scripts, string section, CancellationToken scope)
+        private static async UniTask RunAll(List<Func<UniTask>> scripts, CancellationToken scope)
         {
             foreach (var script in scripts)
-                await m_Runner.Run(script.File, section, script.Context, scope);
-        }
-
-        private readonly struct EventScript
-        {
-            public readonly ScriptFile File;
-            public readonly ScriptContext Context;
-
-            public EventScript(ScriptFile file, ScriptContext context)
             {
-                File = file;
-                Context = context;
+                if (scope.IsCancellationRequested)
+                    return;
+
+                await script();
             }
         }
     }

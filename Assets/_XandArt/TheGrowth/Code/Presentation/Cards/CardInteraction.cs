@@ -352,11 +352,11 @@ namespace TheGrowth.Presentation.Cards
 
 #region Selection
 
-        // Карта под пальцем или null; тап мимо карт и допустимых мест выделение не снимает
-        public void Tap(Entity card, Ray pointer)
+        // Карта под пальцем или null; тап мимо карт и допустимых мест выделение не снимает. true - тап использован
+        public bool Tap(Entity card, Ray pointer)
         {
             if (Held != null)
-                return;
+                return false;
 
             CheckSelection();
             var selected = Selected;
@@ -365,15 +365,14 @@ namespace TheGrowth.Presentation.Cards
             {
                 Deselect();
                 m_Expedition.Play(selected, slot).Forget();
+                return true;
             }
-            else if (card != null && card == selected)
-            {
-                Deselect();
-            }
-            else
-            {
-                Select(card);
-            }
+
+            if (card == null || card != selected)
+                return Select(card);
+
+            Deselect();
+            return true;
         }
 
         // Рука перекрывает клетки, поэтому у карты под пальцем смотрим только ее слот
@@ -386,16 +385,17 @@ namespace TheGrowth.Presentation.Cards
             return m_Allowed.Contains(slot) ? slot : null;
         }
 
-        private void Select(Entity card)
+        private bool Select(Entity card)
         {
             if (!TryShowTargets(card))
-                return;
+                return false;
 
             Selected = card;
             m_SelectedSlot = m_Slots.GetSlot(card);
             m_SelectedTurn = m_Expedition.TurnNumber;
             Hover(card, isHovered: true);
             SetFocused(card);
+            return true;
         }
 
         // Ход мог пройти между кадрами, а модель - переместить или уничтожить карту

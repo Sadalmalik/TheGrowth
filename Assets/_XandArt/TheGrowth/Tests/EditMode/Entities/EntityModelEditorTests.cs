@@ -344,14 +344,15 @@ namespace TheGrowth.Tests.EditMode.Entities
         }
 
         [UnityTest]
-        public IEnumerator Script_Summary_SceneObject_CountsEvents()
+        public IEnumerator Script_Summary_SceneObject_CountsHooksAndEvents()
         {
-            var model = CreateScripted("OnHubEntered:\n    end turn\n\nOnPlaced:\n    end turn\n\nOnStep:\n    end turn\n");
+            var model = CreateScripted(
+                "OnClicked:\n    end turn\n\nOnHubEntered:\n    end turn\n\nOnPlaced:\n    end turn\n\nOnStep:\n    end turn\n");
             model.SetKind(EntityKind.SceneObject);
 
             yield return Open(model);
 
-            Assert.AreEqual("1 event, 2 other sections — below", m_Editor.Box.ScriptSummary);
+            Assert.AreEqual("1 hook, 1 event, 2 other sections — below", m_Editor.Box.ScriptSummary);
         }
 
         [UnityTest]

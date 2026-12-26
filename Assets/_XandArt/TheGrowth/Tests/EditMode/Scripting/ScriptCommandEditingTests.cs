@@ -667,7 +667,8 @@ namespace TheGrowth.Tests.EditMode.Scripting
             Assert.That(items.Select(item => item.Group).Distinct(), Is.EqualTo(new[] { "Game events" }));
 
             items = ScriptSectionItems.Create(registry, file, ScriptFileRole.SceneObject);
-            Assert.That(items.Select(item => item.Group).Distinct(), Is.EqualTo(new[] { "Game events", "Other" }));
+            Assert.That(items.Select(item => item.Group).Distinct(), Is.EqualTo(new[] { "Hooks", "Game events", "Other" }));
+            Assert.That(items.Where(item => item.Group == "Hooks").Select(item => item.Name), Is.EqualTo(new[] { "OnClicked" }));
 
             items = ScriptSectionItems.Create(registry, file, ScriptFileRole.Library);
             Assert.That(items.Select(item => item.Name), Is.EqualTo(new[] { "Section…" }));

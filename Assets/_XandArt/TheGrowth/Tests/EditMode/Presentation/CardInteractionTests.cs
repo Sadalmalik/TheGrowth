@@ -297,7 +297,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
             var charges = m_Cards.Charges(m_Vision);
             TapCard(m_Vision);
 
-            m_Interaction.Tap(null, Above("b2"));
+            Assert.IsTrue(m_Interaction.Tap(null, Above("b2")));
 
             Assert.AreEqual(charges - 1, m_Cards.Charges(m_Vision), "the ability is used");
             Assert.IsNull(m_Interaction.Selected);
@@ -334,7 +334,7 @@ namespace TheGrowth.Tests.EditMode.Presentation
             var other = m_Cards.Place(m_Kit.Plain, "c3");
             TapCard(m_Hero);
 
-            m_Interaction.Tap(null, Above("b3"));
+            Assert.IsFalse(m_Interaction.Tap(null, Above("b3")), "a scene object can take the tap");
             TapCard(other);
 
             Assert.AreSame(m_Hero, m_Interaction.Selected);

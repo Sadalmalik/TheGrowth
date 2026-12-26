@@ -7,6 +7,7 @@ using TheGrowth.Model.Cards;
 using TheGrowth.Model.Expeditions;
 using TheGrowth.Presentation.Cards;
 using TheGrowth.Presentation.Locations;
+using TheGrowth.Presentation.SceneObjects;
 using TheGrowth.Presentation.Slots;
 using TheGrowth.UI.Cards;
 using UnityEngine;
@@ -192,6 +193,81 @@ namespace TheGrowth.Tests.PlayMode.Flow
             Assert.IsNull(Interaction.Selected);
             yield return WaitUntil(() => Flow.Session.Get<ExpeditionSystem>().CanAct);
             Assert.AreEqual(charges - 1, GetCharges(card), "the ability is used");
+        }
+
+        // Клетка без коллайдера, за ней - объект сцены: ход важнее клика; мимо клеток объект доступен
+        [UnityTest]
+        public IEnumerator Tap_SceneObjectBehindSlot_SelectedCardPlaysFirst()
+        {
+            var view = AddTable();
+            try
+            {
+                var clicks = 0;
+                Flow.Session.Scripts.BecameIdle += () => clicks++;
+
+                // Герой на пустые клетки не ходит, способность - ходит
+                var card = Slots.Expedition.Hand.Entities.Single(item => item.Model.Id == "Vision");
+                var charges = GetCharges(card);
+                var heroSlot = Slots.GetSlot(Slots.Expedition.Hero);
+                var center = new Vector2(Screen.width, Screen.height) * 0.5f;
+                var slot = Flow.Session.Get<ExpeditionSystem>()
+                    .GetAllowedMoves(card)
+                    .Where(item => item != heroSlot)
+                    .OrderBy(item => Vector2.Distance(GetScreenPoint(Presenter.FindSlot(item.Id)), center))
+                    .First();
+                var target = Presenter.FindSlot(slot.Id);
+                foreach (var item in slot.Entities.ToList())
+                    Slots.Move(item, Slots.Expedition.Deck);
+
+                yield return Tap(GetScreenPoint(card));
+                Assert.AreSame(card, Interaction.Selected);
+                Assert.IsTrue(target.IsHighlighted, "the cell is empty and allowed");
+
+                // Объект над картами в стороне от допустимых клеток
+                PlaceOnScreen(view, new Vector2(Screen.width * 0.1f, Screen.height * 0.9f), height: 1f);
+                yield return Tap(GetScreenPoint(view));
+                Assert.AreEqual(1, clicks, "the object is clicked");
+                Assert.AreSame(card, Interaction.Selected);
+
+                var cell = GetScreenPoint(target);
+                PlaceOnScreen(view, cell, height: -1f);
+
+                // Убранная карта еще летит в колоду
+                yield return WaitUntil(() => FindObject(cell) == view);
+                yield return Tap(cell);
+                Assert.IsNull(Interaction.Selected);
+                yield return WaitUntil(() => Flow.Session.Get<ExpeditionSystem>().CanAct);
+                Assert.AreEqual(charges - 1, GetCharges(card), "the ability is used");
+            }
+            finally
+            {
+                view.OnLocationDispose();
+                Object.Destroy(view.gameObject);
+            }
+        }
+
+        // Скрипт стола заканчивается сразу: монстра в этой сцене нет
+        private SceneObjectView AddTable()
+        {
+            var view = GameObject.CreatePrimitive(PrimitiveType.Cube).AddComponent<SceneObjectView>();
+            view.Set(Content.GetAll<EntityModel>().Single(model => model.Id == "TestTable"), null, null);
+            Flow.Location.Container.InjectAt(typeof(SceneObjectView), view);
+            view.OnLocationInit();
+            return view;
+        }
+
+        private static SceneObjectView FindObject(Vector2 point)
+        {
+            var camera = LocationCamera.Camera;
+            return new PointerRaycaster().Find(camera.ScreenPointToRay(point), camera.farClipPlane).Object;
+        }
+
+        // На луче точки экрана, на высоте над полем
+        private static void PlaceOnScreen(SceneObjectView view, Vector2 point, float height)
+        {
+            var ray = LocationCamera.Camera.ScreenPointToRay(point);
+            view.transform.position = ray.GetPoint((height - ray.origin.y) / ray.direction.y);
+            Physics.SyncTransforms();
         }
 
         [UnityTest]

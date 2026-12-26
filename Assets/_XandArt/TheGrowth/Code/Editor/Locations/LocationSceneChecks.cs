@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TheGrowth.Core.Entities;
+using TheGrowth.EditorTools.SceneObjects;
+using TheGrowth.Presentation.Locations;
+using TheGrowth.Presentation.SceneObjects;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+
+namespace TheGrowth.EditorTools.Locations
+{
+    /// <summary>
+    /// Проверки сцены локации для валидатора контента, за одно открытие: области (<see cref="CameraAreaChecks"/>) и вьюхи
+    /// объектов (<see cref="SceneObjectViewChecks"/>), и имена, на которые ссылаются скрипты. Сцена читается с диска, открытые не
+    /// меняются: их несохранённые правки не видны.
+    /// </summary>
+    public static class LocationSceneChecks
+    {
+        // Сцены нет - null. defaultCameras - камеры областей без своей, по типам локаций с этой сценой; могут быть null
+        public static LocationSceneReport CheckScene(string sceneName, params LocationCamera[] defaultCameras)
+        {
+            var path = FindScene(sceneName);
+            if (path == null)
+                return null;
+
+            var scene = EditorSceneManager.OpenPreviewScene(path);
+            try
+            {
+                var roots = scene.GetRootGameObjects();
+                var areas = LocationRoot.TryFind(roots, out LocationRoot root, out _)
+                    ? root.GetComponentsInChildren<CameraArea>(includeInactive: true)
+                    : new CameraArea[0];
+                var views = roots
+                    .SelectMany(item => item.GetComponentsInChildren<SceneObjectView>(includeInactive: true))
+                    .ToList();
+                return new LocationSceneReport(
+                    path,
+                    areas.Select(area => area.Id).Where(id => !string.IsNullOrEmpty(id)).ToList(),
+                    views.Where(view => view.Model != null).Select(view => (view.Model, view.Place)).ToList(),
+                    views.Where(view => view.Model != null && !SceneObjectViewChecks.HasCollider(view))
+                        .Select(view => (view.Model, view.name))
+                        .ToList(),
+                    defaultCameras.SelectMany(camera => CameraAreaChecks.Check(areas, camera)).Distinct().ToList(),
+                    SceneObjectViewChecks.Check(views));
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        private static string FindScene(string sceneName)
+        {
+            if (string.IsNullOrEmpty(sceneName))
+                return null;
+
+            return AssetDatabase.FindAssets($"t:{nameof(SceneAsset)} {sceneName}")
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .FirstOrDefault(path => Path.GetFileNameWithoutExtension(path) == sceneName);
+        }
+    }
+
+    // Одна сцена локации: имена для скриптов и ошибки
+    public sealed class LocationSceneReport
+    {
+        public string ScenePath { get; }
+
+        public IReadOnlyList<string> Areas { get; }
+
+        // Места вьюх объектов сцены; без имени - пусто
+        public IReadOnlyList<(EntityModel Model, string Place)> Places { get; }
+
+        // Вьюхи без коллайдера: кликнуть по ним нельзя
+        public IReadOnlyList<(EntityModel Model, string Name)> NotClickable { get; }
+
+        public IReadOnlyList<string> AreaErrors { get; }
+
+        public IReadOnlyList<string> ObjectErrors { get; }
+
+        public LocationSceneReport(
+            string scenePath,
+            IReadOnlyList<string> areas,
+            IReadOnlyList<(EntityModel Model, string Place)> places,
+            IReadOnlyList<(EntityModel Model, string Name)> notClickable,
+            IReadOnlyList<string> areaErrors,
+            IReadOnlyList<string> objectErrors)
+        {
+            ScenePath = scenePath;
+            Areas = areas;
+            Places = places;
+            NotClickable = notClickable;
+            AreaErrors = areaErrors;
+            ObjectErrors = objectErrors;
+        }
+    }
+}

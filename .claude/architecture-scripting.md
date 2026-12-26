@@ -183,7 +183,7 @@ if [$trust_lucia > 3]
 - `[ScriptInfo(ScriptCategory.X, "описание")]` на классе узла, рядом с `[Script]`; одно на класс, общее для всех его шаблонов. Описание — на русском, для дизайнера, одна-две фразы, до 160 символов (область описания в `SearchPopup`). Шаблоны — на английском.
 - Чтение — `ScriptTemplate.Category` / `Description` (реестр: `Templates`, `Commands`, `ScriptValueType.Candidates`).
 - Категории — константы `ScriptCategory`. Порядок групп в списках — `ScriptCategory.Commands` и `ScriptCategory.Values`; порядок шаблонов в реестре — по имени типа, для показа не годится.
-- Свойства файла — описание в `ScriptDeclarations.AddProperty` (обязательный параметр), чтение — `ScriptPropertyDeclaration.Description`. Хуки карты и игровые события — `CardHooks.All`, `GameEvents.All` (`ScriptSectionDeclaration`: имя, описание).
+- Свойства файла — описание в `ScriptDeclarations.AddProperty` (обязательный параметр), чтение — `ScriptPropertyDeclaration.Description`. Хуки карты, хуки объекта сцены и игровые события — `CardHooks.All`, `SceneObjectHooks.All`, `GameEvents.All` (`ScriptSectionDeclaration`: имя, описание).
 - Полноту проверяет тест `ScriptCatalogTests` по реестру игры, а не сам реестр: игра и импорт без описания работают. Тестовые узлы описывать не нужно. Пустой текст — тоже ошибка теста, а не исключение. Точность тест не проверяет: изменилось поведение узла, хука или события — в том же изменении проверить его описание.
 - У переменных, литералов и комментария описаний нет: у них нет шаблона.
 
@@ -220,7 +220,7 @@ if [$trust_lucia > 3]
 | Вид | Шаблоны |
 |---|---|
 | карта | `active card`, `covering card`, `iterating card`, `hero`, `card under [Card]`, `top card of [Slot]`, `random card of [Cards]` |
-| объект сцены (T124) | `object [Model]`, `active object`; команда `place [Target] in [Place]` — видны только вьюхи с этим местом, `""` — все |
+| объект сцены (T124) | `object [Model]`, `active object`; команда `place [Target] in [Place]` — видны только вьюхи с этим местом, `""` — все; имя места, которого нет у вьюх объекта в сценах локаций, — ошибка валидатора (T128) |
 | набор карт | `cards in [Slots]`, `cards tagged [Tag]` (на поле), `[A] except [B]`, `[A] or [B]`, `[A] and [B]` |
 | слот | `slot of [Card]`, `deck`, `hand`, `discard`, `backpack`, `inventory`, `nearest of [Slots] to [Card]`, `random slot of [Slots]` |
 | набор слотов | `field slots`, `free slots`, `slots tagged [Tag]`, `slots around [Card] within [Distance]`, `slots of [Cards]`, `[A] except [B]`, `[A] or [B]`, `[A] and [B]`, `slots in [Shape] around [Card]` (T075) |
@@ -354,6 +354,7 @@ if [$trust_lucia > 3]
 - Файл событий — `Game.script` (ID `Game`, `GameEvents.ScriptId`) в папке контента; секции — только события `OnGameStarted`, `OnExpeditionStarted`, `OnExpeditionEnded`, `OnHubEntered`, `OnTurnSkipped`. Другая секция — ошибка валидатора контента (`InvalidScript`, `line N: unknown game event section '...'`): вспомогательные секции — в других файлах (`call Файл.Секция`). Файла или секции нет — событие ничего не делает.
 - `GameEventSystem.Invoke(событие, данные...)` (система сессии, без состояния): секция события файла `Game` — отдельный запуск `ScriptRunner.Run` с данными события в контексте; ошибка в скрипте логируется и не прерывает вызывающего. Имя события — константа `GameEvents` (проверку имени секций делает валидатор). E09 добавит после общего файла скрипт текущего шага сюжета.
 - Порядок скриптов события (T124): `Game.script`, скрипт шага сюжета (E09), затем скрипты объектов сцены по порядку реестра контента, с `[active object]`. Каждая секция — отдельный запуск, ошибка в одной не мешает остальным. Всё событие — одна активность исполнителя (`RunCode`): точки сохранения между скриптами нет, `autosave` из `Game.script` пишет состояние после скриптов объектов. Скрипты события живут в области загруженной локации: выход из неё отменяет идущий скрипт и его `background`, следующие не запускаются. Скрипт события, ждущий игрока, точки сохранения не даёт — решить в E12.
+- Хуки объекта сцены (T128) — `SceneObjectHooks`: `OnClicked` — клик игрока. Вызов — `SceneObjectSystem.InvokeHook(entity, section)`: отдельный запуск с `[active object]`, выход из локации его отменяет. Игровым событием не является, в `Game.script` недопустим.
 - Когда:
 
   | Событие | Где | Момент |

@@ -25,6 +25,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 16911436e0fe405b9de1a20ed19cf022, type: 2}
   - {fileID: 11400000, guid: 35c376c4a8724d40b23174e172ea5722, type: 2}
   - {fileID: 11400000, guid: cc42688200124012aaf493a49b5c55a1, type: 2}
+  - {fileID: 11400000, guid: 3fbee89a3f995164d9f2d6811ba2f2ea, type: 2}
+  - {fileID: 11400000, guid: 39ab81623135abb4a9a1531d46ab390a, type: 2}
+  - {fileID: 11400000, guid: 93d2e199a21ddaa45a275797f6001161, type: 2}
   - {fileID: 11400000, guid: 36a5beb114704608842eca69ffdcb6b0, type: 2}
   - {fileID: 11400000, guid: 3932f12e3e3179e4382d5a7ab04fb2e8, type: 2}
   - {fileID: 11400000, guid: 25ddfe3cfeeb99d4c9a1fba6ca236256, type: 2}
@@ -102,6 +105,14 @@ MonoBehaviour:
   - m_Id: Teleport
     m_Kind: 0
     m_Text: {fileID: 2811297602134710623, guid: 3627eaab9b704d89b54ca9d9675623f0,
+      type: 3}
+  - m_Id: TestMonster
+    m_Kind: 0
+    m_Text: {fileID: 2811297602134710623, guid: 470dcfbde855c784cb38697d47accdfd,
+      type: 3}
+  - m_Id: TestTable
+    m_Kind: 0
+    m_Text: {fileID: 2811297602134710623, guid: c7d3cd98fe5071e4c93cf2b6d8fb9dde,
       type: 3}
   - m_Id: Vision
     m_Kind: 0

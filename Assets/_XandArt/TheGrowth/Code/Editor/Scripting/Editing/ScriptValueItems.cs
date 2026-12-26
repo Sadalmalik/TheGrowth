@@ -9,6 +9,7 @@ using TheGrowth.EditorTools.Content;
 using TheGrowth.EditorTools.Controls;
 using TheGrowth.Model.Cards;
 using TheGrowth.Model.GameScripts;
+using TheGrowth.Model.SceneObjects;
 using UnityEngine.UIElements;
 
 namespace TheGrowth.EditorTools.Scripting
@@ -303,7 +304,11 @@ namespace TheGrowth.EditorTools.Scripting
         // Хук или игровое событие; у своей секции описания нет
         private static string GetSectionDescription(string name)
         {
-            return CardHooks.All.Concat(GameEvents.All).FirstOrDefault(section => section.Name == name)?.Description;
+            return CardHooks.All
+                .Concat(SceneObjectHooks.All)
+                .Concat(GameEvents.All)
+                .FirstOrDefault(section => section.Name == name)
+                ?.Description;
         }
 
 #endregion

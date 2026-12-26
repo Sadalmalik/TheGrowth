@@ -4,6 +4,7 @@ using TheGrowth.EditorTools.Content;
 using TheGrowth.EditorTools.Controls;
 using TheGrowth.Model.Cards;
 using TheGrowth.Model.GameScripts;
+using TheGrowth.Model.SceneObjects;
 
 namespace TheGrowth.EditorTools.Scripting
 {
@@ -40,6 +41,9 @@ namespace TheGrowth.EditorTools.Scripting
 
                 AddSections(items, file, CardHooks.All, "Hooks");
             }
+
+            if (role == ScriptFileRole.SceneObject)
+                AddSections(items, file, SceneObjectHooks.All, "Hooks");
 
             if (role is ScriptFileRole.GameEvents or ScriptFileRole.SceneObject)
                 AddSections(items, file, GameEvents.All, "Game events");

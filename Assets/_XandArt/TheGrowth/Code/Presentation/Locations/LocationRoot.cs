@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TheGrowth.Architecture.IOC;
 using TheGrowth.Model.Locations;
 using TheGrowth.Presentation.Cards;
+using TheGrowth.Presentation.SceneObjects;
 using TheGrowth.Presentation.Slots;
 using UnityEngine;
 
@@ -61,6 +62,7 @@ namespace TheGrowth.Presentation.Locations
             scope.Container.Add(new InventoryHand());
             scope.Container.Add(new CardInteraction());
             scope.Container.Add(new CardInspector());
+            scope.Container.Add(new SceneObjectInteraction());
             scope.Container.Add(new AreaAnimator());
         }
 
