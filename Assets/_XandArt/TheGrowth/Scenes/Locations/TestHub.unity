@@ -128,8 +128,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 54679740}
-  - component: {fileID: 54679742}
   - component: {fileID: 54679741}
+  - component: {fileID: 54679742}
   m_Layer: 0
   m_Name: Test Table
   m_TagString: Untagged
@@ -316,7 +316,7 @@ Transform:
   m_GameObject: {fileID: 99066090}
   serializedVersion: 2
   m_LocalRotation: {x: 0.46409872, y: -0.5335194, z: 0.5332849, w: 0.46430245}
-  m_LocalPosition: {x: -16.09, y: 0.52, z: -1.45}
+  m_LocalPosition: {x: -17.79, y: 0.52, z: -0.38}
   m_LocalScale: {x: 9.200003, y: 22.320004, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -426,12 +426,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 104448172}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0.7071071, y: -0, z: -0, w: 0.70710653}
+  m_LocalPosition: {x: 0, y: 2, z: -6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 788696275}
+  m_Father: {fileID: 2063780254}
   m_LocalEulerAnglesHint: {x: -90, y: 0, z: 0}
 --- !u!114 &104448174
 MonoBehaviour:
@@ -447,8 +447,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheGrowth.Presentation::TheGrowth.Presentation.Locations.CameraArea
   m_Id: MainRoom
   m_Camera: {fileID: 0}
-  m_Center: {x: 0, y: -1}
-  m_Size: {x: 55, y: 2}
+  m_Center: {x: 0, y: 0}
+  m_Size: {x: 20, y: 3}
   m_Exit: {fileID: 0}
 --- !u!1 &153517020
 GameObject:
@@ -1033,7 +1033,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -2017,7 +2017,7 @@ Transform:
   m_GameObject: {fileID: 727986478}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: 14.83}
+  m_LocalPosition: {x: 0, y: 1, z: 16.97}
   m_LocalScale: {x: 38.399998, y: 10.8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2269,7 +2269,6 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 104448173}
   - {fileID: 2029845861}
   - {fileID: 2063780254}
   - {fileID: 1619480886}
@@ -2460,7 +2459,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -2949,7 +2948,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -3733,7 +3732,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4280490262
   m_fontColor: {r: 0.086, g: 0.098, b: 0.137, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -3746,7 +3745,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -3857,8 +3856,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1389716820}
-  - component: {fileID: 1389716822}
   - component: {fileID: 1389716821}
+  - component: {fileID: 1389716822}
   m_Layer: 0
   m_Name: Test Monster
   m_TagString: Untagged
@@ -5060,7 +5059,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -5609,6 +5608,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 104448173}
   - {fileID: 1138409981}
   - {fileID: 1256111406}
   - {fileID: 977426033}
